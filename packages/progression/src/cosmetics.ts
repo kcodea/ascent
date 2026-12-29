@@ -259,13 +259,13 @@ export const HERO_TITLE_NAMES: ReadonlyArray<readonly [heroId: string, title: st
   ['warden', 'Warded'], ['indy', 'Masterworker'], ['myra', 'Going Once'], ['soren', 'Reclaimed'], ['nadja', 'Wishing Well'],
   ['cassen', 'On Commission'], ['drakko', 'Drum Major'], ['robin', 'Merry Outlaw'], ['darah', 'Switcheroo'], ['risen', 'Risen Again'],
   ['gildmaster', 'Gildwright'], ['discodan', 'Groovy'], ['brackus', 'Summit Seeker'], ['baggerben', 'All In'], ['hermithank', 'Penny Pincher'],
-  ['runesmith', 'Runecarver'], ['runeguard', 'Runebound'], // re-activated 2026-10-01; placeholder names for the owner
+  ['runesmith', 'Runecarver'], ['runeguard', 'Runebound'], ['tiff', 'Wyrmcaller'], // re-activated 2026-10-01, Tiff 2026-12-29; placeholder names for the owner
   ['repete', 'Deja Vu'], ['gorr', 'Four Peater'], ['kindness', 'Kind Soul'], ['merrin', 'Pocket Mage'], ['tobin', 'Tall Tales'], ['nexus', 'Piece by Piece'] /* added 2026-12-29; placeholder names */, ['gambler', 'Gambling Addict'],
   ['xerox', 'Paper Jam'], ['frank', 'Bargain Hunter'],
   ['pete', 'Top Banana'], ['flint', 'Company Man'], ['vale', 'Ambassador'], // re-enabled 2026-10-15; placeholder names for the owner
   ['quillen', 'Archivist'], ['hunch', 'Bookworm'], ['emeraldwarden', 'Vanguard'],
   ['underdweller', 'Soulkeeper'], ['albus', 'Albus Student'], ['flash', 'Speedrunner'], ['midas', 'Midas Touched'], ['juggler', 'Juggling Act'], ['membrance', 'Total Recall'], ['bram', 'Compound Interest'],
-  ['cia', 'High Roller'], ['keshi', 'Crownbearer'], ['rayse', 'Thornbound'], ['gorun', 'Bladesworn'], ['cindara', 'Hoardkeeper'] /* re-activated 2026-12-05; placeholder name */, ['mimic', 'Not a Mimic'],
+  ['cia', 'High Roller'], ['odelle', 'Curator'], ['harlan', 'Hostile Takeover'] /* back 2026-12-29; placeholder names */, ['keshi', 'Crownbearer'], ['rayse', 'Thornbound'], ['gorun', 'Bladesworn'], ['cindara', 'Hoardkeeper'] /* re-activated 2026-12-05; placeholder name */, ['fibbsy', 'Gem Dealer'] /* back 2026-12-29; placeholder name */, ['mimic', 'Not a Mimic'],
   ['rossler', 'Heartthrob'], // added 2026-12-03; placeholder name for the owner
 ] as const);
 

@@ -18,6 +18,7 @@ import { flatOf, type LightOn, lightCard, lightPicture, lightPictures } from './
 import { type Look, type LookId, LOOKS, type Step } from './looks';
 import { SPENT } from './spellLooks';
 import { type Ctx, type Light, type Move, MOVES, type Place, type Pose, type Spot } from './moves';
+import { LIVE_DRAG } from '../liveDrag';
 import { type Colour, colourAt, cssAt, MOVE_FUEL } from './moveMesh';
 
 /** Above this playback speed (a Skip) nothing is drawn. */
@@ -400,6 +401,7 @@ const DOME = { profile: 'dome', refraction: 0.16, curve: 2 } as const;
 function copyHeld(drag: HTMLElement): HTMLElement {
   const el = drag.cloneNode(true) as HTMLElement;
   for (const n of [el, ...el.querySelectorAll('[data-uid]')]) n.removeAttribute('data-uid');
+  el.setAttribute('data-copy', ''); // never the card in the hand of the player (LIVE_DRAG)
   el.setAttribute('aria-hidden', 'true');
   const lift = el.querySelector<HTMLElement>('.dragshrink');
   if (lift) lift.style.animation = 'none'; // a copy would start the card's lift out of the hand again
@@ -408,13 +410,13 @@ function copyHeld(drag: HTMLElement): HTMLElement {
 }
 /** The card sold, as it looked in the hand of the player, for the light and the coins to play on. Taken before the sale. */
 export function holdSold(): LookEnd | null {
-  const drag = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('.dragcard'), card = drag?.querySelector('.card');
+  const drag = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>(LIVE_DRAG), card = drag?.querySelector('.card');
   const f = card ? frameBox(card) : null;
   return drag && f ? { ...cardCentre(f), still: { k: f.w / SKETCH_CARD, el: copyHeld(drag) } } : null;
 }
 /** The spell card let go at `at` with no target, plate and all, for `spell-light` to play on. Taken before the cast. */
 export function holdSpent(at: { x: number; y: number }): LookEnd | null {
-  const drag = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('.dragcard'), plate = drag?.querySelector<HTMLImageElement>('.cardplate'), r = plate?.getBoundingClientRect();
+  const drag = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>(LIVE_DRAG), plate = drag?.querySelector<HTMLImageElement>('.cardplate'), r = plate?.getBoundingClientRect();
   if (!drag || !plate || !r || !(r.height > 0)) return null;
   const el = copyHeld(drag);
   dress(el, plate);

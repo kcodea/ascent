@@ -70,7 +70,7 @@ describe('every write of the Gilded flag is a known, guarded entry point', () =>
     'core/src/effects/factories.ts': { writes: 1, what: 'Auric Runemaster in combat (battlecryGildTarget)' },
     'sim/src/recruit.ts': { writes: 2, what: 'markGilded (the one Shop write: gildMinion, Golden Touch, Gilded tokens, the Ancients keeps) and the Golden Splinter grant' },
     'sim/src/reducer.ts': { writes: 1, what: 'the triple merge (its scan and Gildmaster\'s pair scan skip a noGild card)' },
-    'sim/src/ancients.ts': { writes: 2, what: 'the Gilded Discover specs of Braum x Fortune and the Storyteller x Genesis (the Gilded Discover pool skips a noGild card)' },
+    'sim/src/ancients.ts': { writes: 3, what: 'the Gilded Discover specs of Braum x Fortune, the Storyteller x Genesis and Runesmith x Genesis (the Gilded Discover pool skips a noGild card)' },
   };
 
   it('the list of files that write the flag is exactly the pinned one', () => {

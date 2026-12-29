@@ -195,7 +195,7 @@ export const ROUTINES = {
       const start = p.now();
       await sleep(300);
       await p.ev(() => window.useGame.getState().dispatch({ type: 'ancientSetMeter', points: 16 }));
-      await p.page.waitForSelector('.anc-offer .anc-choose.in', { timeout: 20000 });
+      await p.page.waitForSelector('.anc-offer.settled', { timeout: 20000 });
       await sleep(1600);
       await click(p, await rectOf(p, '.anc-cards .anc-slot button.anc-card', 1));
       const picked = p.now();

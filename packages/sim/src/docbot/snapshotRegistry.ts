@@ -128,6 +128,7 @@ export const SNAPSHOT_EXCUSED: Readonly<Record<string, SnapshotExcuse>> = {
   'capture:spellAuraBonus': { boundary: 'capture', kind: 'shop-only', why: 'welded spell-power aura read by spellStatBonus at recruit; the run-level spell power a fight needs is captured separately (snapshot.spellPower)' },
   'capture:fodderAuraBonus': { boundary: 'capture', kind: 'shop-only', why: 'Heckbinder weld enriches NEW Fodder at recruit time; stats it already granted are baked into the minions it buffed' },
   'capture:lockedUntilTier': { boundary: 'capture', kind: 'shop-only', why: 'Disco Dan hand-card play gate — a card on the BOARD already cleared it (it gates the `play` action)' },
+  'capture:lockedUntilEpicRune': { boundary: 'capture', kind: 'shop-only', why: 'Guardian x Genesis hand-card play gate, same contract as lockedUntilTier' },
   'capture:lockedUntilGoldSpent': { boundary: 'capture', kind: 'shop-only', why: 'Brackus hand-card play gate, same contract as lockedUntilTier' },
   'capture:lockedUntilWave': { boundary: 'capture', kind: 'shop-only', why: 'Hourglass Reserve hand-card play gate, same contract as lockedUntilTier' },
   'capture:extraCasts': { boundary: 'capture', kind: 'shop-only', why: 'Astral Draft hand-SPELL extra-cast stamp (read by spellCasts at the play sites); a spell never reaches a fighting board' },

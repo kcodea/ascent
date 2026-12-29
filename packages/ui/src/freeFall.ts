@@ -33,6 +33,8 @@ export interface HeldMinion {
   plate: ScreenRect | null;
   /** The held card itself: its plate and text are copied off it, so call `armFall` while it is still mounted. */
   el: HTMLElement | null;
+  /** How much bigger than its settled held size it still is (`gripOf`). */
+  grip?: number;
   /** The held card's own layout width, before its zoom. */
   width: number;
   /** The hand's velocity at release, screen px per ms. */
@@ -63,6 +65,12 @@ export function minionFrameRect(card: Element): DOMRect {
   return f && f.width > 0 ? f : card.getBoundingClientRect();
 }
 
+/** How much bigger than its settled held size a dragged card is right now: 1 once its grab-shrink (`.dragshrink`) is over. */
+export function gripOf(card: Element): number {
+  const at = card.closest('.dragshrink'), m = at && /^matrix\(([\d.]+)/.exec(getComputedStyle(at).transform);
+  return m ? Math.max(1, Number(m[1])) : 1;
+}
+
 /**
  * The held card without its minion: the plate, its tribe gem and its text, in the card's own classes so every plate look
  * draws as it did in the hand. Never carries the uid: nothing may find it as a card.
@@ -77,11 +85,14 @@ function plateShell(card: HTMLElement): HTMLElement {
   return shell;
 }
 
-/** THE DROP IS OFF for now (owner 2026-12-23: "let's revert the animation"). Off, `armFall` refuses every play, so a minion slides
- *  into its slot and all it does starts at once, as before the drop. Set this to `true` to bring it back; the Free Fall tuner can
- *  turn it on for one session. */
-const FREE_FALL_ON = false;
+/** THE DROP'S SWITCH. Off from 2026-12-23 (Kevin), back on from 2026-12-29 (Mike). Off, `armFall` refuses every play, so a minion
+ *  slides into its slot and all it does starts at once, as before the drop. The Free Fall tuner can flip it for one session. */
+const FREE_FALL_ON = true;
 let fallOn = FREE_FALL_ON;
+/** The fast drop (no hang, no plate effect, `rapidMs`, when plays come quickly). Off since 2026-12-29, Mike: "just toggle it off". */
+const FAST_DROP_ON = false;
+let fastDropOn: boolean = FAST_DROP_ON;
+export function setFastDrop(on: boolean): void { fastDropOn = on; }
 export const freeFallOn = (): boolean => fallOn;
 export function setFreeFallOn(on: boolean): void { fallOn = on; if (on) warmCoalesceDrift(); }
 
@@ -94,7 +105,7 @@ export function armFall(uid: string, held: HeldMinion): boolean {
   if (!fallOn) return false;
   if (typeof document === 'undefined' || typeof Element.prototype.animate !== 'function' || prefersReducedMotion() || held.frame.width <= 0) return false;
   land(uid);
-  const rapid = shopInputRapid();
+  const rapid = fastDropOn && shopInputRapid();
   const landsIn = fallLandMs(rapid) / getFallConfig().speed;
   falls.set(uid, {
     held, rapid, landsAt: now() + landsIn, epoch: shopActionEpoch(), waiting: [],
@@ -116,7 +127,7 @@ export function onTouchdown(uid: string, fn: () => void): void {
 
 /**
  * How long THIS action's effects wait for the minion that caused them to land (0 = nothing is falling, or something else
- * was done since). Under rapid input nothing waits: everything lands at once (R-PERF-APM-01).
+ * was done since). In a fast drop (FAST_DROP_ON) nothing waits: everything lands at once.
  */
 export function fallLeadMs(): number {
   let ms = 0;
@@ -187,12 +198,13 @@ export function startFall(uid: string, card: HTMLElement): boolean {
   const seat = rectToStage(card.getBoundingClientRect()), seatFrame = rectToStage(minionFrameRect(card));
   if (!row || seat.width <= 0) { land(uid); return true; }
   const rowBox = rectToStage(row.getBoundingClientRect());
-  const heldFrame = rectToStage(f.held.frame), landMs = fallLandMs(f.rapid), W = seat.width, scale = heldFrame.width / seatFrame.width;
+  const heldFrame = rectToStage(f.held.frame), W = seat.width, scale = heldFrame.width / seatFrame.width;
   const mid = (r: ScreenRect): { x: number; y: number } => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
   const a = mid(heldFrame), b = mid(seatFrame), s = mid(seat);
   // Frame centre to frame centre. The frame is not dead centre in the card, so its own offset scales with it.
   const x0 = a.x - s.x - (b.x - s.x) * scale, y0 = a.y - s.y - (b.y - s.y) * scale;
-  const at = fallMotion({ x: x0, y: y0, scale, vx: toStage(f.held.vx), vy: toStage(f.held.vy), cardW: W, rapid: f.rapid });
+  const landMs = fallLandMs(f.rapid, (Math.hypot(x0, y0) * REF_W) / W);
+  const at = fallMotion({ x: x0, y: y0, scale, vx: toStage(f.held.vx), vy: toStage(f.held.vy), cardW: W, rapid: f.rapid, grip: f.held.grip ?? 1 });
   const F = getFallConfig(), rate = F.speed;
   const paced = (a: Animation): Animation => { if (rate !== 1) a.playbackRate = rate; return a; };
   const poses = sampleTimes(landMs).map(at), end = landMs + F.pressMs;
@@ -235,7 +247,9 @@ export function startFall(uid: string, card: HTMLElement): boolean {
       // Its words and its blue "let go" glow go first, so no line of text hangs in the air.
       for (const el of f.shell.querySelectorAll<HTMLElement>('.drawer > :not(.plate-frame), .plate-tribe, .plateglow')) el.animate([{}, { opacity: 0 }], { duration: 70, easing: 'ease-in-out', fill: 'both' });
     }
-    paced(drift.animate(poses.map((q) => ({ transform: `translate(${q.driftX}px, ${q.driftY}px)` })), { duration: landMs, fill: 'both' }));
+    // It shrinks about the minion's own middle, so the two stay together.
+    drift.style.transformOrigin = `${a.x - rowBox.left}px ${a.y - rowBox.top}px`;
+    paced(drift.animate(poses.map((q) => ({ transform: `translate(${q.driftX}px, ${q.driftY}px) scale(${q.ease})` })), { duration: landMs, fill: 'both' }));
     const ride = box('fall-ride', seatL, seatT, W, seat.height);
     paced(ride.animate(body, { duration: landMs, fill: 'both' }));
     stopLight = playCoalesceDrift({
@@ -261,6 +275,7 @@ export function startFall(uid: string, card: HTMLElement): boolean {
     if (down) return;
     down = true;
     card.removeAttribute('data-falling');
+    layer.setAttribute('data-down', '');
     if (!row.querySelector('[data-falling]')) row.removeAttribute('data-fallrow');
     timer = window.setTimeout(putOut, Math.max(F.pressMs, stopLight ? F.hangMs + 55 + 235 - landMs : 0) / rate);
     if (card.isConnected) {
@@ -272,7 +287,8 @@ export function startFall(uid: string, card: HTMLElement): boolean {
     }
     land(uid);
   };
-  const fall = paced(card.animate(body, { duration: landMs }));
+  // `backwards`: a browser may give the start a time a frame ahead, and without it that frame shows the minion already in its slot.
+  const fall = paced(card.animate(body, { duration: landMs, fill: 'backwards' }));
   fall.addEventListener('finish', touchdown);
   fall.addEventListener('cancel', touchdown);
   return true;

@@ -522,6 +522,35 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  *                                 Waking Rift through `castSpell`), `discoverTier7` (Genesis) or `topTribeMinion`
  *                                 (Bonds: Quillen's Time pick). The tier-up grant is unchanged. (War / Genesis / Bonds)
  *  · `eotTierMinion`              End of Turn: a random minion of your Tier to hand. (Time)
+ *  FIBBSY AND TIFF (owner 2026-12-29, R-ANCFIBBSY-01..06 / R-ANCTIFF-01..06), un-archived with these pairings:
+ *  · `avengeGrantCard` `count`    Fibbsy × Death: a Ruby card is minted (`mintRubies` / combat `grantRubies`), `count` per fire.
+ *  · `attacksCastRuby`            COMBAT: Gorun's `ancientAttackGold` meter with `ruby`: every Nth attack casts a permanent Ruby on
+ *                                 the attacker (`playRubyOn`). The tally is carried between fights. (War)
+ *  · `rubyWealthGets`             the reducer's Ruby Wealth: `special` Special Rubies, then `plain` Rubies. (Genesis)
+ *  · `eotRubyEachMinion`          the `ancientBatchBEot` recurring entry: one Ruby cast per board minion. (Time)
+ *  · `rubiesCastOnAdjacent`       the reducer's hand Ruby branch (`ancientRubyAdjacent`), board row or Shop row. (Bonds)
+ *  · `tamerStartsAt`              `dragonTamerCostOf`'s starting price. (Fortune)
+ *  · `socBuffTribePerPlayed`      Braum's `ancientSocBuffAll`, Dragons only, x `dragonsPlayed` (counted from the run's start). (War)
+ *  · `tamerExtraCopyLocked`       `ancientAfterDiscoverTaken` on the 'dragonTamer' Discover origin; hand full: none. (Genesis)
+ *  · `sotDiscoverTribeOfTier`     its own Start-of-Turn beat; Dragon Tamer is passive (`power`). (Time)
+ *  · `tribePlayBuffsOthers`       `ancientOnPlay`. (Bonds)
+ *  RUNESMITH, GUARDIAN, HARLAN AND ODELLE (owner 2026-12-29, R-ANCRUNESMITH / R-ANCGUARDIAN / R-ANCHARLAN / R-ANCODELLE -01..06),
+ *  "BATCH D" below. "For each rune you own" is `runesOwned` (a doubled rune counts twice), read live.
+ *  · `socTriggerLeftmostEcho`     COMBAT: `QuestCombatMods.ancientSocEcho`. Runesmith × Death.
+ *  · `eotGoldPerRune`, `eotBannersPerRune`, `eotTakeTopTierOffer`, `eotExhibition`   the `ancientBatchBEot` recurring entry.
+ *  · `socBuffPerRune`             Braum's `ancientSocBuffAll`, x runes. (Runesmith × War)
+ *  · `thirdRuneDiscoverGilded`    `ancientSyncPass1`, at the action boundary where the rune count reaches it, once a game.
+ *  · `sotShopSpellPerRune`, `sotFreeRefreshPerRune`   their own Start-of-Turn beats.
+ *  · `playBuffsTypePerRune`       `ancientOnPlay`. (Runesmith × Bonds)
+ *  · `avengeGiveWard`             `ancientHeroAvengeShopDeath`; COMBAT: `QuestCombatMods.ancientWardAvenge`. (Guardian × Death)
+ *  · `firstBuysCost` `perRune`    Frank × Time's price cap, one buy a turn per rune. (Guardian × Fortune)
+ *  · `socBuffLeftmostPerRune`     COMBAT: `QuestCombatMods.ancientSocLeftmost`. (Guardian × War)
+ *  · `pickDiscoverTier7EpicLock`  the pick; the card's `lockedUntilEpicRune`, opened by `ancientSyncPass1`. (Guardian × Genesis)
+ *  · `avengeBuyoutDiscount`       `ancientHeroAvengeShopDeath`; COMBAT: `ancientAvengePulse`, counted at settle. (Harlan × Death)
+ *  · `buyoutStartsAt`             `buyoutCostOf`'s starting price. (Harlan × Fortune)
+ *  · `buyoutBuffsPerCard`, `buyoutCopiesTopTier`   `ancientAfterBuyout`; `buyoutTopTribeShop`: `ancientBuyoutRefresh`.
+ *  · `exhibition...`              `runExhibition`, the one Exhibition (a play, or Time's End of Turn). (Odelle)
+ *
  *  THE 2026-11-10 BATCH A (owner pairings 2026-11-10). Its hero Avenges (Rascal 4, Gambler 4, Flint 4) are the 2026-10-09
  *  shape: ONE running count across the Shop (`batchAShopDeath`, called from `ancientHeroAvengeShopDeath`) and combat.
  *  RASCAL (`baggerben`, All In, `allIn`: "Gain 1 Gold, plus 2 for every turn since you last used this.", 2 uses a game).
@@ -636,7 +665,7 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  * Serialisable plain data throughout, so saves / snapshots / replays can carry it cheaply later (not in the MVP).
  */
 import { inRunTribes, makeRng, type CardDef, type EffectDef, type Keyword, type QuestCombatMods, type RiseTint, type Tribe } from '@game/core';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, EPIC_RUNES } from '@game/content';
 import { handCap, HERO_FX_ANCHOR, spellPowerBy, mixSeed, type DiscoverAncientTag, type BoardCard, type Commission, type CommissionKind, type RunState, type ShopCard, type SotBeatFx } from './state';
 import { pushSotBeat, recordSotBeat } from './sotBeat';
 import { STARFORM_ID } from './starform';
@@ -651,6 +680,8 @@ import { COMMISSION_DELAY, COMMISSION_TEXT, hasBattlecry, syncRunTribes } from '
 import { defIsTribe } from './recruit'; // the 2026-10-27 batch
 import { captureHeroStir } from './shopStir';
 import { allInPayoutOf, isTribe } from './recruit'; // the 2026-11-10 batch A
+import { fireOnRubyPlayed, mintRubies, rubyStatBonus } from './recruit'; // Fibbsy
+import { buyoutCostOf, exhibitionGrantOf, takeOfferToHand, threeDistinctTypes, uncontrolledTribes } from './recruit'; // Harlan, Odelle
 import { KESHI_CROWN_THRESHOLD } from './config';
 import { bannerRecipientsOf, fireShopUnitedFront, shopSpellsBoughtThisTurn, unitedFrontMult } from './recruit'; // the 2026-11-10 batch B
 import { runSpells } from './spellPool';
@@ -786,7 +817,7 @@ export type AncientEffect =
   /** Clearance's refresh draws only minions of your most common type (the cost rides the pairing's `power`). */
   | { do: 'clearanceTopTribe' }
   /** Clearance is passive; the first `count` minions you buy each turn cost `price` Gold. */
-  | { do: 'firstBuysCost'; count: number; price: number }
+  | { do: 'firstBuysCost'; count: number; price: number; /** Guardian × Fortune: `count` buys for each rune you own. */ perRune?: true }
   /** Selling a minion bought from a Clearance Shop gives its current stats to a random friendly minion. */
   | { do: 'clearanceSaleGivesStats' }
   // ── Xerox (Copy Machine) ──
@@ -994,7 +1025,7 @@ export type AncientEffect =
   // ── Gildmaster (Gildcrafter) ──
   /** Avenge (`every`), Shop AND combat: get `cardId`. Per phase (R-AVENGE-PER-COMBAT-01), unless `carry`: then it is
    *  "When N friendly minions die", one running count across the Shop and every fight (R-ANCIENT-CARRYOVER-01). */
-  | { do: 'avengeGrantCard'; every: number; cardId: string; carry?: true }
+  | { do: 'avengeGrantCard'; every: number; cardId: string; carry?: true; /** How many per fire (default 1). A Ruby is minted at the live Ruby strength. */ count?: number }
   /** Hero-level Pummel (`every`), once per combat: +1 use of the hero power's whole-game budget. */
   | { do: 'pummelPowerUse'; every: number }
   /** Every Triple Reward triggers twice. */
@@ -1141,6 +1172,8 @@ export type AncientEffect =
   | { do: 'firstTribeBuyFree'; tribe: Tribe }
   /** Start of Combat: your `tribe` minions gain +a/+h for every `tribe` minion bought this game. */
   | { do: 'socBuffTribePerBought'; tribe: Tribe; attack: number; health: number }
+  /** Start of Combat: your `tribe` minions gain +attack/+health for each Dragon played this game (Tiff). */
+  | { do: 'socBuffTribePerPlayed'; tribe: Tribe; attack: number; health: number }
   /** Your first Refresh each turn draws only `tribe` minions. */
   | { do: 'firstRefreshTribe'; tribe: Tribe }
   /** End of Turn: your minions gain +a/+h for every `tribe` minion bought this turn. */
@@ -1187,6 +1220,74 @@ export type AncientEffect =
   | { do: 'deathGivesAttack'; perTurn?: number }
   /** Every `every` friendly attacks (a running count): gain `gold` Gold next turn. */
   | { do: 'attacksGold'; every: number; gold: number }
+  // ── Fibbsy (Ruby Wealth) ──
+  /** Every `every`th friendly attack (one running count, carried between fights) casts a permanent Ruby on the attacker. */
+  | { do: 'attacksCastRuby'; every: number }
+  /** Ruby Wealth gets `special` Special Rubies and `plain` Rubies instead of its own two. */
+  | { do: 'rubyWealthGets'; special: number; plain: number }
+  /** End of Turn: cast a Ruby on each of your minions. */
+  | { do: 'eotRubyEachMinion' }
+  /** A Ruby cast from hand on a minion is also cast on one minion next to it. */
+  | { do: 'rubiesCastOnAdjacent' }
+  // ── Tiff (Dragon Tamer) ──
+  /** Dragon Tamer's price starts (and starts again after each use) at `gold`. */
+  | { do: 'tamerStartsAt'; gold: number }
+  /** Dragon Tamer also gets a plain copy of an option you did not pick, locked for `turns` turns. */
+  | { do: 'tamerExtraCopyLocked'; turns: number }
+  /** Start of Turn: Discover a `tribe` minion of your Shop tier. */
+  | { do: 'sotDiscoverTribeOfTier'; tribe: Tribe }
+  /** When you play a `tribe` minion, your other `tribe` minions gain +attack/+health. */
+  | { do: 'tribePlayBuffsOthers'; tribe: Tribe; attack: number; health: number }
+  // ── Runesmith (Forgemaster) ──
+  /** Start of Combat: trigger your left-most Echo; twice with `twiceAt` runes or more. */
+  | { do: 'socTriggerLeftmostEcho'; twiceAt: number }
+  /** End of Turn: gain `gold` Gold next turn for each rune you own. */
+  | { do: 'eotGoldPerRune'; gold: number }
+  /** Start of Combat: your minions gain +attack/+health for each rune you own. */
+  | { do: 'socBuffPerRune'; attack: number; health: number }
+  /** Once a game, when you own `runes` runes: Discover a Gilded minion. */
+  | { do: 'thirdRuneDiscoverGilded'; runes: number }
+  /** Start of Turn: a random Shop spell for each rune you own. */
+  | { do: 'sotShopSpellPerRune' }
+  /** When you play a minion, your other minions that share a type with it gain +attack/+health for each rune you own. */
+  | { do: 'playBuffsTypePerRune'; attack: number; health: number }
+  // ── Guardian (Runeguard) ──
+  /** Avenge (`every`), Shop AND combat: a random friendly minion without Ward gains it. */
+  | { do: 'avengeGiveWard'; every: number }
+  /** Start of Combat: your left-most minion gains Taunt and +attack/+health for each rune you own. */
+  | { do: 'socBuffLeftmostPerRune'; attack: number; health: number }
+  /** At the pick: Discover a Tier 7 minion, locked in hand until you own an Epic rune. */
+  | { do: 'pickDiscoverTier7EpicLock' }
+  /** Start of Turn: gain `count` free Refreshes for each rune you own. */
+  | { do: 'sotFreeRefreshPerRune'; count: number }
+  /** End of Turn: a minion of each type gains +attack/+health for each rune you own. */
+  | { do: 'eotBannersPerRune'; attack: number; health: number }
+  // ── Harlan (Buyout) ──
+  /** Avenge (`every`), Shop AND combat: Buyout costs `gold` less until its next use. */
+  | { do: 'avengeBuyoutDiscount'; every: number; gold: number }
+  /** Buyout's price starts (and starts again after each use) at `gold`. */
+  | { do: 'buyoutStartsAt'; gold: number }
+  /** Buyout gives your minions +attack/+health for each card it takes. */
+  | { do: 'buyoutBuffsPerCard'; attack: number; health: number }
+  /** Buyout also gets a plain copy of the highest-Tier minion it takes. */
+  | { do: 'buyoutCopiesTopTier' }
+  /** End of Turn: take the highest-Tier minion in the Shop for free. */
+  | { do: 'eotTakeTopTierOffer' }
+  /** The Shop after a Buyout draws only your most common type. */
+  | { do: 'buyoutTopTribeShop' }
+  // ── Odelle (Exhibition) ──
+  /** Exhibition triggers the Echo of the minion in the middle. */
+  | { do: 'exhibitionMiddleEcho' }
+  /** Each Exhibition gives `gold` Gold, up to `perTurn` a turn. */
+  | { do: 'exhibitionGold'; gold: number; perTurn: number }
+  /** The minion in the middle gains Ward. */
+  | { do: 'exhibitionMiddleWard' }
+  /** The first Exhibition each turn gets a random minion of a type you do not control. */
+  | { do: 'exhibitionFirstNewType' }
+  /** End of Turn: Exhibition triggers for each minion between two others of three different types. */
+  | { do: 'eotExhibition' }
+  /** Exhibition hits all your minions. */
+  | { do: 'exhibitionHitsAll' }
   /** Blade Mastery also gives the same Health. */
   | { do: 'bladeMasteryHealth' }
   /** Start of Combat: your `count` left-most minions gain Ward and Flurry for that combat. */
@@ -2944,6 +3045,222 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'tribeBuyBuffsOthers', tribe: 'dwarf', attack: 2, health: 2 }],
     },
   },
+  // FIBBSY (owner 2026-12-29, the owner's marks on the "Archived hero Ancients" page, R-ANCFIBBSY-01..06). Ruby Wealth (1 Gold,
+  // untargeted, twice per turn) = "Get 2 Rubies. Usable twice per turn."
+  fibbsy: {
+    death: {
+      offerText: '**Avenge (3):** get **2 Rubies**.',
+      powerText: '{base} **Avenge (3):** get **2 Rubies** (**{gmDeathLeft}** more to go).',
+      effects: [{ do: 'avengeGrantCard', every: 3, cardId: 'ruby', count: 2 }],
+    },
+    fortune: {
+      offerText: 'Ruby Wealth costs **0 Gold**.',
+      powerText: '{base} It costs **0 Gold**.',
+      power: { cost: 0 },
+      effects: [],
+    },
+    war: {
+      // One running count carried between fights (Gorun × Fortune's meter). The Ruby is permanent, as printed.
+      offerText: 'Every **3** attacks by your minions, cast a **Ruby** on the attacker. It is permanent.',
+      powerText: '{base} Every **3** attacks by your minions, cast a **Ruby** on the attacker. It is permanent (**{goLeft}** more to go).',
+      effects: [{ do: 'attacksCastRuby', every: 3 }],
+    },
+    genesis: {
+      // The owner's note: "have it grant 1 special ruby and 1 regular ruby".
+      offerText: 'Ruby Wealth gets you **1 Special Ruby** and **1 Ruby** instead of 2 Rubies.',
+      powerText: 'Get **1 Special Ruby** and **1 Ruby**. Usable **twice** per turn.',
+      effects: [{ do: 'rubyWealthGets', special: 1, plain: 1 }],
+    },
+    time: {
+      offerText: '**End of Turn:** cast a **Ruby** on each of your minions.',
+      powerText: '{base} **End of Turn:** cast a **Ruby** on each of your minions.',
+      effects: [{ do: 'eotRubyEachMinion' }],
+    },
+    bonds: {
+      // Kindness × Bonds' shape ("Gifts you cast on a minion also cast on a minion next to it"): Rubies YOU cast, from hand.
+      offerText: '**Rubies** you cast on a minion also cast on a minion next to it.',
+      powerText: '{base} **Rubies** you cast on a minion also cast on a minion next to it.',
+      effects: [{ do: 'rubiesCastOnAdjacent' }],
+    },
+  },
+  // TIFF (owner 2026-12-29, the owner's marks on the "Archived hero Ancients" page, R-ANCTIFF-01..06). Dragon Tamer (untargeted, once
+  // per turn) = "Discover a Dragon. Costs 5 Gold, reduced by 1 when you buy a Dragon or a spell." "A Dragon" is any minion
+  // that counts as one (`defIsTribe`: a dual type and an All-types minion included).
+  tiff: {
+    death: {
+      offerText: '**Avenge (4):** get a random Dragon.',
+      powerText: '{base} **Avenge (4):** get a random Dragon (**{flDeathLeft}** more to go).',
+      effects: [{ do: 'avengeGrantTribeMinion', every: 4, tribe: 'dragon' }],
+    },
+    fortune: {
+      offerText: 'Dragon Tamer starts at **2 Gold** instead of 5.',
+      powerText: '**Discover** a Dragon. Costs **2 Gold**, reduced by 1 when you buy a Dragon or a spell.',
+      effects: [{ do: 'tamerStartsAt', gold: 2 }],
+    },
+    war: {
+      // The owner's note: "start of combat: give your dragons +3/+3 for each dragon you've played this game"
+      offerText: '**Start of Combat:** give your Dragons **+3/+3** for each Dragon you have played this game.',
+      powerText: '{base} **Start of Combat:** give your Dragons **+{tfWarA}/+{tfWarH}** (+3/+3 for each Dragon you have played this game: **{tfPlayed}** so far).',
+      effects: [{ do: 'socBuffTribePerPlayed', tribe: 'dragon', attack: 3, health: 3 }],
+    },
+    genesis: {
+      // The owner's note: "but it is locked for 1 turn."
+      offerText: 'Dragon Tamer also gets you a plain copy of a Dragon you did not pick. It is locked for **1** turn.',
+      powerText: '{base} You also get a plain copy of a Dragon you did not pick. It is locked for **1** turn.',
+      effects: [{ do: 'tamerExtraCopyLocked', turns: 1 }],
+    },
+    time: {
+      // The owner's note: "from your tier" (exactly your Shop tier).
+      offerText: 'Dragon Tamer becomes passive. **Start of Turn:** **Discover** a Dragon from your Shop tier.',
+      powerText: '**Start of Turn:** **Discover** a Dragon from your Shop tier (**Tier {tfTier}**).',
+      power: { passive: true },
+      effects: [{ do: 'sotDiscoverTribeOfTier', tribe: 'dragon' }],
+    },
+    bonds: {
+      offerText: 'When you play a Dragon, give your other Dragons **+2/+2**.',
+      powerText: '{base} When you play a Dragon, give your other Dragons **+2/+2**.',
+      effects: [{ do: 'tribePlayBuffsOthers', tribe: 'dragon', attack: 2, health: 2 }],
+    },
+  },
+  // RUNESMITH (owner 2026-12-29, the "Archived hero Ancients" page, R-ANCRUNESMITH-01..06). Forgemaster (passive) = "On turn 5,
+  // visit the Runeforge." No pairing grants a Runeforge visit (the owner's law, R-ANCRUNESMITH-07): they pay by the runes owned.
+  runesmith: {
+    death: {
+      // The owner's note on an Echo per rune: "way very very strong". So once, and twice at 3 runes.
+      offerText: '**Start of Combat:** trigger your left-most **Echo**. With **3** runes, trigger it **twice**.',
+      powerText: '{base} **Start of Combat:** trigger your left-most **Echo**. With **3** runes, trigger it **twice** (you own **{runes}**).',
+      effects: [{ do: 'socTriggerLeftmostEcho', twiceAt: 3 }],
+    },
+    fortune: {
+      offerText: '**End of Turn:** gain **1 Gold** next turn for each rune you own.',
+      powerText: '{base} **End of Turn:** gain **{rnGold} Gold** next turn (1 for each rune you own: **{runes}**).',
+      effects: [{ do: 'eotGoldPerRune', gold: 1 }],
+    },
+    war: {
+      offerText: '**Start of Combat:** give your minions **+4/+4** for each rune you own.',
+      powerText: '{base} **Start of Combat:** give your minions **+{rnWarA}/+{rnWarH}** (+4/+4 for each rune you own: **{runes}**).',
+      effects: [{ do: 'socBuffPerRune', attack: 4, health: 4 }],
+    },
+    genesis: {
+      // The owner's note: "discover a gilded minion when you equip your third rune".
+      offerText: 'When you get your **third** rune, **Discover** a **Gilded** minion.',
+      powerText: '{base} When you get your **third** rune, **Discover** a **Gilded** minion ({rnGen}).',
+      effects: [{ do: 'thirdRuneDiscoverGilded', runes: 3 }],
+    },
+    time: {
+      offerText: '**Start of Turn:** get a random Shop spell for each rune you own.',
+      powerText: '{base} **Start of Turn:** get a random Shop spell for each rune you own (**{runes}**).',
+      effects: [{ do: 'sotShopSpellPerRune' }],
+    },
+    bonds: {
+      offerText: 'When you play a minion, give your other minions of its type **+1/+1** for each rune you own.',
+      powerText: '{base} When you play a minion, give your other minions of its type **+{rnBondsA}/+{rnBondsH}** (+1/+1 for each rune you own: **{runes}**).',
+      effects: [{ do: 'playBuffsTypePerRune', attack: 1, health: 1 }],
+    },
+  },
+  // GUARDIAN (owner 2026-12-29, the "Archived hero Ancients" page, R-ANCGUARDIAN-01..06). Runeguard (passive) = "On turn 8, visit
+  // the Epic Runeforge."
+  runeguard: {
+    death: {
+      offerText: '**Avenge (3):** give a random friendly minion **Ward**.',
+      powerText: '{base} **Avenge (3):** give a random friendly minion **Ward** (**{bdDeathLeft}** more to go).',
+      effects: [{ do: 'avengeGiveWard', every: 3 }],
+    },
+    fortune: {
+      offerText: 'Each turn, buy **1** minion for **1 Gold** for each rune you own.',
+      powerText: '{base} Each turn, buy **1** minion for **1 Gold** for each rune you own (**{timeLeft}** of **{runes}** left this turn).',
+      effects: [{ do: 'firstBuysCost', count: 1, price: 1, perRune: true }],
+    },
+    war: {
+      offerText: '**Start of Combat:** give your left-most minion **Taunt** and **+10/+10** for each rune you own.',
+      powerText: '{base} **Start of Combat:** give your left-most minion **Taunt** and **+{gdWarA}/+{gdWarH}** (+10/+10 for each rune you own: **{runes}**).',
+      effects: [{ do: 'socBuffLeftmostPerRune', attack: 10, health: 10 }],
+    },
+    genesis: {
+      offerText: '**Discover** a **Tier 7** minion. It unlocks when you buy an **Epic** rune.',
+      powerText: '{base} **Discover** a **Tier 7** minion. It unlocks when you buy an **Epic** rune ({gdLock}).',
+      effects: [{ do: 'pickDiscoverTier7EpicLock' }],
+    },
+    time: {
+      offerText: '**Start of Turn:** gain **2** free Refreshes for each rune you own.',
+      powerText: '{base} **Start of Turn:** gain **{gdRolls}** free Refreshes (2 for each rune you own: **{runes}**).',
+      effects: [{ do: 'sotFreeRefreshPerRune', count: 2 }],
+    },
+    bonds: {
+      offerText: '**End of Turn:** give a minion of each type **+3/+3** for each rune you own.',
+      powerText: '{base} **End of Turn:** give a minion of each type **+{gdBondsA}/+{gdBondsH}** (+3/+3 for each rune you own: **{runes}**).',
+      effects: [{ do: 'eotBannersPerRune', attack: 3, health: 3 }],
+    },
+  },
+  // HARLAN (owner 2026-12-29, the "Archived hero Ancients" page, R-ANCHARLAN-01..06). Buyout (untargeted, once per turn) = "Take
+  // every card in the Shop, then refresh it. Costs 11 Gold, reduced by 1 each turn."
+  harlan: {
+    death: {
+      offerText: '**Avenge (5):** Buyout costs **1 Gold** less.',
+      powerText: '{base} **Avenge (5):** Buyout costs **1 Gold** less (**{bdDeathLeft}** more to go, costs **{haCost}** Gold now).',
+      effects: [{ do: 'avengeBuyoutDiscount', every: 5, gold: 1 }],
+    },
+    fortune: {
+      offerText: 'Buyout starts at **8 Gold** instead of **11**.',
+      powerText: 'Take every card in the Shop, then refresh it. Costs **8 Gold**, reduced by 1 each turn.',
+      effects: [{ do: 'buyoutStartsAt', gold: 8 }],
+    },
+    war: {
+      offerText: 'When you use Buyout, give your minions **+2/+2** for each card you take.',
+      powerText: '{base} When you use Buyout, give your minions **+2/+2** for each card you take{haWar}.',
+      effects: [{ do: 'buyoutBuffsPerCard', attack: 2, health: 2 }],
+    },
+    genesis: {
+      offerText: 'Buyout also gets you a plain copy of the **highest tier** minion it takes.',
+      powerText: '{base} You also get a plain copy of the **highest tier** minion it takes.',
+      effects: [{ do: 'buyoutCopiesTopTier' }],
+    },
+    time: {
+      // The owner's note: "make it take the highest tier minion in the shop for free".
+      offerText: '**End of Turn:** take the **highest tier** minion in the Shop for free.',
+      powerText: '{base} **End of Turn:** take the **highest tier** minion in the Shop for free.',
+      effects: [{ do: 'eotTakeTopTierOffer' }],
+    },
+    bonds: {
+      offerText: 'After a Buyout, the new Shop is filled with your **most common type**.',
+      powerText: '{base} The new Shop is filled with your **most common type**{haTribe}.',
+      effects: [{ do: 'buyoutTopTribeShop' }],
+    },
+  },
+  // ODELLE (owner 2026-12-29, the "Archived hero Ancients" page, R-ANCODELLE-01..06). Exhibition (passive) = "Play a minion between
+  // two others of three different types: all three gain +1/+1. Improves +1/+1 every 4 cards played."
+  odelle: {
+    death: {
+      offerText: 'If the minion you play in the middle has an **Echo**, trigger it.',
+      powerText: '{base} If the minion you play in the middle has an **Echo**, trigger it.',
+      effects: [{ do: 'exhibitionMiddleEcho' }],
+    },
+    fortune: {
+      offerText: 'Each Exhibition also gives you **1 Gold**. Up to **3** each turn.',
+      powerText: '{base} Each Exhibition also gives you **1 Gold**. Up to **3** each turn (**{odGoldLeft}** left this turn).',
+      effects: [{ do: 'exhibitionGold', gold: 1, perTurn: 3 }],
+    },
+    war: {
+      offerText: 'The minion you play in the middle also gains **Ward**.',
+      powerText: '{base} The minion you play in the middle also gains **Ward**.',
+      effects: [{ do: 'exhibitionMiddleWard' }],
+    },
+    genesis: {
+      offerText: 'Your first Exhibition each turn also gets you a random minion of a type you **do not control**.',
+      powerText: '{base} Your first Exhibition each turn also gets you a random minion of a type you **do not control**.{odGenNow}',
+      effects: [{ do: 'exhibitionFirstNewType' }],
+    },
+    time: {
+      offerText: '**End of Turn:** trigger Exhibition for each minion that sits between two others of three different types.',
+      powerText: '{base} **End of Turn:** trigger Exhibition for each minion that sits between two others of three different types (**{odSpots}** right now).',
+      effects: [{ do: 'eotExhibition' }],
+    },
+    bonds: {
+      offerText: 'Exhibition hits **all** your minions.',
+      powerText: '{base} It hits **all** your minions.',
+      effects: [{ do: 'exhibitionHitsAll' }],
+    },
+  },
   // JUGGLER (owner pairings 2026-11-10, quoted above each entry). Carnival Coin (passive) = "Every 3 minions you buy, get a
   // Carnival Coin." The Coin (`carnivalcoin`) = "Gain 1 Gold. Give your minions +1/+1."
   juggler: {
@@ -3673,7 +3990,20 @@ export interface AncientsState {
   /** MEMBRANCE × GENESIS: Memory minions bought on `wave` (0 = the next one is "the first"). Ticked while Ancients are
    *  on, whatever is picked. A new wave reads 0. */
   memoryBuys?: { wave: number; n: number };
-  /** GORUN × FORTUNE: friendly attacks since the last Gold (the running count, since the pick). */
+  /** TIFF: Dragons played this game (War's count). Ticked while Ancients are on, whatever is picked, so plays made before
+   *  the pick count. */
+  dragonsPlayed?: number;
+  /** GUARDIAN / HARLAN × DEATH: friendly deaths toward the next Avenge (per phase, R-AVENGE-PER-COMBAT-01). */
+  batchDDeaths?: number;
+  /** RUNESMITH × GENESIS: the Gilded Discover has been given (once a game). */
+  runesmithGildPaid?: true;
+  /** HARLAN × DEATH: the Gold its Avenges took off Buyout since its last use. */
+  buyoutCut?: number;
+  /** ODELLE × FORTUNE: Gold its Exhibitions gave on `wave`. */
+  exhibitionGold?: { wave: number; n: number };
+  /** ODELLE × GENESIS: the turn whose first Exhibition has happened. */
+  exhibitionFirstWave?: number;
+  /** GORUN × FORTUNE / FIBBSY × WAR: friendly attacks since the last payout (the running count, since the pick). */
   gorunAttacks?: number;
   /** ANCIENT PASS 2 × Gorun × Death: Attack gifts made in the Shop on `wave` ("twice per turn"; the fight gets the rest). */
   gorunGives?: { wave: number; n: number };
@@ -3817,7 +4147,7 @@ function pickLookBack(state: RunState, a: AncientsState): void {
   const coinNeed = ancientCoinNeed(state);
   if (effectOf(state, 'coinEvery') && (state.jugglerBuys ?? 0) >= coinNeed) state.jugglerBuys = Math.max(0, coinNeed - 1);
   // FRANK × TIME: "the first 3 minions you buy each turn": the minions already bought this turn are among them.
-  if (effectOf(state, 'firstBuysCost') && a.timeBuys?.wave !== state.wave) {
+  if (effectOf(state, 'firstBuysCost') && !effectOf(state, 'firstBuysCost')?.perRune && a.timeBuys?.wave !== state.wave) {
     const bought = gorrMinionBuysThisTurn(state);
     if (bought > 0) a.timeBuys = { wave: state.wave, n: bought };
   }
@@ -4195,6 +4525,7 @@ export function ancientPowerText(state: RunState, base: string, combat: AncientP
   text = batch6PowerText(state, text, combat);
   text = batchBPowerText(state, text, combat);
   text = batchAPowerText(state, text, combat); // RASCAL / GAMBLER / PETE / FLINT / JUGGLER
+  text = batchDPowerText(state, text, combat); // RUNESMITH / GUARDIAN / HARLAN / ODELLE
   text = batchCPowerText(state, text, base);
   text = pass2PowerText(state, text, combat); // ANCIENT PASS 2
   text = duosPowerText(state, text); // PRIESTESS / MAGICIAN
@@ -4519,7 +4850,7 @@ export function ancientSotSource<T extends { label: string }>(state: RunState, s
  */
 const AVENGE_COUNT_FIELDS = [
   'hunchDeaths', 'xeroxDeaths', 'tradesDeaths', 'gorrDeaths', 'nadjaDeaths', 'brackusDeaths', 'rayseDeaths', 'cassenDeaths',
-  'gildDeaths', 'keshiDeaths', 'batchBDeaths', 'rascalDeaths', 'gamblerDeaths', 'flintDeaths', 'cindyDeaths',
+  'gildDeaths', 'keshiDeaths', 'batchBDeaths', 'rascalDeaths', 'gamblerDeaths', 'flintDeaths', 'cindyDeaths', 'batchDDeaths',
 ] as const satisfies readonly (keyof AncientsState)[];
 
 /** Discard every hero Avenge's partial progress (see `AVENGE_COUNT_FIELDS`). A no-op without Ancients. A count whose
@@ -4670,6 +5001,7 @@ export function ancientCombatMods(state: RunState): Partial<QuestCombatMods> {
   Object.assign(out, batch6CombatMods(state));
   Object.assign(out, batchBCombatMods(state));
   Object.assign(out, batchACombatMods(state)); // RASCAL / GAMBLER / FLINT
+  Object.assign(out, batchDCombatMods(state)); // RUNESMITH / GUARDIAN / HARLAN
   Object.assign(out, batchCCombatMods(state));
   Object.assign(out, pass2CombatMods(state)); // ANCIENT PASS 2: Frank × War, Midas × War
   Object.assign(out, duosCombatMods(state)); // PRIESTESS × WAR, MAGICIAN × WAR
@@ -4804,6 +5136,7 @@ export function ancientAfterCombat(state: RunState, result: CombatResult): void 
   batch6AfterCombat(state, a, result); // KESHI × DEATH: the running Avenge count + the fight's Crown advances
   batchBAfterCombat(state, a, result); // MERRIN / EMISSARY / EMERALD WARDEN: the running Avenge + spell counts
   batchAAfterCombat(state, a, result); // RASCAL / GAMBLER / FLINT × DEATH: the running Avenge counts + the fight's pulses
+  batchDAfterCombat(state, a, result); // HARLAN × DEATH: the fight's Buyout discounts
   batchCAfterCombat(state, a, result); // GORUN × FORTUNE: the running attack count
   cindyAfterCombat(state, a, result); // CINDY × DEATH: the running Avenge count; WAR: an Engraved gild stays
   // INDY × TIME (R-ANCFIX-05): an Engraved right-most body the Start of Combat gild reached stays Gilded (the Cindy × War
@@ -4959,6 +5292,8 @@ export function ancientStartOfTurn(state: RunState): void {
   batch6StartOfTurn(state); // MIDAS × WAR, KESHI × TIME, QUILLEN × TIME
   batchAStartOfTurn(state); // RASCAL × TIME
   batchCStartOfTurn(state); // MEMBRANCE × TIME, MIMIC × TIME
+  tiffStartOfTurn(state); // TIFF × TIME
+  batchDStartOfTurn(state); // RUNESMITH × TIME, GUARDIAN × TIME
   duosStartOfTurn(state); // MAGICIAN × TIME
   cindyStartOfTurn(state); // CINDY × TIME
   darahStartOfTurn(state); // DARAH × TIME
@@ -5054,6 +5389,8 @@ export function ancientOnPlay(state: RunState, played: BoardCard): void {
   bramOnPlay(state, played); // BRAUM: War's Gilded-play count, Bonds' grant
   gildmasterOnPlay(state, played); // GILDMASTER × BONDS: a Gilded play buffs your Gilded minions, repeated per gild
   repeteOnPlay(state, played); // RE-PETE × WAR: a duplicate play buffs your other minions
+  tiffOnPlay(state, played); // TIFF: War's Dragon count, Bonds' grant
+  runesmithOnPlay(state, played); // RUNESMITH × BONDS
   cindaraOnPlay(state, played); // CINDARA × FORTUNE: a Whelp played from hand banks Gold next turn
   const e = effectOf(state, 'playParityBuff');
   if (!e) return;
@@ -5224,7 +5561,7 @@ export function ancientTimeBuysLeft(state: RunState): number {
   const e = effectOf(state, 'firstBuysCost');
   if (!e) return 0;
   const tb = live(state)?.timeBuys;
-  return Math.max(0, e.count - (tb?.wave === state.wave ? tb.n : 0));
+  return Math.max(0, e.count * (e.perRune ? runesOwned(state) : 1) - (tb?.wave === state.wave ? tb.n : 0));
 }
 
 /** TIME: the price cap on the next minion buy (the Time price while buys are left this turn), else undefined. */
@@ -5237,6 +5574,7 @@ export function ancientTimePrice(state: RunState): number | undefined {
 export function ancientNoteMinionBuy(state: RunState): void {
   const a = live(state);
   if (!a || !effectOf(state, 'firstBuysCost')) return;
+  if (effectOf(state, 'firstBuysCost')?.perRune && ancientTimeBuysLeft(state) <= 0) return; // GUARDIAN: a rune bought later this turn still opens its buy
   const n = a.timeBuys?.wave === state.wave ? a.timeBuys.n : 0;
   a.timeBuys = { wave: state.wave, n: n + 1 };
 }
@@ -6707,9 +7045,10 @@ export function ancientHeroAvengeShopDeath(state: RunState, dead: BoardCard): vo
   if (g) {
     a.gildDeaths = ((a.gildDeaths ?? 0) + 1) % Math.max(1, g.every);
     const def = CARD_INDEX[g.cardId];
-    // GILDMASTER / ROBIN / JUGGLER × DEATH fires on the paying death (the combat half procs on pay too) (R-FX-ANCIENT-PROC-01)
+    // GILDMASTER / ROBIN / JUGGLER / FIBBSY × DEATH fires on the paying death (the combat half procs on pay too) (R-FX-ANCIENT-PROC-01)
     if (a.gildDeaths === 0 && def) procAncient(state);
-    if (a.gildDeaths === 0 && def && state.hand.length < handCap(state)) conjureToHand(state, [def], 1);
+    if (a.gildDeaths === 0 && def?.ruby) mintRubies(state, g.count ?? 1, def.id); // FIBBSY: Rubies are minted, never conjured (hand cap inside)
+    else if (a.gildDeaths === 0 && def && state.hand.length < handCap(state)) conjureToHand(state, [def], g.count ?? 1);
   }
   // KESHI × DEATH: the Crown advances right then; a Crown that is now full pays at the reducer's action boundary
   // (`ancientCrownDueNow`), the Cassen shape.
@@ -6720,6 +7059,7 @@ export function ancientHeroAvengeShopDeath(state: RunState, dead: BoardCard): vo
   }
   batchBShopDeath(state, a); // MERRIN / EMISSARY / EMERALD WARDEN × DEATH: the Shop half of their running Avenge
   batchAShopDeath(state, a); // RASCAL / GAMBLER / FLINT × DEATH
+  batchDShopDeath(state, a); // GUARDIAN / HARLAN × DEATH
   cindyShopDeath(state, a); // CINDY × DEATH: the Shop half of the running Avenge (15), the teammate's Goldcrafter
 }
 
@@ -6869,6 +7209,7 @@ export function ancientSyncPass1(state: RunState): void {
       if (!c.grantedEffects?.some((e) => e.params?.[BRACKUS_BONDS_MARK])) (c.grantedEffects ??= []).push(brackusBondsGraft(bb.attack, bb.health));
     }
   }
+  batchDSync(state, a); // RUNESMITH × GENESIS, GUARDIAN × GENESIS
   if (a.discoGenesisUid) {
     const card = state.hand.find((c) => c.uid === a.discoGenesisUid);
     if (!card) a.discoGenesisUid = undefined;
@@ -7023,7 +7364,7 @@ function batch5CombatMods(state: RunState): Partial<QuestCombatMods> {
     };
   }
   const gd = effectOf(state, 'avengeGrantCard');
-  if (gd) out.ancientGorrAvenge = { every: gd.every, tick: a.gildDeaths ?? 0, ids: [gd.cardId], label: ANCIENTS.death.name, ...(gd.carry ? { carry: true as const } : {}) };
+  if (gd) out.ancientGorrAvenge = { every: gd.every, tick: a.gildDeaths ?? 0, ids: [gd.cardId], label: ANCIENTS.death.name, ...(gd.carry ? { carry: true as const } : {}), ...(CARD_INDEX[gd.cardId]?.ruby ? { rubies: gd.count ?? 1 } : {}) };
   const gw = effectOf(state, 'pummelPowerUse');
   if (gw) out.ancientPummelCharge = { every: gw.every, dealt: a.pummelDealt ?? 0, flag: ANCIENT_GILD_CHARGE_FLAG, label: ANCIENTS.war.name };
   return out;
@@ -7293,6 +7634,7 @@ export function ancientShapeDiscoverPick(state: RunState, tag: AncientDiscoverTa
   if (tag === 'archive' && effectOf(state, 'archiveEchoGilded') && def && hasDeathrattle(def) && !taken.golden) gildMinion(taken, commit ? state : undefined, state);
   if (tag === 'discoDeath' && effectOf(state, 'pickDiscoverEchoLocked')) kw('R');
   if (tag === 'boardCopy') shapeBoardCopy(state, taken); // TOBIN × TIME
+  if (tag === 'guardianGenesis' && !ownsEpicRune(state)) taken.lockedUntilEpicRune = true; // GUARDIAN × GENESIS
   if (tag === 'soulkeeper') soulkeeperOnTaken(state, taken); // UNDERDWELLER × DEATH / WAR (shapes the card only)
 }
 
@@ -7373,6 +7715,7 @@ function batch6OnPick(state: RunState, a: AncientsState): void {
   }
   const dg = effectOf(state, 'pickDiscoverTier7Locked');
   if (dg) queueDiscover(state, { kind: 'minion', tier: 7, exactTier: 7, ...(state.tier < dg.lockTier ? { lockTier: dg.lockTier } : {}), ancientTag: 'discoGenesis' });
+  if (effectOf(state, 'pickDiscoverTier7EpicLock')) queueDiscover(state, { kind: 'minion', tier: 7, exactTier: 7, ancientTag: 'guardianGenesis' });
   const ds = effectOf(state, 'pickSetlistStats');
   if (ds) {
     // DISCO DAN × WAR (ancient pass 1): the Setlist cards you hold gain +a/+h, permanently, once.
@@ -7555,6 +7898,30 @@ export function ancientGiftAdjacent(state: RunState, def: CardDef, target: Board
   return pick;
 }
 
+/**
+ * FIBBSY × BONDS: a Ruby is about to be cast from hand on `target`, a board minion or a Shop minion. Returns the minion next
+ * to it in the same row that the Ruby is also cast on (a random neighbour when it has two, seeded off the run cursor), or
+ * undefined. Chosen BEFORE the cast, because a Dark Ruby may consume a neighbour. `casts` = the casts of this one play.
+ */
+export function ancientRubyAdjacent<T extends BoardCard | ShopCard>(state: RunState, row: readonly T[], target: T, casts: number): T | undefined {
+  if (!live(state) || !effectOf(state, 'rubiesCastOnAdjacent')) return undefined;
+  const i = row.indexOf(target);
+  const near = i < 0 ? [] : [row[i - 1], row[i + 1]].filter((c): c is T => !!c && isMinionId(c.cardId));
+  if (near.length === 0) return undefined;
+  procAncient(state, casts); // FIBBSY × BONDS fires: one per extra cast on the neighbour (R-FX-ANCIENT-PROC-01)
+  if (near.length === 1) return near[0];
+  const rng = makeRng(state.rngCursor);
+  const pick = near[rng.int(near.length)]!;
+  state.rngCursor = rng.state();
+  return pick;
+}
+
+/** FIBBSY: what one use of Ruby Wealth gets. GENESIS: 1 Special Ruby and 1 Ruby instead of 2 Rubies. */
+export function ancientRubyWealthGets(state: RunState): { special: number; plain: number } {
+  const e = live(state) ? effectOf(state, 'rubyWealthGets') : undefined;
+  return e ? { special: e.special, plain: e.plain } : { special: 0, plain: 2 };
+}
+
 // MERRIN
 /** MERRIN × GENESIS: Pocket Magic is a Discover of a Shop spell. */
 export function ancientPocketMagicDiscovers(state: RunState): boolean {
@@ -7649,6 +8016,7 @@ export function ancientSocShopReplays(state: RunState): AncientSocShopReplay[] {
   if (!live(state)?.picked) return out;
   const label = getHero(state.heroId).power.name;
   const add = (fire: (st: RunState) => void): void => { out.push({ label, fire }); };
+  batchDSocShopReplays(state, add); // RUNESMITH × DEATH / WAR, GUARDIAN × WAR
   // INDY × TIME: the right-most minion becomes Gilded. CINDY × WAR (Duos): the left-most.
   if (effectOf(state, 'socGildRightmost')) add((st) => shopSocGildEnd(st, 'right'));
   if (effectOf(state, 'socGildLeftmost')) add((st) => shopSocGildEnd(st, 'left'));
@@ -7669,6 +8037,11 @@ export function ancientSocShopReplays(state: RunState): AncientSocShopReplay[] {
   if (effectOf(state, 'socBuffTribePerBought')) add((st) => {
     const w = effectOf(st, 'socBuffTribePerBought');
     const n = Math.max(0, live(st)?.flintDwarvesBought ?? 0);
+    if (w && n > 0) shopSocBuffAll(st, w.attack * n, w.health * n, w.tribe);
+  });
+  if (effectOf(state, 'socBuffTribePerPlayed')) add((st) => { // TIFF × WAR: Dragons, x Dragons played this game
+    const w = effectOf(st, 'socBuffTribePerPlayed');
+    const n = Math.max(0, live(st)?.dragonsPlayed ?? 0);
     if (w && n > 0) shopSocBuffAll(st, w.attack * n, w.health * n, w.tribe);
   });
   if (effectOf(state, 'socBuffPerPass')) add((st) => {
@@ -7848,7 +8221,8 @@ export function ancientVanguardActivate(state: RunState, reps: number): boolean 
 // SHARED: the End-of-Turn entry, the hero Avenge, the pick, combat, settle, the live text.
 /** Is one of this batch's End-of-Turn pairings live (the `ancientBatchBEot` recurring entry)? */
 export function ancientBatchBEotLive(state: RunState): boolean {
-  return !!live(state) && (!!effectOf(state, 'eotRandomShopSpells') || !!effectOf(state, 'unitedFrontAtEndOfTurn') || !!effectOf(state, 'eotTierMinion'));
+  return !!live(state) && (!!effectOf(state, 'eotRandomShopSpells') || !!effectOf(state, 'unitedFrontAtEndOfTurn') || !!effectOf(state, 'eotTierMinion') || !!effectOf(state, 'eotRubyEachMinion')
+    || !!effectOf(state, 'eotGoldPerRune') || !!effectOf(state, 'eotBannersPerRune') || !!effectOf(state, 'eotTakeTopTierOffer') || !!effectOf(state, 'eotExhibition'));
 }
 
 /** This batch's End of Turn (the Ancient of Time's). KINDNESS: `count` random Shop spells to hand. EMISSARY: United
@@ -7860,6 +8234,13 @@ export function ancientRunBatchBEot(state: RunState, apply: (run: () => void) =>
   if (spells) conjureToHand(state, shopSpellPool(state), Math.max(1, spells.count));
   if (effectOf(state, 'unitedFrontAtEndOfTurn')) apply(() => { fireShopUnitedFront(state); });
   if (effectOf(state, 'eotTierMinion')) conjureToHand(state, tierMinionPool(state), 1);
+  batchDEot(state, apply); // RUNESMITH × FORTUNE, GUARDIAN × BONDS, HARLAN × TIME, ODELLE × TIME
+  // FIBBSY × TIME: a real Ruby cast on each board minion, left to right, all in one wave (the Lapidary rune's Ruby path, so
+  // Ruby strength and every "when you cast a Ruby" watcher count).
+  if (effectOf(state, 'eotRubyEachMinion')) apply(() => {
+    const rb = rubyStatBonus(state);
+    for (const c of [...state.board]) if (state.board.includes(c)) { addBuff(c, 'Ruby', 1 + rb.attack, 1 + rb.health); fireOnRubyPlayed(state, c, 1 + rb.attack, 1 + rb.health); }
+  });
 }
 
 /** The `questTrigger` flag Emerald Warden × Death's combat payout pulses (settle marks the turn's one spent). */
@@ -8000,6 +8381,8 @@ function batchAAvengeOf(state: RunState): { every: number; tick: number } | unde
   if (g) return { every: Math.max(1, g.every), tick: a.gamblerDeaths ?? 0 };
   const f = effectOf(state, 'avengeGrantTribeMinion');
   if (f) return { every: Math.max(1, f.every), tick: a.flintDeaths ?? 0 };
+  const d = effectOf(state, 'avengeGiveWard') ?? effectOf(state, 'avengeBuyoutDiscount'); // GUARDIAN / HARLAN × DEATH
+  if (d) return { every: Math.max(1, d.every), tick: a.batchDDeaths ?? 0 };
   return undefined;
 }
 
@@ -8048,6 +8431,9 @@ function batchACombatMods(state: RunState): Partial<QuestCombatMods> {
   const w = effectOf(state, 'socBuffTribePerBought');
   const bought = Math.max(0, a.flintDwarvesBought ?? 0);
   if (w && bought > 0) out.ancientSocBuffAll = { attack: w.attack * bought, health: w.health * bought, label: ANCIENTS.war.name, tribe: w.tribe };
+  const wp = effectOf(state, 'socBuffTribePerPlayed'); // TIFF × WAR: the same grant, x the Dragons played this game
+  const played = Math.max(0, a.dragonsPlayed ?? 0);
+  if (wp && played > 0) out.ancientSocBuffAll = { attack: wp.attack * played, health: wp.health * played, label: ANCIENTS.war.name, tribe: wp.tribe };
   return out;
 }
 
@@ -8257,6 +8643,298 @@ export function ancientFirstRefreshTribe(state: RunState, refresh: () => void): 
   try { refresh(); } finally { a.rollTribe = undefined; }
 }
 
+// ── Tiff (Dragon Tamer) hooks ────────────────────────────────────────────────────────────────────────────────
+/** TIFF: a minion was PLAYED from hand. A Dragon ticks War's count (always, while Ancients are on); BONDS gives your OTHER
+ *  board Dragons +a/+h, permanently, from the hero-power button. */
+function tiffOnPlay(state: RunState, played: BoardCard): void {
+  const a = live(state);
+  if (!a || !isTribe(played, 'dragon')) return;
+  a.dragonsPlayed = (a.dragonsPlayed ?? 0) + 1;
+  const e = effectOf(state, 'tribePlayBuffsOthers');
+  const others = e ? state.board.filter((c) => c !== played && isTribe(c, e.tribe)) : [];
+  if (!e || others.length === 0) return;
+  procAncient(state); // TIFF × BONDS fires (R-FX-ANCIENT-PROC-01)
+  powerBuff(state, () => { for (const c of others) addBuff(c, ANCIENTS.bonds.name, e.attack, e.health); });
+}
+
+/** TIFF: the Gold Dragon Tamer starts at, before the discounts (5; FORTUNE: 2). Read by `dragonTamerCostOf` alone. */
+export function ancientTamerStart(state: RunState): number {
+  return (live(state) ? effectOf(state, 'tamerStartsAt')?.gold : undefined) ?? 5;
+}
+
+/** TIFF × GENESIS: the origin a Dragon Tamer Discover carries, so its pick also gives the locked copy. */
+export function ancientTamerSpec(state: RunState): { ancientTag?: AncientDiscoverTag } {
+  return live(state) && effectOf(state, 'tamerExtraCopyLocked') ? { ancientTag: 'dragonTamer' } : {};
+}
+
+/** TIFF × TIME: Start of Turn, queue a Discover of a Dragon of exactly your Shop tier, as its own beat (R-SOT-BEAT-01). */
+function tiffStartOfTurn(state: RunState): void {
+  const e = live(state) ? effectOf(state, 'sotDiscoverTribeOfTier') : undefined;
+  if (!e) return;
+  recordSotBeat(state, { kind: 'hero', id: state.heroId, label: ANCIENTS.time.name }, () => {
+    queueDiscover(state, { kind: 'minion', tier: state.tier, exactTier: state.tier, tribe: e.tribe });
+  });
+}
+
+// ── BATCH D (owner 2026-12-29): Runesmith, Guardian, Harlan, Odelle ──────────────────────────────────────────────────
+/** HARLAN × DEATH: the `questTrigger` flag each combat Avenge fire pulses (settle takes the Gold off Buyout). */
+export const ANCIENT_BUYOUT_FLAG = 'ancientBuyoutCut';
+
+const EPIC_RUNE_IDS: ReadonlySet<string> = new Set(EPIC_RUNES.map((r) => r.id));
+/** "For each rune you own": every rune held, a doubled rune counting twice. */
+export function runesOwned(state: RunState): number {
+  return state.ownedRunes?.length ?? 0;
+}
+function ownsEpicRune(state: RunState): boolean {
+  return !!state.ownedRunes?.some((id) => EPIC_RUNE_IDS.has(id));
+}
+
+/** A friendly minion died in the Shop. GUARDIAN: a random board minion without Ward gains it (it stays). HARLAN: Buyout is
+ *  cheaper until its next use. */
+function batchDShopDeath(state: RunState, a: AncientsState): void {
+  const w = effectOf(state, 'avengeGiveWard');
+  const h = effectOf(state, 'avengeBuyoutDiscount');
+  const every = Math.max(1, (w ?? h)?.every ?? 1);
+  if (!w && !h) return;
+  a.batchDDeaths = ((a.batchDDeaths ?? 0) + 1) % every;
+  if (a.batchDDeaths !== 0) return;
+  procAncient(state); // GUARDIAN / HARLAN × DEATH fires (R-FX-ANCIENT-PROC-01)
+  if (h) { a.buyoutCut = (a.buyoutCut ?? 0) + h.gold; return; }
+  const uid = pickId(state, state.board.filter((c) => !c.keywords.includes('DS') && c.uid !== state.vacatingUid).map((c) => c.uid));
+  const c = uid ? state.board.find((x) => x.uid === uid) : undefined;
+  if (c) c.keywords = [...c.keywords, 'DS'];
+}
+
+function batchDCombatMods(state: RunState): Partial<QuestCombatMods> {
+  const out: Partial<QuestCombatMods> = {};
+  const a = live(state);
+  if (!a?.picked) return out;
+  const n = runesOwned(state);
+  const echo = effectOf(state, 'socTriggerLeftmostEcho');
+  if (echo) out.ancientSocEcho = { reps: n >= echo.twiceAt ? 2 : 1, label: ANCIENTS.death.name };
+  const all = effectOf(state, 'socBuffPerRune');
+  if (all && n > 0) out.ancientSocBuffAll = { attack: all.attack * n, health: all.health * n, label: ANCIENTS.war.name };
+  const lead = effectOf(state, 'socBuffLeftmostPerRune');
+  if (lead) out.ancientSocLeftmost = { attack: lead.attack * n, health: lead.health * n, label: ANCIENTS.war.name };
+  const ward = effectOf(state, 'avengeGiveWard');
+  if (ward) out.ancientWardAvenge = { every: ward.every, label: ANCIENTS.death.name };
+  const cut = effectOf(state, 'avengeBuyoutDiscount');
+  if (cut) out.ancientAvengePulse = { every: cut.every, tick: a.batchDDeaths ?? 0, flag: ANCIENT_BUYOUT_FLAG, label: ANCIENTS.death.name };
+  return out;
+}
+
+function batchDAfterCombat(state: RunState, a: AncientsState, result: CombatResult): void {
+  const h = effectOf(state, 'avengeBuyoutDiscount');
+  if (!h) return;
+  const fires = (result.events ?? []).filter((e) => e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_BUYOUT_FLAG).length;
+  if (fires > 0) a.buyoutCut = (a.buyoutCut ?? 0) + fires * h.gold;
+}
+
+/** The Combat Prowess (Shop) replays of this batch's Starts of Combat. What they give here stays. */
+function batchDSocShopReplays(state: RunState, add: (fire: (st: RunState) => void) => void): void {
+  if (effectOf(state, 'socTriggerLeftmostEcho')) add((st) => {
+    const e = effectOf(st, 'socTriggerLeftmostEcho');
+    const m = st.board.find((c) => instanceEffects(c).some(isEchoEffect));
+    if (!e || !m) return;
+    procAncient(st);
+    for (let r = 0; r < (runesOwned(st) >= e.twiceAt ? 2 : 1) && st.board.includes(m); r++) fireShopEchoOf(st, m);
+  });
+  if (effectOf(state, 'socBuffPerRune')) add((st) => {
+    const e = effectOf(st, 'socBuffPerRune');
+    if (e) shopSocBuffAll(st, e.attack * runesOwned(st), e.health * runesOwned(st));
+  });
+  if (effectOf(state, 'socBuffLeftmostPerRune')) add((st) => {
+    const e = effectOf(st, 'socBuffLeftmostPerRune');
+    const m = st.board[0];
+    if (!e || !m) return;
+    procAncient(st);
+    if (!m.keywords.includes('T')) m.keywords = [...m.keywords, 'T'];
+    const n = runesOwned(st);
+    if (n > 0) addBuff(m, ANCIENTS.war.name, e.attack * n, e.health * n);
+  });
+}
+
+/** RUNESMITH × TIME: a random Shop spell per rune. GUARDIAN × TIME: free Refreshes per rune. Each its own beat. */
+function batchDStartOfTurn(state: RunState): void {
+  const n = live(state) ? runesOwned(state) : 0;
+  if (n <= 0) return;
+  const beat = (run: () => void, opts?: { always: boolean }): void => recordSotBeat(state, { kind: 'hero', id: state.heroId, label: ANCIENTS.time.name }, run, opts);
+  if (effectOf(state, 'sotShopSpellPerRune')) beat(() => conjureToHand(state, shopSpellPool(state), n));
+  const r = effectOf(state, 'sotFreeRefreshPerRune');
+  if (r) beat(() => { state.freeRolls = (state.freeRolls ?? 0) + r.count * n; }, { always: true }); // free Refreshes are not a payout the beat reads
+}
+
+/** RUNESMITH × BONDS: a minion was PLAYED. Your other board minions that share a type with it gain +a/+h per rune. A Neutral
+ *  minion has no type; an All-types body shares every type. */
+function runesmithOnPlay(state: RunState, played: BoardCard): void {
+  const e = live(state) ? effectOf(state, 'playBuffsTypePerRune') : undefined;
+  const n = runesOwned(state);
+  if (!e || n <= 0) return;
+  const d = CARD_INDEX[played.cardId];
+  const types = [...new Set([...state.tribes, d?.tribe, d?.tribe2])].filter((t): t is Tribe => !!t && t !== 'neutral' && isTribe(played, t));
+  const mates = state.board.filter((c) => c !== played && types.some((t) => isTribe(c, t)));
+  if (mates.length === 0) return;
+  procAncient(state); // RUNESMITH × BONDS fires (R-FX-ANCIENT-PROC-01)
+  powerBuff(state, () => { for (const c of mates) addBuff(c, ANCIENTS.bonds.name, e.attack * n, e.health * n); });
+}
+
+/** The action-boundary half. RUNESMITH × GENESIS: the moment you own the third rune (whatever gave it; at once when you
+ *  already own three at the pick), Discover a Gilded minion, once a game. GUARDIAN × GENESIS: an Epic rune opens the lock. */
+function batchDSync(state: RunState, a: AncientsState): void {
+  const g = effectOf(state, 'thirdRuneDiscoverGilded');
+  if (g && !a.runesmithGildPaid && state.phase === 'recruit' && runesOwned(state) >= g.runes) {
+    a.runesmithGildPaid = true;
+    procAncient(state); // RUNESMITH × GENESIS fires (R-FX-ANCIENT-PROC-01)
+    queueDiscover(state, { kind: 'minion', tier: state.tier, golden: true });
+  }
+  if (!ownsEpicRune(state)) return;
+  for (const c of [...state.hand, ...state.board]) if (c.lockedUntilEpicRune) c.lockedUntilEpicRune = undefined;
+}
+
+/** This batch's End of Turn, inside the `ancientBatchBEot` entry (Chronos repeats it). */
+function batchDEot(state: RunState, apply: (run: () => void) => void): void {
+  const n = runesOwned(state);
+  const gold = effectOf(state, 'eotGoldPerRune');
+  if (gold && n > 0) state.bonusEmbersNextTurn = (state.bonusEmbersNextTurn ?? 0) + gold.gold * n;
+  const ban = effectOf(state, 'eotBannersPerRune');
+  if (ban && n > 0) apply(() => { for (const c of bannerRecipientsOf(state)) addBuff(c, ANCIENTS.bonds.name, ban.attack * n, ban.health * n); });
+  if (effectOf(state, 'eotTakeTopTierOffer')) harlanTakeTopTier(state);
+  if (effectOf(state, 'eotExhibition')) for (const trio of exhibitionSpots(state)) apply(() => runExhibition(state, trio));
+}
+
+// ── Harlan (Buyout) hooks ────────────────────────────────────────────────────────────────────────────────────────────
+/** HARLAN: Buyout's starting Gold (11; FORTUNE: 8) less what DEATH's Avenges took off. Read by `buyoutCostOf` alone. */
+export function ancientBuyoutStart(state: RunState): number {
+  if (!live(state)) return 11;
+  return (effectOf(state, 'buyoutStartsAt')?.gold ?? 11) - (effectOf(state, 'avengeBuyoutDiscount') ? live(state)?.buyoutCut ?? 0 : 0);
+}
+
+/** HARLAN × BONDS: run the refresh a Buyout makes; the new Shop draws only your most common type (Frank × Genesis' channel). */
+export function ancientBuyoutRefresh(state: RunState, refresh: () => void): void {
+  const a = live(state);
+  const tribe = a && effectOf(state, 'buyoutTopTribeShop') ? dominantBoardTribe(state) : null;
+  if (!a || !tribe || !state.tribes.includes(tribe)) { refresh(); return; } // a type not in this game has no Shop to fill
+  procAncient(state); // HARLAN × BONDS fires (R-FX-ANCIENT-PROC-01)
+  a.rollTribe = tribe;
+  try { refresh(); } finally { a.rollTribe = undefined; }
+}
+
+const minionTier = (cardId: string): number => { const d = CARD_INDEX[cardId]; return d && !d.spell && !d.ruby ? d.tier : 0; };
+
+/** HARLAN: a Buyout has taken `taken` into hand (Shop order). DEATH: its price starts over. WAR: your minions gain +a/+h per
+ *  card taken. GENESIS: a plain copy of the highest-Tier minion taken (ties: the left-most), to hand, or the board when the
+ *  hand is full. */
+export function ancientAfterBuyout(state: RunState, taken: readonly BoardCard[]): void {
+  const a = live(state);
+  if (!a) return;
+  a.buyoutCut = undefined;
+  const w = effectOf(state, 'buyoutBuffsPerCard');
+  if (w && taken.length > 0 && state.board.length > 0) {
+    procAncient(state); // HARLAN × WAR fires (R-FX-ANCIENT-PROC-01)
+    powerBuff(state, () => { for (const c of state.board) addBuff(c, ANCIENTS.war.name, w.attack * taken.length, w.health * taken.length); });
+  }
+  if (!effectOf(state, 'buyoutCopiesTopTier')) return;
+  const top = taken.reduce<BoardCard | undefined>((best, c) => (minionTier(c.cardId) > (best ? minionTier(best.cardId) : 0) ? c : best), undefined);
+  const def = top ? CARD_INDEX[top.cardId] : undefined;
+  if (!def) return;
+  procAncient(state); // HARLAN × GENESIS fires (R-FX-ANCIENT-PROC-01)
+  grantMinionToHandOrBoard(state, def, false);
+}
+
+/** HARLAN × TIME, one fire: the highest-Tier Shop minion (ties: the left-most) comes to hand, free, the way a Buyout takes
+ *  it. No minion in the Shop, or no room in hand: nothing. Never the Starform, never a spell. */
+function harlanTakeTopTier(state: RunState): void {
+  if (state.hand.length >= handCap(state)) return;
+  const top = state.shop.reduce<ShopCard | undefined>((best, o) => (!o.starform && minionTier(o.cardId) > (best ? minionTier(best.cardId) : 0) ? o : best), undefined);
+  if (!top || !takeOfferToHand(state, top)) return;
+  state.shop = state.shop.filter((o) => o !== top);
+}
+
+// ── Odelle (Exhibition) hooks ────────────────────────────────────────────────────────────────────────────────────────
+/** Every board minion that sits between two others where the three are three different types, as [left, middle, right]. */
+function exhibitionSpots(state: RunState): BoardCard[][] {
+  const out: BoardCard[][] = [];
+  for (let i = 1; i < state.board.length - 1; i++) {
+    const trio = state.board.slice(i - 1, i + 2);
+    if (threeDistinctTypes(trio)) out.push(trio);
+  }
+  return out;
+}
+
+/** ONE EXHIBITION (Odelle's power): the trio gains the live +X/+X (Wishbone repeats it). The one body both a play and Time's
+ *  End of Turn run, with whatever the picked Ancient adds. */
+export function runExhibition(state: RunState, trio: readonly BoardCard[]): void {
+  const amt = exhibitionGrantOf(state) * unitedFrontMult(state); // Wishbone: the Exhibition pays twice
+  const a = live(state);
+  const middle = trio[1]!;
+  if (a && effectOf(state, 'exhibitionHitsAll')) {
+    procAncient(state); // ODELLE × BONDS fires (R-FX-ANCIENT-PROC-01)
+    powerBuff(state, () => { for (const m of state.board) addBuff(m, 'Exhibition', amt, amt); });
+  } else for (const m of trio) addBuff(m, 'Exhibition', amt, amt);
+  if (!a?.picked) return;
+  if (effectOf(state, 'exhibitionMiddleWard') && !middle.keywords.includes('DS')) {
+    procAncient(state); // ODELLE × WAR fires
+    middle.keywords = [...middle.keywords, 'DS'];
+  }
+  const g = effectOf(state, 'exhibitionGold');
+  if (g && exhibitionGoldLeft(state) > 0) {
+    a.exhibitionGold = { wave: state.wave, n: (a.exhibitionGold?.wave === state.wave ? a.exhibitionGold.n : 0) + g.gold };
+    procAncient(state); // ODELLE × FORTUNE fires
+    gainGold(state, g.gold);
+  }
+  if (effectOf(state, 'exhibitionFirstNewType') && a.exhibitionFirstWave !== state.wave) {
+    a.exhibitionFirstWave = state.wave;
+    const types = uncontrolledTribes(state);
+    const pool = poolOf(state).buyable.filter((c) => !c.spell && !c.ruby && c.tier <= state.tier && types.some((t) => defIsTribe(c, t, state)));
+    if (pool.length > 0 && state.hand.length < handCap(state)) {
+      procAncient(state); // ODELLE × GENESIS fires
+      conjureToHand(state, pool, 1);
+    }
+  }
+  if (effectOf(state, 'exhibitionMiddleEcho') && instanceEffects(middle).some(isEchoEffect)) {
+    procAncient(state); // ODELLE × DEATH fires
+    fireShopEchoOf(state, middle);
+  }
+}
+
+/** ODELLE × FORTUNE: the Gold Exhibition can still give this turn. */
+function exhibitionGoldLeft(state: RunState): number {
+  const e = effectOf(state, 'exhibitionGold');
+  const g = live(state)?.exhibitionGold;
+  return e ? Math.max(0, e.perTurn - (g?.wave === state.wave ? g.n : 0)) : 0;
+}
+
+/** This batch's live readouts. */
+function batchDPowerText(state: RunState, text: string, combat: AncientPowerLive): string {
+  const a = live(state);
+  if (!a) return text;
+  const n = runesOwned(state);
+  const deaths = combat.friendlyDeaths ?? 0;
+  const av = effectOf(state, 'avengeGiveWard') ?? effectOf(state, 'avengeBuyoutDiscount');
+  const cut = effectOf(state, 'avengeBuyoutDiscount');
+  const per = effectOf(state, 'socBuffPerRune') ?? effectOf(state, 'socBuffLeftmostPerRune') ?? effectOf(state, 'eotBannersPerRune') ?? effectOf(state, 'playBuffsTypePerRune');
+  const pa = String((per?.attack ?? 0) * n), ph = String((per?.health ?? 0) * n);
+  const third = effectOf(state, 'thirdRuneDiscoverGilded');
+  const wb = effectOf(state, 'buyoutBuffsPerCard');
+  // WAR: what a Buyout would give right now (the cards that still fit in hand; nothing while a fight runs).
+  const takes = wb && state.phase === 'recruit' ? Math.min(state.shop.filter((o) => !o.starform).length, Math.max(0, handCap(state) - state.hand.length)) : 0;
+  const every = Math.max(1, av?.every ?? 1);
+  return text.replace('{runes}', String(n))
+    .replace('{rnGold}', String((effectOf(state, 'eotGoldPerRune')?.gold ?? 0) * n))
+    .replace('{rnWarA}', pa).replace('{rnWarH}', ph).replace('{rnBondsA}', pa).replace('{rnBondsH}', ph)
+    .replace('{gdWarA}', pa).replace('{gdWarH}', ph).replace('{gdBondsA}', pa).replace('{gdBondsH}', ph)
+    .replace('{rnGen}', !third ? '' : a.runesmithGildPaid ? 'done' : `**${Math.min(n, third.runes)}** of **${third.runes}** runes`)
+    .replace('{gdRolls}', String((effectOf(state, 'sotFreeRefreshPerRune')?.count ?? 0) * n))
+    .replace('{gdLock}', ownsEpicRune(state) ? 'unlocked' : 'locked')
+    .replace('{bdDeathLeft}', String(av ? every - (((a.batchDDeaths ?? 0) + deaths) % every) : 0))
+    .replace('{haCost}', String(cut ? Math.max(0, buyoutCostOf(state) - (deaths > 0 ? Math.floor(((a.batchDDeaths ?? 0) + deaths) / every) * (1 + furyExtra(state)) * cut.gold : 0)) : 0))
+    .replace('{haWar}', takes > 0 && wb ? ` (**+${wb.attack * takes}/+${wb.health * takes}** right now)` : '')
+    .replace('{haTribe}', effectOf(state, 'buyoutTopTribeShop') ? tribeName(dominantBoardTribe(state)) : '')
+    .replace('{odGoldLeft}', String(exhibitionGoldLeft(state)))
+    .replace('{odGenNow}', a.exhibitionFirstWave === state.wave ? ' Used this turn.' : ' Ready this turn.')
+    .replace('{odSpots}', String(effectOf(state, 'eotExhibition') ? exhibitionSpots(state).length : 0));
+}
+
 // ── Juggler (Carnival Coin) hooks ────────────────────────────────────────────────────────────────────────────
 /** JUGGLER: the minion buys one Carnival Coin takes (Genesis: 2; else 3). The reducer's `jugglerBuy` and the button tally. */
 export function ancientCoinNeed(state: RunState): number {
@@ -8360,6 +9038,9 @@ function batchAPowerText(state: RunState, text: string, combat: AncientPowerLive
   const ft = effectOf(state, 'eotBuffPerTribeBuy');
   const ff = effectOf(state, 'firstTribeBuyFree');
   const fg = effectOf(state, 'firstRefreshTribe');
+  // TIFF
+  const tw = effectOf(state, 'socBuffTribePerPlayed');
+  const dragons = Math.max(0, a.dragonsPlayed ?? 0);
   // JUGGLER
   const coin = ancientCoinBonus(state);
   const jt = effectOf(state, 'firstBuysGrantCoin');
@@ -8377,6 +9058,8 @@ function batchAPowerText(state: RunState, text: string, combat: AncientPowerLive
     .replace('{flBought}', String(bought)).replace('{flWarA}', String((fw?.attack ?? 0) * bought)).replace('{flWarH}', String((fw?.health ?? 0) * bought))
     .replace('{flGenNow}', !fg ? '' : a.flintGenesisWave === state.wave ? ' Used this turn.' : ' Ready this turn.')
     .replace('{flTimeN}', String(dwarfBuys)).replace('{flTimeA}', String((ft?.attack ?? 0) * dwarfBuys * eotRepeatsOf(state))).replace('{flTimeH}', String((ft?.health ?? 0) * dwarfBuys * eotRepeatsOf(state)))
+    .replace('{tfPlayed}', String(dragons)).replace('{tfWarA}', String((tw?.attack ?? 0) * dragons)).replace('{tfWarH}', String((tw?.health ?? 0) * dragons))
+    .replace('{tfTier}', String(state.tier))
     .replace('{juBonusA}', String(coin.attack)).replace('{juBonusH}', String(coin.health))
     .replace('{juLeft}', String(Math.max(1, ancientCoinNeed(state) - (state.jugglerBuys ?? 0))))
     .replace('{juTimeLeft}', String(jt ? Math.max(0, jt.count - gorrMinionBuysThisTurn(state)) : 0))
@@ -8386,6 +9069,8 @@ function batchAPowerText(state: RunState, text: string, combat: AncientPowerLive
 // ── THE 2026-11-10 BATCH C: Underdweller, Membrance, Gorun, Mimic ────────────────────────────────────────────
 /** GORUN × FORTUNE: the `questTrigger` flag each Gold payout pulses mid-fight. */
 export const ANCIENT_ATTACK_GOLD_FLAG = 'ancientAttackGold';
+/** FIBBSY × WAR: the `questTrigger` flag each Ruby payout pulses mid-fight. */
+export const ANCIENT_ATTACK_RUBY_FLAG = 'ancientAttackRuby';
 
 /** What a buy came from, for the buy-keyed pairings: `memory` = the offer was a Memory offer; `controlled` = a minion
  *  of the bought card stood on the board BEFORE the buy. */
@@ -8454,6 +9139,17 @@ function soulkeeperOnTaken(state: RunState, taken: BoardCard): void {
  *  gives a plain copy of a random one of the options not picked (seeded; hand first, the board when the hand is
  *  full). A single option: nothing. */
 export function ancientAfterDiscoverTaken(state: RunState, tag: AncientDiscoverTag | undefined, taken: BoardCard): void {
+  // TIFF × GENESIS: a plain copy of a random Dragon not picked, locked (`lockedUntilWave`). Hand full: none, so it can never
+  // land on the board unlocked (Soren × Genesis' rule).
+  const locked = tag === 'dragonTamer' && live(state) ? effectOf(state, 'tamerExtraCopyLocked') : undefined;
+  if (locked) {
+    if (state.hand.length >= handCap(state)) return;
+    const other = pickId(state, (state.discover ?? []).filter((id) => id !== taken.cardId && isMinionId(id)));
+    const odef = other ? CARD_INDEX[other] : undefined;
+    if (!odef) return;
+    grantMinionToHandOrBoard(state, odef, false).lockedUntilWave = state.wave + locked.turns;
+    return;
+  }
   if (tag !== 'soulkeeper' || !live(state) || !effectOf(state, 'soulkeeperExtraCopy')) return;
   const rest = (state.discover ?? []).filter((id) => id !== taken.cardId && isMinionId(id));
   const id = pickId(state, rest);
@@ -8560,10 +9256,10 @@ function gorunShopDeath(state: RunState, died: BoardCard): void {
   captureBuffFx(state, undefined, 'spell', () => addBuff(heir, ANCIENTS.death.name, died.attack, 0));
 }
 
-/** GORUN × FORTUNE: attacks still needed for the next Gold (the carried count plus `attacks` so far in the fight on
+/** GORUN × FORTUNE / FIBBSY × WAR: attacks still needed for the next payout (the carried count plus `attacks` so far in the fight on
  *  screen). Null when Fortune is not picked. */
 export function ancientGorunAttacksLeft(state: RunState, attacks = 0): number | null {
-  const e = live(state) ? effectOf(state, 'attacksGold') : undefined;
+  const e = live(state) ? effectOf(state, 'attacksGold') ?? effectOf(state, 'attacksCastRuby') : undefined;
   if (!e) return null;
   const every = Math.max(1, e.every);
   return every - (((live(state)?.gorunAttacks ?? 0) + Math.max(0, attacks)) % every);
@@ -8621,6 +9317,8 @@ function batchCCombatMods(state: RunState): Partial<QuestCombatMods> {
   if (dga) out.ancientDeathGivesAttack = { label: ANCIENTS.death.name, ...(dga.perTurn !== undefined ? { left: Math.max(0, dga.perTurn - gorunGivesThisTurn(state)), flag: ANCIENT_GORUN_GIFT_FLAG } : {}) };
   const ag = effectOf(state, 'attacksGold');
   if (ag) out.ancientAttackGold = { every: ag.every, tick: a.gorunAttacks ?? 0, gold: ag.gold, flag: ANCIENT_ATTACK_GOLD_FLAG, label: ANCIENTS.fortune.name };
+  const ar = effectOf(state, 'attacksCastRuby'); // FIBBSY × WAR: the same meter, paying a permanent Ruby on the attacker
+  if (ar) out.ancientAttackGold = { every: ar.every, tick: a.gorunAttacks ?? 0, gold: 0, ruby: true, flag: ANCIENT_ATTACK_RUBY_FLAG, label: ANCIENTS.war.name };
   if (effectOf(state, 'bladeMasteryHealth')) out.ancientBladeHealth = true;
   const wf = effectOf(state, 'socWardFlurry');
   if (wf) out.ancientSocWardFlurry = { count: wf.count, label: ANCIENTS.genesis.name };
@@ -8638,7 +9336,7 @@ export const ANCIENT_GORUN_GIFT_FLAG = 'ancientGorunGift';
 
 /** Settle. GORUN × FORTUNE: the running attack count the fight hands back (its Gold came home through `playerBonusGold`). */
 function batchCAfterCombat(state: RunState, a: AncientsState, result: CombatResult): void {
-  if (effectOf(state, 'attacksGold') && result.playerAncientAttackGoldTick !== undefined) a.gorunAttacks = result.playerAncientAttackGoldTick;
+  if ((effectOf(state, 'attacksGold') || effectOf(state, 'attacksCastRuby')) && result.playerAncientAttackGoldTick !== undefined) a.gorunAttacks = result.playerAncientAttackGoldTick;
 }
 
 /** This batch's live power-text values. `{uBonds}` = Underdweller × Bonds' live +X/+X; `{mbFirst}` = Membrance × Genesis'

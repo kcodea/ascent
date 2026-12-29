@@ -118,6 +118,9 @@ const OBJECT_ARMS: Record<string, unknown> = {
   ancientMidasWard: { label: 'Ancient of War' }, // Midas x War (owner 2026-11-18): one Ward per Gilded body on its OWN board (a staged board with no Gilded body: inert)
   ancientAttackGold: { every: 1, tick: 0, gold: 1, flag: 'ancientAttackGold', label: 'Ancient of Fortune' }, // Gorun x Fortune: every (1) staged attack banks Gold
   ancientFirstEcho: { extra: 2 }, // Tobin x Death, its Quest complete: the staged side's first Echo fires 2 more times
+  ancientSocEcho: { reps: 2, label: 'Ancient of Death' }, // Runesmith x Death: the left-most staged Echo, twice
+  ancientSocLeftmost: { attack: 20, health: 20, label: 'Ancient of War' }, // Guardian x War: Taunt and the grant on the left-most body
+  ancientWardAvenge: { every: 1, label: 'Ancient of Death' }, // Guardian x Death: Avenge (1) so the staged deaths each Ward a body
   ancientSocWardFlurry: { count: 2, label: 'Ancient of Genesis' }, // Gorun x Genesis: the two left-most staged bodies
   ancientAutoReclaim: { label: 'Ancient of Death' }, // Mimic x Death: the staged Echo body is Reclaimed
   ancientUnitedFront: 4, // Mimic x War: the spells cast this game (a count, not a flag)

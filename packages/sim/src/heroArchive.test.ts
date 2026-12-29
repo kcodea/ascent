@@ -17,10 +17,6 @@ import { createPracticeBotLobby } from './lobby/practiceBots';
 const ARCHIVED_2026_09_24: Record<string, string> = {
   aevor: 'Aevor',
   devourer: 'Devourer',
-  fibbsy: 'Fibbsy',
-  harlan: 'Harlan',
-  odelle: 'Odelle',
-  tiff: 'Tiff',
   // The owner's second list, same day and same ruling, matched by name AND power:
   jenkins: 'Jensen', // Dynamite Dig
   sable: 'Sable', // Soulbind
@@ -29,6 +25,8 @@ const ARCHIVED_2026_09_24: Record<string, string> = {
 // Owner 2026-10-15 re-enabled Gorun, Foreman Flint, Underdweller, Pete, Membrance and Emissary ("re-enable gorun,
 // foreman flint, underdweller, pete, and membrance" + "re-enable emissary as well"): they are live again.
 const REENABLED_2026_10_15 = ['gorun', 'flint', 'underdweller', 'pete', 'membrance', 'vale'];
+// Owner 2026-12-29 ("build the heroes that have 6/6"): back with six Ancients each.
+const REENABLED_2026_12_29 = ['fibbsy', 'harlan', 'odelle', 'tiff', 'runesmith', 'runeguard'];
 const IDS = Object.keys(ARCHIVED_2026_09_24);
 
 describe('the 2026-09-24 hero archive', () => {
@@ -44,12 +42,12 @@ describe('the 2026-09-24 hero archive', () => {
     });
   });
 
-  it('while Ancients are live, Runesmith and Guardian are archived again until their pairings are written (owner 2026-11-17); Rayse stays', () => {
+  it('Fibbsy, Harlan, Odelle, Tiff, Runesmith and Guardian (owner 2026-12-29) are back with the Ancients live; Rayse stays', () => {
     expect(ANCIENTS_LIVE).toBe(true); // the real switch, ON since 2026-11-17
-    for (const id of ['runesmith', 'runeguard']) {
-      expect(isArchivedHero(HERO_INDEX[id]!), `${id} archived`).toBe(true);
-      expect(playableHeroes().some((h) => h.id === id), `${id} not in Play`).toBe(false);
-      expect(practiceHeroes().some((h) => h.id === id), `${id} not in Practice`).toBe(false);
+    for (const id of REENABLED_2026_12_29) {
+      expect(isArchivedHero(HERO_INDEX[id]!), `${id} active`).toBe(false);
+      expect(playableHeroes().some((h) => h.id === id), `${id} in Play`).toBe(true);
+      expect(practiceHeroes().some((h) => h.id === id), `${id} in Practice`).toBe(true);
     }
     expect(isArchivedHero(HERO_INDEX.rayse!), 'rayse active').toBe(false);
   });
@@ -71,7 +69,7 @@ describe('the 2026-09-24 hero archive', () => {
     }
   });
 
-  it('none is offered by the Play picker or Practice, whatever the run tribes (Tiff with Dragons included)', () => {
+  it('none is offered by the Play picker or Practice, whatever the run tribes', () => {
     for (const tribes of [undefined, ['dragon', 'beast', 'mech'] as const, ['kobold', 'dwarf', 'undead'] as const]) {
       const play = new Set(playableHeroes(tribes).map((h) => h.id));
       const practice = new Set(practiceHeroes(tribes).map((h) => h.id));

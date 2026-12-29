@@ -42,5 +42,8 @@ function run(cmd) {
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 
+// A preview also carries the updates that are not live yet; a production build never does (vite.config.ts).
+if (plan.branch === 'preview') process.env.SITE_DRAFTS = '1';
+else delete process.env.SITE_DRAFTS;
 run('npm run build:site');
 run(command);

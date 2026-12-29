@@ -23068,7 +23068,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'The Ancient awakening stays light enough for a phone',
     statement:
       'On a phone the Ancient awakening is the short version: the screen darkens, the hero power explodes, and the three Ancients on offer come straight after. '
-      + 'The six sliding panels, the glyphs, embers and gathering motes are for a PC only, and a phone loads nothing for them, pictures or sounds. '
+      + 'The full awakening (the rune rings, the dark gate, the six Ancients, the older sliding panels) is for a PC only, and a phone loads nothing for them, pictures or sounds. '
       + 'A big one-off moment must never hold so much memory that the phone closes the game. The PC version is unchanged.',
     domain: 'foundation',
     status: 'approved',
@@ -23792,11 +23792,11 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'A minion played from the hand hangs, then free falls onto the board, and everything it does waits for it to land',
     statement:
       'When a minion is played from the hand, its card plate burns off where it was let go while the bare minion hangs, then the '
-      + 'minion free falls into its slot and lands flat. It keeps some of the speed of the hand, and nothing pulls it before it '
+      + 'minion free falls into its slot and lands flat. It keeps some of the speed of the hand toward its slot, and nothing pulls it before it '
       + 'is let go. The play counts at the moment of release; what the player sees and hears of it (landing dust, sounds, '
       + 'Shout, buffs, summons, destroys, Discover) starts when it touches down. While it is in the air it cannot be hovered or picked up, and it can '
-      + 'be the moment it lands. It never holds the player up: other cards can be played while it falls, and under rapid input the drop is '
-      + 'shorter, with no hang and no plate effect. A fall that is cut short lands at once and loses nothing. Minions moved on '
+      + 'be the moment it lands. It never holds the player up: other cards can be played while it falls. Every drop '
+      + 'is the same full one, however quickly cards are played. A flick is never a big drop: the card falls from the same height as one held first and from where it was let go, never carried further from its slot, and one let go far off is never snapped down in a jump. It falls in front of every other minion on the board. A fall that is cut short lands at once and loses nothing. Minions moved on '
       + 'the board, spells, Rubies and Magnetic merges do not fall.',
     domain: 'foundation',
     status: 'approved',
@@ -23806,13 +23806,17 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-23 (free fall session, the final settings)', quote: 'these settings are amazing. lets build into the game' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-23 (free fall session, tuned again in the game: hang 180, fall 120, height 4%, tilt 29, pull 135%)', quote: 'here are the free fall values. lets open a pr' },
       { kind: 'owner-chat', ref: 'Kevin, 2026-12-23 (turned off for now)', quote: 'okay let\'s revert the animation' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat, to try again in the test build with the signed-off numbers)', quote: 'make sure it has exactly the settings i had saved for it' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (card drop thread)', quote: 'something is janky when i flick the cards from hand. i cant recreate it in the artifact. i can send a video if helpful. but the cards suddenly drop from really far away' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (card drop thread)', quote: 'were you able to diagnose the big flicks? we need this removed completely' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat, with the final settings: hang 70, fall 60, throw 55%, slot pull 165%, the rest unchanged)', quote: 'here are the drop speed values' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat)', quote: 'can we remove the "fast drop" functionality for now? just toggle it off?' },
       { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, coalesceDrift.ts; packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:
-      'Turned off from 2026-12-23 on the owner\'s word, and to be judged again later. For now a minion slides into its slot in '
-      + 'about 0.12 s and everything it does starts at once. The statement above holds whenever the drop is switched back on '
-      + '(FREE_FALL_ON in freeFall.ts).',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-23' },
+      'Conforms from 2026-12-29, with the numbers he sent that day. Turned off between those dates: a minion slid into its '
+      + 'slot in about 0.12 s and everything it did started at once (FREE_FALL_ON in freeFall.ts is the switch). The shorter drop for quick plays is built but switched off for now (FAST_DROP_ON, same file). Under reduced motion it still slides.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-CI-NIGHTLY-01',
@@ -24223,6 +24227,24 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts', 'apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
+    id: 'R-DRAG-LIVE-01',
+    title: 'What a drop does starts from the card just let go, never from a copy of an earlier one',
+    statement:
+      'When a card is let go, its fall, slide and effects start from where that card is. An effect may leave a copy of an earlier card on '
+      + 'screen (a sold minion turning to light, a passed card in flight); such a copy is never taken for the card in the hand of the player.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (card drop thread)', quote: 'the cards suddenly drop from really far away' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat, with a clip of it)', quote: 'it wasnt just from flicking hard, it would just randomly glitch it seemed' },
+      { kind: 'code', ref: 'packages/ui/src/liveDrag.ts (LIVE_DRAG); packages/ui/src/moveFx/moveFx.ts (holdSold); PR 3415' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-29. Before, a minion played within about a second of a sale fell from where the other one was sold, because the '
+      + 'sold copy was found first.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/liveDrag.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
     id: 'R-PERF-FX-LINK-01',
     title: 'Preparing an effect at boot never makes the page wait for the graphics driver',
     statement:
@@ -24276,6 +24298,63 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'npm run perf stood in front of the Runeforge on turn 6 with every hero, and perf:late in front of the Ancient awakening on round 9, both reporting "within budget".',
     currentBehaviour: 'Conforms from 2026-12-29 for npm run perf and npm run perf:late.',
     enforcement: { kind: 'scenario', refs: ['packages/tools/src/perfBot.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-ANCIENT-AWAKENING-01',
+    title: 'The Calling of the Ancients is one scene, from the hero power to the choice',
+    statement:
+      'On a PC, three wispy rings of silk-like light lock round the hero power, with no hard or runic lines, the ring flies open over the Shop, and inside it the six Ancients stand dark, lit only from behind. '
+      + 'Their eyes light in pairs, the light comes up, and the three on offer grow to fill the screen under a white "Choose an Ancient" with a tight dark shadow and no outline. '
+      + 'During the choice the Ancients ripple only a little; the one the player points at gets a stronger light behind it, and the others turn darker and less colourful. '
+      + 'Every sound lands on what it belongs to. No effect shows the edge of its box, and no line between two panels is jagged. '
+      + 'A computer that cannot draw it gets the older six panels, and the choice always comes.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code project thread 2026-12-28 (the rune gate)', quote: 'can we do the rune gate effect, but it opens to the backlit sillouettes of the ancients' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the rings: same spin and timing, a softer look)', quote: 'arent such hard lines and runic? and instead a bit more whispy and aura esque' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (picking from smoke, tendrils, silk, aura and runes)', quote: 'i like silk!' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the title)', quote: 'remove the stroke and put a dark and tight drop shadow behind the choose an ancient text.' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the choice, after trying it)', quote: 'can we reduce the ripple effect on the ancients during the pick phase? and can we have the ancient that is not being highlighted darkened and less saturated, and the one that is highlighted have its backlight increased?' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-28 (box edges)', quote: 'i can see hard lines on the edge of various effects, like boxes' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the line between panels)', quote: 'the only issue im having visually is this really jagged line that forms between the wipe and choice section' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/awakening/ (show.ts, awakeningSound.ts, awakeningStage.ts); AncientGate.tsx; AncientOffer.tsx (thrones)' },
+    ],
+    currentBehaviour:
+      'Conforms in code from 2026-12-29. The sounds are the owner\'s own mix, clip for clip. '
+      + 'PARTIAL: the soft edges of the glows were checked by eye on filmed frames, not by a test. Phones and reduced motion keep their short versions (R-ANCIENT-PHONE-MEMORY-01).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/ancientAwakening.test.tsx'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-ANCIENT-FIRST-DRAW-01',
+    title: 'Nothing in the Ancient scenes holds a frame the first time it is drawn',
+    statement:
+      'The Ancient plate and the choice of an Ancient never freeze the game the first time a browser shows them. '
+      + 'The light round the hero power when the Ancient is one point away, the thin line under each Ancient\'s name, the two flashes of a pick and the six names are finished pictures, loaded ahead of time, and the light at the feet of the one pointed at belongs to the scene\'s own canvas. None of them is a blend the browser has to build on the spot.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/plateArt.ts, ancientPlate.css, ancients.css; scripts/ancient-light-art.py. Traced on the owner\'s PC 2026-12-29: the first draw of each gradient held the graphics card for about 160 ms' },
+    ],
+    currentBehaviour:
+      'Conforms in code from 2026-12-29. PARTIAL: the test holds the pictures in place, but the frame times themselves can only be measured on a real graphics card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/AncientPlate.test.tsx'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-ANCIENT-TARGET-01',
+    title: 'What the mouse is on is the Ancient it lights, describes and picks',
+    statement:
+      'While choosing an Ancient, the picture, the name and words, the light and the click under the pointer all belong to the same Ancient, whatever order the game offers them in, '
+      + 'and each one answers to exactly the panel the player sees, slanted edges included.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code project thread 2026-12-29 (trying the new choice)', quote: 'the select was all weird with the ancients. i couldnt accurately target each ancient with my mouse' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/awakening/show.ts (castOrder); AncientOffer.tsx (Reveal); awakeningStage.ts; ancients.css (.anc-offer.thrones .anc-card::after)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-29. The order is held by a test; the slanted edges were checked in a browser at four window sizes, not by a test.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/ancientAwakening.test.tsx'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-LOCATION-17',

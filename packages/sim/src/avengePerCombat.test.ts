@@ -134,11 +134,11 @@ describe('The shared reset: every hero Avenge count is discarded at the phase bo
     const s = structuredClone(picked('gambler', 'death'));
     Object.assign(s.ancients!, {
       hunchDeaths: 3, xeroxDeaths: 4, tradesDeaths: 2, gorrDeaths: 5, nadjaDeaths: 5, brackusDeaths: 2, rayseDeaths: 3, cassenDeaths: 6,
-      gildDeaths: 9, keshiDeaths: 3, batchBDeaths: 2, rascalDeaths: 3, gamblerDeaths: 3, flintDeaths: 3, cindyDeaths: 14, bramDeaths: 15,
+      gildDeaths: 9, keshiDeaths: 3, batchBDeaths: 2, batchDDeaths: 2, rascalDeaths: 3, gamblerDeaths: 3, flintDeaths: 3, cindyDeaths: 14, bramDeaths: 15,
     });
     ancientAvengeReset(s);
     const a = s.ancients! as unknown as Record<string, number>;
-    for (const f of ['hunchDeaths', 'xeroxDeaths', 'tradesDeaths', 'gorrDeaths', 'nadjaDeaths', 'brackusDeaths', 'rayseDeaths', 'cassenDeaths', 'gildDeaths', 'keshiDeaths', 'batchBDeaths', 'rascalDeaths', 'gamblerDeaths', 'flintDeaths', 'cindyDeaths']) {
+    for (const f of ['hunchDeaths', 'xeroxDeaths', 'tradesDeaths', 'gorrDeaths', 'nadjaDeaths', 'brackusDeaths', 'rayseDeaths', 'cassenDeaths', 'gildDeaths', 'keshiDeaths', 'batchBDeaths', 'batchDDeaths', 'rascalDeaths', 'gamblerDeaths', 'flintDeaths', 'cindyDeaths']) {
       expect(a[f], f).toBe(0);
     }
     expect(a.bramDeaths, 'Braum x Death is not an Avenge').toBe(15);

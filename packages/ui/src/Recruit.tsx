@@ -354,6 +354,8 @@ import { giftLandMs, isWraithGift, ownGains, playShopWraiths, wraithGain, wraith
 import { clearShopWhips, holdShopWhips, isWhipRecord, playShopWhips, whipGain } from './spinWhip/whipShop';
 import { isWhipGiver, WHIP_CLOCK } from './spinWhip/whipTiming';
 import { clearWraiths } from './overflow/overflowFx';
+import { REBIRTH } from './rebirthReturn/rebirthDraw';
+import { burnRebirth, gatherRebirth } from './rebirthReturn/rebirthFx';
 import { breakRise, clearRiseReturns, gatherRise } from './riseReturn/riseFx';
 import { clearSummons, isSummonDrawn, playSummons } from './drawnSummon/summonFx';
 import { pairShopRises, shopRisesAhead } from './riseReturn/shopRises';
@@ -581,6 +583,8 @@ gsap.registerPlugin(Flip);
 const KEYWORD_FLASH = { flashSize: 110, flashMs: 260, flashAlpha: 0.6, colorGlow: '#9fd8ff', blend: 'screen' as const };
 /** The reborn re-form's offset after the death, matching combat's `auraReform` cue (score.ts `withReform`, 460ms). */
 const RISE_REFORM_MS = 460;
+/** …and a Rebirth's, which burns down and grows back in white (R-REBIRTH-FX-01): its whole play from the hit to the landing. */
+const REBIRTH_REFORM_MS = 760;
 /** The shop death-dissolve cue's authored length (`fx/defs/death-dissolve.json` `duration`) — how long a Discover that
  *  follows a shop destroy waits for the body to finish leaving before it opens (owner 2026-09-18, Cage Breaker). */
 const DEATH_DISSOLVE_MS = 600;
@@ -3304,8 +3308,8 @@ export function Recruit() {
     if (!postDeathHold) return;
     // The death has committed: let the dissolve (and a Rise's re-form) play out, then open.
     const cfg = getShopDeathFxConfig();
-    const rose = (shopDeathFxRef.current ?? []).some((f) => f.kind === 'rise');
-    const ms = Math.max(0, cfg.deathDelayMs) + DEATH_DISSOLVE_MS + (rose ? RISE_REFORM_MS : 0);
+    const rose = (shopDeathFxRef.current ?? []).filter((f) => f.kind === 'rise');
+    const ms = Math.max(0, cfg.deathDelayMs) + DEATH_DISSOLVE_MS + (rose.some((f) => f.rebirth) ? REBIRTH_REFORM_MS : rose.length > 0 ? RISE_REFORM_MS : 0);
     // Releasing the hold mounts the overlay, whose entrance plays the open cue (see `discoverEntrance/`).
     const t = window.setTimeout(() => setPostDeathHold(false), ms);
     return () => window.clearTimeout(t);
@@ -11877,7 +11881,8 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
     // 2026-08-28) — so for those we go straight to the last-known centre and never consult the live DOM,
     // where the uid is either absent or, after a Rise, a DIFFERENT body standing in its place.
     const dying = new Set(cues.filter((f) => f.kind === 'death').map((f) => f.uid));
-    const rises = pairShopRises(cues);
+    const rises = pairShopRises(cues), rebirths = pairShopRises(cues, true);
+    const fellAs = (risen: string): string => [...rises, ...rebirths].find(([, r]) => r === risen)?.[0] ?? risen;
     // Hold the row for the NEXT commit's slide. Set here rather than in the FLIP effect because only
     // this one knows a death happened; the FLIP effect sees an ordinary board change.
     if (dying.size > 0) shiftHoldRef.current = Math.max(0, cfg.shiftDelayMs, slotOpenMs, strikes ? strikes.landedAt + (strikes.struckAt.size > 0 ? STRIKE.fallen : STRIKE.read) : 0);
@@ -11924,12 +11929,22 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
           const breaks = Math.min(lands - 60, starts + (rapid ? 0 : SHOP_DESTROY_FX.struckMs));
           window.setTimeout(() => {
             const ghost = shopDestroyGhostOf(died);
-            if (!ahead.returns && !ghost?.querySelector('.reborncard') && !ghost?.matches('.reborncard')) return; // a Rebirth with no room
+            if (!ahead.returns && (ghost?.querySelector('.rebirthcard') || ghost?.matches('.rebirthcard'))) { burnRebirth(died, ghost, { returns: false }); return; } // a Rebirth with no room
             // One that cannot return goes at twice the pace: what took its place is there in a third of a second.
             if (!breakRise(died, ghost, { ahead, speed: ahead.returns ? 1 : 2 })) return;
             sfx.rebornShatter();
             if (risen !== undefined) gatherRise(died, lands - breaks, findEl(risen));
           }, breaks);
+        }
+        // A REBIRTH (R-REBIRTH-FX-01), the same way: its copy burns down, and white streams run up where the new body stands.
+        for (const [died, risen] of rebirths) {
+          const starts = ghostDelay.get(died), body = findEl(risen);
+          if (starts === undefined || !body) continue;
+          const lands = Math.max(0, cfg.deathDelayMs + REBIRTH_REFORM_MS) + lateBy(died), breaks = Math.min(lands - 60, starts + (rapid ? 0 : SHOP_DESTROY_FX.struckMs)), gathers = Math.max(breaks, lands - REBIRTH.gather);
+          body.setAttribute('data-risewait', '');
+          window.setTimeout(() => body.removeAttribute('data-risewait'), lands + 60);
+          window.setTimeout(() => { burnRebirth(died, shopDestroyGhostOf(died), { returns: true, to: body }); }, breaks);
+          window.setTimeout(() => gatherRebirth(died, lands - gathers, findEl(risen)), gathers);
         }
       }
     }
@@ -11945,8 +11960,8 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
         if (fx.kind === 'echo') { if (dying.has(fx.uid)) hurryShopDamage(fx.uid); pixiFx.deathrattle(at.x, at.y, at.w, null, 1, { card: () => (dying.has(fx.uid) ? shopDestroyGhostOf(fx.uid) : findEl(fx.uid)), lives: !dying.has(fx.uid) && live !== null }); return; }
         // A RISEN body has returned (owner 2026-09-09): combat's reborn re-form on the new card, one beat after the
         // death it followed. `base` was read from the live, freshly-mounted element above.
-        // A REBIRTH return plays its phoenix flame instead (cross-phase: the same burst combat plays).
-        if (fx.kind === 'rise') { const r = { cx: at.x, cy: at.y, w: base.w, h: base.w * 1.4 }; if (fx.rebirth) reformRebirth(r, fx.uid); else { const body = findEl(fx.uid); body?.removeAttribute('data-risewait'); reformReborn(body as HTMLElement | null, [...rises].find(([, risen]) => risen === fx.uid)?.[0] ?? fx.uid); } return; }
+        // A REBIRTH return lands in its own white (cross-phase: the same one combat plays).
+        if (fx.kind === 'rise') { const body = findEl(fx.uid) as HTMLElement | null; body?.removeAttribute('data-risewait'); (fx.rebirth ? reformRebirth : reformReborn)(body, fellAs(fx.uid)); return; }
         // A body that will Rise dies IN FULL first (dissolve here, its Echo skull on its own cue) — the return is
         // the `rise` cue above, not a bloom in place (owner 2026-09-09: "just as if it had happened in combat").
         if (!canPlayDefs()) return;
@@ -11960,7 +11975,7 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
       if (fx.kind === 'echo' && preFiredEchoRef.current.delete(fx.uid)) continue; // the lead already played it
       if (fx.kind === 'echo' && !cfg.echoEnabled) continue;
       if (fx.kind === 'death' && !cfg.deathEnabled) continue;
-      const delay = (fx.kind === 'echo' ? cfg.echoDelayMs : fx.kind === 'rise' ? cfg.deathDelayMs + RISE_REFORM_MS : cfg.deathDelayMs) + (fx.kind === 'death' ? ghostDelay.get(fx.uid) ?? 0 : fx.kind === 'echo' ? lateBy(fx.uid) : lateBy([...rises].find(([, risen]) => risen === fx.uid)?.[0] ?? fx.uid));
+      const delay = (fx.kind === 'echo' ? cfg.echoDelayMs : fx.kind === 'rise' ? cfg.deathDelayMs + (fx.rebirth ? REBIRTH_REFORM_MS : RISE_REFORM_MS) : cfg.deathDelayMs) + (fx.kind === 'death' ? ghostDelay.get(fx.uid) ?? 0 : fx.kind === 'echo' ? lateBy(fx.uid) : lateBy(fellAs(fx.uid)));
       if (fx.kind === 'echo') (isGrim(fx.cardId) ? noteEchoSkull : noteEchoBurst)(fx.uid, Math.max(0, delay)); // his mask rises out of it (and what overflowed leaps after it)
       if (delay > 0) window.setTimeout(fire, delay); else fire();
     }

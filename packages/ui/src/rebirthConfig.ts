@@ -1,4 +1,4 @@
-import { CROWN_FRAMES, crownUrl, embersSvg, pillarUrl, svgUrl, veilSvg } from './rebirthCrown';
+import { CROWN_FRAMES, crownUrl, svgUrl, veilSvg } from './rebirthCrown';
 import { markAuraRetuned } from './kwfx/kwfx';
 
 /**
@@ -12,8 +12,7 @@ import { markAuraRetuned } from './kwfx/kwfx';
  *    cross-faded by opacity and breathed by scale), a faint ring of light (a static gradient whose opacity
  *    breathes: the `kwglow` pattern) and embers rising off the flames (transform/opacity only). CSS only: no
  *    Pixi, no live filter, no per-frame paint;
- *  · TRIGGER, on a real rebirth: the `rebirth-flame` look in the colour of its tribe (moveFx/combatLooks.ts) and a flame
- *    whoosh `soundOffset` ms later.
+ *  · its death and return are `rebirthReturn/` (R-REBIRTH-FX-01), which this config does not touch.
  * Reflected onto :root as `--rb-*` vars (CSS reads them live). Dev-persisted; production uses the defaults.
  */
 export interface RebirthConfig {
@@ -41,10 +40,6 @@ export interface RebirthConfig {
   colorA: string;
   /** White-hot core colour. */
   colorCore: string;
-  /** The flame whoosh's gain (0 mutes). */
-  soundGain: number;
-  /** The whoosh's delay after the burst starts (ms). */
-  soundOffset: number;
 }
 
 const DEFAULTS: RebirthConfig = {
@@ -60,8 +55,6 @@ const DEFAULTS: RebirthConfig = {
   colorB: '#2a5cff',
   colorA: '#6fdcff',
   colorCore: '#f4fdff',
-  soundGain: 0.7,
-  soundOffset: 0,
 };
 export { DEFAULTS as REBIRTH_DEFAULTS };
 
@@ -78,8 +71,6 @@ export const REBIRTH_RANGES: Record<Exclude<keyof RebirthConfig, ColorKey>, [num
   emberCount: [0, 12, 1],
   emberAlpha: [0, 1, 0.01],
   emberSize: [2, 12, 0.5],
-  soundGain: [0, 1, 0.01],
-  soundOffset: [0, 600, 10],
 };
 
 const KEY = 'ascent.rebirth';
@@ -127,9 +118,7 @@ export function applyRebirthVars(): void {
       r.setProperty(`--rb-crown-${k}`, crownUrl(k, colors, cfg.crownSize, 'oval'));
       r.setProperty(`--rb-crown-s-${k}`, crownUrl(k, colors, cfg.crownSize, 'shield'));
     }
-    r.setProperty('--rb-pillar', pillarUrl(colors));
     r.setProperty('--rb-veil', svgUrl(veilSvg(colors)));
-    r.setProperty('--rb-embers', svgUrl(embersSvg(colors)));
   }
 }
 

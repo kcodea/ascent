@@ -1,12 +1,11 @@
 import { REBIRTH_DEFAULTS, REBIRTH_RANGES, getRebirthConfig, resetRebirthConfig, setRebirthValue, type RebirthConfig } from './rebirthConfig';
-import { playRebirthBurstCentre, playRebirthPreview, toggleRebirthPreview } from './rebirthPreview';
+import { playRebirthPreview, toggleRebirthPreview } from './rebirthPreview';
 import { TunerPanel } from './TunerPanel';
 import type { TunerControl, TunerSpec, TunerUnit } from './tunerSchema';
 
 /**
- * DEV 🔥 REBIRTH tuner: the Rebirth keyword's idle flame crown (flames, glow, embers), its colours, and the
- * phoenix moment on a real rebirth (burst + re-form + whoosh). ▶ Idle card floats a sample Rebirth card beside the
- * panel; ▶ Rebirth plays the full trigger on it (or on the first Rebirth card on screen).
+ * DEV 🔥 REBIRTH tuner: the Rebirth keyword's idle flame crown (flames, glow, embers), and its colours.
+ * ▶ Idle card floats a sample Rebirth card beside the panel; ▶ Rebirth plays its whole death and return on it.
  */
 type Key = keyof RebirthConfig;
 type ColorKey = 'colorA' | 'colorB' | 'colorCore';
@@ -23,8 +22,6 @@ const ROWS: [Key, string, TunerUnit | undefined, string, string, 'color'?][] = [
   ['colorB', 'Deep flame', undefined, 'The outer flame and the glow edge (cobalt).', 'Colours', 'color'],
   ['colorA', 'Hot flame', undefined, 'The flame body, glow and embers (cyan).', 'Colours', 'color'],
   ['colorCore', 'Core', undefined, 'The white-hot core of each tongue and ember.', 'Colours', 'color'],
-  ['soundGain', 'Whoosh volume', 'opacity', 'Volume of the rebirth flame whoosh. 0 mutes it.', 'Trigger'],
-  ['soundOffset', 'Whoosh delay', 'ms', 'Delay of the whoosh after the burst starts.', 'Trigger'],
 ];
 const controls: TunerControl<Key>[] = ROWS.map(([key, label, unit, hint, group, kind]) => {
   if (kind === 'color') return { key, label, hint, group, kind, min: 0, max: 0, step: 0 };
@@ -50,13 +47,8 @@ export const SPEC: TunerSpec<RebirthConfig> = {
     },
     {
       label: '▶ Rebirth',
-      hint: 'Plays the full rebirth (flame burst, the card re-forming from the fire, the whoosh) on the sample card, else on the first Rebirth card on screen.',
-      run: () => playRebirthPreview(),
-    },
-    {
-      label: '▶ Burst ×7',
-      hint: 'Seven bursts at once over the screen centre: the mass-rebirth check.',
-      run: () => playRebirthBurstCentre(7),
+      hint: 'Plays the whole death and return on the sample card.',
+      run: (panelEl) => playRebirthPreview(panelEl),
     },
   ],
 };

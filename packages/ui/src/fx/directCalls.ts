@@ -134,7 +134,6 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // The RANK-UP hit (owner-authored 2026-09-20): a ring collapsing onto the crest, then a gold shard burst as
   // the new crest lands — fired by the post-game rank timeline at the promotion beat (division and medal).
   'rank-up': ['rank/rankTimeline.ts'],
-  'rebirth-flame': ['choreo/channels/aura.ts'],
   // A RESILIENT Ward's first hit: its orange layer bursts off the plain Ward (R-FX-WARD-SNAP-01, 2026-12-22).
   'resilient-ward-burst': ['choreo/channels/aura.ts'],
   'rune-buff-unit': ['buffFxRender.ts'],

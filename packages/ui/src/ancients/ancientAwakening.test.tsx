@@ -14,13 +14,13 @@ const h = vi.hoisted(() => {
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext'];
   Element.prototype.animate = (() => ({ cancel: () => undefined, finished: Promise.resolve(), onfinish: null })) as unknown as Element['animate'];
   Element.prototype.getAnimations = (() => []) as unknown as Element['getAnimations'];
-  return { state: 'ready', play: vi.fn(), pick: vi.fn(), drop: vi.fn(), score: vi.fn(() => () => undefined) };
+  return { state: 'ready', play: vi.fn(), pick: vi.fn(), focus: vi.fn(), drop: vi.fn(), score: vi.fn(() => () => undefined) };
 });
 vi.mock('../wipeFx', () => ({ wipeFx: { warm: () => {}, charge: () => {}, inhale: () => {}, grind: () => {}, spray: () => {} } }));
 vi.mock('./ancientPickSlam', async (orig) => ({ ...(await orig<typeof import('./ancientPickSlam')>()), warmPickBurst: () => {}, playPickSlam: () => {} }));
 vi.mock('./awakening/awakeningStage', () => ({
   awakeningState: () => h.state, warmAwakening: () => Promise.resolve(h.state === 'ready'), dropAwakening: h.drop,
-  playAwakening: h.play, pickInAwakening: h.pick, stopAwakening: () => {},
+  playAwakening: h.play, pickInAwakening: h.pick, focusInAwakening: h.focus, stopAwakening: () => {},
 }));
 vi.mock('./awakening/awakeningSound', async (orig) => ({ ...(await orig<typeof import('./awakening/awakeningSound')>()), playScore: h.score, warmScore: () => {} }));
 
@@ -79,6 +79,17 @@ it('takes a pick only once the three stand, hands it to the canvas and the run, 
   expect(h.pick).toHaveBeenCalledWith(1, expect.any(Number));
   tick(2000);
   expect(h.drop).toHaveBeenCalled();
+});
+
+it('the Ancient under the pointer is the lit one; leaving it lights them all again', () => {
+  open();
+  tick(AWAKEN_TIMES.pick + 10);
+  tick(AWAKEN_TIMES.done - AWAKEN_TIMES.pick + 1500);
+  const card = document.querySelectorAll<HTMLElement>('.anc-offer .anc-card')[2]!;
+  act(() => { card.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); });
+  expect(h.focus).toHaveBeenLastCalledWith(2);
+  act(() => { card.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })); });
+  expect(h.focus).toHaveBeenLastCalledWith(null);
 });
 
 it('without WebGL 2 the older six panels play, and the choice still comes', () => {

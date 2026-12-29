@@ -20,7 +20,7 @@ let state: State = 'cold';
 let built: Built | null = null;
 let engine: Engine | null = null;
 let job = 0;
-let live: { input: Omit<ShowInput, 'x' | 'y' | 'k'>; hp: { x: number; y: number; w: number }; t0: number; pick: { slot: number; at: number; fadeMs: number } | null; raf: number; onLost: () => void } | null = null;
+let live: { input: Omit<ShowInput, 'x' | 'y' | 'k'>; hp: { x: number; y: number; w: number }; t0: number; pick: { slot: number; at: number; fadeMs: number } | null; raf: number; focus: number | null; onLost: () => void } | null = null;
 /** The hero power's width on the 1080-tall screen this was tuned on. */
 const TUNED_HP = 132;
 
@@ -111,7 +111,7 @@ export function playAwakening(o: PlayOptions): void {
   stopAwakening();
   const { e, sheets, names } = built, cv = e.cv;
   o.host.appendChild(cv);
-  const me = live = { input: { sheets, names, offer: o.offer.map((id) => CAST.findIndex((m) => m.id === id)), main: o.main, light: o.light }, hp: o.hp, t0: performance.now() - (o.from ?? 0), pick: null as { slot: number; at: number; fadeMs: number } | null, raf: 0, onLost: o.onLost };
+  const me = live = { input: { sheets, names, offer: o.offer.map((id) => CAST.findIndex((m) => m.id === id)), main: o.main, light: o.light }, hp: o.hp, t0: performance.now() - (o.from ?? 0), pick: null as { slot: number; at: number; fadeMs: number } | null, raf: 0, focus: null as number | null, onLost: o.onLost }, ease = o.offer.map(() => 0);
   let box = { left: 0, top: 0, width: 0, height: 0 };
   const fit = (): void => {
     const r = cv.getBoundingClientRect();
@@ -132,16 +132,21 @@ export function playAwakening(o: PlayOptions): void {
     // The open choice only breathes: 60 a second is plenty, and the wait for a pick can be long.
     if (gap < (t > AWAKEN_TIMES.done + 400 && !me.pick ? 15 : 6)) return;
     if (last && gap < 400) { slow = Math.max(0, slow + (gap > 24 ? 1 : -0.5)); if (slow > 7 && detail < SCALES.length - 1) { detail++; slow = 0; fit(); } }
+    ease.forEach((v, i) => { ease[i] = v + ((i === me.focus ? 1 : 0) - v) * (1 - Math.exp(-Math.min(gap, 100) / FOCUS_MS)); });
     last = now;
     const x = 960 + ((me.hp.x - box.left) / box.width - 0.5) * 2 * e.hw, y = (me.hp.y - box.top) / box.height * 1080, k = me.hp.w / box.height * 1080 / TUNED_HP;
     const pick: ShowPick | null = me.pick && { slot: me.pick.slot, ms: now - me.pick.at, fadeMs: me.pick.fadeMs };
-    drawAwakening(e, { ...me.input, x, y, k: Math.min(1.4, Math.max(0.6, k)) }, t, pick);
+    drawAwakening(e, { ...me.input, focus: ease, x, y, k: Math.min(1.4, Math.max(0.6, k)) }, t, pick);
   };
   frame();
 }
 
+/** How quickly the light follows the pointer. */
+const FOCUS_MS = 90;
+/** The pointer (or keyboard) is on the Ancient in `slot`, or on none: its backlight comes up and the others darken. */
+export function focusInAwakening(slot: number | null): void { if (live && !live.pick) live.focus = slot; }
 /** The player chose the Ancient in `slot`: it floods with light and the world fades back to the Shop. */
-export function pickInAwakening(slot: number, fadeMs: number): void { if (live && !live.pick) live.pick = { slot, at: performance.now(), fadeMs }; }
+export function pickInAwakening(slot: number, fadeMs: number): void { if (live && !live.pick) { live.focus = slot; live.pick = { slot, at: performance.now(), fadeMs }; } }
 
 export function stopAwakening(): void {
   if (!live) return;

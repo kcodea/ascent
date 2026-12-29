@@ -31,7 +31,7 @@ void main(){float ca=clipA();if(ca<=0.){discard;}vec2 u=uv;
   vec3 c4=body*fa+uMagic*hot*m.r*1.6+uRim*edge*uRimI*(1.-k)*1.25+uRim*m.g*uEmis*(.42*k+.30*uRimI*(1.-k))+(uMagic*m.r+uRim*m.g)*uFlash;
   float al=clamp(max(fa,m.g*uDrama*max(k,uRimI*.5)),0.,1.);o=vec4(c4,al)*uA;return;}
  vec4 t=uLod>0.?textureLod(uTex,u,uLod):texture(uTex,u);if(t.a<.003){discard;}vec3 c=t.rgb/t.a;vec3 col;
- if(uMode==1){float g=dot(c,vec3(.3,.59,.11));vec3 un=mix(vec3(g),c,.75)*.085;float sw=.88+.12*sin(uT*.7+uv.y*4.);col=mix(un,c*(1.-.25*uDrama*smoothstep(.35,1.,uv.y))*mix(1.,sw,uDrama),uLit)+c*uFlash*.7+uRim*uFlash*.08;o=vec4(col,1.)*t.a*ca*uA;}
+ if(uMode==1){float g=dot(c,vec3(.3,.59,.11));vec3 un=mix(vec3(g),c,.75)*.085;float sw=.88+.12*sin(uT*.7+uv.y*4.);col=mix(un,c*(1.-.25*uDrama*smoothstep(.35,1.,uv.y))*mix(1.,sw,uDrama),uLit)+c*uFlash*.7+uRim*uFlash*.08;col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,uSat);o=vec4(col,1.)*t.a*ca*uA;}
  else if(uMode==2){vec2 px=vec2(1./1024.,1./1536.)*3.;const vec3 lw=vec3(.3,.59,.11);
   float gx=dot(textureLod(uTex,u+vec2(px.x,0),1.5).rgb-textureLod(uTex,u-vec2(px.x,0),1.5).rgb,lw),gy=dot(textureLod(uTex,u+vec2(0,px.y),1.5).rgb-textureLod(uTex,u-vec2(0,px.y),1.5).rgb,lw);
   vec3 n=normalize(vec3(-gx*4.,-gy*4.,1.));vec2 ld=normalize(uLd+1e-4);float df=clamp(dot(n,normalize(vec3(ld*.9,.62))),0.,1.3);
@@ -39,8 +39,8 @@ void main(){float ca=clipA();if(ca<=0.){discard;}vec2 u=uv;
   float m=max(c.r,max(c.g,c.b)),nn=min(c.r,min(c.g,c.b)),sa=(m-nn)/max(m,.05);float em=smoothstep(.86,.985,dot(normalize(c+.001),normalize(uMagic)))*smoothstep(.35,.8,sa)*smoothstep(.3,.85,m);
   float foot=mix(1.,.45,uDrama*smoothstep(.55,1.,uv.y));
   vec3 un=c*vec3(.035,.035,.055)+c*em*uEmis;vec3 li=c*mix(1.,.45+.95*df,uDrama*.75)*foot+c*em*uEmis*.10;
-  col=mix(un,li,uLit)+uRim*rim*uRimI+c*uFlash*.75+uRim*uFlash*.10;float ft=smoothstep(.52,.68,uv.y),fx=min(uv.x,1.-uv.x)+(fbm(uv*vec2(5.,9.))-.5)*.05;float fe=mix(1.,smoothstep(.0,.13,fx)*smoothstep(0.,.02,min(uv.x,1.-uv.x)),ft);o=vec4(col,1.)*t.a*ca*uA*fe;}
- else{col=c*mix(.25,1.12,uLit)+c*uFlash;float a=t.a*ca*uA*(.82+.18*sin(uT*1.7+uv.x*6.));o=vec4(col*a,a*.45);}
+  col=mix(un,li,uLit)+uRim*rim*uRimI+c*uFlash*.75+uRim*uFlash*.10;col=mix(vec3(dot(col,lw)),col,uSat);float ft=smoothstep(.52,.68,uv.y),fx=min(uv.x,1.-uv.x)+(fbm(uv*vec2(5.,9.))-.5)*.05;float fe=mix(1.,smoothstep(.0,.13,fx)*smoothstep(0.,.02,min(uv.x,1.-uv.x)),ft);o=vec4(col,1.)*t.a*ca*uA*fe;}
+ else{col=c*mix(.25,1.12,uLit)+c*uFlash;col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,uSat);float a=t.a*ca*uA*(.82+.18*sin(uT*1.7+uv.x*6.));o=vec4(col*a,a*.45);}
 }`;
 export const FS_HOLE = `#version 300 es
 precision highp float;in vec2 wp;out vec4 o;uniform vec2 uP;uniform float uHole,uT,uDim;uniform vec3 uCol;

@@ -20,8 +20,13 @@ export interface ShowInput {
   x: number; y: number; k: number;
   /** The awakening's colours: main, light. */
   main: Rgb; light: Rgb;
+  /** Per slot, 0..1: how far the player's pointer has brought that Ancient forward. */
+  focus?: readonly number[];
 }
 /** The pick: which throne, and ms since the click. */
+/** The choice (owner 2026-12-29): how much the paintings ripple; how far the ones not pointed at darken and lose colour; how
+ *  much light comes up behind the one that is. */
+const CHOICE_LOOK = { ripple: 0.3, wave: 0.35, dark: 0.55, grey: 0.6, back: 1.6, rays: 0.9, rim: 0.9 };
 export interface ShowPick { slot: number; ms: number; fadeMs: number }
 
 /** The owner's dials (2026-12-29). */
@@ -76,7 +81,7 @@ const rank = (i: number): number => Math.min(i, 5 - i);
 
 interface Strip {
   xl: number; xr: number; cx: number; hB: number; L: number; F: number; rim: number; ld: [number, number]; emis: number; eye: number; fy: number;
-  fh: number; ftop: number; fa: number; ba: number; fL: number; front: number; frontW: number; z: number; seam: number; bk: number; rays: number;
+  fh: number; ftop: number; fa: number; ba: number; fL: number; front: number; frontW: number; z: number; seam: number; bk: number; sat: number; flow: number; rays: number;
   no: number; nf: number; nx: number; na: number;
 }
 interface Realm { z: number; soft: number; mist: number; s: Strip[]; unit: number; x0: number }
@@ -85,7 +90,7 @@ function realmOf(e: Engine): Realm {
   const unit = e.hw / 3, x0 = 960 - e.hw;
   return { z: 1, soft: 0, mist: 1, unit, x0, s: CAST.map((_, i) => ({
     xl: x0 + i * unit - (i ? 0 : 500), xr: x0 + (i + 1) * unit + (i > 4 ? 500 : 0), cx: x0 + (i + 0.5) * unit, hB: 1190, L: 1, F: 0, rim: 0, ld: [-0.5, -0.8],
-    emis: 1, eye: 0, fy: 0, fh: 1000, ftop: 166, fa: 1, ba: 1, fL: 1, front: 1, frontW: 590, z: rank(i), seam: 0, bk: 0, rays: 0, no: 0, nf: 0, nx: 0, na: 1,
+    emis: 1, eye: 0, fy: 0, fh: 1000, ftop: 166, fa: 1, ba: 1, fL: 1, front: 1, frontW: 590, z: rank(i), seam: 0, bk: 0, rays: 0, sat: 1, flow: 1, no: 0, nf: 0, nx: 0, na: 1,
   })) };
 }
 
@@ -202,6 +207,7 @@ function openRing(e: Engine, st: ShowInput, w: number, r: number): void {
 
 // ── the choice ──
 function choose(e: Engine, st: ShowInput, p: number, rl: Realm): void {
+  const on1 = Math.max(0, ...(st.focus ?? []));
   const lit = pulse(p, 150, 150, 240) * 0.8 + pulse(p, 470, 140, 420), wide = io(seg(p, 520, 1080)), drop = seg(p, 430, 760), full = e.hw * 2 / Math.max(1, st.offer.length);
   let x = rl.x0;
   rl.s.forEach((s, i) => {
@@ -217,12 +223,16 @@ function choose(e: Engine, st: ShowInput, p: number, rl: Realm): void {
       s.F += lit * 0.22 + pulse(p, 1080, 60, 420) * 0.5;
       s.eye = Math.max(lit * 0.9, pulse(p, 1080, 60, 700) * 1.6);
       s.z = 10 + slot; s.fh = lerp(1000, 1120, wide); s.ftop = lerp(s.ftop, 106, wide); s.frontW = lerp(590, 790, wide); s.hB = lerp(1190, 1240, wide);
-      s.rays = Math.max(lit * 0.3, 0.22 * wide);
+      const mine = st.focus?.[slot] ?? 0, off = Math.max(0, on1 - mine);
+      s.rays = Math.max(lit * 0.3, 0.22 * wide) * (1 - off) + CHOICE_LOOK.rays * mine;
+      s.L *= 1 - CHOICE_LOOK.dark * off; s.emis *= 1 - 0.7 * off; s.sat = 1 - CHOICE_LOOK.grey * off;
+      s.bk = CHOICE_LOOK.back * mine; s.rim += CHOICE_LOOK.rim * mine;
     } else {
       const k = seg(p, 60, 460);
       s.L *= 1 - 0.88 * out2(k); s.emis = 1 - k; s.fy += 1150 * in3(drop); s.front *= 1 - k; s.fa = drop < 1 ? 1 : 0; s.z = -1;
       if (wide >= 1) s.ba = 0;
     }
+    s.flow = lerp(1, CHOICE_LOOK.ripple, seg(p, 0, 700));
     s.na = 1 - seg(p, 380, 560);
   });
 }
@@ -236,7 +246,7 @@ function drawRealm(e: Engine, st: ShowInput, rl: Realm, t: number): void {
     if (s.xr - s.xl < 1 || s.ba <= 0) continue;
     const h = s.hB * Math.max(1, zz) * (1 + 0.02 * Math.sin(T * 0.3 + i)), w = h * 2 / 3, over = (s.xr - s.xl + 90) * zz / w;
     e.art(st.sheets[a.id].back, { uMode: 1, uUV: a.uv ?? [0, 0, 1, 1], uRect: [zx(s.cx) + cam * 0.4, zy(540), w / 2 * Math.max(1, over), h / 2 * Math.max(1, over * (i % 5 ? 1 : 0.55))],
-      uLit: s.L, uFlash: s.F * 0.8, uRim: a.rgb, uA: s.ba, uDrama: D, uClipOn: 1, uClip: [zx(s.xl), zx(s.xr), LEAN * zz, rl.soft] });
+      uLit: s.L, uSat: s.sat, uFlash: s.F * 0.8, uRim: a.rgb, uA: s.ba, uDrama: D, uClipOn: 1, uClip: [zx(s.xl), zx(s.xr), LEAN * zz, rl.soft] });
   }
   rl.s.forEach((s, i) => {
     const a = CAST[i]!;
@@ -265,7 +275,7 @@ function drawRealm(e: Engine, st: ShowInput, rl: Realm, t: number): void {
     const top = Math.max(zy(s.ftop + s.fy) + Math.sin(T * 0.8 + i) * 2, 1100 - h); // never show where the painting ends
     if (top > 1100) continue;
     e.art(st.sheets[a.id].figure, { uMode: 2, uRect: [x - (a.mx - 0.5) * w, top + h / 2, w / 2, h / 2], uLit: s.L, uFlash: s.F, uRim: mixc(a.rgb, WHITE, 0.22), uRimI: s.rim + 0.55 * D * s.L, uLd: s.ld,
-      uEmis: s.emis * a.em * (1.1 + 0.25 * Math.sin(T * 2.1 + i * 1.3)), uMagic: a.rgb, uFlow: 1, uDrama: D, uA: s.fa });
+      uEmis: s.emis * a.em * (1.1 + 0.25 * Math.sin(T * 2.1 + i * 1.3)), uMagic: a.rgb, uFlow: s.flow, uSat: s.sat, uDrama: D, uA: s.fa });
     if (s.eye > 0) for (const [ex, ey] of s.bk && a.dim ? [...a.eyes, a.dim] : a.eyes) {
       const px = x + (ex / 1024 - a.mx) * w, py = top + ey / 1536 * h;
       e.q(0, px, py, 34 * h / 1000, 34 * h / 1000, 0, a.rgb, s.eye * 0.8);
@@ -273,7 +283,7 @@ function drawRealm(e: Engine, st: ShowInput, rl: Realm, t: number): void {
     }
     if (s.front > 0) {
       const fw = s.frontW * zz, fh = fw * a.front / 900;
-      e.art(st.sheets[a.id].front, { uMode: 3, uRect: [zx(s.cx) + cam * 1.9, zy(1092) + s.fy * 1.3 * zz - fh / 2, fw / 2, fh / 2], uLit: s.L, uFlash: s.F * 0.7, uFlow: 1, uA: s.front * s.fa });
+      e.art(st.sheets[a.id].front, { uMode: 3, uRect: [zx(s.cx) + cam * 1.9, zy(1092) + s.fy * 1.3 * zz - fh / 2, fw / 2, fh / 2], uLit: s.L, uFlash: s.F * 0.7, uFlow: s.flow, uSat: s.sat, uA: s.front * s.fa });
     }
   }
   // the names: a thin outline as the eyes light, filled as the light comes up
@@ -332,7 +342,7 @@ export function drawAwakening(e: Engine, st: ShowInput, t: number, pick: ShowPic
       openRing(e, st, w, r);
     }
     if (w < 1100) ring(st.x, st.y, w * 2.5, 70 * (1 - w / 1100), 150);
-    if (p >= 1080 && p < 1900) ring(960, 1000, (p - 1080) * 2.2, 26 * (1 - (p - 1080) / 820), 130);
+    if (p >= 1080 && p < 1900) ring(960, 1000, (p - 1080) * 2.2, 26 * CHOICE_LOOK.wave * (1 - (p - 1080) / 820), 130);
   }
   const shake = shakeAt(t), bang = pulse(w, 0, 1, 330);
   e.present({

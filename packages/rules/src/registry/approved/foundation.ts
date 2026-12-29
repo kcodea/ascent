@@ -24014,6 +24014,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'On a PC, three wispy rings of silk-like light lock round the hero power, with no hard or runic lines, the ring flies open over the Shop, and inside it the six Ancients stand dark, lit only from behind. '
       + 'Their eyes light in pairs, the light comes up, and the three on offer grow to fill the screen under a white "Choose an Ancient" with a tight dark shadow and no outline. '
+      + 'During the choice the Ancients ripple only a little; the one the player points at gets a stronger light behind it, and the others turn darker and less colourful. '
       + 'Every sound lands on what it belongs to. No effect shows the edge of its box, and no line between two panels is jagged. '
       + 'A computer that cannot draw it gets the older six panels, and the choice always comes.',
     domain: 'foundation',
@@ -24023,6 +24024,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the rings: same spin and timing, a softer look)', quote: 'arent such hard lines and runic? and instead a bit more whispy and aura esque' },
       { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (picking from smoke, tendrils, silk, aura and runes)', quote: 'i like silk!' },
       { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the title)', quote: 'remove the stroke and put a dark and tight drop shadow behind the choose an ancient text.' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the choice, after trying it)', quote: 'can we reduce the ripple effect on the ancients during the pick phase? and can we have the ancient that is not being highlighted darkened and less saturated, and the one that is highlighted have its backlight increased?' },
       { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-28 (box edges)', quote: 'i can see hard lines on the edge of various effects, like boxes' },
       { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the line between panels)', quote: 'the only issue im having visually is this really jagged line that forms between the wipe and choice section' },
       { kind: 'code', ref: 'packages/ui/src/ancients/awakening/ (show.ts, awakeningSound.ts, awakeningStage.ts); AncientGate.tsx; AncientOffer.tsx (thrones)' },

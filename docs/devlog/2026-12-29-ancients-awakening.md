@@ -16,3 +16,4 @@ original lettering on the descriptions, title "Choose an Ancient" in white with 
 - **Not measured:** speed on a real graphics card. The cloud machine draws in software.
 - **The names are pictures** (`awakening/names-art/`), not live text: a browser's first blurred glow is slow, and this is built during the Shop.
 - **Two CSS gradients froze a frame for 160 ms each on their first draw in a fresh browser** (traced on an RTX 4090: the plate's rim, and the line under each name). Both are pictures now, baked by `scripts/ancient-light-art.py` (R-ANCIENT-FIRST-DRAW-01). A blend with five or more stops is the suspect if a first-use freeze shows up elsewhere.
+- **The choice after Mike tried it:** the paintings ripple at 30%, the ones not pointed at darken and lose colour, and the one pointed at gets light behind it. All of it is `CHOICE_LOOK` in `show.ts`.

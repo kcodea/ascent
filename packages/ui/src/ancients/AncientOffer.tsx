@@ -21,7 +21,7 @@ import { rectToStage, stageHost } from '../stage';
 import '../discoverEntrance/discoverEntrance.css';
 import './ancients.css';
 import { ancientKey } from '../pings/pingKeys';
-import { pickInAwakening } from './awakening/awakeningStage';
+import { focusInAwakening, pickInAwakening } from './awakening/awakeningStage';
 import { AWAKEN_TIMES } from './awakening/show';
 
 /**
@@ -165,6 +165,14 @@ function Reveal({ thrones, gated, closing, offer, heroId, seq, onPick, refsOf }:
       if (el && typeof (el as HTMLElement).animate === 'function') (el as HTMLElement).animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' });
     }
   }, [closing]);
+
+  // THE THRONES' HIGHLIGHT: the canvas lights the Ancient under the pointer and darkens the others. A pointer that was already
+  // resting there when the choice opened sends no enter event, so ask once as each one lands.
+  useEffect(() => {
+    if (!thrones || picked.current) return;
+    const i = Array.from(rootRef.current?.querySelectorAll('.anc-card') ?? []).findIndex((el) => el.matches(':hover'));
+    if (i >= 0 && landed[i]) focusInAwakening(i);
+  }, [thrones, landed]);
 
   // Once per reveal (the component is keyed by the awakening's seq).
   useLayoutEffect(() => {
@@ -365,8 +373,10 @@ function Reveal({ thrones, gated, closing, offer, heroId, seq, onPick, refsOf }:
             <div className="disc-slot anc-slot" key={id} style={{ '--anc-c': ancientColor(id) } as CSSProperties} data-ping={ancientKey(id, i)}>
               <button type="button" className="anc-card" disabled={!landed[i]}
                 aria-label={`${ANCIENTS[id].name}: ${ancientOfferText(heroId, id).replace(/\*\*/g, '')}`}
-                onMouseEnter={(e) => { if (landed[i]) showRefs(e.currentTarget, id); }}
-                onMouseLeave={hideRefs}
+                onMouseEnter={(e) => { if (landed[i]) { showRefs(e.currentTarget, id); if (thrones) focusInAwakening(i); } }}
+                onMouseLeave={() => { hideRefs(); if (thrones) focusInAwakening(null); }}
+                onFocus={(e) => { if (thrones && e.currentTarget.matches(':focus-visible')) focusInAwakening(i); }}
+                onBlur={() => { if (thrones) focusInAwakening(null); }}
                 onClick={(e) => { if (landed[i] && !closing && !picked.current) { picked.current = e.currentTarget; hideRefs(); onPick(id, e.currentTarget); } }}>
                 {thrones ? (
                   <>

@@ -24032,4 +24032,20 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'and the soft edges of the glows were checked by eye on filmed frames, not by a test. Phones and reduced motion keep their short versions (R-ANCIENT-PHONE-MEMORY-01).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/ancientAwakening.test.tsx'], lastVerifiedAt: '2026-12-29' },
   },
+  {
+    id: 'R-ANCIENT-FIRST-DRAW-01',
+    title: 'Nothing in the Ancient scenes holds a frame the first time it is drawn',
+    statement:
+      'The Ancient plate and the choice of an Ancient never freeze the game the first time a browser shows them. '
+      + 'The light round the hero power when the Ancient is one point away, the thin line under each Ancient\'s name and the six names are finished pictures, loaded ahead of time, not blends the browser has to build on the spot.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/plateArt.ts, ancientPlate.css, ancients.css; scripts/ancient-light-art.py. Traced on the owner\'s PC 2026-12-29: the first draw of each gradient held the graphics card for about 160 ms' },
+    ],
+    currentBehaviour:
+      'Conforms in code from 2026-12-29. PARTIAL: the test holds the pictures in place, but the frame times themselves can only be measured on a real graphics card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/AncientPlate.test.tsx'], lastVerifiedAt: '2026-12-29' },
+  },
 ];

@@ -84,7 +84,7 @@
 .anc-cardx-rulebar {
   display: block; align-self: center; width: calc(84 * var(--anc-k, 1px)); height: calc(2 * var(--anc-k, 1px));
   margin: calc(8 * var(--anc-k, 1px)) 0 calc(12 * var(--anc-k, 1px)); border-radius: 2px;
-  background: linear-gradient(90deg, transparent, var(--anc-c, #c8922e) 25%, color-mix(in srgb, var(--anc-c, #c8922e) 40%, #fff) 50%, var(--anc-c, #c8922e) 75%, transparent);
+  background: center / 100% 100% no-repeat; /* its picture: plateArt.ts `lineArt` (R-ANCIENT-FIRST-DRAW-01) */
   box-shadow: 0 0 calc(8 * var(--anc-k, 1px)) color-mix(in srgb, var(--anc-c, #c8922e) 80%, transparent);
 }
 .anc-cardx-tag { font-family: var(--font-ui); font-size: calc(9.5 * var(--anc-k, 1px)); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--anc-c, #c8922e); color: #fff; text-shadow: none; }

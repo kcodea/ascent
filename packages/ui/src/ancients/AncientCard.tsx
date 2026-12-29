@@ -2,6 +2,7 @@ import { memo, type CSSProperties } from 'react';
 import { ANCIENTS, ancientOfferText, type AncientId } from '@game/sim';
 import { mdBold } from '../Card';
 import { AncientFace, hasAncientArt } from './AncientFace';
+import { lineArt } from './plateArt';
 import { ancientColor } from './ancientsConfig';
 
 /**
@@ -24,7 +25,7 @@ export const AncientCard = memo(function AncientCard({ id, heroId, tag }: { id: 
         <span className="anc-glint" aria-hidden="true" />
       </div>
       <div className="anc-cardx-name">{ANCIENTS[id].name}{tag && <span className="anc-cardx-tag">{tag}</span>}</div>
-      <span className="anc-cardx-rulebar" aria-hidden="true" />
+      <span className="anc-cardx-rulebar" style={lineArt(id)} aria-hidden="true" />
       <div className="anc-cardx-rule"><span dangerouslySetInnerHTML={{ __html: mdBold(ancientOfferText(heroId, id)) }} /></div>
     </div>
   );

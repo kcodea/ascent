@@ -8,6 +8,7 @@ import { DiscoverPeekToggle } from '../discoverEntrance/DiscoverPeekToggle';
 import { AncientCard } from './AncientCard';
 import { playAwakenDemo, prefersReducedMotion, setAwakenStage, useAwakenCanvas, useAwakenStage, useGateDemo } from './ancientsFx';
 import { pickTimeline, playPickSlam } from './ancientPickSlam';
+import { lineArt } from './plateArt';
 import { ancientColor, getAncientsConfig, revealStyleOf } from './ancientsConfig';
 import { playCue } from './ancientsSound';
 import { ancientRevealBurst, ancientRevealSpark } from './ancientsSmoke';
@@ -372,7 +373,7 @@ function Reveal({ thrones, gated, closing, offer, heroId, seq, onPick, refsOf }:
                     <span className="anc-art-frame" aria-hidden="true" />{/* where the picked one gathers to a point: its face */}
                     <span className="anc-throne-words">
                       <span className="anc-cardx-name">{ANCIENTS[id].name}</span>
-                      <span className="anc-cardx-rulebar" aria-hidden="true" />
+                      <span className="anc-cardx-rulebar" style={lineArt(id)} aria-hidden="true" />
                       <span className="anc-cardx-rule"><span dangerouslySetInnerHTML={{ __html: mdBold(ancientOfferText(heroId, id)) }} /></span>
                     </span>
                   </>

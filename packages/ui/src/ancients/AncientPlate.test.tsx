@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
-import { createRun, enableAncients, type RunState } from '@game/sim';
+import { ANCIENT_IDS, createRun, enableAncients, type RunState } from '@game/sim';
 import { mount, type Mounted } from '../renderedText.mount';
 import { useGame } from '../store';
 import { sameAncientRun } from './AncientMeter';
 import { AncientPlate, liquidX, plateRule } from './AncientPlate';
-import { plateArt } from './plateArt';
+import { lineArt, plateArt } from './plateArt';
 
 /** THE ANCIENT PLATE (R-ANCIENT-PLATE-01, owner 2026-12-22: "I like the ancient plate the most. Build that"). */
 let m: Mounted | null = null;
@@ -133,6 +133,15 @@ it('the liquid is out of sight when empty and covers the window when full', () =
 
 describe('it is cast into the board, and cheap', () => {
   const css = readFileSync(resolve(__dirname, 'ancientPlate.css'), 'utf8');
+  it('the rim and the line under each name are pictures, never gradients (R-ANCIENT-FIRST-DRAW-01)', () => {
+    m = mount(<AncientPlate run={run({ points: 15 })} />);
+    expect(state()).toBe('near');
+    expect(q('.anc-rim')?.style.backgroundImage).toContain(plateArt('rim'));
+    for (const id of ANCIENT_IDS) expect(lineArt(id)?.backgroundImage, id).toContain(plateArt(`line-${id}`));
+    expect(css.replace(/\/\*[\s\S]*?\*\//g, '')).not.toContain('gradient(');
+    const offer = readFileSync(resolve(__dirname, 'ancients.css'), 'utf8');
+    for (const [rule] of offer.matchAll(/\.anc-cardx-rulebar \{[^}]*\}/g)) expect(rule).not.toContain('gradient(');
+  });
   it('reads the board art’s own geometry, formula for formula', () => {
     const board = readFileSync(resolve(__dirname, '../styles.css'), 'utf8');
     for (const v of ['--_board-w', '--_board-l', '--_board-hh', '--_board-tt']) {

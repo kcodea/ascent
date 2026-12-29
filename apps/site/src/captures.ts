@@ -57,13 +57,14 @@ function addVideo(fig: Element, slot: string, poster: HTMLImageElement | null): 
     video.remove();
     if (poster) poster.hidden = false;
   };
-  const sources = [
-    ['webm', 'video/webm'],
-    ['mp4', 'video/mp4'],
-  ] as const;
-  for (const [ext, type] of sources) {
+  // A phone draws the picture at a third of this size, so it gets its own small file, in the format its chip decodes.
+  const phone = fig.hasAttribute('data-phone-clip') && (doc.defaultView?.matchMedia?.('(max-width: 760px)').matches ?? false);
+  const sources = phone
+    ? ([['mp4', 'video/mp4', '-phone']] as const)
+    : ([['webm', 'video/webm', ''], ['mp4', 'video/mp4', '']] as const);
+  for (const [ext, type, cut] of sources) {
     const source = doc.createElement('source');
-    source.src = `/captures/${slot}.${ext}`;
+    source.src = `/captures/${slot}${cut}.${ext}`;
     source.type = type;
     // A failed source reports on itself, not on the video; the last one failing means nothing can play.
     if (ext === 'mp4') source.addEventListener('error', drop);

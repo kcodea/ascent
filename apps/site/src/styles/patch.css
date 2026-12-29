@@ -401,6 +401,9 @@ html:has(.patch) { overflow-x: clip; }
     .band { --reach: 94svh; }
     .cover { --reach: 105svh; }
   }
+  /* Off screen by a good way (scroll.ts): no layer of its own, and the painting is not held. */
+  .is-far [data-shift] { animation: none; }
+  .is-far :is(.layer, .drift, .sky img) { visibility: hidden; }
   @keyframes depth {
     from { translate: 0 calc(var(--travel) * -1); scale: 1; }
     to { translate: 0 var(--travel); scale: var(--zoom, 1); }

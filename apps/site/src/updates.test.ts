@@ -147,6 +147,23 @@ describe('painted scenes', () => {
   });
 });
 
+describe('what the page asks of a phone', () => {
+  const css = read('apps/site/src/styles/patch.css');
+  it('a painted layer sends a phone the strip it shows, cut where the stylesheet looks', () => {
+    const art = JSON.parse(read('apps/site/src/artManifest.json')) as Record<string, { cut?: number[] }>;
+    const cuts = [...all.map(renderUpdate).join('').matchAll(/srcset="\/art\/(patch\/(\w+)-(\d)-phone\.webp)"/g)];
+    expect(cuts.length).toBeGreaterThan(3);
+    for (const [, key, place, i] of cuts) {
+      const at = new RegExp(`\\.scene__art--${place} \\.layer--${i} \\{ object-position: (\\d+)%`).exec(css);
+      expect(art[key]?.cut, key).toEqual([960, at ? Number(at[1]) / 100 : 0.5]);
+    }
+  });
+  it('a scene far off screen holds no moving layers and no paintings', () => {
+    expect(css).toMatch(/\.is-far \[data-shift\] \{ animation: none; \}/);
+    expect(css).toMatch(/\.is-far :is\(\.layer, \.drift, \.sky img\) \{ visibility: hidden; \}/);
+  });
+});
+
 describe('text and numbers', () => {
   it('escapes before it marks up', () => {
     expect(rich('<i> **a** ==b==')).toBe('&lt;i&gt; <b>a</b> <span class="flagged">b</span>');

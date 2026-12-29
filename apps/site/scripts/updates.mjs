@@ -32,7 +32,7 @@ export function updatesFor({ drafts }) {
 /* -- Small parts -------------------------------------------------------------------------------------------------- */
 
 const img = (src, size, { alt = '', cls = '', eager = false, attrs = '' } = {}) =>
-  `<img${cls ? ` class="${cls}"` : ''}${attrs ? ` ${attrs}` : ''} src="${src}" alt="${escapeHtml(alt)}" width="${size[0]}" height="${size[1]}"${eager ? '' : ' loading="lazy"'} />`;
+  `<img${cls ? ` class="${cls}"` : ''}${attrs ? ` ${attrs}` : ''} src="${src}" alt="${escapeHtml(alt)}" width="${size[0]}" height="${size[1]}"${eager ? '' : ' loading="lazy" decoding="async"'} />`;
 const SQ = [512, 512];
 
 /** How an element moves against the page. shift: how far it lags (or, below 0, leads) the scroll, in screen heights.
@@ -40,10 +40,11 @@ const SQ = [512, 512];
  *  scroll part where the browser can; src/scroll.ts runs it everywhere else, and the mouse part. */
 const move = (shift, depth = 0, zoom = 1) => `data-shift="${shift}" data-depth="${depth}" style="--shift:${shift};--zoom:${zoom}"`;
 
-/** A location's four painted layers, far to near. */
+/** A location's four painted layers, far to near. A phone gets the strip of each that it shows: a whole one is 8 MB of
+ *  memory, and a page of them made iPhones reload it. */
 const LAYERS = [[0.46, 8, 1.02], [0.3, 18, 1.06], [0.1, 32, 1.14], [-0.16, 54, 1.3]];
 const scenery = (place, eager = false) =>
-  `<div class="scene__art scene__art--${place}" aria-hidden="true">${LAYERS.map((m, i) => img(`/art/patch/${place}-${i}.webp`, [2200, 933], { eager, cls: `layer layer--${i}`, attrs: move(...m) })).join('')}</div>`;
+  `<div class="scene__art scene__art--${place}" aria-hidden="true">${LAYERS.map((m, i) => `<picture><source media="(max-width: 480px)" srcset="/art/patch/${place}-${i}-phone.webp" />${img(`/art/patch/${place}-${i}.webp`, [2200, 933], { eager, cls: `layer layer--${i}`, attrs: move(...m) })}</picture>`).join('')}</div>`;
 
 const heading = (s) => `<header class="head" data-reveal>${s.flag ? `<p class="flag">${escapeHtml(s.flag)}</p>` : ''}${s.kicker ? `<p class="head__kicker">${escapeHtml(s.kicker)}</p>` : ''}<h2>${rich(s.title)}</h2>${s.lede ? `<p class="head__lede">${rich(s.lede)}</p>` : ''}</header>`;
 const open = (s, cls, attrs = '') => `<section${s.id ? ` id="${s.id}"` : ''} class="sec tone-${s.tone} ${cls}"${attrs ? ` ${attrs}` : ''}>`;
@@ -168,7 +169,7 @@ ${s.groups.map((g) => `${g.title ? `<h3 class="tiers__title">${escapeHtml(g.titl
 
   /** A recording of the real Runeforge (`clip` is its name in `public/captures`), then the update's runes in full. */
   forge: (s) => `${band(s)}${open(s, 'forge sec--scene', 'data-scene')}${heading(s)}
-<figure class="forge__clip" data-capture="${s.clip}"><img data-poster src="/captures/${s.clip}.jpg" alt="${escapeHtml(s.clipAlt)}" width="1600" height="900" loading="lazy" /></figure>
+<figure class="forge__clip" data-capture="${s.clip}" data-phone-clip><img data-poster src="/captures/${s.clip}.jpg" alt="${escapeHtml(s.clipAlt)}" width="1600" height="900" loading="lazy" /></figure>
 <h3 class="forge__lead">${escapeHtml(s.runesTitle)}</h3>
 <ul class="forge__runes" role="list">${s.runes.map((r) => `<li data-reveal>${img(r.art, [300, 300])}<div><h4>${escapeHtml(r.name)}</h4><p>${rich(r.text)}</p></div></li>`).join('\n')}</ul>
 </section>`,

@@ -105,7 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initMoments(document);
   initReveal(document);
   // Late enough that the clip opens on screen, not above it: what it shows happens in its first second.
-  initCaptures(document, { reducedMotion, observe: whenVisible('0px 0px -30% 0px') });
+  initCaptures(document, { reducedMotion, observe: whenVisible('0px 0px -30% 0px', 250) });
   if (finePointer && !reducedMotion) initTilt(document);
   initScroll(document, { reducedMotion, finePointer });
 });

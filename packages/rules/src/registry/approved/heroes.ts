@@ -5825,7 +5825,7 @@ export const HEROES_RULES: GameRule[] = [
   {
     id: 'R-ANCHARLAN-06',
     title: 'Harlan × Ancient of Bonds: After a Buyout, the new Shop is filled with your most common type.',
-    statement: 'After a Buyout, the new Shop is filled with your most common type. Your most common type is read on your board as the new Shop is dealt. With no type on board the Shop is an ordinary one.',
+    statement: 'After a Buyout, the new Shop is filled with your most common type. Your most common type is read on your board as the new Shop is dealt. With no type on board, or one not active in this game, the Shop is an ordinary one.',
     domain: 'heroes',
     status: 'approved',
     evidence: [

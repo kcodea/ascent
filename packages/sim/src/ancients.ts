@@ -8813,7 +8813,7 @@ export function ancientBuyoutStart(state: RunState): number {
 export function ancientBuyoutRefresh(state: RunState, refresh: () => void): void {
   const a = live(state);
   const tribe = a && effectOf(state, 'buyoutTopTribeShop') ? dominantBoardTribe(state) : null;
-  if (!a || !tribe) { refresh(); return; }
+  if (!a || !tribe || !state.tribes.includes(tribe)) { refresh(); return; } // a type not in this game has no Shop to fill
   procAncient(state); // HARLAN × BONDS fires (R-FX-ANCIENT-PROC-01)
   a.rollTribe = tribe;
   try { refresh(); } finally { a.rollTribe = undefined; }

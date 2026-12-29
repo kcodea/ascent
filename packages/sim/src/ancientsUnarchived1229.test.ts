@@ -316,6 +316,11 @@ describe('HARLAN', () => {
     const u = use(run('harlan', 'bonds', { tier: 4, board: [body('a', DRAGON), body('b', DRAGON2)], shop: [offer('o', N(0))] }));
     expect(u.shop.length).toBeGreaterThan(0);
     for (const o of u.shop) expect(defIsTribe(CARD_INDEX[o.cardId], 'dragon', u), o.cardId).toBe(true);
+    // A type that is not active in this game cannot fill a Shop: an ordinary one, and the Ancient does not fire.
+    const s = run('harlan', 'bonds', { tier: 4, tribes: ['beast', 'demon'], board: [body('a', DRAGON)], shop: [offer('o', N(0))] });
+    const off = use(s);
+    expect(off.shop.length).toBeGreaterThan(0);
+    expect(off.ancients!.procs ?? 0).toBe(s.ancients!.procs ?? 0);
   });
 });
 

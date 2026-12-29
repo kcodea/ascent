@@ -5372,4 +5372,42 @@ export const HEROES_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-19 (fix/ceremony-name-one-row). Written 2026-11-17 on feat/collection-show-all but left out of that branch\'s merge. The owner\'s report survives only as the CSS comment, so the quote is the name it records.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/hero-select/heroNameOneRow.test.ts'], lastVerifiedAt: '2026-12-19' },
   },
+  {
+    id: 'R-HERO-TOBIN-01',
+    title: 'The Storyteller starts with Fable, whose adventure is one Quest that Evolves him',
+    statement:
+      'The Storyteller starts the game with Fable on the board: a 2/1 with no type that no pool offers and that can be sold. Turn 1 offers 3 '
+      + 'different adventures with 3 different goals, rolled at random. The one picked is Fable\'s ONE Quest: the moment it is full, in any phase, he '
+      + 'Evolves into that adventure\'s legend and keeps his stats. It never resets, and like every Evolve minion he is not a Quest minion for '
+      + 'Bounty Board or Questie. Every goal is sized to finish between turns 7 and 10. His fight goals keep counting for the whole fight after he '
+      + 'dies. Mimic, Void and Power Shifter never offer the power. All rolls come off the run cursor.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-27', quote: "let's simplify the storyteller hero - no more steps, just 1 quest like how other quest/evolve minions work, with an objectives aimed between turn 7-10" },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-27 (earlier)', quote: 'I just want it to random roll objectives and player will determine which they think is best etc.' },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-25', quote: 'Yea the minion can be sold' },
+    ],
+    currentBehaviour: 'Built 2026-12-27 (feat/two-heroes). Counts come from 296 ranked games; the ones with no direct record (buffs on Fable, his damage, Rally and Echo triggers) are estimates.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/story.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-ANCTOBIN-01',
+    title: 'Tobin\'s Ancients are Quests of his own, counted from the pick',
+    statement:
+      'Death: buy 9 cards (spells count), then the first friendly Echo of each combat triggers 2 additional times. Fortune: sell 6 '
+      + 'minions, then Shop spells cost 1 Gold less for the game. War: attack 12 times with minions, then Discover a Tier 7 minion at 100/100. '
+      + 'Time: buy 5 minions, then Discover an exact copy of a minion you control, once. Genesis: summon 13 minions, then Discover a Gilded minion of your most common type. Bonds: play a minion of 5 '
+      + 'different types (never more than the game has; an every-type minion fills one missing type), then your minions count as every type, '
+      + 'on your board and in your hand, in combat and for minions summoned there too. The count shows live on the power and leaves its counter when the Quest is complete.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-25', quote: 'Death - buy 9 cards: your first echo triggers 2 additional times in combat / Fortune - cast 6 shop spells: shop spells cost 1g less this game.' },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-25 (same message)', quote: 'Bonds - play a minion of 5 different types: your minions count as every type.' },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session, 2026-12-27', quote: 'the "all" should apply to all minions bought in hand as well, not just on board.' },
+    ],
+    currentBehaviour: 'Built 2026-12-25 (feat/quest-minion-hero). The owner has since written Death as each turn (Shop included) and Fortune as 8 sales on the workshop page; both wait for his go.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/story.test.ts', 'packages/sim/src/ancientProcs.test.ts'], lastVerifiedAt: '2026-12-25' },
+  },
 ];

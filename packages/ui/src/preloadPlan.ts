@@ -127,6 +127,8 @@ const EXTRA_ART: string[] = Object.entries({
   ...(import.meta.glob('./aleFist/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Reinforcing Ale's gauntlet (aleFist/fistFx.ts)
   ...(import.meta.glob('./pickyChoice/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Picky Dragon's type cards (pickyChoice/typeCard.ts)
   ...(import.meta.glob('./swapPortal/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // the swap's portal rings (swapPortal/portalMesh.ts)
+  ...(import.meta.glob('./storyScroll/art/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // the Storyteller's adventure scrolls (storyScroll/StoryScrolls.tsx)
+  ...(import.meta.glob('./coreShard/gems/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // the Shards that fly to the Core (coreShard/coreShardFx.ts)
   ...(import.meta.glob('./jensenGift/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Jensen & Fi's dynamite (jensenGift/dynamiteArt.ts)
 }).map(([key, url]) => phoneAssetUrl(key, url)); // the phone copy where there is one: the app ships no original of those
 

@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeRng, simulate, type BoardMinion, type CardDef, type CombatEvent } from '@game/core';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, STORY_ADVENTURES } from '@game/content';
 import { buildBeats, RIDER_TYPES } from '../combatBeats';
 import { compileMoments } from './compile';
 import { replayBeats, replayOrder } from './replayOrder';
@@ -97,6 +97,8 @@ describe('questBeats: the completion is staged as its own beat', () => {
   it('a Quest form is told apart from any other transform', () => {
     expect(isQuestEvolveForm('qb_big')).toBe(true);
     expect(questEvolveSource('qb_big')).toBe('qb_dmg');
+    // Fable's Quests are rolled, not printed: without this his legend showed before the flip (owner 2026-12-27).
+    for (const x of STORY_ADVENTURES) expect(questEvolveSource(x.legend), x.id).toBe('pip');
     expect(isQuestEvolveForm('taragosa')).toBe(false); // Tara's ascension keeps its own presentation and pacing
   });
 

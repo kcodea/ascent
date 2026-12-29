@@ -34,11 +34,11 @@ export function runOnScreen(): RunState | undefined {
 const drawOne = (ids: readonly string[]): string[] => (ids.length ? [ids[Math.floor(Math.random() * ids.length)]!] : []);
 
 /** The cards to show beside `view`, one drawn from its pool if it has one. `run` = print that run's live values. */
-export function cardRefViews(view: Pick<CardView, 'cardId' | 'buffs' | 'golden'>, run?: RunState): CardView[] {
+export function cardRefViews(view: Pick<CardView, 'cardId' | 'buffs' | 'golden' | 'becomes'>, run?: RunState): CardView[] {
   const id = view.cardId;
   if (!id) return [];
   const ruby = view.buffs?.find((b) => b.source === 'Ruby');
-  return [...relatedCardIds(id), ...drawOne(relatedPickOneIds(id))].map((ref) => {
+  return [...relatedCardIds(id, view.becomes), ...drawOne(relatedPickOneIds(id))].map((ref) => {
     // A Gemheart Golem is sized by the Rubies on the minion that summons it.
     if (ref === 'gemheart-shard' && builders) return builders.tokenRefView(ref, undefined, undefined, undefined, undefined, { attack: ruby?.attack ?? 0, health: ruby?.health ?? 0, golden: view.golden });
     return viewOf(ref, run);

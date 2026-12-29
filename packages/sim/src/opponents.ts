@@ -144,6 +144,8 @@ export function opponentBoard(snap: BoardSnapshot): BoardMinion[] {
     ...(m.minionQuestProgress !== undefined ? { minionQuestProgress: m.minionQuestProgress } : {}),
     ...(m.minionQuestDone ? { minionQuestDone: true as const } : {}),
     ...(m.minionQuestTribe ? { minionQuestTribe: m.minionQuestTribe } : {}),
+    ...(m.minionQuestRolled ? { minionQuestRolled: m.minionQuestRolled } : {}),
+    ...(m.core ? { core: m.core } : {}), // Nexus's Core: a served one keeps its Pulse and Shards
     ...(m.spellProgress ? { spellProgress: m.spellProgress } : {}), // Archmagus Guel: on-board spell tally
     ...(m.spiritTally ? { spiritTally: m.spiritTally } : {}), // Set 3 Spirits: Forest Colossus's tally
     ...(m.damageDealt ? { damageDealt: m.damageDealt } : {}), // Han Gover: the damage meter

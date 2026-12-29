@@ -82,6 +82,8 @@ export const ANCIENT_PROC_PHASES: Readonly<Record<string, readonly ProcPhase[]>>
   // ── Rossler (owner 2026-12-03) ──
   foeDeathGivesAttack: ['combat'], firstBuyTierSpell: ['shop'], socLeftmostImmune: ['combat'], eotCopyTopHealthShop: ['eot'],
   socDestroyLowestGiveStats: ['combat'],
+  // ── Tobin (owner 2026-12-25): the Quest completing ──
+  heroQuest: ['shop'],
 };
 
 /** Per-pairing corrections on top of the primitive map (`hero.ancient` → phases; `[]` = not event-fired here). Add a row
@@ -91,6 +93,8 @@ export const ANCIENT_PROC_OVERRIDES: Readonly<Record<string, readonly ProcPhase[
   'cassen.fortune': ['sot'], 'cassen.war': ['sot'], 'cassen.genesis': ['sot'], 'cassen.bonds': ['sot'],
   // group 2: Drakko × Time's `alsoSoc` also fires the left-most Shout at Start of Combat
   'drakko.time': ['eot', 'combat'],
+  // group 7: Tobin × Death also bursts as its reward fires, on the first Echo of a fight
+  'tobin.death': ['shop', 'combat'],
 };
 
 /** Heroes left out (none since #2758 put Ancients in Duos: Priestess, Magician and Cindy are covered too). */
@@ -135,7 +139,7 @@ export const body = (uid: string, cardId: string, over: Partial<BoardCard> = {})
 
 /** A run of `hero` with Ancients on and `id` picked through the real `pickAncient` action. */
 export function pickedRun(hero: string, id: AncientId, over: Partial<RunState> = {}, seed = 7): RunState {
-  let s = enableAncients({ ...createRun(seed, hero), phase: 'recruit', embers: 60, hand: [], ...over } as RunState);
+  let s = enableAncients({ ...createRun(seed, hero), phase: 'recruit', embers: 60, hand: [], questOffer: undefined, ...over } as RunState);
   s = { ...s, ancients: { ...s.ancients!, points: s.ancients!.cost, offer: [id, ...ANCIENT_IDS.filter((a) => a !== id).slice(0, 2)] } };
   s = reduce(s, { type: 'pickAncient', id });
   if (s.ancients?.picked !== id) throw new Error(`${hero} × ${id}: the pick did not land`);

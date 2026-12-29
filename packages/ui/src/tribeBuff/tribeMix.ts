@@ -5,6 +5,7 @@
  * HEARD (the clip's first sound, or its loudest moment) is where the concept has it, and its level is the concept's.
  */
 import type { TribeLook } from './tribeTiming';
+import { CORE_GIFT_MIX } from '../coreShard/coreGiftMix';
 
 export type TribeCue = readonly ['start' | 'hit', number, string, number, number, number, number];
 /** clip → [first sound, loudest moment, loudness], as measured for the concepts. */
@@ -34,6 +35,7 @@ export const TRIBE_MIX: Readonly<Record<TribeLook, readonly TribeCue[]>> = {
   greenLights: [cue('start', 0, 'fx/rise-wisp', 0.16, 1.2, 0.4, false, 1.9), cue('hit', 0, 'fx/evolve-land', 0.45, 1.1, 0, true, 1.9)],
   emerge: [], // the Refresh plays its own
   soulDive: [cue('start', 0, 'fx/reaping-wind', 0.18, 0.7, 0.7, false, 2.6), cue('hit', 0, 'fx/evolve-land', 0.35, 0.8, 0, true, 2.6)], // Grave Fog's sound, about -26 dB
+  ...CORE_GIFT_MIX,
 };
 
 /** Plays close together: each heard within `PILE_MS` of the ones before is softer, at most `PILE_MAX` are heard in that window, and

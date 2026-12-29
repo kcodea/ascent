@@ -21,6 +21,9 @@ const SETS: Readonly<Record<(typeof TRIBE_SETS)[number], Ramp>> = {
   kobold: ['#3a0a06', '#b3301a', '#ff5f38', '#ffb38c', '#fff1e4'],
   undead: ['#03231f', '#0d7f71', '#22c8b4', '#a6fff0', '#ffffff'],
   celestial: ['#121a44', '#3a52c4', '#7f98ff', '#c9d6ff', '#ffffff'],
+  crimson: ['#3d0610', '#b3142c', '#ff4a52', '#ffa79c', '#fff3f0'],
+  sapphire: ['#04185c', '#0a52dc', '#2fb0ff', '#b8eeff', '#ffffff'],
+  silver: ['#1c242b', '#66747f', '#b9c8d2', '#eef6fa', '#ffffff'],
   blood: ['#270308', '#a10c1f', '#ff3344', '#ff9d88', '#fff1e8'], // Red Rake: damage to your own minions (R-FX-RED-RAKE-01)
 };
 const RAMPS: readonly Ramp[] = TRIBE_SETS.map((k) => SETS[k]);

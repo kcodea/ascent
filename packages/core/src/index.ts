@@ -35,3 +35,4 @@ export * from './season1Runes'; // Season 1 runes (owner planner 2026-12-21, set
 export * from './effects/season1Neutral'; // Season 1 Symphony
 export * from './effects/season1Spells'; // Season 1 spells (owner planner 2026-12-21, set 6)
 export * from './effects/echo'; // what counts as an Echo (R-ECHO-WATCHER-01)
+export * from './effects/heroMinionEffects'; // Fable's legends, Nexus's Core

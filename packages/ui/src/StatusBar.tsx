@@ -43,7 +43,9 @@ import { gatherRunBuffs } from './runBuffs';
 import { questObjectiveText, questProgressText, questRewardText, questRewardLiveText, questRewardLiveOf } from './questText';
 import { TurnPips } from './TurnPips';
 import { AvengeTally } from './AvengeTally';
+import { playQuestComplete } from './questFx/questFx';
 import { AncientCounterView } from './PowerCounters';
+import { StoryLog, storyLog } from './StoryLog';
 import { PowerTipFoot, powerKindLabel } from './PowerTipFoot';
 import { runeTally } from './runeTally';
 import { QUEST_INDEX, RUNE_INDEX } from '@game/content';
@@ -279,7 +281,8 @@ export function StatusBar() {
   const combatAvengeDeaths = useGame((s) => s.combatQuestDelta?.avengeDeaths);
   // The hero-slot rune (Runesmith / Guardian forge) prints its CURRENT value like a rack rune (R-RUNE-LIVE-TEXT-01).
   const runeLive = usePlayerRuneLive();
-  const heroPowerLive = useMemo(() => ({ attacks: combatAttacks, summons: combatSummons, friendlyDamage, clearanceStacks, friendlyDeaths: combatFriendlyDeaths, freeRefreshes: combatFreeRefreshes, rallyFires: combatRallyFires, swapCharges: combatSwapCharges, shoutFires: combatShoutFires, ewAvengeFired: combatEwAvenge, attackGifts: combatAttackGifts, capSpent: combatCapSpent, handsomeFires: combatHandsome, charmingFires: combatCharming, avengeDeaths: combatAvengeDeaths }), [combatCharming, combatAttacks, combatSummons, friendlyDamage, clearanceStacks, combatFriendlyDeaths, combatFreeRefreshes, combatRallyFires, combatSwapCharges, combatShoutFires, combatEwAvenge, combatAttackGifts, combatCapSpent, combatHandsome, combatAvengeDeaths]);
+  const combatShopSpellTally = useGame((s) => s.combatQuestDelta?.shopSpellTally); // TOBIN × FORTUNE
+  const heroPowerLive = useMemo(() => ({ attacks: combatAttacks, shopSpellTally: combatShopSpellTally, summons: combatSummons, friendlyDamage, clearanceStacks, friendlyDeaths: combatFriendlyDeaths, freeRefreshes: combatFreeRefreshes, rallyFires: combatRallyFires, swapCharges: combatSwapCharges, shoutFires: combatShoutFires, ewAvengeFired: combatEwAvenge, attackGifts: combatAttackGifts, capSpent: combatCapSpent, handsomeFires: combatHandsome, charmingFires: combatCharming, avengeDeaths: combatAvengeDeaths }), [combatShopSpellTally, combatCharming, combatAttacks, combatSummons, friendlyDamage, clearanceStacks, combatFriendlyDeaths, combatFreeRefreshes, combatRallyFires, combatSwapCharges, combatShoutFires, combatEwAvenge, combatAttackGifts, combatCapSpent, combatHandsome, combatAvengeDeaths]);
   // ANCIENT TRIGGER PROCS (R-FX-ANCIENT-PROC-01): an event-fired Ancient bursts the hero-power button with the rune-trigger
   // flourish once per fire, in the Shop (`ancients.procs`) and in combat (the replayed proc count).
   const combatAncientProcs = useGame((s) => s.combatTriggeredQuests[ANCIENT_PROC_KEY] ?? 0);
@@ -620,6 +623,7 @@ export function StatusBar() {
   const rosslerFace = power.kind === 'rosslerCharm' ? run.rosslerFace : undefined;
   const tipRule = powerParts ? renameTerms(powerParts.power) : powerRule;
   const tipRuleShown = rosslerFace ? tipRule.replace(`**${ROSSLER_FACE_NAME[rosslerFace]}.** `, '') : tipRule;
+  const adventure = storyLog(run); // THE STORYTELLER: his power tells the adventure (R-HERO-STORY-LOG-01)
   // …and the REWARD, on its own line beneath. The objective alone says what to do but not what you get — the
   // half that decides whether the quest is worth steering the run toward (owner ask 2026-08-22). Only while
   // the quest is UNFINISHED: once complete, `powerRule` above has already flipped to the reward, and printing
@@ -910,6 +914,16 @@ export function StatusBar() {
     : [];
   const ancientFaceXY = ancientCounterList.filter((c): c is Extract<AncientCounter, { kind: 'xy' }> => c.kind === 'xy');
   const ancientHeaderCounters = ancientCounterList.filter((c) => c.kind !== 'xy');
+  // THE ANCIENT'S QUEST COMPLETES (owner 2026-12-26: "needs an animation when it completes somewhat similar to minion
+  // completes"): the minion Quest's own completion scene, on the hero power. Once per run; a loaded run plays nothing.
+  const heroQuestDone = !!run.ancients?.heroQuest?.done;
+  const heroQuestSeenRef = useRef(`${run.seed}:${heroQuestDone}`);
+  useEffect(() => {
+    const was = heroQuestSeenRef.current;
+    heroQuestSeenRef.current = `${run.seed}:${heroQuestDone}`;
+    const r = heroQuestDone && was === `${run.seed}:false` ? powerBtnRef.current?.getBoundingClientRect() : undefined;
+    if (r && r.width > 0) playQuestComplete('hero-power', { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height }, { card: powerBtnRef.current });
+  }, [run.seed, heroQuestDone]);
   const powerCenter = heroPowerCenterOf(power, run, combatEnemyDeaths); // (a hero Avenge is a tally in the header stack now)
   // ROSSLER's Handsome Avenge (3) on the shared tally (R-TEXT-AVENGE-TALLY-01): deaths since the last fire, filling up,
   // then the reset after the heal. Null once both fires are spent (the pill dims instead).
@@ -1276,7 +1290,7 @@ export function StatusBar() {
                 {powerCenter && <span key={`m${powerCenter}`} className="hpb-face-main">{powerCenter}</span>}
                 {faceXY && <FaceValue key={`x${faceXY}`} text={faceXY} sub={!!powerCenter} payout={!!payout} name={power.name} />}
                 {ancientFaceXY.map((c) => (
-                  <span key={`a${c.now}/${c.of}`} className="hpb-face-anc" style={pickedAncient ? ancientVars(pickedAncient) as CSSProperties : undefined} role="img" aria-label={`${power.name}: Pummel ${c.now} of ${c.of} damage`}>{c.now}/{c.of}</span>
+                  <span key={`a${c.now}/${c.of}`} className={`hpb-face-anc${c.id === 'heroQuest' ? ' quest' : ''}`} data-len={c.of > 9 ? 'mid' : undefined} style={pickedAncient ? ancientVars(pickedAncient) as CSSProperties : undefined} role="img" aria-label={`${power.name}: ${c.id === 'heroQuest' ? `Quest ${c.now} of ${c.of}` : `Pummel ${c.now} of ${c.of} damage`}`}>{c.now}/{c.of}</span>
                 ))}
               </span>
             )}
@@ -1389,7 +1403,8 @@ export function StatusBar() {
                   : pickedAncient && <span className="herotip-anc" style={{ color: ancientTextColor(pickedAncient) }}>{ANCIENTS[pickedAncient].name}</span>}
               </div>
               {/* `**word**` = a keyword reference → renders BOLD (mdBold), never raw asterisks. */}
-              <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(tipRuleShown) }} />
+              {adventure ? <><span className="herotip-rule">{adventure.name}</span><StoryLog log={adventure} /></>
+                : <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(tipRuleShown) }} />}
               {slotRuneTip?.liveLine && <NextSpellLine note={{ text: slotRuneTip.liveLine, ...(slotRuneTip.liveCardId ? { cardId: slotRuneTip.liveCardId } : {}) }} />}
               {powerReward && (
                 <span className="herotip-reward">

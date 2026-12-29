@@ -9,7 +9,7 @@ import type { TribeLook } from './tribeTiming';
 
 export function tribeGift(e: RunState['recruitBuffFx'][number]): TribeLook | null {
   if (isWraithGift(e) || e.damage || e.spellId || e.sourceRuneId || e.fromHeroPower || !e.sourceUid || e.sourceUid === e.targetUid || isHornFx(e) || bindingFor(e.sourceCardId, 'minionBuffed')) return null;
-  return tribeLookFor(e.sourceCardId, { ancient: e.ancient });
+  return tribeLookFor(e.sourceCardId, { ancient: e.ancient, core: e.core?.gift });
 }
 
 /** Her text gives your Dwarves the buff, herself among them: one tribe effect for all of it (base id; owner 2026-12-29). */

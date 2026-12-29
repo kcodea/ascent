@@ -223,6 +223,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:endOfTurnBuffEndsTribePerCard:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' },
   'factory:endOfTurnBuffAdjacentPerCard:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Striker (set 3)
   'factory:endOfTurnBuffSpellsAndImps:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' },
+  'factory:endOfTurnBuff:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Fable, until he Evolves
   'factory:endOfTurnBuffWeakestDragon:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' },
   'factory:endOfTurnCopyCastSpell:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' },
   'factory:endOfTurnCopyNeighbour:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' },
@@ -356,6 +357,21 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:avengeGrantTribeMinionHeld:avenge': { policy: 'ownBeat', family: 'avenge' }, // Husk (Season 1): Avenge (4), a random Undead to hand
   'factory:deathrattleSummonHeldFromHand:onDeath': { policy: 'ownBeat', family: 'echo' }, // Husk (Season 1): Echo, summon that Undead from hand
   'factory:onSummonBuffTribeAll:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Gipsie (Season 1): an Undead arrives, your minions +3/+4 (rides the summon, like Flat)
+  // THE STORYTELLER's legends and NEXUS's Core (2026-12-26). Every one shows its own source; bespoke looks come after the owner has played them.
+  'factory:spellCastGainImproving:spellCast': { policy: 'foldedCue', family: 'castReact' }, // Dragonslayer
+  'factory:scTriggerTribeShouts:startOfCombat': { policy: 'ownBeat', family: 'startOfCombat' }, // Bard
+  'factory:avengeReturnStrongest:avenge': { policy: 'ownBeat', family: 'avenge' }, // Avenger
+  'factory:onSummonGiveOwnStats:onSummon': { policy: 'ownBeat', family: 'react' }, // Warlord
+  'factory:startOfTurnDiscover:startOfTurn': { policy: 'ownBeat', family: 'startOfTurn' }, // Merchant Prince
+  'factory:startOfTurnEquipment:startOfTurn': { policy: 'ownBeat', family: 'startOfTurn' }, // Inventor
+  'factory:firstPlayCopy:passive': { policy: 'ownBeat', family: 'react' }, // King
+  'factory:spellCastRubySelf:spellCast': { policy: 'ownBeat', family: 'react' }, // Gem Baron
+  'factory:onConsumeGainStatsToo:onConsume': { policy: 'foldedCue', family: 'react' }, // World Eater: rides the Consume that fed it
+  'factory:corePulse:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // The Core
+  'factory:rallyBuffAll:onAttack': { policy: 'ownBeat', family: 'rally' }, // Battle Shard
+  'factory:scGiveStatsToAdjacent:startOfCombat': { policy: 'ownBeat', family: 'startOfCombat' }, // Giant Core
+  'factory:coreResonant:passive': { policy: 'passive', family: 'react' },
+  'factory:coreFollowsAttacks:passive': { policy: 'passive', family: 'react' },
   'factory:avengeGainWard:avenge': { policy: 'ownBeat', family: 'avenge' }, // Black Ice (Season 1): Avenge (5), gain Ward
   'factory:tauntWhileWarded:passive': { policy: 'passive', family: 'passive' }, // Black Ice (Season 1): a marker the sim reads on every Ward change, never dispatched
   'factory:rubyStatGain:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Gemling (Season 1 fork): End of Turn, your Rubies +1/+1, then Veinstorm
@@ -1376,6 +1392,8 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // Heroes batch 2026-08-14 (heuristic classification, flagged for owner review).
   'hero:kindness:greatPresence': { policy: 'ownBeat', family: 'heroPower', flagged: true },
   'hero:merrin:pocketMagic': { policy: 'ownBeat', family: 'heroPower', flagged: true },
+  'hero:tobin:tagalong': { policy: 'passive', family: 'heroPower' },
+  'hero:nexus:feedCore': { policy: 'passive', family: 'heroPower' },
   'hero:gambler:dice': { policy: 'ownBeat', family: 'heroPayout', flagged: true },
   'hero:xerox:copyMachine': { policy: 'ownBeat', family: 'heroReplay', flagged: true },
   'hero:frank:clearance': { policy: 'ownBeat', family: 'heroPower', flagged: true },

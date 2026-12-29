@@ -179,6 +179,11 @@ export const SYSTEM_SURFACE: SurfaceEntry[] = [
   { key: 'rune:rune_amplification:endOfTurn', users: ['rune_amplification'] },
   // Set 2 rune batch, Basic tribal (2026-11-13): Imp Legion's Echo graft on every friendly Imp.
   { key: 'factory:deathrattleDamageLowestEnemy:onDeath', users: ['rune_imp_legion'] },
+  // NEXUS's Core (2026-12-26): what its Shards and Awakenings graft onto it (`sim/nexusCore.ts`), and Death's Echo.
+  { key: 'factory:rallyBuffAll:onAttack', users: ['shard_battle'] },
+  { key: 'factory:scGiveStatsToAdjacent:startOfCombat', users: ['nexuscore'] },
+  { key: 'factory:coreResonant:passive', users: ['nexuscore'] },
+  { key: 'factory:coreFollowsAttacks:passive', users: ['nexuscore'] },
 ];
 
 /** Every presentation key the live content produces, with its producers. Deterministic order (sorted). */

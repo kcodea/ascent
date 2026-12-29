@@ -5178,6 +5178,220 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lanternCast/lanternCast.test.ts'], lastVerifiedAt: '2026-12-24' },
   },
   {
+    id: 'R-CORE-SHEET-01',
+    title: 'The Core has no window beside it: pointing at a Shard under it says what that Shard gives',
+    statement:
+      'The Core\'s card prints its End of Turn and, once awake, its Awakening. Hovering or inspecting it opens no panel and no glossary beside it. The round Shard sockets are on the Core on the table only, '
+      + 'never on its hover or inspect card. Pointing at a socket (or tapping it) puts the hover card away and says what all the Shards of that kind give, with the numbers of now; an empty one says how many Shards are left to the Awakening. '
+      + 'An Awakening that counts something has a counter under the Core like any other minion: Frothing the Gold, Hungry the minions sold, Spellbound the Shop spells. While The Shard Weaver is being played the Compendium has a Shards section with all of them.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: "the core's text is a lot, and we need to figure out a way to make it easier to see its upgrades and whatnot. also, we need to show the shards in the compendium when shard weaver is being played" },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, same message', quote: 'shatter isnt removing taunt here.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, on the stone panel', quote: 'this panel on the right looks absolutely abysmal' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29', quote: 'i want to nix the mouse over window. The shards below it give us good enough as to how much our echo and whatnot give. Allow the player to mouseover that to see the specific buff the shards are giving as well. Make sure the core also gets a tally or whatever it needs for specific awakenings.' },
+    ],
+    example: 'Two Ember Shards bought at Shop Tiers 3 and 5: their socket reads "2 Ember Shards. Echo: give your minions +12/+12."',
+    currentBehaviour: 'Conforms as of 2026-12-29.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreSheet.test.tsx', 'packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-CORE-SHARDS-01',
+    title: 'Shards grow with your Shop Tier, and each Awakening adds its own',
+    statement:
+      'The Core is a 0/3 that gives +2 Attack to its left and +2 Health to its right at End of Turn; only Shards raise that, turns never do. A Shard\'s number is the one for your Shop Tier when you buy it, and never changes after. Everyone can be offered Stone, Pulse, Ember and Battle, and Surge from Tier 4; all of them stack. Battle\'s Rally and Ember\'s Echo both give all your minions their stats. The first Shop of every turn holds a Shard, a frozen one included, and each refresh has a 50% chance of one. The 6th Shard awakens the Core, once a game: choose 1 of 3 out of 8. Each Awakening adds its own stackable Shard: from then on it is always the one in the first Shop of a turn, and half of the others. A Shard is a plain spell and not a Shop spell: it goes straight into the Core and can\'t be copied or repeated. Surge gives +2/+2 for each Shard bought this game, itself included; a doubled or Discovered Shard is not a purchase.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Hero questions page, 2026-12-27', quote: 'Okay wait what if instead of having one for every tier, the numbers grow with shop tier?' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'No they wouldn\'t change after being bought.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'let\'s remove the improve effect from the core\'s baseline effect. let\'s just have it be a 0/2 minion with the +1 etc' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'have bespoke shards that each awakening adds to the pool or something? Like the consume one adds a shard that buffs shop minions or something idk' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'shards definitely don\'t seem to show up too often, and i think the 2x chance to find the special ones is too low.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, on his own 33% note', quote: 'keep shard chance at 50% that was a mistake' },
+    ],
+    example: 'An Ember Shard bought at Tier 1 gives the Core "Echo: give your minions +1/+1"; a second one at Tier 6 adds +10/+10 to it.',
+    currentBehaviour: 'Conforms as of 2026-12-27. What counts for Surge is ours, not yet confirmed by the owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-CORE-TWIN-01',
+    title: 'The Twin Shard is one Discover, and the Shard you pick is added twice',
+    statement:
+      'With the Twin Core, a Shard you buy or Discover is added to the Core twice. The Twin Shard itself goes in once: it opens one Discover, and the picked Shard is the one added twice. '
+      + 'A Discovered Shard is not a purchase. The Discover opens only once the Twin Shard is in the Core, so nothing flies behind the choice.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29', quote: 'you "discover" 2 shards, but they arent added twice, and the animation going on behind it is kinda funnny. id rather you discover 1 shard but it applies twice.' },
+      { kind: 'fix-pr', ref: 'feat/two-heroes: packages/sim/src/nexusCore.ts (timesOf, takeShard); packages/ui/src/Recruit.tsx (QuestOverlay settled)' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-29.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-CORE-PULSE-01',
+    title: "The Core's End of Turn reaches every minion on its side of the board",
+    statement:
+      'At End of Turn every minion to the left of the Core gains Attack and every minion to the right gains Health, all the way to the ends of the board, not only the two beside it. The Core gains nothing itself. Moving the Core to one end gives the whole board the same stat. Anything else that triggers its End of Turn (Time, an Ale with the Frothing Core, a Shout such as Roomworks fired again in a fight) does the same; in a fight the stats last for that fight.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28', quote: 'the end of turn should it every minion on board. left side gets attack, right side gets health. core can be moved anyways if they want to buff all minions with attack or health etc.' },
+    ],
+    example: 'A Core that gives +4 with three minions on its left and two on its right: +4 Attack for each of the three, +4 Health for each of the two.',
+    currentBehaviour: 'Conforms as of 2026-12-29 (`corePulse` in sim/nexusCore.ts, and in core/effects/factories.ts COMBAT_END_OF_TURN for a fight). Bonds still gives all your minions both stats.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts', 'packages/sim/src/combatEndOfTurn.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-CORE-STAYS-01',
+    title: 'The Core can be sold and destroyed, and then no Shard is ever offered again',
+    statement:
+      'The Core is sold, destroyed and killed by Shop damage like any other minion: its Echo plays, and with Rise or Rebirth it comes back with its Shards. Once it is gone from your board and hand it is gone for the run: the Shards in the Shop leave with it, a waiting Awakening or Shard choice is dropped, and no Shard is ever offered again. It still can\'t be returned to hand, swapped into the Shop, or turned into another minion: such a card can\'t be aimed at it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'using devour soul on the core destroyed it but actually didnt, so it copied the stats and then resummoned an exact copy in its place' },
+      { kind: 'owner-chat', ref: 'Hero workshop (his own edits), 2026-12-28', quote: 'let it be sold / destroyed. shards will never show up if the core is destroyed or sold.' },
+    ],
+    example: 'Devour Soul on a 20/26 Core: another minion gains +20/+26, the Core dies, and the Shard in the Shop is gone.',
+    currentBehaviour: 'Conforms as of 2026-12-28 (`syncCore` in sim/nexusCore.ts). That it still can\'t be returned, swapped or transformed is ours, not yet confirmed by the owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-CORE-ANCIENTS-01',
+    title: "The Shard Weaver's Ancients",
+    statement:
+      'Death: the Core gains Rebirth. Fortune: Shards cost 0. War: the Core gains Ward and attacks when a minion next to it attacks. Time: buying a Shard triggers the Core\'s End of Turn. Bonds: its End of Turn gives all your minions its full Attack and Health. Genesis: buying a minion has a chance to leave a Shard in the Shop. A keyword is given once, so a spell can take it off.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'Change the end of turn to give all minions the full value' },
+    ],
+    example: 'Time, with a Core that gives +5: buy a Stone Shard, and every minion to its left gains +5 Attack and every one to its right +5 Health at once.',
+    currentBehaviour: 'Conforms as of 2026-12-27. Genesis is 50% and Bonds includes the Core itself: both ours, not yet confirmed by the owner. A gift from Time or a cast Ale does not count toward the next improvement.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-STORY-LEGENDS-01',
+    title: 'What Fable and his legends do',
+    statement:
+      'Until he Evolves Fable gains +1/+1 at the End of Turn, and nothing more after. Dragonslayer: a Shop spell you cast, in the Shop or in a fight, gives him +5/+5, and every 4 of them he has seen add another +5/+5 to that; a Ruby is no Shop spell. Archmage: Avenge (3), your Shop spells gain +2/+2 for the rest of the run. King: a plain copy of the first minion you play each turn, counted by each King for himself, so one who Evolves mid turn copies the next minion played. Avenger: Avenge (5). Undying has no Rise. World Eater: when another minion Consumes a minion in the Shop, he gains the same stats. Gem Baron: whenever you cast a spell, a Ruby is cast on him, in the Shop and in a fight; his own Ruby never wakes him. Innkeeper: every 4 Gold you spend gives your minions +3/+4. The Storyteller\'s Ancient of Death adds 2 triggers to your first Echo each turn: a Shop Echo spends it, and the start of the next turn gives it back.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Hero workshop (his own edits), 2026-12-28, on the King', quote: 'this should count the "first" as the first this minion sees, so if you evolve it mid turn, it\'ll trigger on the next minion played.' },
+      { kind: 'owner-chat', ref: 'Hero workshop (his own edits), 2026-12-28, on the Dragonslayer', quote: 'Whenever you cast a Shop Spell, this gains +5/+5. Improves every 4 casts.' },
+      { kind: 'owner-chat', ref: 'Hero questions page, 2026-12-27', quote: 'When a minion Consumes a minion in the Shop, this minion gains the stats too.' },
+      { kind: 'owner-chat', ref: 'Hero questions page, 2026-12-27', quote: 'Whenever you cast a spell, cast a Ruby on this' },
+      { kind: 'owner-chat', ref: 'Hero questions page, 2026-12-27', quote: 'Whenever you spend 4 Gold, give your minions +3/+4' },
+    ],
+    example: 'Gem Baron on the board: you cast a Ruby on another minion, and one Ruby is cast on Gem Baron too.',
+    currentBehaviour: 'Conforms as of 2026-12-27.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/story.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-FX-CORE-SHARD-01',
+    title: 'A Shard flies out of the hero power into the Core, and an Awakening brings the Shards back out',
+    statement:
+      'When The Shard Weaver gets a Shard, its crystal rises out of the hero power and lands in its own socket under the Core, and its power climbs up through the Core. The Shard that fills the row takes all six sockets with it. Each Shard has its '
+      + 'own colours and its own last touch. The socket fills as the crystal lands; the Core shows its new numbers and any keyword when the power reaches it, never before, and no line of light is drawn round it, so a Taunt shield never reads as two outlines. When the Core awakens, up to '
+      + 'six of the Shards you fed it come back out, hang round it and slam in together, and the Core changes to its Awakening at the slam. '
+      + 'The Awakening choice opens after the Shard that earned it is in. Every Shard has its own cut-out crystal, so none ever flies as light alone. The rules never wait for either scene.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, on "Six Come Back"', quote: 'The six come out animation looks great for the awakening' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'The shard animation will need to play from the hero power or something I think because you "buy" the shard so it isn\'t in shop when it happens' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, on the front to back concepts', quote: 'i think i like into its socket most' },
+      { kind: 'fix-pr', ref: 'feat/two-heroes: packages/ui/src/coreShard/, coreFace.ts' },
+    ],
+    example: 'You buy an Ember Shard: a burning crystal leaves the hero power, lands in its socket, and the Core fills with fire.',
+    currentBehaviour:
+      'Conforms as of 2026-12-28 (until then the seven newer Shards flew with no crystal). The sounds are the "Crystal" mixes; the owner has not named them. '
+      + 'With reduced motion the Core simply changes. More than four Shards in one step (a restored run) also just appear.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/coreShard.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-FX-CORE-STIR-01',
+    title: 'The sixth Shard stirs the Core once, and the Awakening choice opens on that pulse',
+    statement:
+      'When the sixth Shard is in, the six sockets under the Core light in their own colours, the Core draws in a little and lets go of one soft gold pulse from its edge. The Awakening choice opens on the pulse, less than half a second after it starts. '
+      + 'It stays small: one light, one pulse, one sound, nothing shakes or darkens. What the last Shard taught the Core is read first.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29', quote: 'i think we just need an animation for when you fill the 6 slots and it triggers the awaken, but it should be minimal' },
+      { kind: 'fix-pr', ref: 'feat/two-heroes: packages/ui/src/coreShard/ (STIR, drawStir, stirPose)' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-29. The owner has not seen this look or heard its sound yet. With reduced motion the choice simply opens.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/coreShard.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-FX-CORE-GIFTS-01',
+    title: 'What the Core gives has its own effects, one for each of its powers, in every phase',
+    statement:
+      'Each power of The Shard Weaver\'s Core has its own effect, once for the whole row, and every number waits for the light that brings it. End of Turn, and anything that sets it off: amber light rolls to every minion on its left (Attack) and red to every one on its right (Health). '
+      + 'Rally: blue energy to every ally, inside the pull back of its attack. Echo: one green light for each ally, no fire. A Mirror Shard: the Core turns to silver glass showing its two neighbours. The Mirror Core\'s copy: the glass shows the minion that gained, and the other one gains after it. '
+      + 'Giant: it hands its size to its neighbours. What a bought Shard sets off waits until that Shard is in the Core. Pulse, Battle and Ember Shards show the sign and the new number over the Core; a card from a Shard comes out of the Core; a keyword from a Shard leaves the Core. '
+      + 'Nothing the Core does shakes or darkens the table.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, on round 3 of "The Core at work"', quote: 'Core looks a lot better for sure' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, the go-ahead to build it', quote: 'Sweet improve the animations now' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, on the Giant Shard', quote: 'this is bad, and no screen shaking please' },
+      { kind: 'fix-pr', ref: 'feat/two-heroes: packages/ui/src/tribeBuff/looks/core.ts, tribeBuff/coreGlass.ts, coreShard/coreCard.ts' },
+    ],
+    example: 'Your turn ends: amber light rolls left from the Core and each Attack goes up as it passes, red light rolls right and each Health goes up.',
+    currentBehaviour:
+      'Conforms as of 2026-12-28. The sounds are the first mix of each concept. At End of Turn a gain the Mirror Core copies is part of the giver\'s own beat, with no glass.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tribeBuff/tribeBuff.test.ts', 'packages/ui/src/coreShard/coreShard.test.ts', 'packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-HERO-STORY-LOG-01',
+    title: 'The Storyteller\'s hero power shows the Quest, and Fable\'s card says only the Quest and its reward',
+    statement:
+      'Once an adventure is picked, hovering the Storyteller\'s hero power shows its Quest with the live count and the legend it makes, and a tick '
+      + 'once Fable is that legend. In a fight the count is left to the one under Fable. When Fable is gone the power reads as it did at the start. '
+      + 'Fable\'s own card has no flavor text: the Quest, then the Reward. Hovering Fable shows the legend his own adventure leads to. The scrolls use '
+      + 'the same plain words.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, second playtest', quote: 'remove any flavor text from this, it should just say Quest: 5 friendly minions die. Reward: Discover a Shout minion.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, second playtest', quote: 'then have the hero power show the current quest/objective as well or something? or maybe the completed rewards show trhere?' },
+      { kind: 'fix-pr', ref: 'feat/two-heroes: packages/ui/src/StoryLog.tsx' },
+    ],
+    example: 'Singing Mountain with "Attack 35 times": the power reads Attack 35 times, 12/35, Become the Bard.',
+    currentBehaviour: 'Conforms as of 2026-12-27.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/storyLog.test.tsx', 'packages/ui/src/storyScroll/storyScroll.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
+    id: 'R-FX-STORY-SCROLL-01',
+    title: 'Fable\'s adventures are three scrolls that unroll, and the picked one turns to light that flows into Fable',
+    statement:
+      'The choice of an adventure is three painted scrolls in the dark leather brown and antique gold of the game\'s card frames, never blue, each under one wax seal. They arrive in place rolled shut, never across the title, the seal breaks into light, and each '
+      + 'opens from its middle to show, top to bottom: the word Quest and the goal in plain words, the painting of the minion Fable becomes (no stats, no card frame), then "Fable becomes", its name and what it does. No adventure name and no flavor text. All adventures roll their goal at random from one pool of 30, and the three goals of one offer are different. All three fit side by side on a phone held sideways, where an eye button opens the minion. Hovering the painting opens the minion\'s '
+      + 'card. When the Quest is done, Fable keeps his own look until the evolve animation turns him over. The picked scroll burns away from the bottom into gold light, and the light streams into Fable. A press while they open shows them open and never picks. Peek and back does '
+      + 'not play the opening again. The pick itself never waits for the animation.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'Make a bespoke animation and look for them so they look kinda like scrolls and then keep the mouseover for the minion' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, after playing it', quote: 'fable evolves before the animation goes off, fix that.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, second playtest', quote: 'the scroll should dissipate into energy and flow into fable after being selected instead of the scroll dropping onto him.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, third playtest', quote: 'The adventure select needs to become more readable and smaller so it works for mobile too. Take a pass at improving that and make the scrolls less realistic and more painted looking' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28', quote: 'It looks way off compared to other effects and animations of similar type. Keep the overall concept but improve and clarify it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, on a navy version', quote: 'I don\'t like thie blue and stuff the colors look off here' },
+      { kind: 'fix-pr', ref: 'feat/two-heroes: packages/ui/src/storyScroll/' },
+    ],
+    example: 'Turn 1 as The Storyteller: three sealed scrolls arrive and open. You pick the Dragonslayer\'s, and it burns away into light that streams into Fable.',
+    currentBehaviour: 'Conforms as of 2026-12-27. Its sounds are game clips the owner has not confirmed. With reduced motion the scrolls are simply open.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/storyScroll/storyScroll.test.ts'], lastVerifiedAt: '2026-12-27' },
+  },
+  {
     id: 'R-FX-SWAP-PORTAL-01',
     title: 'A swap goes through two portals: violet for Displacement, white and gold for Darah',
     statement:

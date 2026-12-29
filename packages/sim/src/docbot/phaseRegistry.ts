@@ -132,6 +132,7 @@ export const PHASE_EXCUSED: Readonly<Record<string, PhaseExcuse>> = {
   equipmentUsesAndDiscount: { phase: 'combat', kind: 'no-surface', why: "Grand Architect's passive MARKER (Cascades), read by `equipmentAuraOf` for the Equipment charge and cost rules, SHOP-only (no Equipment is used mid-fight); the recruit map holds a never-dispatched stub" },
   equipmentAmplifyAll: { phase: 'combat', kind: 'no-surface', why: "Amplification Agnus's passive MARKER, read by `equipmentAmplifiedByAura` when an Equipment is ACTIVATED, a SHOP-only action (no Equipment is used mid-fight); the recruit map holds a never-dispatched stub" },
   collapseExtraTargets: { phase: 'combat', kind: 'no-surface', why: "Nova Herald's passive MARKER — read by `collapseExtraTargetsOf` at Collapse time, a SHOP-only moment (the Starform is a shop offer); the recruit map holds a never-dispatched stub" },
+  firstPlayCopy: { phase: 'combat', kind: 'outside-map', why: 'King (Fable): a marker read by `storyOnPlay` (sim/story.ts) when a minion is played from hand, which happens only in the Shop' },
   // Trouble's self-Ruby. Combat DOES implement it — just not through the factory map: `rubyPlayedAnywhere`
   // is a passive marker that `playRubyOn` SCANS living friendlies for (the same shape Candle Conduit's
   // `rubyBounceExtra` uses), because the reaction has to run inside the Ruby application it reacts to.
@@ -151,6 +152,7 @@ export const PHASE_EXCUSED: Readonly<Record<string, PhaseExcuse>> = {
   echoResummonDeadBeasts: { phase: 'recruit', kind: 'no-surface', why: 'resummons Beasts that died THIS COMBAT; the shop has no dead-this-combat list' },
 
   // ── onSummon / summonOverflow / onGainAttack with no recruit factory ──
+  onSummonGiveOwnStats: { phase: 'recruit', kind: 'no-surface', why: 'Warlord (Fable, owner 2026-12-26): prints "when you summon a minion in combat", so a Shop arrival is not its trigger' },
   onSummonSelfBuff: { phase: 'recruit', kind: 'no-surface', why: 'OWNER RULED 2026-08-26: combat-only per its printed text ("when a minion is summoned in combat"). Shop overflow triggers stay legal for non-combat-specific cards (Flowing Monk precedent).' },
   onSummonTribeBuffThenDouble: { phase: 'recruit', kind: 'no-surface', why: 'OWNER RULED 2026-08-26: correct as-is (combat-only summons doubling).' },
   onSummonImpBuff: { phase: 'recruit', kind: 'other-channel', why: 'the shop applies the Imp aura through the run-wide impBuff channel at mint time' },

@@ -72,6 +72,7 @@ export const POWER_FAMILY: Record<HeroPowerKind, ActivationFamily> = {
   possession: 'retired',
   fourPeat: 'count-threshold',
   pocketMagic: 'active',
+  tagalong: 'active-conditional', // Tobin: needs a Pip with an open Quest
   dice: 'unlock-recharge',
   copyMachine: 'active',
   clearance: 'active',
@@ -104,6 +105,7 @@ export const POWER_FAMILY: Record<HeroPowerKind, ActivationFamily> = {
   tempest: 'count-threshold',
   bladeMastery: 'combat-trigger',
   hoard: 'combat-trigger',
+  feedCore: 'active-conditional', // Nexus: needs a Shard in the Shop
   rubyWealth: 'active',
 };
 
@@ -163,6 +165,8 @@ export const SILENT_QUEUE_VERDICTS: Record<string, SilentVerdict> = {
   vale: { kind: 'unitedFront', family: 'combat-trigger', verdict: 'stager' },
   flash: { kind: 'firstOrLast', family: 'modal-choice', verdict: 'stager' },
   cassen: { kind: 'commission', family: 'modal-choice', verdict: 'stager' },
+  tobin: { kind: 'tagalong', family: 'active-conditional', verdict: 'stager' },
+  nexus: { kind: 'feedCore', family: 'active-conditional', verdict: 'stager' },
   underdweller: { kind: 'soulkeeper', family: 'active-conditional', verdict: 'stager' },
   membrance: { kind: 'memory', family: 'active-conditional', verdict: 'stager' },
   gildmaster: { kind: 'gildcrafter', family: 'active-conditional', verdict: 'stager' },

@@ -1372,7 +1372,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'two souls stay, circling close together in the empty place: they move with the row, lean toward each minion as it appears, and the pieces form again in the same last 380 ms. When it cannot '
       + 'come back, because the board is full, the souls drift off and nothing at all is left there by 900 ms, before the first summon takes the place. An Echo that summons nothing leaves the plain return as it was. All of it lies under the cards, so no other minion and no number is '
       + 'covered. It looks the same on both sides and in the Shop, takes the blue and red of the Risen Ancients (as do the two souls that bring that Rise), and scales with combat speed. It sounds like the game\'s own '
-      + 'break and return with a heavy slam under the landing: no moan, no breath, no gong and no bell. Rebirth keeps its own flame.',
+      + 'break and return with a heavy slam under the landing: no moan, no breath, no gong and no bell. Rebirth has its own return (R-REBIRTH-FX-01).',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -1991,6 +1991,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, asked whether Contract Butcher should have the mist or keep its own burst', quote: 'Switch Butcher' },
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-21, about the old burst Market Tormentor still played on itself', quote: 'yes market tormentor should get the new single target effect' },
       { kind: 'owner-chat', ref: "Claude Code session, 2026-12-23, with a screenshot of Rune of the Merchant's Chorus", quote: 'this isnt triggering the new shop buff animations mike built, fix that' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, on the Hungry Shard, whose mist now leaves the Core once the Shard is in it', quote: 'the animation you\'re using is the OLD animation. use the one that contract butcher uses.' },
       { kind: 'code', ref: 'packages/sim/src/shopStir.ts (captureShopStir, captureRuneStir); packages/ui/src/shopStir/stirTiming.ts; stirDraw.ts; stirFx.ts; stirShop.ts; stirMix.ts; packages/ui/src/Recruit.tsx; packages/ui/src/sotBeats.ts; packages/ui/src/sfx.ts (shopStir)' },
     ],
     contentIds: ['dm_butcher', 'dm_malphas', 'dm_tormentor', 'staffofguel', 'sp_picnic'],

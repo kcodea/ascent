@@ -9,7 +9,7 @@ import { ATTACK_FX_CLIPS, CARD_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
  *  is in `audio/fx/`, split by where it is named: inside a `hero<Style>/` folder (that attack style's own clips), inside a
  *  card's own folder (`CARD_DIRS`) or anywhere else (shared). The pack shop and pack opener are skipped (`MENU_ONLY_DIRS`): menu screens that never run in a fight,
  *  so a phone decodes their clips when they first play there, not ahead of every fight. */
-const MENU_ONLY_DIRS = [path.join('progression', 'packShop'), path.join('progression', 'packOpening')];
+const MENU_ONLY_DIRS = [path.join('progression', 'packShop'), path.join('progression', 'packOpening'), 'storyScroll'];
 /** Folders that are one card's effect: the clips they name are that card's own (R-BRAKKA-CUT-01). A folder can belong to
  *  more than one card id (Flashover's fuse also plays on the Flashover Suulo evolves into, R-FX-FLASHOVER-FUSE-01). */
 const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
@@ -25,9 +25,11 @@ const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
   rachelHorns: ['dm_radrachel'],
   studyCast: ['quickstudy', 'd3_studioussteven', 's6_dm_voxus'], // the spell and the minions that name it (R-FX-QUICK-STUDY-01); any other caster decodes it on the first cast
   lanternCast: ['lanternofsouls', 'anubis', 'watcher', 'u3_hierophant'],
+  coreShard: ['nexuscore'], // Nexus's Core
   bookClap: ['fronttoback', 's6_fronttoback'], // the spell and the season's own copy of it (R-FX-FRONT-TO-BACK-01); a minion that casts it decodes it on the first cast
   swapPortal: ['displacement'], // Darah has no card: her first Swap decodes it at boot (warmSwapPortal)
   runeforgeBreak: ['runeforge'], // no card: the Runeforge's own scene, decoded once one is on offer (`FORGE_CLIPS`)
+  rebirthReturn: ['dw_exgalloper', 'rune_rebirth'], // the minion that has Rebirth and the rune that gives it (R-REBIRTH-FX-01); any other giver decodes it on the first one
   spinWhip: ['s6_b_spinetail'],
   redRake: ['b4_hawg', 'b4_eatah', 's6_rune_aggressive'], // the cards and runes that play Red Rake (RED_RAKE_CARDS, RED_RAKE_RUNES); a pointer source would make these shared
   shopStirFight: ['ce3_accretionwarden', 'ce3_orbitkeeper', 'ce3_shootingstar', 'dm_butcher', 'dm_curator', 'dm_hank', 'dm_hungerling', 'dm_malphas', 'dm_tormentor', 'dw_aleus', 's6_dm_stanley'], // the minions that buff the Shop in a fight (R-SHOP-STIR-02)

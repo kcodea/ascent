@@ -82,6 +82,8 @@ export type HeroPowerKind =
   | 'passaria' // Priestess (Duos only): 2 Gold — pass a non-Gilded Shop or board minion to your teammate (active, targeted)
   | 'magicHat' // Magician (Duos only, passive): the 3rd card bought sends the teammate a copy of a random one of the three (twice per turn)
   | 'gratitude' // Cindy (Duos only): 0 Gold, once per game — the teammate's next minion buy gives her a Gilded copy (active, untargeted)
+  | 'tagalong' // The Storyteller (passive): starts with Fable; turn 1, choose 1 of 3 adventures for him (`story.ts`)
+  | 'feedCore' // Nexus (passive): starts with the Core; each Shop can hold a Shard for it (`nexusCore.ts`)
   | 'rosslerCharm'; // Rossler (passive): Start of turn 4, Choose One of 2 of 3 faces (Handsome / Intelligent / Charming), kept for the run
 
 export interface HeroPower {
@@ -575,6 +577,37 @@ export const HEROES: HeroDef[] = [
       cost: 1,
       untargeted: true, // fires immediately: a random Shop spell to hand
       text: 'Get a random Shop spell.',
+    },
+  },
+  {
+    // THE STORYTELLER (owner 2026-12-26; id from his first name, Tobin Tallow). The minion is the hero: Fable
+    // (`cards/heroMinions.ts`) lives one of nine adventures and becomes its legend. Out of Mimic, Void and Power Shifter.
+    id: 'tobin',
+    name: 'The Storyteller',
+    blurb: 'He put down the sword and picked up the book. The book had other ideas.',
+    resolve: 30,
+    armor: 21,
+    power: {
+      name: 'Another World',
+      kind: 'tagalong',
+      cost: 0,
+      passive: true,
+      text: 'Start the game with **Fable**. Turn 1: choose **1** of **3** adventures for him.',
+    },
+  },
+  {
+    // NEXUS (owner 2026-12-26): the Core grows with Shards. Out of Mimic, Void and Power Shifter.
+    id: 'nexus',
+    name: 'The Shard Weaver',
+    blurb: 'Every shard remembers the whole. She is only putting it back.',
+    resolve: 30,
+    armor: 21,
+    power: {
+      name: 'Feed the Core',
+      kind: 'feedCore',
+      cost: 0,
+      passive: true,
+      text: 'Start the game with **The Core**. The first Shop each turn holds a **Shard** for it. Refreshes can hold one too.',
     },
   },
   {
@@ -1288,12 +1321,13 @@ const UNDISCOVERABLE_KINDS = new Set<HeroPowerKind>([
  *  adopting it mid-run does nothing but burn the pick. Still available to Void, which the owner did not ask
  *  to change. + Kindness (owner 2026-09-29: "kindness should not be in mimic's pool"): Great Presence only fires
  *  on every 4th turn, so a one-turn disguise almost always wields nothing. Still available to Void. + Rascal's All In
- *  (owner 2026-12-07: mimic shouldnt be able to discover all in). Still available to Void. */
-const MIMIC_EXCLUDED = new Set(['rohan', 'drakko', 'discodan', 'cassen', 'fi', 'runesmith', 'runeguard', 'coran', 'repete', 'vale', 'quillen', 'bram', 'keshi', 'brackus', 'kindness', 'rossler', 'baggerben']);
+ *  (owner 2026-12-07: mimic shouldnt be able to discover all in). Still available to Void. + Tobin (owner 2026-12-25:
+ *  "No cannot be found from those things"), in both lists. */
+const MIMIC_EXCLUDED = new Set(['rohan', 'drakko', 'discodan', 'cassen', 'fi', 'runesmith', 'runeguard', 'coran', 'repete', 'vale', 'quillen', 'bram', 'keshi', 'brackus', 'kindness', 'rossler', 'baggerben', 'tobin', 'nexus']);
 
 /** Owner's exclusion list for VOID (2026-08-22): Disco Dan, Runesmith, Coran, Fi, Emissary. + Rossler (owner 2026-12-03): his
  *  power is a turn-4 Choose One on a schedule, so it is out of Mimic, Void and Power Shifter alike. */
-const VOID_EXCLUDED = new Set(['discodan', 'runesmith', 'coran', 'fi', 'vale', 'rossler']);
+const VOID_EXCLUDED = new Set(['discodan', 'runesmith', 'coran', 'fi', 'vale', 'rossler', 'tobin', 'nexus']);
 
 /**
  * The hero ids whose powers a power-Discover may offer. `who` picks the owner's exclusion list; `exclude`

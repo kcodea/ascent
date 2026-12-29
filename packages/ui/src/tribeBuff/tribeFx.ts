@@ -10,6 +10,7 @@
  * from the slots; WHERE everything is drawn follows the cards, whatever moves them (`cardFollow.ts`, R-FX-CARD-FOLLOW-01).
  */
 import type { Tribe } from '@game/core';
+import type { CoreGift } from '@game/sim';
 import { Container } from 'pixi.js';
 import { atHome, offFrom } from '../cardCarry';
 import { CardFollow } from '../cardFollow';
@@ -28,6 +29,7 @@ import { artPicture, frameShape } from './frameShape';
 import type { TribeArt } from './tribeArt';
 import { TRIBE_ART } from './tribeDraw';
 import { buffLookOf } from './buffLook';
+import { clearCoreGlass, playCoreGlass } from './coreGlass';
 import { halo, type Node, pulse, type Row, RY } from './tribeKit';
 import { CardLightMesh, MOST_NUMBERS, noLight, OVER_FUEL, Pen, TRIBE_FUEL } from './tribeMesh';
 import { JOIN_MS, setOf, TRIBE_CARD_W, tribeEndAt, tribeHitAt, type TribeLook } from './tribeTiming';
@@ -213,7 +215,8 @@ function beats(play: Play, r: Run, t: number): void {
   if (!r.begun) {
     r.begun = true;
     r.sound = sfx.tribeBuff(r.look, play.speed, r.first);
-    const el = r.giver.el;
+    const el = r.giver.el, art = TRIBE_ART[r.look];
+    if (el && art.glass) playCoreGlass(el, art.glass, [...r.allies.values()].map((m) => ({ el: m.el, d: m.node.d })), play.speed);
     if (el && TRIBE_ART[r.look].src.to > 0) { const m = moveOf(r.look, true, play.scale, isSliding(el)); r.giver.follow?.own(moveCard(el, m.frames, m.ms, play.speed)); }
   }
   for (const m of r.allies.values()) {
@@ -293,7 +296,7 @@ function start(o: TribeAsk, a: Spot, b: Spot, scale: number, speed: number, now:
   return (t, spot, hit) => {
     const uid = t.to.uid ?? `${Math.round(spot.x)}`;
     if (run.allies.has(uid) || !play.runs.includes(run)) return;
-    const m = member(t.to, spot, 0, hit, spot.x >= a.x ? 1 : -1, o.look === 'paragon' ? setOf(TRIBE_ATTR(t.to.el)) : art.set);
+    const m = member(t.to, spot, 0, hit, spot.x >= a.x ? 1 : -1, o.look === 'paragon' ? setOf(TRIBE_ATTR(t.to.el)) : art.side?.(spot.x >= a.x ? 1 : -1) ?? art.set);
     if (m.follow) m.mesh = play.stage.take();
     cross(t.to.el);
     // the soonest reached are painted first, and every ally keeps its number from left to right
@@ -323,8 +326,8 @@ export function askTribeShop(look: TribeLook, source: { x: number; y: number }, 
 }
 /** Start and End of Turn hand each number over themselves: play the giver's effect for this ally and withhold the gain until it is
  *  reached. False when the giver has no tribe effect, or the two are not on your board (the caller plays its own). */
-export function tribeHold(from: { cardId: string; uid: string }, source: { x: number; y: number } | null, target: { x: number; y: number }, uid: string, attack: number, health: number): boolean {
-  const look = buffLookOf(from.cardId, true), a = Math.max(0, attack), h = Math.max(0, health);
+export function tribeHold(from: { cardId: string; uid: string; core?: CoreGift }, source: { x: number; y: number } | null, target: { x: number; y: number }, uid: string, attack: number, health: number): boolean {
+  const look = buffLookOf(from.cardId, true, from.core), a = Math.max(0, attack), h = Math.max(0, health);
   if (!look || !source || from.uid === uid || a + h <= 0) return false;
   const at = askTribeShop(look, source, target, { source: from.uid, target: uid });
   if (at === null) return false;
@@ -342,6 +345,7 @@ onShopAction((rapid) => {
 export function clearTribeBuffs(): void {
   for (const p of [...live]) { for (const r of p.runs) r.sound?.stop(); p.end(); }
   asked.length = 0;
+  clearCoreGlass();
 }
 
 let warmed = false;

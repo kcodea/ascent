@@ -1,5 +1,6 @@
 // packages/ui/src/choreo/channels/buffCast.ts
 import type { CombatEvent } from '@game/core';
+import { CORE_ID, type CoreGift } from '@game/sim';
 import { fromImpBuff } from '../impBuffs';
 import type { Moment } from '../compile';
 
@@ -16,7 +17,11 @@ import type { Moment } from '../compile';
 /** `count`: how many buffs were summed into this one (2+ only: a spell cast twice in one moment, Sparkscale beside Queen Morro). */
 /** `arrived`: the target had only just been summoned, so this is what was waiting for it (an Echo's "summoned Beasts" half, a watcher's
  *  welcome), not the giver's effect going off. */
-export interface BuffCast { source: string; target: string; attack: number; health: number; spellId?: string; label?: string; imp?: true; count?: number; arrived?: true }
+export interface BuffCast { source: string; target: string; attack: number; health: number; spellId?: string; label?: string; imp?: true; count?: number; arrived?: true; /** Which of the Core's powers gave it. */ core?: CoreGift }
+
+/** The Core's effects, by the factory the log stamps on what they emit (`withEffect`). */
+const CORE_GIFT: Readonly<Record<string, CoreGift>> = { rallyBuffAll: 'rally', deathrattleBuffAll: 'echo', scGiveStatsToAdjacent: 'giant' };
+const coreGiftOf = (e: CombatEvent): CoreGift | undefined => (e.srcCard === CORE_ID ? CORE_GIFT[e.key?.split(':')[1] ?? ''] : undefined);
 
 /** Where a buff VISIBLY comes from: the body the sim stamped on a label grant (`from`, R-FX-ANCIENT-ORIGIN-01: an
  *  Ancient's grant that starts at the minion that set it off, or at the recipient itself for a self-buff), else its
@@ -48,7 +53,7 @@ export function groupBuffCasts(moment: Moment, events: CombatEvent[], skip?: Rea
     const source = buffOriginOf(e);
     if (source === e.target) continue; // self-buff: keeps its +N float, no tendril
     if (e.ruby) continue; // a Ruby is TOLD BY THE GEM — see the note above `groupSelfBuffs`
-    const key = `${source} ${e.target}`;
+    const core = coreGiftOf(e), key = `${source} ${e.target}${core ? ` ${core}` : ''}`;
     const cur = byKey.get(key);
     const imp = fromImpBuff(e, events);
     if (cur) { cur.attack += e.attack; cur.health += e.health; cur.count = (cur.count ?? 1) + 1; if (imp) cur.imp = true; }
@@ -59,6 +64,7 @@ export function groupBuffCasts(moment: Moment, events: CombatEvent[], skip?: Rea
       if (e.spellId !== undefined) c.spellId = e.spellId;
       if (e.from !== undefined) c.label = e.source;
       if (imp) c.imp = true;
+      if (core) c.core = core;
       if (justArrived(events, i, e.target)) c.arrived = true;
       byKey.set(key, c); order.push(key);
     }

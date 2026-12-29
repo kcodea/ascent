@@ -177,45 +177,6 @@ export function crownUrl(k: number, c: CrownColors, size = 1, shape: CrownShape 
   return `url("data:image/svg+xml,${encodeURIComponent(crownSvg(k, c, size, shape))}")`;
 }
 
-/** The TRIGGER's flame pillar: a sheaf of tall tongues from one base (bottom centre), fanned slightly, that the
- *  `rebirthing` re-form erupts out of (fx/rebirthPillar.ts). ViewBox 120 x 200, base at (60, 190). Same tongue +
- *  gradient language as the crown, pre-blurred the same way, so the idle fire and the eruption read as one. */
-export function pillarSvg(c: CrownColors): string {
-  const rnd = prng(0x0f1a3e);
-  const tongues: { x: number; rot: number; w: number; l: number; lean: number }[] = [];
-  const n = 9;
-  for (let i = 0; i < n; i++) {
-    const t = i / (n - 1) - 0.5; // -0.5..0.5
-    const centre = 1 - Math.abs(t) * 1.4;
-    tongues.push({
-      x: 60 + t * 58 + (rnd() - 0.5) * 5,
-      rot: t * 30 + (rnd() - 0.5) * 6,
-      w: 10 + centre * 7 + rnd() * 2,
-      l: (70 + centre * 100) * (0.85 + rnd() * 0.3),
-      lean: (rnd() - 0.5) * 16,
-    });
-  }
-  const p = (t: (typeof tongues)[number], sw: number, sl: number, fill: string, extra = ''): string =>
-    `<path transform="translate(${f(t.x)} 190) rotate(${f(t.rot)})" d="${tonguePath(t.w * sw, t.l * sl, t.lean * sl)}" fill="${fill}"${extra}/>`;
-  const order = [...tongues].sort((a, b) => b.l - a.l); // the tallest behind
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200">'
-    + '<defs>'
-    + `<linearGradient id="d" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c.hot}"/><stop offset="0.5" stop-color="${c.hot}" stop-opacity="0.9"/><stop offset="0.82" stop-color="${c.deep}" stop-opacity="0.8"/><stop offset="1" stop-color="${c.deep}" stop-opacity="0"/></linearGradient>`
-    + `<linearGradient id="h" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c.core}"/><stop offset="0.55" stop-color="${c.core}" stop-opacity="0.85"/><stop offset="1" stop-color="${c.hot}" stop-opacity="0"/></linearGradient>`
-    + '<filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>'
-    + '<filter id="s" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter>'
-    + '</defs>'
-    + `<g filter="url(#b)" opacity="0.8">${order.map((t) => p(t, 1.5, 1.05, c.deep)).join('')}</g>`
-    + '<g filter="url(#s)">'
-    + order.map((t) => p(t, 1, 1, 'url(#d)')).join('')
-    + order.map((t) => p(t, 0.58, 0.8, 'url(#h)')).join('')
-    + '</g></svg>';
-}
-
-export function pillarUrl(c: CrownColors): string {
-  return `url("data:image/svg+xml,${encodeURIComponent(pillarSvg(c))}")`;
-}
-
 /** The VEIL: the part of the idle fire that lies over the portrait itself (owner 2026-09-26: "put it over the card
  *  a bit more so it looks closer to rise/ward/execute"). Soft flame tongues licking up from the bottom and lower
  *  sides of the window and a faint edge glow, pre-blurred, drawn in the WINDOW's own box (viewBox 100 x 128, the
@@ -263,19 +224,6 @@ export function veilSvg(c: CrownColors): string {
     + `<g filter="url(#vb)">${tongues.join('')}</g>`
     + `<g filter="url(#vc)">${cores.join('')}</g>`
     + '</svg>';
-}
-
-/** A few soft embers (the burn-up's afterglow hovering in the empty slot). ViewBox 100 x 140. */
-export function embersSvg(c: CrownColors): string {
-  const rnd = prng(0xe3b);
-  let dots = '';
-  for (let i = 0; i < 14; i++) {
-    const x = 18 + rnd() * 64, y = 30 + rnd() * 90, r = 1.4 + rnd() * 2.4;
-    dots += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 2.2)}" fill="${c.deep}" opacity="0.45"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${i % 3 ? c.hot : c.core}"/>`;
-  }
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140">'
-    + '<defs><filter id="e" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.1"/></filter></defs>'
-    + `<g filter="url(#e)">${dots}</g></svg>`;
 }
 
 export const svgUrl = (svg: string): string => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;

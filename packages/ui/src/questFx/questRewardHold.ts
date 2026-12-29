@@ -1,6 +1,6 @@
 import { CARD_INDEX } from '@game/content';
 import type { BoardCard, RunState } from '@game/sim';
-import type { Keyword } from '@game/core';
+import { minionQuestDefOf, type Keyword } from '@game/core';
 import { QUEST_FX, questEvolveSource } from './questFxConfig';
 
 /**
@@ -60,7 +60,7 @@ export function questRewardHold(run: RunState, stamp: readonly Stamp[]): QuestRe
   let atk = 0, hp = 0, maxGold = 0, discover = false;
   for (const q of stamp) {
     const card = run.board.find((c) => c.uid === q.uid);
-    const reward = CARD_INDEX[card?.cardId ?? q.cardId]?.quest?.reward;
+    const reward = minionQuestDefOf(CARD_INDEX[card?.cardId ?? q.cardId], card)?.reward;
     if (!reward || reward.kind !== q.reward) continue;
     const g = card?.golden ? 2 : 1;
     if (reward.kind === 'card') {
@@ -73,7 +73,7 @@ export function questRewardHold(run: RunState, stamp: readonly Stamp[]): QuestRe
       for (const u of newest(run.hand, 'discoverspell', (reward.count ?? 1) * g, hand)) hand.add(u);
     } else if (reward.kind === 'shopBuff') { atk += reward.attack * g; hp += reward.health * g; }
     else if (reward.kind === 'maxGold') maxGold += reward.amount * g;
-    else if (reward.kind === 'discover') discover = true;
+    else if (reward.kind === 'discover' || reward.kind === 'discoverSpell') discover = true;
   }
   return { hand, board, shopBuff: atk || hp ? { attack: atk, health: hp } : null, maxGold, discover };
 }

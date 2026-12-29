@@ -127,6 +127,7 @@ const VALUE_MODS: ((r: Rng, ids: { A: string[]; pool: string[] }) => Partial<Que
   () => ({ oldHuntStep: 1 }),
   () => ({ echoExtraAlways: 1 }),
   () => ({ echoFirstEachCombat: 1 }),
+  () => ({ ancientFirstEcho: { extra: 2 }, ancientAllTypes: true }), // Tobin × Death / Bonds
   () => ({ boneThroneStep: 2 }),
   () => ({ assemblyLineStep: 2 }),
   () => ({ rallyExtraAlways: 1 }),

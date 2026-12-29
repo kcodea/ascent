@@ -7,13 +7,16 @@ import type { HeroReroll } from './heroReroll';
 import type { HelpfulRefreshState } from './helpfulRefresh';
 import { SEASON1_FORK_PREFIX, makeRng } from '@game/core';
 import type { DisplayTally } from './displayTally';
-import type { BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
+import type { CoreState, BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestDef, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
 import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, duosPoolFor, poolFor, type SetId } from '@game/content';
 import { CONFIG, HENCHMEN_ARCHIVED, activeRift, riftBonusArmor, type RiftId } from './config';
 import { DEFAULT_HERO_ID, getHero, powerDiscoverPool, type PowerLatch } from './heroes';
 import { generateQuestOffer, questOfferPlan } from './quests';
+import { openStoryOffer, type StoryState } from './story';
+import { newCore, type NexusState } from './nexusCore';
 import { queueDiscover } from './recruit';
 import { rollCiaEnchants, rollShop, stockPool } from './shop';
+import { rollShardOffer } from './nexusOffer';
 import { selectThreat, type ThreatId } from './threats';
 import type { BoardSnapshot } from './snapshot';
 
@@ -37,6 +40,8 @@ export interface ShopCard {
   /** ANCIENT OF DEATH × Frantic Frank: this Clearance offer is on the "first one bought is free" price (cost 0). The
    *  first buy from the set re-prices the rest back to 2 Gold and clears the flag. */
   clearanceFree?: boolean;
+  /** NEXUS: this Shard took a minion's place in a full Shop, so buying it brings a minion back. */
+  shardFor?: true;
   /** ANCIENTS × Pete: this offer is a Contrabanana minion (the upgraded right-most offer). Set only on a run with
    *  Ancients on; read at the buy (Fortune's free Refresh). */
   banana?: boolean;
@@ -431,10 +436,26 @@ export interface BoardCard {
   /** QUEST (`goal.ownType`): the type this copy rolled when it showed up (carried from its Shop offer on a buy;
    *  rolled on reaching the hand or board otherwise). `syncMinionQuestTypes`. */
   minionQuestTribe?: Tribe;
+  /** QUEST (Fable): the goal + reward this copy is on. Set in `story.ts`, again at
+   *  each reset and by Tobin's hero power. Read through `minionQuestOf`. */
+  minionQuestRolled?: MinionQuestDef;
+  /** NEXUS'S CORE: its Pulse, Shards and Awakenings (`nexusCore.ts` owns every change). */
+  core?: CoreState;
+  /** FABLE'S KING: the turn this one last made its copy (`story.ts`). */
+  kingWave?: number;
+  /** QUEST "play minions of N different types": the types played so far. */
+  minionQuestTypes?: Tribe[];
   /** QUEST: the uid of the instance this progress belongs to, stamped when the minion enters the board
    *  (`syncMinionQuests`) or is made by a triple. A COPY of the card has another uid, so it does not count on the
    *  original's progress: it starts its own Quest at 0 at the next action boundary. */
   minionQuestOwner?: string;
+}
+
+/** Put a hero's own minion on the board at the start of the run (owner 2026-12-26: not in hand). */
+export function grantHeroMinion(state: RunState, id: string, extra: Partial<BoardCard> = {}): void {
+  const def = CARD_INDEX[id];
+  if (!def || state.board.length >= CONFIG.boardMax) return;
+  state.board.push({ uid: `b${state.uidSeq++}`, cardId: def.id, tribe: def.tribe, attack: def.attack, health: def.health, keywords: [...def.keywords], golden: false, ...extra });
 }
 
 export type Phase = 'recruit' | 'combat' | 'gameover' | 'victory';
@@ -554,7 +575,7 @@ export type DiscoverSpec =
 export type DiscoverDuos = 'rest' | 'pass' | 'copy';
 /** ANCIENTS: where a Discover came from, for the pairings that treat its pick specially (`AncientDiscoverTag`). Only set
  *  on an Ancients run. */
-export type DiscoverAncientTag = 'triple' | 'crown' | 'archive' | 'discoDeath' | 'discoGenesis' | 'kindnessGenesis' | 'soulkeeper';
+export type DiscoverAncientTag = 'triple' | 'crown' | 'archive' | 'discoDeath' | 'discoGenesis' | 'kindnessGenesis' | 'soulkeeper' | 'boardCopy';
 
 /** A quest the player has bought — its live objective progress + completion flag. Persists for the run
  *  (shown in the quest panel); one is bought per quest turn, so most heroes accumulate up to 2 (waves 5 & 11),
@@ -579,6 +600,8 @@ export interface ActiveQuest {
  *  `deathrattle` source streaming from the slot it fell from) or sourceless (`spell` — no body to leave from).
  *  Pure display metadata: consumes no RNG and does not affect stats, so determinism / golden sims are
  *  unaffected. Mirrors the `fodderEaten` pattern. */
+/** Which of the Core's powers gave a gain: its End of Turn, its Rally, its Echo, a Mirror Shard, the Mirror Core's copy, or its Giant Start of Combat. */
+export type CoreGift = 'wave' | 'rally' | 'echo' | 'glass' | 'mirror' | 'giant';
 export interface BuffFxEvent {
   sourceUid?: string;       // kind:'minion' → tendril from this board minion; kind:'deathrattle' → from the fallen body's last slot; absent → sourceless
   targetUid: string;
@@ -632,6 +655,9 @@ export interface BuffFxEvent {
    *  Rally, a damage-all). The number says which volley of this action it belongs to, so each volley is thrown once. Always beside
    *  `damage`. Absent on a self-damaging Beast's hit, which its own +Health follows. */
   strike?: number;
+  /** The Shard Weaver's Core gave it (R-FX-CORE-GIFTS-01), with which of its powers. `shard`: a bought Shard set it off, so it is shown once
+   *  that Shard is in the Core. Display only. Absent for every other buff. */
+  core?: { gift: CoreGift; shard?: true };
 }
 
 /** One card a Ruby landed on this action, and HOW MANY landed on it. The count is the information: a gilded
@@ -2074,6 +2100,14 @@ export interface RunState {
    *  reducer blocks every non-`buyQuest` action (the tavern is locked) and the UI pauses the round timer; the
    *  bought quest moves to `activeQuests` and this clears, opening the normal shop. */
   questOffer?: string[];
+  /** Hero offers waiting for the open one to close (`heroOffers.ts`). */
+  heroOffers?: string[][];
+  /** THE STORYTELLER: the turn 1 offer and the adventure taken (`story.ts`). */
+  story?: StoryState;
+  /** NEXUS: the Shard roll and Awakening bookkeeping (`nexusCore.ts`). Set = this run is Nexus's. */
+  nexus?: NexusState;
+  /** THE STORYTELLER × DEATH: the turn whose first Echo was a Shop one (the fight then has no first Echo left). */
+  storyEchoWave?: number;
   /** Quests the player has bought this run, with live objective progress — rendered in the quest panel.
    *  Optional so pre-quest-system saves heal to `[]` rather than crashing on read. */
   activeQuests?: ActiveQuest[];
@@ -3396,6 +3430,9 @@ export type Action =
   | { type: 'godGrantRune'; runeId: string }
   /** DEV Scene Builder only: open a real Runeforge (Basic or Epic) on the current turn, rolled by the run's own forge logic. */
   | { type: 'devOpenRuneforge'; epic: boolean }
+  /** DEV builds only (owner 2026-12-27): fill Fable's Quest now, or evolve him, into `adventure`'s legend when one is named. */
+  | { type: 'devFableQuest'; adventure?: string }
+  | { type: 'devCoreAwaken'; awakening?: string }
   /** ANCIENTS: lock in an offered Ancient (the awakening Discover). */
   | { type: 'pickAncient'; id: AncientId }
   /** ANCIENTS, DEV Scene Builder only: set the meter's points filled (full awakens it). */
@@ -3660,6 +3697,15 @@ export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: 
         golden: false,
       });
     }
+  }
+  if (hero.power.kind === 'tagalong') { // The Storyteller: Fable on the board, and turn 1's choice of adventure
+    grantHeroMinion(state, 'pip');
+    if (state.mode !== 'tutorial') openStoryOffer(state);
+  }
+  if (hero.power.kind === 'feedCore') { // Nexus: the Core on the board, and a Shard in the first Shop
+    grantHeroMinion(state, 'nexuscore', { core: newCore() });
+    state.nexus = { wave: 0, offered: 0 };
+    rollShardOffer(state, () => undefined); // the first Shop was rolled before she had a Core
   }
   if (heroId === 'chaos') {
     const def = CARD_INDEX['symbioticattachment'];

@@ -34,32 +34,32 @@
     {
       "name": "Fibbsy",
       "art": "/art/patch/hero-fibbsy.webp",
-      "to": "returning"
+      "to": "fibbsy"
     },
     {
       "name": "Tiff",
       "art": "/art/patch/hero-tiff.webp",
-      "to": "returning"
+      "to": "tiff"
     },
     {
       "name": "Runesmith",
       "art": "/art/patch/hero-runesmith.webp",
-      "to": "returning"
+      "to": "runesmith"
     },
     {
       "name": "Guardian",
       "art": "/art/patch/hero-runeguard.webp",
-      "to": "returning"
+      "to": "runeguard"
     },
     {
       "name": "Harlan",
       "art": "/art/patch/hero-harlan.webp",
-      "to": "returning"
+      "to": "harlan"
     },
     {
       "name": "Odelle",
       "art": "/art/patch/hero-odelle.webp",
-      "to": "returning"
+      "to": "odelle"
     }
   ],
   "sections": [
@@ -508,25 +508,44 @@
       ]
     },
     {
-      "type": "picker",
       "id": "returning",
       "nav": "Returning heroes",
-      "key": "hero",
       "tone": "sky",
       "scene": "outskirts",
       "flag": "Returning heroes",
       "kicker": "You know the faces",
       "title": "Look who is ==back==",
-      "lede": "Six heroes return, each with six Ancients to choose from.",
+      "lede": "Six heroes return, each with six Ancients to choose from. Press a hero power to see it go.",
+      "type": "heroes",
       "items": [
         {
           "id": "fibbsy",
-          "label": "Fibbsy",
           "name": "Fibbsy",
-          "kicker": "Ruby Wealth",
-          "text": "Get **2 Rubies** for **1 Gold**. Usable **twice** per turn.",
-          "note": "Only when Kobolds are in the game.",
+          "tone": "ruby",
           "art": "/art/patch/hero-fibbsy.webp",
+          "quote": "Turns a single coin into a fistful of gems, twice over, every morning.",
+          "power": {
+            "name": "Ruby Wealth",
+            "text": "Get **2 Rubies** for **1 Gold**. Usable **twice** per turn.",
+            "art": "/art/patch/power-fibbsy.webp",
+            "cost": 1
+          },
+          "note": "Only when Kobolds are in the game.",
+          "moment": {
+            "kind": "deal",
+            "shape": "gem",
+            "pieces": [
+              {
+                "art": "/art/patch/ruby.webp",
+                "name": "Ruby"
+              },
+              {
+                "art": "/art/patch/ruby.webp",
+                "name": "Ruby"
+              }
+            ],
+            "caption": "Two Rubies. Press again for two more."
+          },
           "ancients": [
             {
               "ancient": "fortune",
@@ -540,12 +559,39 @@
         },
         {
           "id": "tiff",
-          "label": "Tiff",
           "name": "Tiff",
-          "kicker": "Dragon Tamer",
-          "text": "**Discover** a Dragon. Costs **5 Gold**, reduced by 1 when you buy a Dragon or a spell.",
-          "note": "Only when Dragons are in the game.",
+          "tone": "shard",
           "art": "/art/patch/hero-tiff.webp",
+          "quote": "Every wyrm answers her whistle, and the tavern picks up the tab.",
+          "power": {
+            "name": "Dragon Tamer",
+            "text": "**Discover** a Dragon. Costs **5 Gold**, reduced by 1 when you buy a Dragon or a spell.",
+            "art": "/art/patch/power-tiff.webp",
+            "cost": 5
+          },
+          "note": "Only when Dragons are in the game.",
+          "moment": {
+            "kind": "deal",
+            "shape": "card",
+            "pieces": [
+              {
+                "art": "/art/patch/mini-d2_humphry.webp",
+                "name": "Humphry",
+                "sub": "3/5"
+              },
+              {
+                "art": "/art/patch/mini-d2_broodfire.webp",
+                "name": "Broodfire",
+                "sub": "2/4"
+              },
+              {
+                "art": "/art/patch/mini-d2_scalechanter.webp",
+                "name": "Earthbreaker",
+                "sub": "4/2"
+              }
+            ],
+            "caption": "Three Dragons answer. Keep one."
+          },
           "ancients": [
             {
               "ancient": "war",
@@ -559,11 +605,38 @@
         },
         {
           "id": "runesmith",
-          "label": "Runesmith",
           "name": "Runesmith",
-          "kicker": "Forgemaster",
-          "text": "On turn 5, visit the Runeforge.",
+          "tone": "soul",
           "art": "/art/patch/hero-runesmith.webp",
+          "quote": "The forge fires once. Spend well, for its rune lasts the whole game.",
+          "power": {
+            "name": "Forgemaster",
+            "text": "On turn 5, visit the Runeforge.",
+            "art": "/art/patch/power-runesmith.webp"
+          },
+          "moment": {
+            "kind": "deal",
+            "shape": "rune",
+            "pieces": [
+              {
+                "art": "/art/patch/rune-aggressive.webp",
+                "name": "Aggressive"
+              },
+              {
+                "art": "/art/patch/rune-fated.webp",
+                "name": "Fated"
+              },
+              {
+                "art": "/art/patch/rune-recycler.webp",
+                "name": "Recycler"
+              },
+              {
+                "art": "/art/patch/rune-armored-hide.webp",
+                "name": "Armored Hide"
+              }
+            ],
+            "caption": "An extra visit, one turn before everyone else gets theirs."
+          },
           "ancients": [
             {
               "ancient": "genesis",
@@ -577,11 +650,38 @@
         },
         {
           "id": "runeguard",
-          "label": "Guardian",
           "name": "Guardian",
-          "kicker": "Runeguard",
-          "text": "On turn 8, visit the Epic Runeforge.",
+          "tone": "forge",
           "art": "/art/patch/hero-runeguard.webp",
+          "quote": "Sworn to the forge. Its greater runes answer only to those who hold the line.",
+          "power": {
+            "name": "Runeguard",
+            "text": "On turn 8, visit the Epic Runeforge.",
+            "art": "/art/patch/power-runeguard.webp"
+          },
+          "moment": {
+            "kind": "deal",
+            "shape": "rune",
+            "pieces": [
+              {
+                "art": "/art/patch/rune-everything.webp",
+                "name": "Everything"
+              },
+              {
+                "art": "/art/patch/rune-wick.webp",
+                "name": "Wick"
+              },
+              {
+                "art": "/art/patch/rune-horned-up.webp",
+                "name": "Horned Up"
+              },
+              {
+                "art": "/art/patch/rune-s-tier-pot.webp",
+                "name": "S Tier Pot"
+              }
+            ],
+            "caption": "An extra Epic visit, one turn before everyone else gets theirs."
+          },
           "ancients": [
             {
               "ancient": "genesis",
@@ -595,11 +695,65 @@
         },
         {
           "id": "harlan",
-          "label": "Harlan",
           "name": "Harlan",
-          "kicker": "Buyout",
-          "text": "Take every card in the Shop, then refresh it. Costs **11 Gold**, reduced by 1 each turn.",
+          "tone": "orch",
           "art": "/art/patch/hero-harlan.webp",
+          "quote": "He does not browse. He buys the shelf.",
+          "power": {
+            "name": "Buyout",
+            "text": "Take every card in the Shop, then refresh it. Costs **11 Gold**, reduced by 1 each turn.",
+            "art": "/art/patch/power-harlan.webp",
+            "cost": 11
+          },
+          "moment": {
+            "kind": "sweep",
+            "shape": "card",
+            "pieces": [
+              {
+                "art": "/art/patch/mini-dw_gangplank.webp",
+                "name": "Gangplank"
+              },
+              {
+                "art": "/art/patch/mini-b2_hawkus.webp",
+                "name": "Hawkus"
+              },
+              {
+                "art": "/art/patch/mini-dm_soulbroker.webp",
+                "name": "Soul Broker"
+              },
+              {
+                "art": "/art/patch/mini-dw3_pourman.webp",
+                "name": "Pourman"
+              },
+              {
+                "art": "/art/patch/mini-sprout.webp",
+                "name": "Sprout"
+              }
+            ],
+            "next": [
+              {
+                "art": "/art/patch/mini-b2_raven.webp",
+                "name": "Raven"
+              },
+              {
+                "art": "/art/patch/mini-s6_k_danny.webp",
+                "name": "Danny"
+              },
+              {
+                "art": "/art/patch/mini-d2_mirrorwing.webp",
+                "name": "Mirrorwing"
+              },
+              {
+                "art": "/art/patch/mini-u3_noggin.webp",
+                "name": "Noggin"
+              },
+              {
+                "art": "/art/patch/mini-manafont.webp",
+                "name": "Gold Font"
+              }
+            ],
+            "caption": "The whole Shop goes home with him. A new one rolls in."
+          },
           "ancients": [
             {
               "ancient": "time",
@@ -613,11 +767,37 @@
         },
         {
           "id": "odelle",
-          "label": "Odelle",
           "name": "Odelle",
-          "kicker": "Exhibition",
-          "text": "Play a minion between two others of three different types: all three gain **+1/+1**. Improves **+1/+1** every 4 cards played.",
+          "tone": "sky",
           "art": "/art/patch/hero-odelle.webp",
+          "quote": "She curates the row. Nothing beside anything it merely repeats.",
+          "power": {
+            "name": "Exhibition",
+            "text": "Play a minion between two others of three different types: all three gain **+1/+1**. Improves **+1/+1** every 4 cards played.",
+            "art": "/art/patch/power-odelle.webp"
+          },
+          "moment": {
+            "kind": "trio",
+            "shape": "card",
+            "pieces": [
+              {
+                "art": "/art/patch/mini-b2_wolvie.webp",
+                "name": "Wolvie",
+                "sub": "Beast"
+              },
+              {
+                "art": "/art/patch/mini-dm_grobbus.webp",
+                "name": "Grobbus",
+                "sub": "Demon"
+              },
+              {
+                "art": "/art/patch/mini-k_blazer.webp",
+                "name": "Blazer",
+                "sub": "Kobold"
+              }
+            ],
+            "caption": "Three different types in a row. All three grow."
+          },
           "ancients": [
             {
               "ancient": "bonds",

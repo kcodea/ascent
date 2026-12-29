@@ -95,16 +95,36 @@ describe('Shards & Stories says what the game says', () => {
     for (const id of ['shard-weaver', 'storyteller']) for (const a of section(slug, (s) => s.id === id).ancients as { text: string }[]) expect(game).toContain(a.text);
   });
 
+  const returning = section(slug, (s) => s.type === 'heroes').items as {
+    id: string; name: string; quote: string; power: { name: string; text: string; cost?: number }; ancients: { ancient: string; text: string }[];
+    moment: { pieces: { name: string; sub?: string }[]; next?: { name: string }[] };
+  }[];
+
+  it('every returning hero power, word for word, and only real cards in the demos', () => {
+    const src = words('packages/sim/src/heroes.ts');
+    for (const h of returning) {
+      const at = src.indexOf(`    id: '${h.id}',`);
+      const def = src.slice(at, src.indexOf('\n  },\n', at));
+      expect(def, h.id).toContain(`name: '${h.name}'`);
+      expect(def, h.id).toContain(`blurb: '${h.quote}'`);
+      expect(def, h.id).toContain(`name: '${h.power.name}'`);
+      // Fibbsy's price is a number on the power, not a word in its text.
+      expect(def, h.id).toContain(`text: '${h.power.text.replace(' for **1 Gold**', '')}'`);
+    }
+    const dragons = words('packages/content/src/cards/set2/dragons.ts') + words('packages/content/src/cards/set6/dragons.ts');
+    for (const p of returning.find((h) => h.id === 'tiff')!.moment.pieces) expect(dragons, p.name).toContain(`name: '${p.name}'`);
+  });
+
   it('every returning hero names two of its Ancients', () => {
-    expect(items('hero')).toHaveLength(6);
-    for (const it of items('hero')) expect(new Set(it.ancients!.map((a) => a.ancient)).size, it.id).toBe(2);
+    expect(returning).toHaveLength(6);
+    for (const it of returning) expect(new Set(it.ancients.map((a) => a.ancient)).size, it.id).toBe(2);
   });
 
   it('goes live only once the heroes and Undead on it are in the game', () => {
     const live = all.find((u) => u.slug === slug)!.live;
     const game = words('packages/sim/src/ancients.ts');
     const undead = words('packages/content/src/cards/set6/undead.ts');
-    const heroes = items('hero').every((it) => it.ancients!.every((a) => game.includes(a.text)));
+    const heroes = returning.every((it) => it.ancients.every((a) => game.includes(a.text)));
     const roster = section(slug, (s) => s.id === 'undead').arriving as { name: string; text: string }[];
     if (live) expect({ heroes, undead: roster.every((c) => undead.includes(`name: '${c.name}'`)) }).toEqual({ heroes: true, undead: true });
   });

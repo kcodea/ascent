@@ -46,6 +46,25 @@ export function initTiers(doc: Document): void {
   }
 }
 
+/** A hero power goes off when it is first seen, and again on every press. */
+export function initMoments(doc: Document): void {
+  const cast = (el: Element): void => {
+    el.classList.remove('is-cast');
+    void (el as HTMLElement).offsetWidth; // restarts it
+    el.classList.add('is-cast');
+  };
+  const all = doc.querySelectorAll('[data-moment]');
+  for (const el of all) el.querySelector('[data-cast]')!.addEventListener('click', () => cast(el));
+  if (typeof IntersectionObserver === 'undefined') {
+    for (const el of all) el.classList.add('is-cast');
+    return;
+  }
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { cast(e.target.closest('[data-moment]')!); io.unobserve(e.target); }
+  }, { threshold: 0.6 });
+  for (const el of all) io.observe(el.querySelector('.moment__stage')!);
+}
+
 /** Sections rise in the first time they are seen. */
 function initReveal(doc: Document): void {
   const els = doc.querySelectorAll('[data-reveal]');
@@ -81,6 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
   for (const row of document.querySelectorAll<HTMLElement>('[data-picker]')) initShowcase(document, row.dataset.picker!);
   initToggles(document);
   initTiers(document);
+  initMoments(document);
   initReveal(document);
   if (finePointer && !reducedMotion) initTilt(document);
   initScroll(document, { reducedMotion, finePointer });

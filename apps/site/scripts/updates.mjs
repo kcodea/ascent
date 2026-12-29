@@ -131,6 +131,19 @@ ${hint('Point at one to see what it does.', 'Tap one to see what it does.')}
 <div class="picker__stage" aria-live="polite">${s.items.map((it, i) => `<article class="card${i ? '' : ' is-on'}" id="${s.key}-${it.id}" data-${s.key}-panel="${it.id}"${i ? ' hidden' : ''}>${img(it.art, [480, 480])}<div><p class="card__kicker">${escapeHtml(it.kicker)}</p><h3>${escapeHtml(it.name)}</h3><p>${rich(it.text)}</p>${it.note ? `<p class="card__note">${escapeHtml(it.note)}</p>` : ''}</div>${ancients(it.ancients)}</article>`).join('\n')}</div>
 </section>`,
 
+  /** One full scene for each hero: the painting, the hero power as a button you can press, and what happens when you do. */
+  heroes: (s) => `${band(s)}${open(s, 'heroes sec--scene')}${heading(s)}</section>
+${s.items.map((h, i) => `${open(h, `hero${i % 2 ? ' hero--flip' : ''}`, 'data-scene')}
+<div class="hero__sky" aria-hidden="true">${img(h.power.art, [640, 640], { attrs: move(0.3, 20, 1.2) })}</div>
+<div class="hero__art"><div class="hero__window">${img(h.art, SQ, { alt: h.name, attrs: move(0.08, 0, 1.08) })}</div></div>
+<div class="hero__body"><h2 ${move(-0.05)}>${escapeHtml(h.name)}</h2><p class="hero__quote">${escapeHtml(h.quote)}</p>
+<div class="moment moment--${h.moment.kind}" data-moment>
+<div class="power"><button type="button" class="power__btn" data-cast aria-label="Play ${escapeHtml(h.power.name)}">${img(h.power.art, [640, 640])}</button>${h.power.cost ? `<span class="power__cost" aria-hidden="true">${h.power.cost}</span>` : ''}<div><h3>${escapeHtml(h.power.name)}</h3><p>${rich(h.power.text)}</p>${h.note ? `<p class="power__note">${escapeHtml(h.note)}</p>` : ''}</div></div>
+<div class="moment__stage">${[h.moment.pieces, h.moment.next].filter(Boolean).map((row, r) => `<ul class="moment__row moment__row--${h.moment.next && !r ? 'old' : 'new'} is-${h.moment.shape}" role="list" style="--n:${row.length}"${h.moment.next && !r ? ' aria-hidden="true"' : ''}>${row.map((p, j) => `<li style="--i:${j}">${img(p.art, [280, 280])}<b>${escapeHtml(p.name)}</b>${p.sub ? `<span>${escapeHtml(p.sub)}</span>` : ''}${h.moment.kind === 'trio' ? '<em>+1/+1</em>' : ''}</li>`).join('')}</ul>`).join('')}</div>
+<p class="moment__caption">${escapeHtml(h.moment.caption)}</p></div></div>
+<div class="hero__ancients" data-reveal>${ancients(h.ancients)}</div>
+</section>`).join('\n')}`,
+
   /** A slider over things whose number grows with the Shop Tier. `{N}` in a text is the number, `num` its value at each Tier. */
   tiers: (s) => `${open(s, 'tiers', 'data-tiers')}${heading(s)}
 <div class="tiers__bar"><label for="${s.id}-tier">${escapeHtml(s.label)} <output for="${s.id}-tier" data-tier>${s.start}</output></label>

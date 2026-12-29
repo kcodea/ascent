@@ -601,5 +601,150 @@
     "src": "packages/ui/src/art/minions/deathsayer.webp",
     "width": 400,
     "format": "webp"
+  },
+  "patch/power-fibbsy.webp": {
+    "src": "packages/ui/src/art/powers/fibbsy.webp",
+    "width": 640,
+    "format": "webp"
+  },
+  "patch/power-tiff.webp": {
+    "src": "packages/ui/src/art/powers/tiff.webp",
+    "width": 640,
+    "format": "webp"
+  },
+  "patch/power-runesmith.webp": {
+    "src": "packages/ui/src/art/powers/runesmith.webp",
+    "width": 640,
+    "format": "webp"
+  },
+  "patch/power-runeguard.webp": {
+    "src": "packages/ui/src/art/powers/runeguard.webp",
+    "width": 640,
+    "format": "webp"
+  },
+  "patch/power-harlan.webp": {
+    "src": "packages/ui/src/art/powers/harlan.webp",
+    "width": 640,
+    "format": "webp"
+  },
+  "patch/power-odelle.webp": {
+    "src": "packages/ui/src/art/powers/odelle.webp",
+    "width": 640,
+    "format": "webp"
+  },
+  "patch/ruby.webp": {
+    "src": "apps/web/public/medallions/ruby.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/rune-aggressive.webp": {
+    "src": "packages/ui/src/art/runes/s6_rune_aggressive.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/rune-armored-hide.webp": {
+    "src": "packages/ui/src/art/runes/s6_rune_armored_hide.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/rune-everything.webp": {
+    "src": "packages/ui/src/art/runes/s6_rune_everything.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/rune-wick.webp": {
+    "src": "packages/ui/src/art/runes/s6_rune_wick.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/rune-horned-up.webp": {
+    "src": "packages/ui/src/art/runes/s6_rune_horned_up.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/rune-s-tier-pot.webp": {
+    "src": "packages/ui/src/art/runes/s6_rune_s_tier_pot.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/mini-d2_humphry.webp": {
+    "src": "packages/ui/src/art/minions/d2_humphry.webp",
+    "width": 280,
+    "format": "webp"
+  },
+  "patch/mini-d2_broodfire.webp": {
+    "src": "packages/ui/src/art/minions/d2_broodfire.webp",
+    "width": 280,
+    "format": "webp"
+  },
+  "patch/mini-d2_scalechanter.webp": {
+    "src": "packages/ui/src/art/minions/d2_scalechanter.webp",
+    "width": 280,
+    "format": "webp"
+  },
+  "patch/mini-dw_gangplank.webp": {
+    "src": "packages/ui/src/art/minions/dw_gangplank.webp",
+    "width": 280,
+    "format": "webp"
+  },
+  "patch/mini-b2_hawkus.webp": {
+    "src": "packages/ui/src/art/minions/b2_hawkus.webp",
+    "width": 280,
+    "format": "webp"
+  },
+  "patch/mini-dm_soulbroker.webp": {
+    "src": "packages/ui/src/art/minions/dm_soulbroker.webp",
+    "width": 280,
+    "format": "webp"
+  },
+  "patch/mini-dw3_pourman.webp": {
+    "src": "packages/ui/src/art/minions/dw3_pourman.webp",
+    "width": 280,
+    "format": "webp"
+  },
+  "patch/mini-b2_wolvie.webp": {
+    "src": "packages/ui/src/art/minions/b2_wolvie.webp",
+    "width": 280,
+    "format": "webp"
+  },
+  "patch/mini-dm_grobbus.webp": {
+    "src": "packages/ui/src/art/minions/dm_grobbus.webp",
+    "width": 280,
+    "format": "webp"
+  },
+  "patch/mini-s6_k_danny.webp": {
+    "src": "packages/ui/src/art/minions/s6_k_danny.webp",
+    "width": 280,
+    "format": "webp"
+  },
+  "patch/mini-b2_raven.webp": {
+    "src": "packages/ui/src/art/minions/b2_raven.webp",
+    "width": 280,
+    "format": "webp"
+  },
+  "patch/mini-d2_mirrorwing.webp": {
+    "src": "packages/ui/src/art/minions/d2_mirrorwing.webp",
+    "width": 280,
+    "format": "webp"
+  },
+  "patch/mini-u3_noggin.webp": {
+    "src": "packages/ui/src/art/minions/u3_noggin.webp",
+    "width": 280,
+    "format": "webp"
+  },
+  "patch/mini-k_blazer.webp": {
+    "src": "packages/ui/src/art/minions/k_blazer.webp",
+    "width": 280,
+    "format": "webp"
+  },
+  "patch/mini-sprout.webp": {
+    "src": "packages/ui/src/art/spells/sprout.webp",
+    "width": 280,
+    "format": "webp"
+  },
+  "patch/mini-manafont.webp": {
+    "src": "packages/ui/src/art/spells/manafont.webp",
+    "width": 280,
+    "format": "webp"
   }
 }

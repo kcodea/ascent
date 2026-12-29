@@ -13,6 +13,7 @@ import { LITE_ART } from '../phoneArt';
 import { pixiFx } from '../pixiFx';
 import { stageHost, xToStage, yToStage } from '../stage';
 import { K, Pen } from '../tribeBuff/tribeMesh';
+import { type Faces, facesIn } from './faces';
 import { flatOf, type LightOn, lightCard, lightPicture, lightPictures } from './lights';
 import { type Look, type LookId, LOOKS, type Step } from './looks';
 import { type Ctx, type Light, type Move, MOVES, type Pose, type Spot } from './moves';
@@ -31,6 +32,10 @@ const CARD_SIZE: [number, number] = [90, 108];
 const PLACE_SIZE: [number, number] = [24, 24];
 /** An effect on a card that leaves the board fades where the card was, over this long. */
 const GONE_MS = 220;
+/** An effect that lasts comes up over this long. */
+const RISE_MS = 300;
+/** …and remembers where its card has been, one place every `STEP` ms. */
+const STEP = 16, PLACES = 96;
 
 /** One end of a play. A card (`card`), or a place on the screen (px), or a button found under that place. */
 export interface LookEnd { x: number; y: number; card?: Element | null; /** A copy of a card that nothing else moves: no following. */ still?: { k: number; el: HTMLElement }; /** How big the thing at a place is next to the sketch's card. */ k?: number }
@@ -47,12 +52,39 @@ export interface LookCall {
   front?: boolean;
   /** It starts this many ms later (on the look's own clock). */
   wait?: number;
+  /** For a look that lasts: while this is true nothing of it is drawn (a full screen lies over the board). */
+  hidden?: () => boolean;
   /** Called once, however it ends. */
   onEnd?: () => void;
 }
 
 /** One thing a look plays on. */
-interface Thing { spot: Spot; follow: CardFollow | null; top: Spot | null; pose: HTMLElement[]; topEl: HTMLElement | null; light: LightOn | null; topLight: LightOn | null; soft: boolean; /** When its card left the board. */ gone?: number }
+interface Thing { spot: Spot; follow: CardFollow | null; top: Spot | null; pose: HTMLElement[]; topEl: HTMLElement | null; light: LightOn | null; topLight: LightOn | null; soft: boolean; faces: Faces | null; /** When its card left the board. */ gone?: number }
+
+/** Where a card has been lately, for what stays behind when it moves. */
+class Trail {
+  private readonly xy = new Float32Array(PLACES * 2);
+  private n = 0;
+  private last = -Infinity;
+  private x = 0; private y = 0;
+  private readonly out = { x: 0, y: 0 };
+  add(t: number, x: number, y: number): void {
+    this.x = x; this.y = y;
+    if (this.n === 0) this.last = t - STEP;
+    while (this.last + STEP <= t) { this.last += STEP; const o = (this.n++ % PLACES) * 2; this.xy[o] = x; this.xy[o + 1] = y; }
+  }
+  /** It was put somewhere else (its card was not to be seen meanwhile): nothing trails across. */
+  forget(): void { this.n = 0; }
+  since(ms: number): { x: number; y: number } {
+    const { out, xy } = this, back = Math.min(ms / STEP, Math.min(this.n, PLACES) - 1.001);
+    out.x = out.y = 0;
+    if (back <= 0) return out;
+    const i = this.n - 1 - Math.floor(back), a = (i % PLACES) * 2, b = ((i - 1) % PLACES) * 2, f = back % 1;
+    out.x = this.x - (xy[a]! + (xy[b]! - xy[a]!) * f); out.y = this.y - (xy[a + 1]! + (xy[b + 1]! - xy[a + 1]!) * f);
+    return out;
+  }
+}
+const STILL = { x: 0, y: 0 };
 
 /** How big the board is drawn next to the sketch's (1920 x 1080). */
 const boardScale = (): number => Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
@@ -70,12 +102,13 @@ function thingOf(look: Look, end: LookEnd, scale: number, colour: Colour, steps:
   const lit = (on: Step['on']): boolean => steps.some((s) => s.on === on && MOVES[s.move].kind === 'light');
   const glow = steps.find((s) => s.on !== 'top' && s.c && MOVES[s.move].kind === 'light')?.c ?? colour; // the light's own colour, where it has one
   const me = steps[0]?.on === 'S' ? 'S' : 'T';
-  const thing: Thing = { spot: { x: end.x, y: end.y, rx: look.size[0], ry: look.size[1], k: (end.k ?? boardScale()) * scale }, follow: null, top: null, pose: [], topEl: null, light: null, topLight: null, soft: false };
+  const thing: Thing = { spot: { x: end.x, y: end.y, rx: look.size[0], ry: look.size[1], k: (end.k ?? boardScale()) * scale }, follow: null, top: null, pose: [], topEl: null, light: null, topLight: null, soft: false, faces: null };
   const L = look.el, hit = L && !end.card && !end.still ? under(L.find, end.x, end.y) : null;
   if (L && hit) {
     const { el, r } = hit, k = r.width / L.w;
     thing.spot = { x: r.left + r.width / 2, y: r.top + r.height / 2, rx: L.rx * L.w, ry: (L.ry * r.height) / k, k: k * scale };
     thing.pose = L.pose ? [...el.querySelectorAll<HTMLElement>(L.pose)] : [el];
+    if (typeof look.above === 'object' && look.above.face) thing.faces = facesIn(el, look.above.face, addSprite);
     if (lit(me) && L.light !== undefined) thing.light = lightPictures(L.light === '' ? [el as HTMLImageElement] : el.querySelectorAll<HTMLImageElement>(L.light), glow);
     if (L.top) {
       thing.topEl = el.querySelector<HTMLElement>(L.top.find);
@@ -97,7 +130,7 @@ function thingOf(look: Look, end: LookEnd, scale: number, colour: Colour, steps:
       if (lit(me)) thing.light = lightCard(f.card, glow, addSprite);
     }
   }
-  thing.soft = lit(me) && !thing.light;
+  thing.soft = lit(me) && !thing.light && !thing.faces;
   return thing;
 }
 
@@ -120,7 +153,8 @@ function each(steps: readonly Step[], on: Step['on'], kind: Move['kind'], t: num
     const s = steps[n]!, m = MOVES[s.move] as Move;
     if (s.on !== on || m.kind !== kind) continue;
     const b = t - s.at - s.gap * i;
-    if ((b >= 0 || m.early) && (b < s.p.ms! || m.hold)) f(m, b, s, n);
+    if (m.loops && b >= 0) f(m, b % (s.p.ms! * 1000), s, n); // kept small enough for the picture's own arithmetic
+    else if ((b >= 0 || m.early) && (b < s.p.ms! || m.hold)) f(m, b, s, n);
   }
 }
 /** How a thing stands at `t` (the shared `pose`). */
@@ -162,28 +196,34 @@ interface Play { id: LookId; key: unknown; end: () => void }
 const live = new Set<Play>();
 export const looksLive = (): number => live.size;
 let plays = 0;
+/** Whether a look goes from one place to another, and so needs to be told where it leaves. */
+export const travels = (id: LookId): boolean => (LOOKS[id] as Look).steps.some((s) => s.on === 'S' || MOVES[s.move].kind === 'run');
 
 /** Play one look, starting now. Null when it cannot be drawn. The returned function ends it early. */
 export function playLook(id: LookId, c: LookCall): (() => void) | null {
   if (typeof document === 'undefined' || c.to.length === 0 || combatHeld()) return null;
   const speed = c.speed !== undefined && c.speed > 0 && Number.isFinite(c.speed) ? c.speed : 1;
   if (speed > MAX_SPEED || pixiFx.renderer === null) return null;
-  const look: Look = LOOKS[id], colour = c.colour ?? look.c, scale = c.scale ?? 1, bright = c.intensity ?? 1;
-  const steps = bright === 1 ? look.steps : look.steps.map((s) => (s.p.al === undefined ? s : { ...s, p: { ...s.p, al: s.p.al * bright } }));
+  const look: Look = LOOKS[id], idle = look.above ? poolAbove : pool;
+  if (typeof look.above === 'object' && pixiFx.rendererFor('above') === null) return null; // over a dialog it waits for that canvas instead
+  const colour = c.colour ?? look.c, scale = c.scale ?? 1, bright = c.intensity ?? 1;
+  let steps = bright === 1 ? look.steps : look.steps.map((s) => (s.p.al === undefined ? s : { ...s, p: { ...s.p, al: s.p.al * bright } }));
+  if (look.lasts) steps = steps.map((s) => ({ ...s, p: { ...s.p } })); // its own copy, whose strength rises
+  const strong = steps.map((s) => s.p.al ?? 1);
   const mine = steps.filter((s) => s.on === 'S'), theirs = steps.filter((s) => s.on !== 'S');
-  const spare = look.above ? poolAbove : pool, stage = spare.pop() ?? new FireStage(MOVE_FUEL);
-  const front = look.front || look.above || c.front, wait = Math.max(0, c.wait ?? 0);
-  stage.mount(1, look.above ? 'above' : 'over');
-  const addSprite: Parameters<typeof lightCard>[2] = (s) => { stage.overBox.addChildAt(s, 0); };
+  const stage = idle.pop() ?? new FireStage(MOVE_FUEL);
+  const front = look.front || look.above === true || c.front, wait = Math.max(0, c.wait ?? 0);
+  stage.mount(1, !!look.above);
+  const addSprite: Parameters<typeof lightCard>[2] = (s) => { stage.overBox.addChildAt(s, stage.overBox.children.length - 1); };
   const T = c.to.map((e) => thingOf(look, e, scale, colour, theirs, addSprite));
-  const S = c.from ? thingOf({ ...look, el: look.from ?? LOOKS.refresh.el, size: c.from.card ? look.size : PLACE_SIZE }, c.from, 1, colour, mine, addSprite) : null;
+  const S = c.from ? thingOf({ ...look, el: look.fromSize ? undefined : look.from ?? LOOKS.refresh.el, size: look.fromSize ?? (c.from.card ? look.size : PLACE_SIZE) }, c.from, 1, colour, mine, addSprite) : null;
   const mySteps = T.map((g) => aimed(theirs, S?.spot, g.spot));
-  const end = look.ms + (T.length - 1) * Math.max(0, ...steps.map((s) => s.gap));
+  const end = look.lasts ? Infinity : look.ms + (T.length - 1) * Math.max(0, ...steps.map((s) => s.gap));
   const rate = (speed * look.pace) / Math.max(0.01, pixiFx.getTimeScale()); // the FX clock already carries a Skip's extra speed
 
   const key = c.to[0]!.still ? 'sale' : T[0]!.follow?.card ?? T[0]!.pose[0] ?? null;
   const same = [...live].filter((p) => p.id === id && p.key === key);
-  if (same.length >= PER_THING) same[0]!.end();
+  if (same.length >= (look.lasts ? 1 : PER_THING)) same[0]!.end();
 
   const moves: Animation[] = [];
   const animate = (g: Thing, el: HTMLElement, set: readonly Step[], on: Step['on'], i: number): void => {
@@ -193,19 +233,20 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
     if (a && wait > 0) a.currentTime = -wait / (speed * look.pace);
     if (a) { g.follow?.own(a); moves.push(a); }
   };
-  T.forEach((g, i) => { for (const el of g.pose) animate(g, el, mySteps[i]!, 'T', i); if (g.topEl) animate(g, g.topEl, theirs, 'top', i); });
+  if (!look.lasts) T.forEach((g, i) => { for (const el of g.pose) animate(g, el, mySteps[i]!, 'T', i); if (g.topEl) animate(g, g.topEl, theirs, 'top', i); });
   if (S) for (const el of S.pose) animate(S, el, mine, 'S', 0);
 
   const lenses = new Map<string, { el: HTMLElement; close: () => void; seen: number } | null>();
-  let frame = 0, ti = 0;
+  let frame = 0, ti = 0, away = false, held = false;
+  const trails = look.lasts ? T.map(() => new Trail()) : null;
   const X: Ctx = {
-    play: plays++ % 997, lite: LITE_ART,
+    play: plays++ % 997, lite: LITE_ART, since: (ms) => trails?.[ti]?.since(ms) ?? STILL,
     bend: (name, at, rx, ry, _w, h, dome) => {
       if (LITE_ART) return;
       const k = `${ti}:${name}`;
       let l = lenses.get(k);
       if (l === undefined) {
-        const o = openLens({ ...(dome ? DOME : RING), width: LENS_PX, height: LENS_PX, z: look.low ? LENS_LOW_Z : LENS_Z });
+        const o = openLens({ ...(dome ? DOME : RING), width: LENS_PX, height: LENS_PX, z: look.above ? LENS_ABOVE_Z : look.low ? LENS_LOW_Z : LENS_Z });
         l = o ? { ...o, seen: 0 } : null;
         lenses.set(k, l);
       }
@@ -220,7 +261,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   const pen = new Pen();
   pen.set = colourAt(colour);
   const uids = c.to.map((e) => (e.card as HTMLElement | null | undefined)?.dataset?.uid ?? null);
-  let t = -wait, done = false;
+  let t = -wait, done = false, lost = false;
   const play: Play = {
     id, key,
     end: () => {
@@ -231,9 +272,9 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
       live.delete(play);
       for (const a of moves) { try { a.cancel(); } catch { /* gone */ } }
       for (const l of lenses.values()) l?.close();
-      for (const g of S ? [...T, S] : T) { g.light?.end(); g.topLight?.end(); }
+      for (const g of S ? [...T, S] : T) { g.light?.end(); g.topLight?.end(); g.faces?.end(); }
       stage.unmount();
-      if (spare.length < POOL_MAX) spare.push(stage); else stage.destroy();
+      if (idle.length < POOL_MAX) idle.push(stage); else stage.destroy();
       c.onEnd?.();
     },
   };
@@ -246,20 +287,30 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
       pen.set = colourAt(st.c ?? colour);
       m.f(pen, b, here, st.p, n, X);
     });
-    const l = lightAt(set, on, t, i), on0 = on === 'top' ? g.topLight : g.light;
+    const l = lightAt(set, on, t, i);
+    if (g.faces) { if (!g.faces.set(p, l, base.k, colour)) lost = true; return; }
+    const on0 = on === 'top' ? g.topLight : g.light;
     if (on0) on0.set(l, here.x, here.y, base.k * s, a);
     else if (g.soft && on !== 'top' && l.a > 0.01) {
       pen.buf = stage.over.buf; pen.set = colourAt(colour);
       pen.q(K.GLOW, here.x, here.y, base.rx * base.k * 1.25, base.ry * base.k * 1.7, 0, l.heat, l.a * 0.55, 0.6);
     }
   };
-  const wall = setTimeout(play.end, ((end + wait) / look.pace + 2000) / Math.min(1, speed)); // a hidden tab stops the frame clock
+  const wall = look.lasts ? undefined : setTimeout(play.end, ((end + wait) / look.pace + 2000) / Math.min(1, speed)); // a hidden tab stops the frame clock
   const stop = pixiFx.addUpdater((dt) => {
     t += dt * rate;
     if (t >= end) { play.end(); return; }
     frame += 1;
     stage.over.buf.reset(); stage.under.buf.reset();
     if (S?.follow) { const f = S.follow.update(); if (!f.gone) { S.spot.x = f.now.x; S.spot.y = f.now.y; S.spot.k = (f.w / SKETCH_CARD) * f.now.s; } } // a giver that lunges or slides
+    if (look.lasts) {
+      if (c.hidden?.()) { if (!away) { away = true; stage.over.commit(); stage.under.commit(); trails!.forEach((r) => r.forget()); } return; }
+      away = false;
+      // A dragged card is held above the usual canvas: its effect goes up with it, so it stays in front.
+      const up = !look.above && T.some((g) => g.follow?.card.classList.contains('dragsrc')) && pixiFx.rendererFor('above') !== null;
+      if (up !== held) { held = up; stage.lift(up); }
+      if (t < RISE_MS * 2) steps.forEach((s, n) => { if (s.p.al !== undefined) s.p.al = strong[n]! * Math.min(1, t / RISE_MS); });
+    }
     for (let i = 0; i < T.length; i++) {
       const g = T[i]!;
       ti = i;
@@ -267,11 +318,16 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
         let f = g.follow.update();
         if (f.gone && uids[i]) { // the row was drawn again under it (a swapped offer): go on with the card that took its place
           const el = document.querySelector(unitSelector(uids[i]!)), next = el && el !== f.card ? CardFollow.of(el) : null;
-          uids[i] = null; // once
-          if (next) { g.follow = next; f = next.update(); }
+          if (!look.lasts) uids[i] = null; // once
+          if (next) { trails?.[i]!.forget(); g.follow = next; f = next.update(); }
         }
-        if (f.gone) { g.light?.end(); g.light = null; g.soft = false; g.gone ??= t; }
-        else { g.spot.x = f.now.x; g.spot.y = f.now.y; g.spot.k = (f.w / SKETCH_CARD) * scale * f.now.s; }
+        if (f.gone) {
+          if (look.lasts) { g.light?.set({ a: 0, heat: 1 }, 0, 0, 1, 0); continue; } // it waits for its card to be drawn again
+          g.light?.end(); g.light = null; g.soft = false; g.gone ??= t;
+        } else {
+          g.spot.x = f.now.x; g.spot.y = f.now.y; g.spot.k = (f.w / SKETCH_CARD) * scale * f.now.s;
+          trails?.[i]!.add(t, g.spot.x, g.spot.y);
+        }
       }
       // Its card left: what is on it fades, and what is already on its way still arrives. The rope is on it.
       const left = g.gone === undefined || look.stays ? 1 : Math.max(0, 1 - (t - g.gone) / (GONE_MS * rate));
@@ -287,13 +343,14 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
     if (S) { ti = -1; draw(S, mine, 'S', 0); }
     for (const l of lenses.values()) if (l && l.seen !== frame) l.el.style.opacity = '0';
     stage.over.commit(); stage.under.commit();
+    if (lost) play.end(); // the page has taken it away
   });
   live.add(play);
   return play.end;
 }
 
 /** The lens is one round piece of glass, stretched to the shape: two filters in all, made at boot. */
-const LENS_PX = 320, LENS_Z = 190;
+const LENS_PX = 320, LENS_Z = 190, LENS_ABOVE_Z = 465;
 /** Over the table and what is drawn on it, under the Shop's rows, the buttons, their numbers and the seats (6 and up). */
 const LENS_LOW_Z = 1;
 const RING = { profile: 'ring', refraction: 0.09, reach: 0.3, radius: 0.8 } as const;
@@ -326,12 +383,11 @@ let warmed = false;
 export function warmLooks(): void {
   if (warmed || typeof document === 'undefined') return;
   warmed = true;
-  const stage = (): FireStage => { if (pool.length === 0) pool.push(new FireStage(MOVE_FUEL)); return pool[0]!; };
+  const stage = (of = pool): FireStage => { if (of.length === 0) of.push(new FireStage(MOVE_FUEL)); return of[0]!; };
   setTimeout(stage, 0);
   if (!LITE_ART) setTimeout(() => { lensFilter(RING); lensFilter(DOME); }, 0);
   pixiFx.onRendererReady((renderer, slot) => {
-    if (slot === 'above') { setTimeout(() => { if (poolAbove.length === 0) poolAbove.push(new FireStage(MOVE_FUEL)); poolAbove[0]!.over.link(renderer); }, 0); return; }
-    setTimeout(() => { (slot === 'under' ? stage().under : stage().over).link(renderer); }, 0);
+    setTimeout(() => { if (slot === 'above') { stage(poolAbove).over.link(renderer); return; } (slot === 'under' ? stage().under : stage().over).link(renderer); }, 0);
   });
   void import('../combatHardStop').then((m) => { m.onCombatHardStop(clearLooks); });
 }

@@ -70,8 +70,6 @@ const UNIT_LESS: { file: string; id: string; why: string }[] = [
   { file: 'entrance.ts', id: 'runeforge-epic-flare', why: "the Epic Runeforge flare, anchored on the tablet row's centre in the forge overlay; no unit is its subject (2026-09-24)" },
   { file: 'rankTimeline.ts', id: 'rank-up', why: "the promotion hit on the post-game rank screen — anchored on the medal crest's screen centre; there is no run on screen and no unit" },
   { file: 'rankTimeline.ts', id: 'down-rank', why: "the demotion hit on the same screen (2026-09-21) — the down twin of `rank-up`, anchored on the old crest's screen centre; no run, no unit" },
-  { file: 'useCiaEnchantedFx.ts', id: 'cia-hp', why: 'fires on a SHOP offer card the moment Cia enchants it (recruit phase) — anchored to the card DOM rect, not a combat slot, and never replayed' },
-  { file: 'useOnLoanFx.ts', id: 'funeral-on-loan', why: 'the persistent ON LOAN smoke on a HAND card, keyed by the `data-on-loan` DOM hook and followed by rect: a hand card is not a combat slot, so there is no unit uid to pass (2026-10-13)' },
   { file: 'useRuneArrivalFx.ts', id: 'rune-select-implosion', why: "the ARRIVAL implosion fires on a rune BADGE in the HUD tray as the lock-in ceremony hands the rune over — the subject is the rune, not a body on the board, and a badge has no unit uid (the same reason `runeTriggerFx` is here)" },
   { file: 'QuestBadges.tsx', id: 'rune-slot-break', why: 'fires at the locked 3rd rune slot in the HUD badge row, not a unit' },
   { file: 'runeTriggerFx.ts', id: '<dynamic>', why: 'fires on a rune BADGE in the status bar — a HUD node, not a unit, so there is no uid to pass' },

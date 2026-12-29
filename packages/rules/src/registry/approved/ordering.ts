@@ -2308,4 +2308,24 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Bloodpot, Titan Hammer, Blast Pump, Dual Rubetta\'s and Stellar Lens still change the numbers at once, before the effect arrives.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/gearLooks.test.ts', 'packages/ui/src/spiritbinderBeamGuard.test.ts', 'packages/ui/src/equipBeamCascade.test.tsx'], lastVerifiedAt: '2026-12-28' },
   },
+  {
+    id: 'R-FX-HAND-LOOKS-01',
+    title: 'The hand, rank and hero effects are the ones the owner picked, and the two that show a state last exactly as long as it does',
+    statement:
+      'A card in hand that got stronger: light runs once round its edge and is absorbed. A Duos pass: a clear ring opens where it leaves and one closes where it lands. '
+      + 'A player knocked out: the gold outline leaves the portrait and drifts off. Rank up: light builds behind the old medal, then it bursts and the new one is there, all in the colour of the rank reached. '
+      + 'Rank down: the medal tilts, settles lower and a faint ripple passes. The Auctioneer\'s power: a band of light crosses the minion and its outline lights up. '
+      + 'An Enchanted offer (Lucky Seat) wears hearts and a soft pink ring, and a card on loan lies under smoke, for as long as that state holds and no longer. '
+      + 'Those two sit in front of the card and go wherever it goes, also in the player\'s hand while it is dragged; hearts already in the air trail behind. They never fade, restart or jump while the state holds, and nothing of them shows through a full screen.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/handLooks.ts, handMoves.ts, faces.ts (a medal between the light behind it and in front), moveFx.ts (Look.lasts, Trail, the lift during a drag); packages/ui/src/rank/rankTimeline.ts; packages/ui/src/useCiaEnchantedFx.ts; packages/ui/src/useOnLoanFx.ts' },
+    ],
+    currentBehaviour:
+      'From 2026-12-28 (claude/project-thread-4k12qm). PARTIAL. The tests pin what each one is made of, the lengths, that whatever moves returns to rest, that a lasting effect is built only of moves that repeat without a seam, the colour of each rank, and that the medal changes on the burst. '
+      + 'The picture on screen, the drag and the speed are not pinned by a test. Under reduced motion nothing moves for them. A phone gets them without the clear ripples. At most one card on loan smokes at a time.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/handLooks.test.ts', 'packages/ui/src/rank/rankTimeline.test.ts', 'packages/ui/src/enchantedUnderOverlays.test.ts', 'packages/ui/src/onLoanMark.test.tsx'], lastVerifiedAt: '2026-12-28' },
+  },
 ];

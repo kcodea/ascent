@@ -14,9 +14,16 @@ export interface Pose { s: number; x: number; y: number; r: number; a: number }
 export interface Light { a: number; heat: number }
 /** Bend what is behind: a clear ring (`dome` false) or a clear bubble, `w` px wide, by `h` px (a bubble: share of its size). */
 export type Bend = (key: string, c: Spot, rx: number, ry: number, w: number, h: number, dome: boolean) => void;
-export interface Ctx { bend: Bend; /** Goes up with each play, so two in a row differ. */ play: number; lite: boolean }
+export interface Ctx {
+  bend: Bend;
+  /** Goes up with each play, so two in a row differ. */
+  play: number;
+  lite: boolean;
+  /** How far the thing has moved in the last `ms` (screen px). Only an effect that lasts remembers it; else nothing. */
+  since(ms: number): { x: number; y: number };
+}
 
-interface Base { ms: number; d: Dials; /** It keeps its last state after it ends. */ hold?: true; /** It stands in its first state until it begins (an arrival). */ early?: true }
+interface Base { ms: number; d: Dials; /** It keeps its last state after it ends. */ hold?: true; /** It stands in its first state until it begins (an arrival). */ early?: true; /** It starts again every `ms`, without a seam. */ loops?: true }
 export interface DrawMove extends Base { kind: 'draw'; /** Drawn in front of the thing even when the rest is behind it. */ over?: true; f(e: Pen, b: number, c: Spot, p: Dials, i: number, X: Ctx): void }
 export interface RunMove extends Base { kind: 'run'; f(e: Pen, b: number, S: Spot, T: Spot, p: Dials, i: number, X: Ctx): void }
 export interface PoseMove extends Base { kind: 'pose'; f(P: Pose, b: number, p: Dials): void }

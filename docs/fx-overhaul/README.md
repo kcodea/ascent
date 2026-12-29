@@ -26,8 +26,8 @@ speed, colour and targets. So most effects need only their entry, and no caller 
 
 From the sketch to the game: `kind: 'haze'` is `kind: RIB.haze`, `style: 'snake'` is `path: PATH.snake`, `shape` is `FLY`, `over: true` is `over: 1`, and
 `c` is the last item of a step. Every setting is a number. `draw` is `wisps` with `inn: 1`, `n: 14`, `far: 1.3`, `w: 14`. A sketch step without a `gap` still
-staggered its targets a little (`gap()` in `stage`): write the gap you want. A pose that lasts, or that follows a card for as long as a state holds
-(Cia, Funeral on Loan), needs a play that does not end by itself, which the player does not have yet.
+staggered its targets a little (`gap()` in `stage`): write the gap you want. `motes` with
+`inn: 1` is `gather`. `carry` is only the page moving a card about, to show that an effect follows it: leave it out.
 
 Moves that several batches need are written. The rest, and the batch that needs each: `veil`, `mistloop`, `carry`, `hold`, `ringof`,
 `drift`, `glint` (3), `orbit`, `slash`, `call` (6), `lift`, `crank`, `hop` (7).

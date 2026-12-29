@@ -3,16 +3,15 @@ import { effectFoldsSpellPower, spellDisplayText } from '@game/sim';
 import { canPlayDefs, playDef } from './fx/playDef';
 import { cascade, scheduleLands } from './fx/land';
 import { RUBY_GAP_MS } from './choreo/channels/rubyLanded';
-import { fanIntensityFor } from './fx/fanBudget';
 
 /**
  * The HAND BUFF cue's fire-from-anywhere bus (owner ask 2026-09-15).
  *
  * A card IN HAND just got stronger — a minion gaining stats (Hearth Whisperer, Nurturer, Shared Spirit, Hand
  * Soap, Rising Tide's hand half, …) or a spell / Ruby / Clue / token whose printed value went up (spell power,
- * Ruby strength, "your next Shop spell +2/+2", Front to Back's escalation, …) — and the owner-authored
- * `hand-buff` def plays ON that hand card: two shard bursts off the card plus a `react` layer that pops the
- * card itself (`part: "card"`, `reach: "self"`).
+ * Ruby strength, "your next Shop spell +2/+2", Front to Back's escalation, …) — and the `hand-buff` effect
+ * plays ON that hand card: light runs once round its edge and is absorbed, and the card gives a little
+ * (`moveFx/handLooks.ts`, 2026-12-28; before that an authored def of the same name, whose id it keeps).
  *
  * It REPLACED the `spellBuffFx` bus + `Card.tsx`'s `.spellbuff` grow/shrink + `.sbsparks` CSS-mote blast (the
  * ✨ Spell Buff tuner's cue, 2026-07-23 → 2026-09-15), which only ever played on spells and Rubies — a MINION
@@ -39,8 +38,7 @@ export const HAND_BUFF_GAP_MS = RUBY_GAP_MS;
  * performance"). Every play is keyed by its hand card's uid (`PlayDefOptions.dedupeKey`): a second buff landing on a
  * card whose cue started less than this long ago is the SAME moment (the Ruby-power watcher and the shop hand diff
  * both announce one Cave Cutter) and plays nothing new; a later one refreshes the card's cue instead of stacking a
- * second 96-particle copy on it. Just past the pop's peak (`hold` 640 x `peak` 0.35 = 224 ms), so a refresh never
- * cuts a pop before it has visibly landed.
+ * second copy on it.
  */
 export const HAND_BUFF_COALESCE_MS = 300;
 
@@ -55,16 +53,15 @@ export function handCardElement(uid: string): HTMLElement | null {
 }
 
 /** Play `hand-buff` on ONE hand card, now. Exported for the beat presenters that already own their timing. */
-export function playHandBuffOn(uid: string, intensity = 1): void {
+export function playHandBuffOn(uid: string): void {
   const el = handCardElement(uid);
   if (!el) return;
   const r = el.getBoundingClientRect();
   const at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   // Literal id (not HAND_BUFF_DEF_ID) so the directCalls scanner — a text pass over literal `playDef` calls,
-  // see fx/directCallScan.ts — can attribute this site. `intensity` is the fan share (1 = as authored, omitted).
+  // see fx/directCallScan.ts — can attribute this site.
   playDef('hand-buff', { source: at, target: at }, {
     uids: { source: uid, target: uid }, dedupeKey: uid, coalesceMs: HAND_BUFF_COALESCE_MS,
-    ...(intensity < 1 ? { intensity } : {}),
   });
 }
 
@@ -79,12 +76,9 @@ export function playHandBuffOn(uid: string, intensity = 1): void {
 export function fireHandBuff(uids: readonly string[]): () => void {
   if (uids.length === 0 || !canPlayDefs()) return () => {};
   const timers: ReturnType<typeof setTimeout>[] = [];
-  // The fan share: N cards split the def's fan budget evenly (`fanBudget.ts`), so a whole hand reads as one even
-  // wave rather than full bursts on the left and wisps on the right. 1 for up to three cards (as authored).
-  const intensity = fanIntensityFor(HAND_BUFF_DEF_ID, new Set(uids).size);
   for (const land of scheduleLands(cascade(uids.map((uid) => ({ uid }))), { gap: HAND_BUFF_GAP_MS })) {
-    if (land.at <= 0) { playHandBuffOn(land.uid, intensity); continue; }
-    const t = setTimeout(() => { pending.delete(t); playHandBuffOn(land.uid, intensity); }, land.at);
+    if (land.at <= 0) { playHandBuffOn(land.uid); continue; }
+    const t = setTimeout(() => { pending.delete(t); playHandBuffOn(land.uid); }, land.at);
     pending.add(t);
     timers.push(t);
   }

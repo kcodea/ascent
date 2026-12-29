@@ -20,6 +20,6 @@ describe('the Enchanted loop hides under overlays', () => {
   it('the loop follow reads it every frame (a null follow hides the effect without ending the loop)', () => {
     const src = readFileSync(join(__dirname, 'useCiaEnchantedFx.ts'), 'utf8');
     expect(src).toContain('const at = (): { x: number; y: number } | null => (overlayCoversShop() ? null : pos());');
-    expect(src).toContain("{ loop: true, follow: at }");
+    expect(src).toContain('{ loop: true, follow: at, hidden: overlayCoversShop, uids: { target: uid } }');
   });
 });

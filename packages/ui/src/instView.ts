@@ -216,7 +216,6 @@ export function liveCardText(cardId: string, p: LiveTextParams): { text: string;
   const r = CARD_INDEX[cardId]?.quest || p.core
     ? { text: minionQuestText(cardId, core.text, p), goldenText: core.goldenText !== undefined ? minionQuestText(cardId, core.goldenText, p) : undefined }
     : core;
-  if (p.core) return r; // the Core's sheet lists its keywords
   if (!p.keywords?.some((k) => k === 'R' || k === 'CR' || k === 'EG')) return r;
   // Granted Rise ends BOTH variants (owner 2026-09-26), and so does a granted Critical Strike / Engraved, which have no
   // mark on the card body (owner 2026-11-16). A golden with no goldenText of its own renders `text`.

@@ -2,8 +2,6 @@ import { useMemo } from 'react';
 import { detectCardKeywords, type DetectableCard } from './detectCardKeywords';
 import { Icon } from './Icon';
 import type { CoreState } from '@game/core';
-import { coreSheet } from './heroMinionText';
-import { artFor } from './art';
 import { MdText } from './MdText';
 import { mechMedallionSrc } from './mechMedallion';
 import type { Mechanic } from './mechanics';
@@ -21,32 +19,6 @@ import type { Mechanic } from './mechanics';
 /** One extra box: a title and its words, with a picture beside the title when `art` is set. */
 export interface SideBox { id: string; name: string; text: string; art?: string }
 
-/** The Core's own panel, in the same boxes as every keyword (owner 2026-12-28): the Awakening on top, then each thing it gives, its number on the right. */
-function CoreSheet({ core, keywords }: { core: CoreState; keywords: readonly string[] }): JSX.Element {
-  const { wake, rows, keywords: has } = coreSheet(core, keywords);
-  return (
-    <div className="kwdefs coresheet" aria-label="What the Core does">
-      {wake.map((w) => (
-        <div className="kwbox" key={w.id}>
-          <div className="kwbox-name cs-head"><span>{w.title}</span>{w.left && <span className="cs-left">{w.left}</span>}</div>
-          {w.text && <div className="kwbox-def"><MdText text={w.text} /></div>}
-          {w.pips && <div className="cs-pips" aria-hidden="true">{Array.from({ length: w.pips[1] }, (_, i) => <u key={i} className={i < w.pips![0] ? 'on' : ''} />)}</div>}
-        </div>
-      ))}
-      <div className="kwbox cs-gives">
-        {rows.map((r) => (
-          <div className="cs-row" key={r.id}>
-            <img className={r.art ? 'cs-ico gem' : 'cs-ico'} decoding="sync" src={(r.art ? artFor(r.art) : mechMedallionSrc(r.mech!)) ?? ''} alt="" />
-            <span className="cs-what"><b>{r.title}</b><small>{r.sub}</small></span>
-            <strong className="cs-big">{r.big}</strong>
-          </div>
-        ))}
-        {has.length > 0 && <div className="cs-kws">{has.map((w) => <span key={w}>{w}</span>)}</div>}
-      </div>
-    </div>
-  );
-}
-
 export function KeywordDefs({ card, mech }: { card: DetectableCard & { core?: CoreState; sideBoxes?: readonly SideBox[] }; mech?: Mechanic | null }): JSX.Element | null {
   const defs = useMemo(() => {
     const list = detectCardKeywords(card);
@@ -56,10 +28,7 @@ export function KeywordDefs({ card, mech }: { card: DetectableCard & { core?: Co
     return [list[i]!, ...list.slice(0, i), ...list.slice(i + 1)];
   }, [card.keywords, card.text, mech?.id]);
   const extra: readonly SideBox[] = card.sideBoxes ?? [];
-  // THE CORE (Nexus, owner 2026-12-27): one sheet of what it does now, in place of the glossary.
-  if (card.core) {
-    return <CoreSheet core={card.core} keywords={card.keywords} />;
-  }
+  if (card.core) return null; // THE CORE has no window beside it (owner 2026-12-29): its sockets say what it was given
   if (defs.length === 0 && extra.length === 0) return null;
   const medSrc = mech ? mechMedallionSrc(mech.id) : null;
   return (

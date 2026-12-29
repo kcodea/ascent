@@ -16416,26 +16416,6 @@ body.playline-preview .playline-guides { display: block; }
 
 .hero-offer .questcard-art { object-position: center 12%; height: 62%; border-radius: calc(13 * var(--u)) calc(13 * var(--u)) 0 0; }
 
-/* THE CORE'S PANEL (KeywordDefs `CoreSheet`), in the keyword boxes' own skin (tooltips.css): the Awakening, then a row for each thing it gives.
-   Sizes are em of the box's text, so they follow the tooltip dials and the hover's zoom. */
-.kwdefs.coresheet { width: 226px; max-width: 226px; max-height: none; overflow: visible; }
-.cs-head { justify-content: space-between; gap: 0.6em; }
-.cs-left { flex: none; font: 800 0.8em/1.2 var(--font-ui); color: var(--atip-hl); white-space: nowrap; }
-.kwbox.cs-gives { padding-top: 0; padding-bottom: 0; }
-.cs-row { display: grid; grid-template-columns: 1.9em 1fr auto; align-items: center; column-gap: 0.6em; padding: 0.5em 0; }
-.cs-row + .cs-row, .cs-kws { border-top: 1px solid var(--atip-divider); }
-.cs-ico { display: block; width: 1.9em; height: 1.9em; object-fit: contain; }
-.cs-ico.gem { border-radius: 50%; object-fit: cover; }
-.cs-what { min-width: 0; display: flex; flex-direction: column; gap: 0.1em; }
-.cs-what b { font: 800 1em/1.2 var(--atip-title-font); color: var(--atip-title); text-shadow: var(--atip-kw-name-shadow); }
-.cs-what small { font: 600 0.76em/1.25 var(--atip-font); color: var(--atip-muted); }
-.cs-big { font: 800 1.35em/1 var(--font-ui); color: var(--atip-hl); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cs-kws { display: flex; flex-wrap: wrap; gap: 0.35em; padding: 0.55em 0; }
-.cs-kws span { padding: 0.12em 0.6em; border: 1px solid var(--atip-pill-line); border-radius: 99px; font: 800 0.8em/1.35 var(--font-ui); color: var(--atip-pill-text); }
-.cs-pips { display: flex; justify-content: space-between; padding: 0.55em 0.3em 0.35em; }
-.cs-pips u { width: 0.72em; height: 0.72em; transform: rotate(45deg); border: 1px solid #79e6ae; background: #0a2419; }
-.cs-pips u.on { background: #6ff0ac; }
-
 /* THE CORE'S EFFECTS (R-FX-CORE-GIFTS-01). One-shot, compositor-only: the Mirror Core's glass (coreGlass.ts), what it just learned (coreCard.ts). */
 .coreglass { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; will-change: opacity; background: #59666f; }
 .coreglass .cg-half { position: absolute; inset: 0; overflow: hidden; }
@@ -16467,6 +16447,10 @@ body.playline-preview .playline-guides { display: block; }
 /* THE CORE'S SHARD SOCKETS (`CoreShards.tsx`). Static paint; sits where a tally sits on the board, and on the frame's
    bottom edge on the big hover card. */
 .coreshards { pointer-events: none; position: absolute; left: 50%; top: calc(100% + var(--ccw, 100px) * 0.24); transform: translateX(-50%); z-index: 6; display: flex; justify-content: center; gap: calc(var(--ccw, 100px) * 0.02); font-family: var(--font-ui); }
+.coreshards.low { top: calc(100% + var(--ccw, 100px) * 0.52); } /* under its counter */
+.cshard { pointer-events: auto; }
+.cshard-pop { position: fixed; z-index: 461; width: max-content; max-width: 250px; transform: translateX(-50%); pointer-events: none; animation: cshard-pop 0.12s ease-out; }
+@keyframes cshard-pop { from { opacity: 0; } }
 .coreshards.many { flex-wrap: wrap; width: calc(var(--ccw, 100px) * 1.2); }
 .unit.foe .card:not(.plated) .coreshards { top: calc(100% + var(--ccw, 100px) * 0.1); }
 .card.plated.corecard .plate-tribe { display: none; } /* the Core has no type */

@@ -1006,7 +1006,7 @@ export const Card = memo(function Card({
       // screen: without it a card + referenced card + defs runs off the right edge and laps the hovered tile
       // and the right-side UI. 0 when the card references no keyword defs.
       const nDefs = detectCardKeywords(card).length + (card.sideBoxes ? 1 : 0);
-      const defsW = card.core ? gap + Math.min(216, vp.w * 0.32) * zoom : nDefs > 0 ? gap + Math.min(144, vp.w * 0.25) * zoom : 0; // the Core's sheet is wider
+      const defsW = nDefs > 0 && !card.core ? gap + Math.min(144, vp.w * 0.25) * zoom : 0; // the Core has no column
       const tipW = cardW * n + (n - 1) * gap + defsW; // cards laid left→right, plus the defs column
       // Placement is `refPopupLeft`'s (its own module, and its own tests): right if it fits, else left, else
       // CENTRED — never slammed against the left edge, which is what "shoved off to the left side of the
@@ -1244,10 +1244,10 @@ export const Card = memo(function Card({
           )}
         </>
       )}
-      {/* NEXUS: the Core's Shards, set into its bottom edge on the table. Never on the hover or inspect card, whose sheet has them (owner
+      {/* NEXUS: the Core's Shards, set into its bottom edge on the table. Never on the hover or inspect card (owner
           2026-12-27). On a socket, only that Shard's own tip shows. */}
       {card.core && !usePlate && (
-        <CoreShards core={card.core} />
+        <CoreShards core={card.core} low={!!liveStep && !!card.core.awake[0]} off={dragging} onTip={(on) => { if (on) hideRefTip(); }} />
       )}
       {/* Step-progress counter below step-based scalers — either "X/N to next step" (Guel 1/4, Monk 2/5, …) or a
           `label` override for cadence cards ("2 Turns" until Money Maker fires). Keyed on the shown value so each

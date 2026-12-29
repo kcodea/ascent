@@ -1,4 +1,4 @@
-import { coreText, fableText } from './heroMinionText';
+import { awakeningCount, coreText, fableText } from './heroMinionText';
 import { type CoreState, minionQuestDefOf, type MinionQuestDef, enchantMul, grimKillBonus, deathTallySummon, playedTallyBonus, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX, equipmentOf, season1ForkBase } from '@game/content';
 import { boardBuffImproveGrant, minionSoldEvery, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
@@ -1662,8 +1662,9 @@ export function stepProgress(
   const n = (v: unknown, d: number): number => (typeof v === 'number' ? v : d);
   const cyc = (v: number, total: number): StepProgress => ({ current: v <= 0 ? 0 : ((v - 1) % total) + 1, total });
 
-  // NEXUS'S CORE has no number plate: its six Shard sockets are the count (`CoreShards.tsx`).
-  if (p.core) return null;
+  // THE CORE: its Shard sockets are the count to the Awakening (`CoreShards.tsx`); after it, an Awakening that counts something has a counter
+  // like any other minion (owner 2026-12-29).
+  if (p.core) return awakeningCount(p.core);
 
   // QUEST (minion keyword, owner ask 2026-11-29: "quest minions need their tallies below them like avenge and other
   // counters"): the Quest's own counter, current / goal, on every surface that shows a step counter. Only for a copy

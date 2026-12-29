@@ -5179,22 +5179,22 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-CORE-SHEET-01',
-    title: 'The Core prints one line, its upgrades are one sheet beside it, and its Shards are in the Compendium',
+    title: 'The Core has no window beside it: pointing at a Shard under it says what that Shard gives',
     statement:
-      'The Core\'s card prints only its End of Turn. Hovering or inspecting it opens one sheet in place of the glossary: its Awakening (or '
-      + 'how many Shards are left to it), then one row for each moment it acts, equal moments added together, its number big on the right and who gets it under the name'
-      + '. It wears the same navy boxes as the keyword definitions. The round Shard sockets are on the Core on the table only, never on its hover or inspect card. Keywords are the ones it has now: a spell can take its Ward or Rebirth off, and it stays '
-      + 'off. An Awakening that counts something says how much is left. While The Shard Weaver is being played the Compendium has a Shards section with all of them.',
+      'The Core\'s card prints its End of Turn and, once awake, its Awakening. Hovering or inspecting it opens no panel and no glossary beside it. The round Shard sockets are on the Core on the table only, '
+      + 'never on its hover or inspect card. Pointing at a socket (or tapping it) puts the hover card away and says what all the Shards of that kind give, with the numbers of now; an empty one says how many Shards are left to the Awakening. '
+      + 'An Awakening that counts something has a counter under the Core like any other minion: Frothing the Gold, Hungry the minions sold, Spellbound the Shop spells. While The Shard Weaver is being played the Compendium has a Shards section with all of them.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: "the core's text is a lot, and we need to figure out a way to make it easier to see its upgrades and whatnot. also, we need to show the shards in the compendium when shard weaver is being played" },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, same message', quote: 'shatter isnt removing taunt here.' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, on the stone panel', quote: 'this panel on the right looks absolutely abysmal' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29', quote: 'i want to nix the mouse over window. The shards below it give us good enough as to how much our echo and whatnot give. Allow the player to mouseover that to see the specific buff the shards are giving as well. Make sure the core also gets a tally or whatever it needs for specific awakenings.' },
     ],
-    example: 'Two Ember Shards bought at Shop Tiers 3 and 5: one Echo row, "Give your minions +12/+12", with the Shard and its count.',
-    currentBehaviour: 'Conforms as of 2026-12-27. The sheet\'s layout is ours, not yet confirmed by the owner.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreSheet.test.tsx', 'packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-27' },
+    example: 'Two Ember Shards bought at Shop Tiers 3 and 5: their socket reads "2 Ember Shards. Echo: give your minions +12/+12."',
+    currentBehaviour: 'Conforms as of 2026-12-29.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreSheet.test.tsx', 'packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-CORE-SHARDS-01',

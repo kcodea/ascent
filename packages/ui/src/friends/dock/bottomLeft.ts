@@ -129,7 +129,9 @@ export function useBottomLeftAnchor(): void {
       // A screen still mounting (the HUD, the sidebar): retry for a few frames before settling on the corner.
       if (!a && tries++ < 20) raf = requestAnimationFrame(run);
     };
-    run();
+    // Just before the next paint, not inside the commit (R-PERF-SHOP-OPEN-01): the screen's own effects are still writing
+    // here, so a read now is one more full layout of a new screen. By then the browser is about to do that layout anyway.
+    raf = requestAnimationFrame(run);
     const late = window.setTimeout(() => { tries = 20; run(); }, BL_SETTLE_MS);
     const onResize = (): void => { cancelAnimationFrame(raf); tries = 20; raf = requestAnimationFrame(run); };
     window.addEventListener('resize', onResize);

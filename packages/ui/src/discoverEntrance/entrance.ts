@@ -1,7 +1,6 @@
 import { canPlayDefs, playDef } from '../fx/playDef';
 import { playTailedClip } from '../sfx';
 import { toStage } from '../stage';
-import { playLook } from '../moveFx/moveFx';
 import { touchUi } from '../touchUi';
 import {
   CUE_CATEGORY, cueSetting, entranceTimeline, flyKeyframes, getDiscoverEntranceConfig, startOffset,
@@ -14,10 +13,10 @@ import {
  *
  * ── Perf contract ─────────────────────────────────────────────────────────────────────────────────────────────
  *  · Every DOM animation is WAAPI on transform / opacity, scheduled up front with delays: no per-frame JS.
- *  · Layout is read ONCE per play, before anything moves (each card's resting rect: the outline / glint anchors and
+ *  · Layout is read ONCE per play, before anything moves (each card's resting rect: the glint anchors and
  *    the fan's start offsets). Nothing reads layout while the sequence runs.
- *  · The outlines and glints are Pixi on the above-modal canvas (`discover`, `discover-glint`), one-shot and
- *    self-retiring. The shimmer is a pre-rendered gradient band whose transform alone moves.
+ *  · The glints are Pixi on the above-modal canvas (`discover-glint`), one-shot and self-retiring.
+ *    The shimmer is a pre-rendered gradient band whose transform alone moves.
  *  · `fill: 'backwards'` only: when an animation ends its effect ends with it, so nothing holds a compositor layer
  *    (or a transform) after the entrance and a settled card is exactly the card it was before this existed.
  *
@@ -29,7 +28,7 @@ import {
  * that up for a keyboard or programmatic pick.
  *
  * ── The clock ─────────────────────────────────────────────────────────────────────────────────────────────────
- * Beats (arrivals, outlines, sound) are released on the lead animation's `ready`, minus how long ago it really started,
+ * Beats (arrivals, sound) are released on the lead animation's `ready`, minus how long ago it really started,
  * never from the layout effect that scheduled them: a long first frame (cold art decode, a dev StrictMode commit)
  * would otherwise run every sound ahead of the visuals (the Runeforge's "sounds early and continuously" bug).
  */
@@ -37,7 +36,7 @@ import {
 export interface EntranceOptions {
   /** Compress every beat (a replay at 2x plays its Discover at 2x). */
   speed?: number;
-  /** prefers-reduced-motion: one plain fade, no flight, outline, shimmer or whoosh. */
+  /** prefers-reduced-motion: one plain fade, no flight, shimmer or whoosh. */
   reduced?: boolean;
   /** Play the OPEN cue (the Discover's). A Choose One has no open cue of its own. Default true. */
   openCue?: boolean;
@@ -141,9 +140,6 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
   } else {
     const first = t.cards[0];
     if (first) at(Math.max(t.openAt, first.startAt + Math.round(cueSetting(c, 'whoosh').offsetMs * k)), () => cue('whoosh', -1));
-    // THE OUTLINES, one play for the whole row (R-FX-RUNE-LOOKS-01). Each card fades in inside its own.
-    const to = rects.flatMap((r, i) => (r ? [{ x: r.cx, y: r.cy, card: slots[i]!.querySelector('.card') }] : []));
-    if (first && c.outline > 0 && to.length > 0) at(first.startAt, () => { const stop = playLook('discover', { to, intensity: c.outline, speed: 1 / k }); if (stop) fx.push(stop); });
     let lastArriveSfx = Number.NEGATIVE_INFINITY;
     const shimmer = Math.round(Math.max(0, c.shimmerMs) * k);
     slots.forEach((el, i) => {

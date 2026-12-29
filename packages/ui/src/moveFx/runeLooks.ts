@@ -41,7 +41,6 @@ export const RUNE_LOOKS = {
     ['shiver', 0, { ms: 160, amt: 3 }], ['ripple', 130, { far: 2.6 }], ['ring', 150, { far: 2.8, w: 0.06, ms: 560 }], ['hot', 130], ['punch', 130, { amt: 0.15 }],
     ['fly', 130, { shape: FLY.mote, n: 80, far: 380, s: 1.5, ms: 1250 }], ['fly', 130, { n: 40, far: 340, s: 1.8, ms: 1150 }],
   ], { el: { find: '.questbadges .rune-chains', rx: 0.472, ry: 0.472, w: 106, light: '' } }),
-  discover: { ...look('blue', [78, 101], [['edge', 0, { r: 1.04, gap: 90 }]]), above: true },
   'quest-complete': look('gold', NODE, [['outline', 0, { n: 1, draw: 0.42, ms: 900, r: 1.14, w: 24, over: 1 }], ['hot', 380], ['aura', 380, { far: 0.7 }], ['punch', 380]], { el: node }),
   'quest-trigger': look('gold', NODE, [['core', 0, { s: 1.3 }], ['aura', 40, { far: 0.45, ms: 460 }]], { el: node }),
   // An Ancient steps out of its own light on the offer…
@@ -61,7 +60,5 @@ export const RUNE_LOOKS = {
 
 /** When each reaches what it is sent to (ms from its start): the number, the next effect and the sound wait for it. */
 export const TRAIL_HIT = 350, TENDRIL_HIT = 190, CAST_HIT = 400, OFFER_HIT = 480;
-/** The Discover's cards are outlined one after the other, and each fades in this long after its own outline starts. */
-export const OFFER_GAP = 90, OFFER_IN = 160;
 /** The chains are taken away under the flash, this long after they start to shake. */
 export const CHAINS_GONE = 210;

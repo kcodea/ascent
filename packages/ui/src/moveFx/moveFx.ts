@@ -131,7 +131,7 @@ function thingOf(look: Look, end: LookEnd, scale: number, colour: Colour, steps:
     const f = CardFollow.of(end.card);
     if (f) {
       thing.follow = f;
-      thing.spot = { x: f.x0, y: f.y0, rx: look.size[0], ry: look.size[1], k: (f.w / SKETCH_CARD) * scale, nums: f.card.querySelector('.badge.atk') !== null };
+      thing.spot = { x: f.x0, y: f.y0, rx: look.size[0], ry: look.size[1], k: (f.w / SKETCH_CARD) * scale };
       thing.pose = [f.card];
       const P = look.part;
       if (P) {

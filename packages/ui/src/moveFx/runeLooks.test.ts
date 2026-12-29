@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { ANCIENT_IDS } from '@game/sim';
 import { describe, expect, it } from 'vitest';
 import { questMoment, type QuestNodeState } from '../questNodeFx';
-import { Pen } from '../tribeBuff/tribeMesh';
 import { type Look, type LookId, LOOKS } from './looks';
 import { lightAt, poseAt } from './moveFx';
 import { MOVES } from './moves';
@@ -37,7 +36,11 @@ describe('R-FX-RUNE-LOOKS-01: the rune, quest and Ancient effects as Mike picked
     for (const m of ['run', 'orb'] as const) expect(LOOKS['rune-buff-trail'].steps.find((s) => s.move === m)!.p.over).toBe(1);
   });
   it('what plays on a dialog is drawn over it', () => {
-    for (const id of ['discover', 'ancient-pick'] as const) expect((LOOKS[id] as Look).above, id).toBe(true);
+    expect((LOOKS['ancient-pick'] as Look).above).toBe(true);
+  });
+  it('the Discover has no effect of its own: its cards only fade in', () => {
+    expect(Object.keys(LOOKS)).not.toContain('discover');
+    expect(src('discoverEntrance/entrance.ts')).not.toContain('playLook');
   });
   it('an Ancient plays in one colour everywhere, on the offer, the button and its tendril', () => {
     for (const a of ANCIENT_IDS) expect(LOOKS[`ancient-tendril-${a}`].c, a).toBe(ANCIENT_COLOUR[a]);
@@ -77,21 +80,6 @@ describe("R-FX-RUNE-LOOKS-01: a rune's colour is its picture's", () => {
     const px = flat(120, 85, 50);
     for (let y = 4; y < 8; y++) for (let x = 4; x < 8; x++) px.splice((y * 12 + x) * 4, 4, 40, 230, 210, 255);
     expect(colourOf(px, 12)).toBe('teal');
-  });
-});
-
-describe('R-FX-RUNE-LOOKS-01: the Discover outline', () => {
-  it('leaves Attack and Health clear, and is whole on a card without them', () => {
-    const drawn = (nums: boolean): number[] => {
-      const seen: number[] = [], pen = Object.create(Pen.prototype) as Pen;
-      Object.assign(pen, { start() {}, pt(_x: number, _y: number, w: number) { seen.push(w); }, rib() {} });
-      const spot = { x: 0, y: 0, k: 1, rx: 78, ry: 101, nums } as unknown as Parameters<typeof MOVES.edge.f>[2];
-      (MOVES.edge.f as (...a: unknown[]) => void)(pen, 300, spot, { ...MOVES.edge.d, ms: MOVES.edge.ms }, 0, { play: 0 });
-      return seen;
-    };
-    expect(drawn(true).filter((w) => w === 0).length).toBeGreaterThan(3);
-    expect(drawn(false).length).toBeGreaterThan(0);
-    expect(drawn(false).every((w) => w > 0)).toBe(true);
   });
 });
 

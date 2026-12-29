@@ -28,8 +28,6 @@ export function tendrilPath(S: Pick<Spot, 'x' | 'y'>, T: Pick<Spot, 'x' | 'y'>, 
     return [S.x + dx * u + nx * h, S.y + dy * u + ny * h];
   };
 }
-/** Where a card's two numbers lie on its edge, from the bottom of it, and half as wide as they are (radians). */
-const NUMBER_AT = 0.84, NUMBER_WIDE = 0.24;
 /** A tendril reaches its target this long after it leaves. */
 const REACH = 200;
 
@@ -48,18 +46,6 @@ export const RUNE_MOVES = {
       e.start();
       e.pt(A[0], A[1], w * 0.9, 0); e.pt((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, w * 0.9, 0.5); e.pt(B[0], B[1], w * 0.9, 1);
       ribbon(e, RIB.thread, p.heat!, p.al! * f, 0.4, 0);
-    }
-  } },
-  /** A card's edge drawn in light from the bottom, both ways at once, for a layer over the cards: it leaves its Attack and Health clear. */
-  edge: { kind: 'draw', ms: 760, d: { r: 1.09, w: 15, heat: 0.6, draw: 0.3, al: 1 }, f(e, b, c, p) {
-    const v = b / p.ms!, g = eIO(clamp(v / p.draw!)), f = 1 - sst(0.55, 1, v);
-    for (let k = 0; k < 2; k++) {
-      e.start();
-      for (let q = 0; q <= 60; q++) {
-        const w = q / 60, a = PI / 2 + (k ? 1 : -1) * w * PI * g, o = at(c, a, p.r!), clear = c.nums ? sst(NUMBER_WIDE, NUMBER_WIDE + 0.1, Math.abs(Math.abs(a - PI / 2) - NUMBER_AT)) : 1;
-        e.pt(o[0], o[1], p.w! * z(c) * clear, w, clear, clear);
-      }
-      ribbon(e, RIB.thread, p.heat!, p.al! * f, 0.3 + k * 0.2, b * 0.0015);
     }
   } },
   /** An Ancient's own tendril, in smoke with a bright thread down its middle. `edge`: how far out from the giver's middle it starts. */

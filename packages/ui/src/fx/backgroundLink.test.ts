@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GlProgram, Renderer } from 'pixi.js';
-import { LINKS_IN_FLIGHT, linkInBackground, whenLinksDrained } from './backgroundLink';
+import { LINKS_IN_FLIGHT, LINKS_IN_FLIGHT_CACHED, linkInBackground, whenLinksDrained } from './backgroundLink';
 
 /** R-PERF-FX-LINK-01: a warm-up never asks for a link's answer before the driver has it, and falls back to a plain link. */
 const DONE = 0x91b1;
@@ -66,6 +66,33 @@ describe('background shader links', () => {
     expect(f.programs).toHaveLength(LINKS_IN_FLIGHT);
     for (let i = 0; i < 4; i++) { for (const p of f.programs) f.ready.add(p); await vi.advanceTimersByTimeAsync(20); }
     expect(f.programs).toHaveLength(LINKS_IN_FLIGHT + 4);
+    expect(f.log).not.toContain('BLOCKED');
+  });
+
+  it('sends more at once while links come from the cache, and a few again once one really compiles', async () => {
+    const f = fake();
+    let cached = true;
+    let last = 0;
+    const seen: number[] = []; // how many were started per look
+    const orig = f.gl.getProgramParameter;
+    f.gl.getProgramParameter = (p: object, what: number) => { if (cached) f.ready.add(p); return orig(p, what); };
+    for (let i = 0; i < 150; i++) linkInBackground(f.renderer, program(`c${i}`));
+    for (let i = 0; i < 9; i++) { await vi.advanceTimersByTimeAsync(i ? 8 : 1); seen.push(f.programs.length - last); last = f.programs.length; }
+    expect(seen[0]).toBe(LINKS_IN_FLIGHT);
+    expect(Math.max(...seen)).toBe(LINKS_IN_FLIGHT_CACHED);
+    expect(f.programs).toHaveLength(150); // nine looks, not the 25 that 6 at a time would need
+    await vi.advanceTimersByTimeAsync(20);
+    // Fresh programs that take a while: never more than a few at once.
+    cached = false;
+    for (let i = 0; i < 40; i++) linkInBackground(f.renderer, program(`n${i}`));
+    await vi.advanceTimersByTimeAsync(200);
+    expect(f.programs).toHaveLength(150 + LINKS_IN_FLIGHT);
+    for (const p of f.programs) f.ready.add(p);
+    await vi.advanceTimersByTimeAsync(9);
+    expect(f.programs.length).toBeLessThanOrEqual(150 + LINKS_IN_FLIGHT * 2);
+    cached = true;
+    await vi.advanceTimersByTimeAsync(200);
+    expect(f.programs).toHaveLength(190);
     expect(f.log).not.toContain('BLOCKED');
   });
 

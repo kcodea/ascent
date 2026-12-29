@@ -20,13 +20,20 @@ interface ShaderSystem {
   _programDataHash: Record<string, unknown> | null;
   _getProgramData(program: GlProgram): unknown;
 }
-interface Job { sys: ShaderSystem; gl: WebGL2RenderingContext; done: number; program: GlProgram; key: string; live: { p: WebGLProgram; vs: WebGLShader; fs: WebGLShader } | null }
+interface Job { sys: ShaderSystem; gl: WebGL2RenderingContext; done: number; program: GlProgram; key: string; looks: number; live: { p: WebGLProgram; vs: WebGLShader; fs: WebGLShader } | null }
 
 /** Programs compiling at once. Enough to keep the driver's threads busy, few enough that a live effect is not queued behind all of them. */
 export const LINKS_IN_FLIGHT = 6;
+/** A program from the browser's shader cache is finished by the first look or two, so with only 6 at once the queue would
+ *  spend its time waiting between looks (about a second on every launch after the first, measured on an RTX 4080). While
+ *  links come back that fast more are sent at once, up to this; the first one that really compiles brings it back to 6. */
+export const LINKS_IN_FLIGHT_CACHED = 24;
 const POLL_MS = 8;
+const QUICK_LOOKS = 2;
+const SLOW_LOOKS = 5;
 
 const jobs: Job[] = [];
+let width = LINKS_IN_FLIGHT;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let waiters: Array<() => void> = [];
 const extensions = new WeakMap<object, number | null>();
@@ -53,7 +60,7 @@ export function linkInBackground(renderer: Renderer, program: GlProgram | null |
   if (sys._programDataHash[key]) return true; // this context has it already
   const done = completionStatus(gl);
   if (done === null) return false;
-  if (!jobs.some((j) => j.gl === gl && j.key === key)) jobs.push({ sys, gl, done, program, key, live: null });
+  if (!jobs.some((j) => j.gl === gl && j.key === key)) jobs.push({ sys, gl, done, program, key, looks: 0, live: null });
   timer ??= setTimeout(pump, 0);
   return true;
 }
@@ -105,6 +112,8 @@ function adopt(job: Job): void {
 function pump(): void {
   timer = null;
   let running = 0;
+  let quick = false;
+  let slow = false;
   for (const job of [...jobs]) {
     let finished = false;
     try {
@@ -112,12 +121,14 @@ function pump(): void {
       if (!sys._programDataHash || gl.isContextLost()) finished = true; // the canvas is gone, and its programs with it
       else if (sys._programDataHash[key]) { discard(job); finished = true; } // an effect played first and linked its own
       else if (job.live) {
+        job.looks += 1;
         if (gl.getProgramParameter(job.live.p, job.done)) {
           finished = true;
+          if (job.looks <= QUICK_LOOKS) quick = true;
           // A program that failed to link is left for Pixi to link and report when the effect first plays.
           if (gl.getProgramParameter(job.live.p, gl.LINK_STATUS)) adopt(job); else discard(job);
-        }
-      } else if (running < LINKS_IN_FLIGHT) start(job);
+        } else if (job.looks >= SLOW_LOOKS) slow = true;
+      } else if (running < width) start(job);
     } catch (e) {
       finished = true; // the first real fire links instead
       if (import.meta.env.DEV) console.warn('[fx] background shader link failed, the first fire will pay for it:', e);
@@ -125,7 +136,10 @@ function pump(): void {
     if (finished) jobs.splice(jobs.indexOf(job), 1);
     else if (job.live) running++;
   }
+  if (slow) width = LINKS_IN_FLIGHT;
+  else if (quick) width = Math.min(LINKS_IN_FLIGHT_CACHED, width * 2);
   if (jobs.length > 0) { timer ??= setTimeout(pump, POLL_MS); return; }
+  width = LINKS_IN_FLIGHT;
   const w = waiters;
   waiters = [];
   for (const fn of w) fn();

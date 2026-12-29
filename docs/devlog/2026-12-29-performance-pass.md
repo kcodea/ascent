@@ -9,9 +9,18 @@ build its program data around the finished program. It does that by handing Pixi
 during that one call, whose `createProgram` returns our program and whose compile and link calls do nothing. Everything goes
 through `linkShader`, so the 47 effect files did not change. An effect that plays early still links on the spot.
 
-What is not known: the cloud test browser draws in software and does not have `KHR_parallel_shader_compile`. With the extension
-imitated there, time spent waiting on links went from 2.75 s to about 1.3 s, and what is left is Pixi's filters, which are warmed
-by drawing them. The gain on a real graphics card still has to be measured.
+Measured in Chrome on an RTX 4080 SUPER at 240 Hz, production builds, 2 runs each, the splash fade as the clock:
+
+| | v0.2.38 | main before | with the fix |
+|---|---|---|---|
+| First launch | 17.6 s | 29.1 s | 19.8 s |
+| Second launch (shaders cached) | 15.0 s | 17.8 s | 18.7 s |
+| Page blocked on links, first launch | 1.7 s | 11.8 s | 1.1 s |
+| Worst title frame, first launch | 17 ms | 167 ms | 8 ms |
+
+The second launch got slower because a cached program is done almost at once, but the queue sent only 6 and then waited for its
+next look. While links come back within two looks it now sends more at once (up to 24), and goes back to 6 at the first one that
+really compiles, so a cold launch keeps the same load on the machine. That last step is not measured on a real card yet.
 
 **Generated opponents in slices.** `autoplayRun` is now a loop over a generator (`autoplaySteps`), so one recording can be built
 over many idle slices. A web worker was the first idea and is wrong here: a recording also fights the opponent pool, which

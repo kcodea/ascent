@@ -24227,7 +24227,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Preparing an effect at boot never makes the page wait for the graphics driver',
     statement:
       'On desktop an effect that is warmed up ahead of its first play has its GPU program built in the background. The page asks for the result '
-      + 'only once the driver says it is ready, so a warm-up never holds up a frame, on the boot splash or on the title after it. An effect '
+      + 'only once the driver says it is ready, so a warm-up never holds up a frame, on the boot splash or on the title after it. Programs the '
+      + 'browser already has in its cache are sent in larger groups, so waiting politely never makes a later launch slower. An effect '
       + 'that plays before its program is ready builds it on the spot. Where the browser cannot build in the background, and on phones, the '
       + 'warm-up builds it directly.',
     domain: 'foundation',
@@ -24238,7 +24239,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/fx/backgroundLink.ts; packages/ui/src/fx/shaderPool.ts (linkShader); packages/ui/src/fx/playDef.ts (whenFxPrewarmed waits for the queue)' },
     ],
     example: 'From v0.2.38 to 2026-12-29 the effects went from 33 different programs at boot to 102, and about 97 of the 234 builds landed after the title appeared.',
-    currentBehaviour: 'Conforms from 2026-12-29 for every program warmed through linkShader. PARTIAL: the few filters Pixi warms by drawing them once still build directly. Not yet measured on a real graphics card.',
+    currentBehaviour: 'Conforms from 2026-12-29 for every program warmed through linkShader. PARTIAL: the few filters Pixi warms by drawing them once still build directly. Measured on an RTX 4080 SUPER in Chrome (2 runs each): first-launch splash 29.1 s before, 19.8 s after; worst title frame 167 ms before, 8 ms after. That build made a second launch about 1 s slower (18.7 s, 17.8 s before); the larger groups for cached programs answer that and are not yet measured on a real card.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/backgroundLink.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {

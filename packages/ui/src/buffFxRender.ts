@@ -1,7 +1,5 @@
 import { forkBaseId, type Tribe } from '@game/core';
 import { playDef } from './fx/playDef';
-import runeBuffTrail from './fx/defs/rune-buff-trail.json';
-import tendrilTrailSpirit from './fx/defs/tendril-trail-spirit.json';
 import { DESCEND_PRESETS, descendPreset } from './descendPresets';
 import { getBuffFxConfig, tunedDescend } from './buffFxConfig';
 import { sfx } from './sfx';
@@ -24,16 +22,11 @@ import { buffLookOf } from './tribeBuff/buffLook';
 import type { TribeLook } from './tribeBuff/tribeTiming';
 import { isLook, type Look, LOOKS } from './moveFx/looks';
 import { runeColour } from './moveFx/runeColour';
+import { RIBBON_HIT } from './moveFx/combatLooks';
 import { TENDRIL_HIT, TRAIL_HIT } from './moveFx/runeLooks';
 
-/**
- * The flight time of `rune-buff-trail`'s ribbon, read from the def itself rather than pinned here — the stat-badge
- * roll is scheduled to land when the ribbon ARRIVES, so retuning the ribbon's `travelMs` in the workbench moves
- * the roll with it and nothing has to be kept in sync by hand. The burst layer has its own (tiny) `travelMs`,
- * hence the primitive check. 210 is the authored value at the time of writing, kept only as a safety net.
- */
-export const TENDRIL_TRAIL_TRAVEL_MS: number =
-  runeBuffTrail.layers.find((l) => l.primitive === 'ribbon')?.travelMs ?? 210;
+/** The flight time of a tribe's buff ribbon (`moveFx/combatLooks.ts`, one time for them all): the stat-badge roll lands when it ARRIVES. */
+export const TENDRIL_TRAIL_TRAVEL_MS: number = RIBBON_HIT;
 
 /**
  * THE one generic buff trail (owner 2026-11-13: *"i want to replace both with a single workbench effect"*). The gold
@@ -74,16 +67,9 @@ export function runeBuffTrailSoundAllowed(now: number = performance.now()): bool
 /** Tribes with a per-tribe `tendril-trail-<tribe>` variant (a palette-swap of the generic). `neutral` alone keeps
  *  the generic ribbon. `celestial` joined 2026-09-14 (owner report: Wishing Star drew the default) with a
  *  moonlit-periwinkle palette swap of the generic — a PLACEHOLDER for the owner to retune in the workbench. */
-/**
- * When the SPIRIT ribbon's landing burst goes off, read from its own def: the first TARGET-anchored layer's `at`
- * (the burst + shockwave at 210 ms), NOT the ribbon's `travelMs` (170 — the ribbon arrives before the burst) and
- * not the generic def's timing. The landing cue and the stat roll are timed to THIS (owner 2026-09-17: "it should
- * play when the burst effect goes off"). Retuning the def in the workbench moves both with it.
- */
-const SPIRIT_LANDING_MS: number = (() => {
-  const target = tendrilTrailSpirit.layers.find((l) => l.anchor === 'target' && typeof l.at === 'number');
-  return target?.at ?? tendrilTrailSpirit.layers.find((l) => l.primitive === 'ribbon')?.travelMs ?? TENDRIL_TRAIL_TRAVEL_MS;
-})();
+/** When a SPIRIT ribbon lands: its landing cue and the stat roll are timed to THIS (owner 2026-09-17: "it should play when the burst
+ *  effect goes off"). */
+const SPIRIT_LANDING_MS: number = RIBBON_HIT;
 
 /** Spirit hits fired within this many ms of each other count as ONE burst for the stagger. */
 const SPIRIT_BURST_WINDOW_MS = 120;

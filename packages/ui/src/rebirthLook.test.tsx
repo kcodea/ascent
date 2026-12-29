@@ -4,8 +4,7 @@
  *  · IDLE: every card with Rebirth (`RB`) carries `.rebirthcard` and the flame crown (`.rebirth-crown`, the
  *    pre-rendered frames of `rebirthCrown.ts`); nothing else does.
  *  · TRIGGER: a `reborn { rebirth: true }` event tags the unit `rebirthing` (the re-form out of the fire), and
- *    `reformRebirth` binds the `rebirth-flame` def ONCE per call, recoloured to the tuner's colours, sized off the
- *    card HEIGHT (the slot's width is still ~0 at beat start), and raises the pillar of fire on the unit.
+ *    `reformRebirth` plays the `rebirth-flame` look ONCE per call, on the returning card.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('./fx/playDef', () => ({ playDef: vi.fn(() => null) }));
@@ -16,7 +15,7 @@ import { mount } from './renderedText.mount';
 import { CROWN_FRAMES, VEIL_BLEED, crownSvg, crownTongues, pillarSvg, veilSvg } from './rebirthCrown';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { REBIRTH_DEFAULTS, getRebirthConfig, hexToNum, rebirthPalette } from './rebirthConfig';
+import { getRebirthConfig } from './rebirthConfig';
 import { reformRebirth } from './choreo/channels/aura';
 import { animFor, deathConsequenceLead, rebirthSettleLead, REBIRTH_FORM_MS } from './useCombatReplay';
 import { holdMs } from './choreo/clock';
@@ -94,7 +93,7 @@ describe('Rebirth trigger', () => {
     expect(animFor({ type: 'dmg', target: 'a', amount: 3, remainingHp: 1 } as CombatEvent)).toEqual({ a: 'struck' });
   });
 
-  it('reformRebirth binds rebirth-flame ONCE, recoloured, sized off the card height, and raises the pillar on the unit', () => {
+  it('reformRebirth plays rebirth-flame ONCE, on the returning card itself, and nothing else beside it', () => {
     document.body.innerHTML = '<div class="unit" id="host"><div class="card" data-uid="r9"></div></div>';
     reformRebirth({ cx: 100, cy: 200, w: 0, h: 240 }, 'r9');
     expect(playDefMock).toHaveBeenCalledTimes(1);
@@ -102,22 +101,10 @@ describe('Rebirth trigger', () => {
     expect(id).toBe('rebirth-flame');
     expect(anchors).toEqual({ target: { x: 100, y: 200 } });
     expect(opts?.uids).toEqual({ source: null, target: 'r9' });
-    // w is 0 (the slot is still expanding) → the size comes from the height: 240 × 0.75 / 180 = 1.
-    expect(opts?.scale).toBeCloseTo(REBIRTH_DEFAULTS.burstScale * 1, 5);
-    expect(opts?.recolor).toEqual(rebirthPalette());
-    const host = document.getElementById('host')!;
-    expect(host.querySelectorAll('.rbpillar.back')).toHaveLength(1);
-    expect(host.querySelectorAll('.rbflash')).toHaveLength(1);
-    expect(host.firstElementChild!.classList.contains('back'), 'the back column sits behind the card').toBe(true);
-  });
-
-  it('the palette is deep → mid → hot → core, from the tuner colours', () => {
-    const p = rebirthPalette(REBIRTH_DEFAULTS)!;
-    expect(p).toHaveLength(4);
-    expect(p[0]).toBe(hexToNum(REBIRTH_DEFAULTS.colorB));
-    expect(p[2]).toBe(hexToNum(REBIRTH_DEFAULTS.colorA));
-    expect(p[3]).toBe(hexToNum(REBIRTH_DEFAULTS.colorCore));
-    expect(rebirthPalette({ ...REBIRTH_DEFAULTS, colorA: 'nope' })).toBeUndefined();
+    // Its size and its colour are the card's own (its tribe's), so no caller names either.
+    expect(opts?.scale).toBeUndefined();
+    expect(opts?.recolor).toBeUndefined();
+    expect(document.getElementById('host')!.children).toHaveLength(1);
   });
 });
 

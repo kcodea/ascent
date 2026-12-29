@@ -6,9 +6,10 @@ import { breathe } from '../dragonBreath/breathFx';
 import { throwSeeds } from '../growthSeeds/seedFx';
 import { dropStars } from '../riftStars/starFx';
 import { isLook, type Look, type LookId, LOOKS } from '../moveFx/looks';
+import { tribeColour } from '../moveFx/combatLooks';
 import { type Colour, nearestColour } from '../moveFx/moveMesh';
 import { gearEnds } from '../moveFx/gearFx';
-import { MAX_SPEED, playLook, travels } from '../moveFx/moveFx';
+import { type LookEnd, MAX_SPEED, playLook, travels } from '../moveFx/moveFx';
 import { sfx } from '../sfx';
 import { fxSlowRate } from '../replay/replayRate';
 import { type CoinPay, payCoins, printedGold } from '../aleSigns/coinFx';
@@ -122,6 +123,10 @@ export interface PlayDefOptions extends FxScaleAxes {
   colour?: Colour;
   /** It starts this many ms late, on the effects' own clock. Only the board's own effects read it. */
   wait?: number;
+  /** One that can stand still stands until this says so (`moveFx`'s `rest`). Only the board's own effects read it. */
+  until?: () => boolean;
+  /** The giver, when its card is already gone: a copy of it (`LookEnd.still`). Only the board's own effects read it. */
+  giver?: LookEnd;
   /** Called EXACTLY once when the effect retires — whether it played out naturally or was cancelled — and
    *  after teardown has finished, so the callback sees a fully cleaned-up world. */
   onDone?: () => void;
@@ -672,12 +677,14 @@ function playBoardLook(id: LookId, anchors: FxAnchors, opts: PlayDefOptions): ((
   if (speed > MAX_SPEED && pixiFx.renderer !== null) { opts.onDone?.(); return () => {}; }
   const gear = gearEnds(id, anchors.source, opts.reach);
   if (gear?.to?.length === 0) { opts.onDone?.(); return () => undefined; } // an Equipment that landed on nobody
+  const on = card(uid);
+  const tribe = look.tribe ? tribeColour((on?.matches('.card') ? on : on?.querySelector('.card'))?.getAttribute('data-tribe') ?? undefined) : undefined;
   const key = opts.dedupeKey === undefined ? null : `${id}|${opts.dedupeKey}`;
   const cancel = playLook(id, {
-    to: [{ x: at.x, y: at.y, card: card(uid) }], from, ...gear,
+    to: [{ x: at.x, y: at.y, card: on }], from: from && opts.giver ? opts.giver : from, ...gear, ...(opts.until ? { until: opts.until } : {}),
     speed, scale: opts.scale, intensity: opts.intensity, hidden: opts.hidden, front: opts.slot === 'over', wait: (opts.wait ?? 0) + (look.stagger ?? 0) * (opts.index ?? 0),
     onEnd: () => { if (key) keyedLooks.delete(key); opts.onDone?.(); },
-    ...(opts.colour ?? opts.lookColour ? { colour: opts.colour ?? opts.lookColour } : opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),
+    ...(opts.colour ?? opts.lookColour ? { colour: opts.colour ?? opts.lookColour } : tribe ? { colour: tribe } : opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),
   });
   if (!cancel) return null;
   if (key) keyedLooks.set(key, { at: performance.now(), cancel });

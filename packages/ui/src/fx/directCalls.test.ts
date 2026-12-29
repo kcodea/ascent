@@ -221,7 +221,7 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'hand-buff', 'hero-power-spark', 'hero-power-target',
       // 'immune-shield-*' joined on 2026-10-18: the immune-while-attacking shield's formation, deflect and dissipate
       // plays, fired from the lunge's wind-up / contact / settle anchors (`choreo/channels/immuneShield.ts`).
-      'immune-shield-deflect', 'immune-shield-dissipate', 'immune-shield-form',
+      'immune-shield-deflect', 'immune-shield-form',
       'impact-dust', 'landing-dust',
       // 'lasso' joined on 2026-09-22: the owner-authored Shop-steal rope, fired from `Recruit.tsx` for all four
       // steal sources (the Lasso spell, Rope Wrangler, Whiplass-o, Rune of Lassoing).

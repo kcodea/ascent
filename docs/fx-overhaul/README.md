@@ -10,7 +10,7 @@ Mike approved 79 replacement effects on 2026-12-28 ("ok they are all done"). Thi
 
 ## Batches (`group` in `approved.json`)
 
-1. Board and Gold: `board` (done, R-FX-BOARD-LOOKS-01). 2. `power` (done, R-FX-POWER-LOOKS-01). 3. `hand`. 4. `spell`, `ruby` (done, R-FX-SPELL-LOOKS-01). 5. `rune`, `ancient` (done, R-FX-RUNE-LOOKS-01). 6. `combat`, `card`. 7. `gear`.
+All seven are done: 1. Board and Gold: `board` (R-FX-BOARD-LOOKS-01). 2. `power` (R-FX-POWER-LOOKS-01). 3. `hand` (R-FX-HAND-LOOKS-01). 4. `spell`, `ruby` (R-FX-SPELL-LOOKS-01). 5. `rune`, `ancient` (R-FX-RUNE-LOOKS-01). 6. `combat`, `card` (R-FX-COMBAT-LOOKS-01). 7. `gear` (R-FX-GEAR-LOOKS-01).
 
 ## How to build one
 
@@ -29,8 +29,12 @@ From the sketch to the game: `kind: 'haze'` is `kind: RIB.haze`, `style: 'snake'
 staggered its targets a little (`gap()` in `stage`): write the gap you want. `motes` with
 `inn: 1` is `gather`. `carry` is only the page moving a card about, to show that an effect follows it: leave it out.
 
-Moves that several batches need are written. The rest, and the batch that needs each: `veil`, `mistloop`, `carry`, `hold`, `ringof`,
-`drift`, `glint` (3), `orbit`, `slash`, `call` (6), `lift`, `crank`, `hop` (7).
+Every move the approved effects need is written. A move that only one batch used is in that batch's own file (`spellMoves.ts`, `gearMoves.ts` and so on).
+
+**An effect that lasts as long as a state** (Cia, Funeral on Loan) has `lasts: true` and is made only of moves marked `loops`, which repeat without a seam every
+`ms`. The caller ends it (`playDef(..., { loop: true, uids, hidden })`). While its card is dragged it is drawn on the canvas above, in front of the card.
+**An effect over a dialog** (the Discover) has `above: true`, and all of it is in front. **On a full screen over the board** (the post-game rank) it has
+`above: { face }`; `face` is the picture to draw again between its two layers.
 
 Batch 4 added `rope`, `rise` and `band` (`spellMoves.ts`), and to the player: `from` can be a card (the effect follows it) or a bare place; `self: true` on a
 look plays it on the giver; `knock` pushes along the line from the giver (`ux`, `uy`); an effect whose card leaves the page fades in 220 ms. A caller of `playDef`
@@ -67,3 +71,7 @@ What batch 5 added to the player: `from` (where a look's giver stands), `stagger
 dialog: without it the dialog hides all but the flash), and a caller's `colour` and `wait`. A node on the HUD needs `over: 1` for its line of light, because its gold
 frame lies over the table's effects. `edge` outlines a card and leaves its Attack and Health clear. A minion's buff goes through `playRuneBuffUnit` / `fireBuffFx`
 in `buffFxRender.ts`, and the number waits for the landing time next to the looks (`TRAIL_HIT`, `TENDRIL_HIT`).
+
+What batch 6 added to the player: `part` (the look sits on a part of its card, such as the medallion, and follows it), `tribe` (it takes the colour of the tribe of
+the card it plays on), `rest` with a caller's `until` (it holds at that moment until the caller lets go), and a caller's `giver` (an element that stands in for a
+giver that has left the board). A keyword event that rides another moment is played by the `keywordFx` channel, not by the `keyword` kinds' own binding.

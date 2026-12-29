@@ -7,6 +7,7 @@ import { R } from '../felFire/fireMesh';
 import { clamp, eIn, eIO, eOut, lerp, sst, TAU } from '../tribeBuff/tribeKit';
 import { K } from '../tribeBuff/tribeMesh';
 import { GEAR_MOVES } from './gearMoves';
+import { COMBAT_MOVES } from './combatMoves';
 import { along, at, few, FLY, grown, inOut, mote, PATH, RIB, ribbon, shape, z, type Move } from './moveKit';
 import { HAND_MOVES } from './handMoves';
 import { MIST, MIST_RING, SHARD } from './moveMesh';
@@ -232,5 +233,6 @@ export const MOVES = {
   ...SPELL_MOVES,
   ...GEAR_MOVES,
   ...HAND_MOVES,
+  ...COMBAT_MOVES,
 } satisfies Record<string, Move>;
 export type MoveName = keyof typeof MOVES;

@@ -23,8 +23,6 @@ const ROWS: [Key, string, TunerUnit | undefined, string, string, 'color'?][] = [
   ['colorB', 'Deep flame', undefined, 'The outer flame and the glow edge (cobalt).', 'Colours', 'color'],
   ['colorA', 'Hot flame', undefined, 'The flame body, glow and embers (cyan).', 'Colours', 'color'],
   ['colorCore', 'Core', undefined, 'The white-hot core of each tongue and ember.', 'Colours', 'color'],
-  ['burstScale', 'Burst size', '×', 'Size of the flame burst when a minion rebirths.', 'Trigger'],
-  ['burstTime', 'Burst duration', '×', 'Stretches how long the flame column burns.', 'Trigger'],
   ['soundGain', 'Whoosh volume', 'opacity', 'Volume of the rebirth flame whoosh. 0 mutes it.', 'Trigger'],
   ['soundOffset', 'Whoosh delay', 'ms', 'Delay of the whoosh after the burst starts.', 'Trigger'],
 ];

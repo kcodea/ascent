@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./fx/playDef', () => ({ playDef: vi.fn(() => null) }));
 import { playDef } from './fx/playDef';
-import runeBuffTrail from './fx/defs/rune-buff-trail.json';
+import { RIBBON_HIT } from './moveFx/combatLooks';
 import { fireBuffFx } from './buffFxRender';
 
 const mockPlayDef = playDef as unknown as ReturnType<typeof vi.fn>;
@@ -31,11 +31,9 @@ describe('fireBuffFx', () => {
 
   // The roll lands when the ribbon arrives, so the returned time must track the DEF's own travel — retuning
   // `travelMs` in the workbench moves the roll with it. Read the same way the renderer reads it.
-  it("returns the ribbon layer's travelMs from the def, so the stat roll lands on arrival", () => {
+  it("returns the time the ribbon lands, so the stat roll lands on arrival", () => {
     const ms = fireBuffFx({ source: { x: 0, y: 0 }, target: { x: 5, y: 5 }, cardId: 'x', tribe: 'beast', sourceless: false });
-    const ribbon = runeBuffTrail.layers.find((l) => l.primitive === 'ribbon');
-    expect(ribbon?.travelMs).toBeGreaterThan(0);
-    expect(ms).toBe(ribbon?.travelMs);
+    expect(ms).toBe(RIBBON_HIT);
   });
 
   // No sourceless (descend) replacement is authored yet: it draws nothing but keeps the old drop time so the

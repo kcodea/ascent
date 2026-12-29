@@ -151,6 +151,7 @@ import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
 import { QUEST_FX, isQuestEvolveForm, questEvolveSource } from './questFx/questFxConfig';
 import { evolveCardElement, playEvolve, playQuestComplete } from './questFx/questFx';
 import { claimEvolveSwap, releaseEvolveHold, releaseEvolveSwap } from './questFx/evolveHold';
+import { BLADE_HIT } from './moveFx/combatLooks';
 import { fireBuffFx, playRuneBuffTrail, playRuneBuffUnit, tribeLookFor, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
 import { isShoutChainTrigger } from './choreo/shoutChain';
 import { resolveBuffSource } from './choreo/buffSource';
@@ -3545,9 +3546,9 @@ export function useCombatReplay(
       };
       if (labelFx) {
         playDef(labelFx.def, { source: heroPowerFrom(), target: tc, cursor: tc, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } },
-          { uids: { source: c.target, target: c.target } });
+          { uids: { source: null, target: c.target } });
         if (labelFx.heroId) sfx.heroPower(labelFx.heroId);
-        if (!perTarget.has(c.target)) perTarget.set(c.target, AUTHORED_BUFF_ROLL_MS);
+        if (!perTarget.has(c.target)) perTarget.set(c.target, labelFx.def === 'gorun-hp' ? BLADE_HIT : AUTHORED_BUFF_ROLL_MS);
         continue;
       }
       // A HERO POWER with no authored def (Emissary's United Front — owner ask 2026-09-15): the GENERIC buff

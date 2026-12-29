@@ -24,11 +24,11 @@ describe('the Taunt beam', () => {
     expect(getDef('sfx-taunt-whoosh')).toBeDefined();
   });
   it('the shield frame appears 240 ms after the beam leaves (owner 2026-11-13), whatever the beam travel says', () => {
-    expect(KEYWORD_LAND_AT_MS).toEqual({ T: 240 });
+    expect(KEYWORD_LAND_AT_MS).toMatchObject({ T: 240 });
     expect(keywordLandAtMs('T', 140)).toBe(240);
     expect(keywordLandAtMs('T', 380)).toBe(240);
-    // Every other keyword still lands when its tip arrives.
-    for (const kw of ['R', 'V', 'DS', 'W', 'CR'] as const) expect(keywordLandAtMs(kw, 380)).toBe(380);
+    // Rise, Execute and Ward still land when the tip arrives (Flurry and Critical Strike: R-FX-COMBAT-LOOKS-01).
+    for (const kw of ['R', 'V', 'DS'] as const) expect(keywordLandAtMs(kw, 380)).toBe(380);
     const kb = read('./keywordBeam.ts');
     expect(kb).toContain('const landAt = keywordLandAtMs(kw, arrive);');
     expect(kb).toContain('hold(kw, targetUid, (launchAt + landAt) / s + 50);'); // the hold outlasts a late landing

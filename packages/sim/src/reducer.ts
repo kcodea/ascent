@@ -18,6 +18,9 @@ import { ancientSwapBuyBackPrice, ancientSwapCharges, ancientSpendSwapCharge, an
 import { ancientAfterGoldspring, ancientOnSpendGold } from './ancients'; // Nadja
 import { ancientGildedPlayExtraRewards, ancientNoteHandSpellCast, ancientNoteTargetedCast, ancientOnTripleRewardOpen } from './ancients'; // ancient pass 2: Membrance / Hunch / Keshi
 import { ancientAllInPassive, ancientAfterAllIn, ancientDiceRollsTwo, ancientAfterDice, ancientLockedFirstDiscount, ancientContrabandEvery, ancientContrabandCount, ancientContrabandNewShop, ancientContrabandPool, ancientOnContraband, ancientOnBananaBuy, ancientTribeFirstFree, ancientFirstRefreshTribe, ancientCoinNeed, ancientCoinBuyCount } from './ancients'; // the 2026-11-10 batch A: Rascal / Gambler / Pete / Flint / Juggler
+import { ancientAfterBuyout, ancientBuyoutRefresh, runExhibition } from './ancients'; // Harlan, Odelle
+import { takeOfferToHand } from './recruit';
+import { ancientRubyAdjacent, ancientRubyWealthGets, ancientTamerSpec } from './ancients'; // Fibbsy, Tiff
 import { ancientMarkSoulkeeperDiscover, ancientAfterDiscoverTaken, ancientOnCardsGained, ancientOnMemoryOffers, ancientFourPeatPassive, ancientMimicManual, lastCombatDeaths } from './ancients'; // Underdweller, Membrance, Mimic
 import { ancientOnGoldSpent, ancientOnCardPlayed } from './ancients'; // Brackus
 import { buildDiscoverPick } from './discoverPick'; // the one Discover pick body (shared with the offer preview)
@@ -54,7 +57,7 @@ import {
   selectEquipment, selectedEquipment, amplifyAllHeld, amplifyUnactivated, consumeAmplified, EQUIPMENT_AMPLIFIED_COUNTER, equipmentAmplifiedOf,
 } from './equipment';
 import { captureRuneStir } from './shopStir';
-import { shopWideDelta, shopWideTotals, noteHandCastPlay, applyChooseOnePlayed, spendChooseBothCharge, noteSpellCast, runeMightOnCast, applyCastEffects, makeContext, discoverSpecFor, heroPowerCostOf, commissionOffer, COMMISSION_HOUSE_GOLD, COMMISSION_CASTLE_DISCOUNT, aegisGrantOf, allInPayoutOf, threeDistinctTypes, exhibitionGrantOf, stampSableBond, stampSharedSpoils, stampXeroxBond, stampVaultkeeper, battlecryTargetAllowed, hasShoutAimTarget, fireShoutWithoutTarget, exactBoardCopy, heroOfferPrice, addBuff, addOfferBuff, applyBattlecryTarget, applyCardsBought, applyCardsPlayed, applyChooseOne, applyChooseOneTarget, chooseBothActive, chooseOneNeedsChoice, applyEndOfTurn, applyStartOfTurn, applyOnBuy, applyGoldSpent, advanceRuneThresholds, applySecondLife, effectiveTargetTribe, dominantBoardTribe, uncontrolledTribes, gainGold, applyRunShopBuff, applyShoutsForEndlessVerse, applyShoutsForShopBuff, auraFxTargets, impRuneSince, boardManaBonus, buffImpsRunWide, buffUndeadAttackEverywhere, buffCardTypeRunWide, buffFodderRunWide, cardBuff, captureBuffFx, conjuredStats, castSpell, castSpellOnOffer, conjureToHand, consumeTavernFodder, fireGravetwinEchoes, fireOnGainAttack, fireOnRubyCast, fireOnRubyPlayed, withGemSagesHeld, roseyHearsRubies, applyRubyRiderAction, mintRandomRubies, recordRubyRiderFx, fireOnMinionSold, fireOnSell, fireOnGainCard, fireHandArrivals, withEotHandArrivals, fireSummonBuffs, fireDemonPlayRunes, creditShopBuffSource, heldFollowShopBuff, gildMinion, grantMinionToHandOrBoard, grantTopTypeMinion, hasBattlecry, isTribe, mintRubies, modalOpen, openDiscover, playCard, queueDiscover, replayBattlecry, replayEconomyBattlecry, applyShopSpellHalf, replayEndOfTurn, restoreHeldOffer, replayRecurringEndOfTurn, withEotDiscoverGrantBeat, sellValueOf, sellValueWithBonus, rubyCastCount, giftCastCount, rubyStatBonus, yazzusExtraCasts, stampYazzusCasts, consumeGrimoireCharge, countRubyAsShopSpell, fireSpellCastWatchersForRuby, spellAttackBonus, spellCasts, spellCostReduction, spellHealthBonus, stampImproveReps, swapWithTavern, buildBoughtBody, applySpellBought, applyShopRefreshed, resolveRefreshMultipliers, taughtAimSpell, triggerBorrowedEcho, landBorrowed, settlePendingDeath, stampEquipFx, equipmentFxMark, buffedFxTargets, fireEquipmentTriggers, fireEquipmentActivated, weldMagnetic, defIsTribe, handCardLocked, fireStatGainReactors, fireEquipmentFree, applyRuneGrafts, noteSpellForCountRunes, settleMinionSale, distillationEdges, fireRunicHoard, applyLorekeeping, runeExtraCasts, castWithRuneRepeats, noteDoubleTapCast, noteDoubleTapHandSpellCast, DEEP_BOND_EVERY, MOUNTAINBOND_ID, BRILL_ID, HIGH_KING_EVERY, withCastActor, withHandCast, fireSoldChoice, noteGilded, destroyMinionInShop, refireTarget, flushGrubBites, gildedAccrualMerge, withoutDeepSlumber, stampDeepSlumber, targetExtraCasts, stampTargetCasts } from './recruit';
+import { shopWideDelta, shopWideTotals, noteHandCastPlay, applyChooseOnePlayed, spendChooseBothCharge, noteSpellCast, runeMightOnCast, applyCastEffects, makeContext, discoverSpecFor, heroPowerCostOf, commissionOffer, COMMISSION_HOUSE_GOLD, COMMISSION_CASTLE_DISCOUNT, aegisGrantOf, allInPayoutOf, threeDistinctTypes, stampSableBond, stampSharedSpoils, stampXeroxBond, stampVaultkeeper, battlecryTargetAllowed, hasShoutAimTarget, fireShoutWithoutTarget, exactBoardCopy, heroOfferPrice, addBuff, addOfferBuff, applyBattlecryTarget, applyCardsBought, applyCardsPlayed, applyChooseOne, applyChooseOneTarget, chooseBothActive, chooseOneNeedsChoice, applyEndOfTurn, applyStartOfTurn, applyOnBuy, applyGoldSpent, advanceRuneThresholds, applySecondLife, effectiveTargetTribe, dominantBoardTribe, uncontrolledTribes, gainGold, applyRunShopBuff, applyShoutsForEndlessVerse, applyShoutsForShopBuff, auraFxTargets, impRuneSince, boardManaBonus, buffImpsRunWide, buffUndeadAttackEverywhere, buffCardTypeRunWide, buffFodderRunWide, cardBuff, captureBuffFx, conjuredStats, castSpell, castSpellOnOffer, conjureToHand, consumeTavernFodder, fireGravetwinEchoes, fireOnGainAttack, fireOnRubyCast, fireOnRubyPlayed, withGemSagesHeld, roseyHearsRubies, applyRubyRiderAction, mintRandomRubies, recordRubyRiderFx, fireOnMinionSold, fireOnSell, fireOnGainCard, fireHandArrivals, withEotHandArrivals, fireSummonBuffs, fireDemonPlayRunes, creditShopBuffSource, heldFollowShopBuff, gildMinion, grantMinionToHandOrBoard, grantTopTypeMinion, hasBattlecry, isTribe, mintRubies, modalOpen, openDiscover, playCard, queueDiscover, replayBattlecry, replayEconomyBattlecry, applyShopSpellHalf, replayEndOfTurn, restoreHeldOffer, replayRecurringEndOfTurn, withEotDiscoverGrantBeat, sellValueOf, sellValueWithBonus, rubyCastCount, giftCastCount, rubyStatBonus, yazzusExtraCasts, stampYazzusCasts, consumeGrimoireCharge, countRubyAsShopSpell, fireSpellCastWatchersForRuby, spellAttackBonus, spellCasts, spellCostReduction, spellHealthBonus, stampImproveReps, swapWithTavern, buildBoughtBody, applySpellBought, applyShopRefreshed, resolveRefreshMultipliers, taughtAimSpell, triggerBorrowedEcho, landBorrowed, settlePendingDeath, stampEquipFx, equipmentFxMark, buffedFxTargets, fireEquipmentTriggers, fireEquipmentActivated, weldMagnetic, defIsTribe, handCardLocked, fireStatGainReactors, fireEquipmentFree, applyRuneGrafts, noteSpellForCountRunes, settleMinionSale, distillationEdges, fireRunicHoard, applyLorekeeping, runeExtraCasts, castWithRuneRepeats, noteDoubleTapCast, noteDoubleTapHandSpellCast, DEEP_BOND_EVERY, MOUNTAINBOND_ID, BRILL_ID, HIGH_KING_EVERY, withCastActor, withHandCast, fireSoldChoice, noteGilded, destroyMinionInShop, refireTarget, flushGrubBites, gildedAccrualMerge, withoutDeepSlumber, stampDeepSlumber, targetExtraCasts, stampTargetCasts } from './recruit';
 import { createRun, handCap, withRuneAcquisition, runeGrantOverflow, recordBounceFx, recordRecastFx, mixSeed, reservedHandSlots, TAG, henchmanOffer, type Action, type DeferredFight, type PreparedCombatSide, type ActiveQuest, type AuraFxTribe, type BoardCard, type CardBuff, type ShopCard, type CiaSuit, type Commission, type CommissionKind, type RunState, type RubyLandedFx, type SotBeatSource, gateUses, procRune, procRuneId, runeBuffMagnitude, PACKCRAFT_STEP, REINVESTMENT_PER_SUMMON, SLAYING_KILLS, EQUIPMENT_FX_ANCHOR, heldRuneId, runeFxAnchor, spellPowerBy } from './state';
 import { alignmentsOf } from './alignment';
 import { blockedByShopClock } from './shopClock';
@@ -2771,6 +2774,22 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         const castsMade = landings * (1 + (boardTarget ? rubyOnSelfExtraCasts(boardTarget, CARD_INDEX[boardTarget.cardId]) : 0));
         const riderTargetUid = boardTarget?.uid ?? offer?.uid;
         if (ripple && riderTargetUid) for (let n = 0; n < casts; n++) recordRubyRiderFx(s, riderTargetUid, 'ripple');
+        // ANCIENT OF BONDS × Fibbsy (a no-op unless picked): "Rubies you cast on a minion also cast on a minion next to it."
+        // The neighbour (same row) is chosen BEFORE the cast and takes each cast right after the target does, its own Kobold
+        // rider included. It is the same play: no second Ruby is counted (Kindness × Bonds' rule).
+        const beside = boardTarget ? ancientRubyAdjacent(s, s.board, boardTarget, casts) : undefined;
+        const besideOffer = !boardTarget && offer ? ancientRubyAdjacent(s, s.shop, offer, casts) : undefined;
+        const besideKobold = !!def.rubyRider && (beside ? isTribe(beside, 'kobold') : besideOffer ? defIsTribe(CARD_INDEX[besideOffer.cardId], 'kobold', s) : false);
+        const besideLandings = besideKobold && def.rubyRider === 'ripple' ? 2 : 1;
+        const castBeside = (): void => {
+          if (!beside || !s.board.includes(beside)) return;
+          if (besideLandings > 1) recordRubyRiderFx(s, beside.uid, 'ripple');
+          for (let r = 0; r < besideLandings; r++) {
+            addBuff(beside, 'Ruby', card.attack, card.health);
+            fireOnRubyPlayed(s, beside, card.attack, card.health, kw, 1, true);
+          }
+          if (besideKobold && besideLandings === 1) applyRubyRiderAction(s, beside, def, card.attack, card.health);
+        };
         if (boardTarget) {
           for (let n = 0; n < casts; n++) {
             for (let r = 0; r < (ripple ? 2 : 1); r++) {
@@ -2780,6 +2799,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
             }
             // The action rider, once per cast, after the stats landed (Dark Ruby: "Grant the Ruby, then consume").
             if (riderKobold && !ripple) applyRubyRiderAction(s, boardTarget, def, card.attack, card.health);
+            castBeside();
           }
           // Rune of Redirection: a Ruby landing on your LEFT-most minion also casts on your right-most. Fires
           // the target's own on-Ruby watchers too, so the second landing is a real Ruby cast rather than a
@@ -2796,6 +2816,11 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           }
         } else if (offer) {
           for (let n = 0; n < landings; n++) addOfferBuff(offer, 'Ruby', card.attack, card.health);
+          if (besideOffer) { // ANCIENT OF BONDS × Fibbsy, in the Shop row
+            for (let n = 0; n < casts * besideLandings; n++) addOfferBuff(besideOffer, 'Ruby', card.attack, card.health);
+            roseyHearsRubies(s, casts * besideLandings);
+            if (besideKobold && def.rubyRider === 'gold') for (let n = 0; n < casts; n++) { gainGold(s, 2); recordRubyRiderFx(s, besideOffer.uid, 'gold'); }
+          }
           // ROSEY (owner 2026-10-22): a Ruby cast on a Shop minion is still a Ruby YOU cast (a board landing hears it in
           // `fireOnRubyPlayed`; an offer landing has no such call, so it is counted here, once per resolved cast).
           roseyHearsRubies(s, landings);
@@ -3218,10 +3243,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // on each side. `threeDistinctTypes` resolves a dual-type card to whichever of its types avoids a clash.
       if (hasPower(s, 'exhibition') && to > 0 && to < s.board.length - 1) {
         const trio = [s.board[to - 1]!, card, s.board[to + 1]!];
-        if (threeDistinctTypes(trio)) {
-          const amt = exhibitionGrantOf(s) * wishboneReps(s); // Wishbone: the Exhibition pays twice
-          for (const m of trio) addBuff(m, 'Exhibition', amt, amt);
-        }
+        if (threeDistinctTypes(trio)) runExhibition(s, trio);
       }
       playCard(s, card);
       // SET 4 WHISPERS (owner 2026-10-13): a granting minion played from hand hands over its Whisper at once.
@@ -4245,12 +4267,13 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // Tiff: Discover a Dragon for 5 Gold, reduced 1 per Dragon/spell bought since the last use
         // (`tiffDiscount` via dragonTamerCostOf, floor 0). Untargeted; the shrinking cost is charged here
         // (not the shared block) and the discount bank resets on use.
+        if (power.passive) return state; // ANCIENT OF TIME × Tiff: Dragon Tamer is a Start-of-Turn Discover, never activatable
         const tamerCost = heroPowerCostOf(power, s, heroUses);
         if (s.embers < tamerCost) return state; // can't afford → no charge spent
         spendGold(s, tamerCost);
         s.tiffDiscount = 0;
         // Empowerment: two Discovers. queueDiscover opens the first and queues the rest on its own.
-        for (let r = 0; r < reps; r++) queueDiscover(s, { kind: 'minion', tier: s.tier, tribe: 'dragon' });
+        for (let r = 0; r < reps; r++) queueDiscover(s, { kind: 'minion', tier: s.tier, tribe: 'dragon', ...ancientTamerSpec(s) }); // GENESIS: + a locked copy of one not picked
       } else if (power.kind === 'resummon') {
         // The Reclaimer: mark a friendly board minion to be destroyed + resummoned at start of
         // combat (the combat sim does the work). Mark exactly one (clear any previous mark).
@@ -4441,40 +4464,20 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         s.harlanResetWave = s.wave;
         // Owner ruling 2026-08-16: take what fits and DROP the rest — the hand cap is not raised for this.
         // Dropped offers go back to the shared pool, exactly as an un-bought reroll would return them.
-        for (const offer of s.shop) {
-          const def = CARD_INDEX[offer.cardId];
-          if (!def || offer.starform) continue; // the Starform is never bought into hand (rule 5) — it stays
-          if (s.hand.length >= handCap(s)) { returnToPool(s, offer.cardId); continue; }
-          // A displaced (held) body comes back WHOLE — its own ledger, progression and what it accrued in the
-          // row — the same restore the re-buy performs, never a fresh base body.
-          if (offer.held) { s.hand.push(restoreHeldOffer(s, offer)); continue; }
-          s.hand.push({
-            uid: `b${s.uidSeq++}`, cardId: def.id, tribe: def.tribe,
-            ...conjuredStats(s, def, cardBuff(s, def.id)),
-            keywords: [...def.keywords], golden: offer.golden ?? false,
-          });
-        }
-        s.shop = s.shop.filter((o) => o.starform);
-        refreshTavern(s);
-        applyShopRefreshed(s);
         // Wishbone: take the FRESHLY ROLLED shop too (owner ruling — "2 consecutive shops"), then roll again
-        // so the player is still left with a row. Same take-what-fits rule as the first sweep.
-        for (let r = 1; r < reps; r++) {
+        // so the player is still left with a row. Same take-what-fits rule each sweep (a Layaway-kept held offer survives the roll).
+        const boughtOut: BoardCard[] = [];
+        for (let r = 0; r < Math.max(1, reps); r++) {
           for (const offer of s.shop) {
-            const d = CARD_INDEX[offer.cardId];
-            if (!d || offer.starform) continue; // (rule 5) the Starform stays
+            if (!CARD_INDEX[offer.cardId] || offer.starform) continue; // the Starform is never bought into hand (rule 5) — it stays
             if (s.hand.length >= handCap(s)) { returnToPool(s, offer.cardId); continue; }
-            if (offer.held) { s.hand.push(restoreHeldOffer(s, offer)); continue; } // (a Layaway-kept held offer survives the roll)
-            s.hand.push({
-              uid: `b${s.uidSeq++}`, cardId: d.id, tribe: d.tribe,
-              ...conjuredStats(s, d, cardBuff(s, d.id)),
-              keywords: [...d.keywords], golden: offer.golden ?? false,
-            });
+            const body = takeOfferToHand(s, offer);
+            if (body) boughtOut.push(body);
           }
           s.shop = s.shop.filter((o) => o.starform);
-          refreshTavern(s);
-          applyShopRefreshed(s);
+          ancientBuyoutRefresh(s, () => { refreshTavern(s); applyShopRefreshed(s); }); // ANCIENT OF BONDS × Harlan: your most common type
         }
+        ancientAfterBuyout(s, boughtOut); // ANCIENTS × Harlan: War's grant, Genesis' copy, Death's price starts over
       } else if (power.kind === 'allIn') {
         // Rascal: 1 Gold + 2 per turn since the last use, then re-base. Twice a game (`maxUses`), still once
         // per turn through `heroReady`. Untargeted and free, so the shared block only spends the charge.
@@ -4622,7 +4625,9 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // Fibbsy: 1 Gold → 2 Rubies. Untargeted; the Gold cost + the per-turn charge are handled by the shared
         // block below. `mintRubies` runs the full onGetRuby / onGainCard rounds, so a board that reacts to
         // Rubies (Runefire, Gem Sage) fires exactly as it would for a shop-bought Ruby.
-        mintRubies(s, 2);
+        const got = ancientRubyWealthGets(s); // ANCIENT OF GENESIS × Fibbsy: 1 Special Ruby and 1 Ruby
+        if (got.special > 0) mintRandomRubies(s, got.special);
+        mintRubies(s, got.plain);
       } else if (power.kind === 'gainMaxMana') {
         // Nadja: +1 max Gold permanently, ABOVE the cap and PERSISTENT. Routes through `maxGoldBonus` (the
         // Shop-License channel that stacks on top of the natural curve) — NOT `s.maxEmbers`. The old

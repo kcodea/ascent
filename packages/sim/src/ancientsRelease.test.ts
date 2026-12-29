@@ -132,11 +132,13 @@ describe('the switch (R-ANCIENTS-RELEASE-01)', () => {
 });
 
 describe('heroes with no written pairings (R-ANCIENTS-RELEASE-01, audit F3)', () => {
-  it('Runesmith and Guardian get no meter; a hero with all six does', () => {
-    expect(heroHasAncientPairings('runesmith')).toBe(false);
-    expect(heroHasAncientPairings('runeguard')).toBe(false);
+  it('a hero with no pairings gets no meter (Yirin and Sable today); a hero with all six does', () => {
+    expect(heroHasAncientPairings('rohan')).toBe(false);
+    expect(heroHasAncientPairings('sable')).toBe(false);
+    expect(heroHasAncientPairings('runesmith'), 'paired 2026-12-29').toBe(true);
+    expect(heroHasAncientPairings('runeguard'), 'paired 2026-12-29').toBe(true);
     expect(heroHasAncientPairings('indy')).toBe(true);
-    for (const hero of ['runesmith', 'runeguard']) {
+    for (const hero of ['rohan', 'sable']) {
       // Even with the switch forced ON.
       expect(createLobbyRun(9, hero, {}, 'lobby', undefined, 'set2', undefined, { ancients: true }).ancientsEnabled, hero).toBeUndefined();
       expect(createVersusRun(9, hero, 'set2', null, null, { ancients: true }).ancientsEnabled, hero).toBeUndefined();

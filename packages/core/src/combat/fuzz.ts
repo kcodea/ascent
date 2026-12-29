@@ -104,9 +104,12 @@ const VALUE_MODS: ((r: Rng, ids: { A: string[]; pool: string[] }) => Partial<Que
   () => ({ ancientSpellCountGrant: { every: 2, tick: 1, label: 'Count' } }),
   () => ({ ancientGraves: true as const, ancientFirstFoeDeathCopy: { label: 'FirstFoe' } }),
   () => ({ ancientDeathGivesAttack: { label: 'Heir', left: 2, flag: 'heir' }, ancientAttackGold: { every: 3, tick: 1, gold: 1, flag: 'attackGold', label: 'AttackGold' } }),
+  () => ({ ancientAttackGold: { every: 3, tick: 1, gold: 0, ruby: true as const, flag: 'attackRuby', label: 'AttackRuby' }, ancientGorrAvenge: { every: 3, tick: 0, ids: ['ruby'], rubies: 2, label: 'Fibbsy' } }),
   () => ({ bladeMastery: { attacks: 6 }, ancientBladeHealth: true as const, ancientSocBlade: { label: 'SocBlade' }, ancientBladeBonds: { label: 'BladeBonds' } }),
   () => ({ ancientSocWardFlurry: { count: 2, label: 'WardFlurry' }, ancientAutoReclaim: { label: 'AutoReclaim' }, ancientUnitedFront: 3 }),
   () => ({ ancientMateSwap: { label: 'MateSwap' } }),
+  () => ({ ancientSocEcho: { reps: 2, label: 'SocEcho' }, ancientWardAvenge: { every: 3, label: 'WardAvenge' } }),
+  () => ({ ancientSocLeftmost: { attack: 20, health: 20, label: 'SocLeftmost' } }),
   // The eight Ancient mods the 2026-11-16 system audit found undrawn (F10): every one exercised by the mirror sweep.
   () => ({ ancientGildedBonds: { attack: 2, health: 1, label: 'GildedBonds' } }),
   (_r, { pool }) => ({ ancientGildedEcho: { cardId: pool[0]! } }),

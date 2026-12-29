@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { StatKind } from '../choreo/statMilestones';
 import { medallionAway } from './milestoneCoin';
+import { LIVE_DRAG } from '../liveDrag';
 import { playDef } from './playDef';
 
 /**
@@ -112,7 +113,7 @@ export function useMilestoneBadgeFx(
       // `.dragcard` clone instead, and the effect rides the card as it's dragged rather than sticking where it
       // was picked up. The clone is a uid-less `<Card>` render (Recruit.tsx), so it never starts its own loop;
       // and only one `.dragcard` exists at a time, so when this card is `.dragsrc` that clone IS this card.
-      const cloneSel = `.dragcard .card ${stat === 'attack' ? '.badge.atk' : '.badge.hp'}`;
+      const cloneSel = `${LIVE_DRAG} .card ${stat === 'attack' ? '.badge.atk' : '.badge.hp'}`;
       const at = (): { x: number; y: number } | null => {
         const own = getBadge();
         if (own?.closest('.card')?.classList.contains('dragsrc')) {

@@ -15,8 +15,9 @@ import { CASES as G4 } from './ancientProcCases.g4.testkit'; // the Duos heroes
 import { CASES as G5 } from './ancientProcCases.g5.testkit'; // Rossler
 import { CASES as G6 } from './ancientProcCases.g6.testkit'; // Cindara
 import { CASES as G7 } from './ancientProcCases.g7.testkit'; // Tobin
+import { CASES as G8 } from './ancientProcCases.g8.testkit'; // Fibbsy, Tiff, Runesmith, Guardian, Harlan, Odelle
 
-const CASES: ProcCase[] = [...G1, ...G2, ...G3, ...G4, ...G5, ...G6, ...G7];
+const CASES: ProcCase[] = [...G1, ...G2, ...G3, ...G4, ...G5, ...G6, ...G7, ...G8];
 const keyOf = (c: { hero: string; ancient: string; phase: string }): string => `${c.hero}.${c.ancient}:${c.phase}`;
 
 describe('Ancient trigger procs: one proc per fire (R-FX-ANCIENT-PROC-01)', () => {

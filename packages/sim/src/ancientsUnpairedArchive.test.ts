@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ANCIENT_PAIRINGS } from './ancients';
 import { ANCIENTS_LIVE, heroArchivedByAncients, heroHasAncientPairings, withAncientsLive } from './ancientsRelease';
 import { HEROES, HERO_INDEX, getHero, isArchivedHero, playableHeroes, powerDiscoverPool, practiceHeroChoiceIds, practiceHeroes } from './heroes';
@@ -13,6 +13,9 @@ import { makeRng } from '@game/core';
  * UNPAIRED HEROES ARE ARCHIVED WHILE ANCIENTS ARE LIVE (owner 2026-11-17, verbatim: "when ancients go live, any hero
  * that does not have ancients CANNOT be offered. this means that any hero that does not have ancients should join
  * the archived heroes list until re-added. (guardian + runesmith)"). R-ANCIENTS-UNPAIRED-ARCHIVED-01.
+ *
+ * Both heroes got their six pairings on 2026-12-29, so no live hero is unpaired today. The gate still has to hold for the
+ * next one: these cases take the two heroes' pairings away for the length of a test.
  */
 const UNPAIRED = ['runesmith', 'runeguard'];
 
@@ -51,16 +54,17 @@ function generatedSeatHeroes(): Set<string> {
 }
 
 describe('Ancients release: a hero with no pairings is archived while the switch is on', () => {
-  const saved = ANCIENT_PAIRINGS.runesmith;
-  afterEach(() => {
-    if (saved === undefined) delete ANCIENT_PAIRINGS.runesmith;
-    else ANCIENT_PAIRINGS.runesmith = saved;
-  });
+  const saved = UNPAIRED.map((id) => [id, ANCIENT_PAIRINGS[id]!] as const);
+  beforeEach(() => { for (const id of UNPAIRED) delete ANCIENT_PAIRINGS[id]; });
+  const restore = (): void => { for (const [id, p] of saved) ANCIENT_PAIRINGS[id] = p; };
+  afterEach(restore);
 
-  it('is ON (owner 2026-11-17), and today exactly Runesmith and Guardian lack pairings among the live heroes', () => {
+  it('is ON (owner 2026-11-17), and today no live hero lacks pairings (Runesmith and Guardian got theirs 2026-12-29)', () => {
     expect(ANCIENTS_LIVE).toBe(true);
+    restore();
     const unpaired = HEROES.filter((h) => !h.wip && !heroHasAncientPairings(h.id)).map((h) => h.id).sort();
-    expect(unpaired).toEqual([...UNPAIRED].sort());
+    expect(unpaired).toEqual([]);
+    for (const id of UNPAIRED) expect(isArchivedHero(HERO_INDEX[id]!), id).toBe(false);
   });
 
   it('switch OFF: nothing changes, Runesmith and Guardian are offered and not archived', () => {

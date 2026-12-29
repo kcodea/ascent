@@ -84,7 +84,7 @@
 .anc-cardx-rulebar {
   display: block; align-self: center; width: calc(84 * var(--anc-k, 1px)); height: calc(2 * var(--anc-k, 1px));
   margin: calc(8 * var(--anc-k, 1px)) 0 calc(12 * var(--anc-k, 1px)); border-radius: 2px;
-  background: linear-gradient(90deg, transparent, var(--anc-c, #c8922e) 25%, color-mix(in srgb, var(--anc-c, #c8922e) 40%, #fff) 50%, var(--anc-c, #c8922e) 75%, transparent);
+  background: center / 100% 100% no-repeat; /* its picture: plateArt.ts `lineArt` (R-ANCIENT-FIRST-DRAW-01) */
   box-shadow: 0 0 calc(8 * var(--anc-k, 1px)) color-mix(in srgb, var(--anc-c, #c8922e) 80%, transparent);
 }
 .anc-cardx-tag { font-family: var(--font-ui); font-size: calc(9.5 * var(--anc-k, 1px)); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--anc-c, #c8922e); color: #fff; text-shadow: none; }
@@ -207,7 +207,7 @@ body:has(.anc-pv) .heropanel .herotip { opacity: 0 !important; transition-delay:
    title or between the Ancient cards. */
 /* Only once the awakening itself starts (the omen), never on the offer's arrival: whole-sequence pass 2026-09-27, the
    refreshed Shop used to vanish on the refresh frame and leave ~1 s of empty board under the meter's fill + flash. */
-body.ancgate:not(.ancclosing) [data-zone="tavern"] { opacity: 0; transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1); }
+body.ancgate:not(.ancclosing):not(.ancawaken) [data-zone="tavern"] { opacity: 0; transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1); }
 /* THE PICK (owner 2026-09-27): the Shop row fades back in step with the backdrop's fade (`--anc-pick-fade`). */
 body.ancclosing [data-zone="tavern"] { transition: opacity var(--anc-pick-fade, 380ms) cubic-bezier(0.4, 0, 0.2, 1); }
 /* The awakening layers like a Discover: `.app`'s stacking context dissolves so the offer (z 160) sorts above the gate (z 158). */
@@ -313,22 +313,21 @@ body.anc-covered .app { visibility: hidden !important; content-visibility: hidde
 .anc-card:disabled { opacity: 1; }
 
 /* THE PICK's impact flash (`ancientPickSlam.ts`): a light bloom on the hero power at the slam's contact frame. Static
-   paint (a radial gradient in the Ancient-agnostic warm white, screen-blended); only its opacity + transform animate,
+   paint (a soft round picture in the Ancient-agnostic warm white, screen-blended); only its opacity + transform animate,
    once, then the node is removed. Over the status bar (z 40) and the fading gate (z 105), under the Pixi FX (z 110). */
 .anc-impact-flash {
   position: fixed; z-index: 108; pointer-events: none; border-radius: 50%; opacity: 0;
   transform: translate(-50%, -50%); mix-blend-mode: screen;
-  background: radial-gradient(closest-side, rgba(255, 250, 236, 0.95) 0%, rgba(255, 232, 186, 0.55) 38%, rgba(255, 214, 150, 0) 100%);
+  background: center / 100% 100% no-repeat; /* its picture: plateArt.ts `PICK_FLASH` (R-ANCIENT-FIRST-DRAW-01) */
 }
 
 /* THE PICK's collapse core (`ancientPickSlam.ts`): light gathering to the centre of the chosen Ancient's art as it
-   pinches into the triple trail. Static gradient in the Ancient's colour; only opacity + transform animate, once. */
+   pinches into the triple trail. Static picture in the Ancient's colour; only opacity + transform animate, once. */
 .anc-collapse-core {
   position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0;
   /* At full opacity it FLOODS the frame (white-hot centre into the Ancient's colour to the edge), so the art is gone
      into light before it gets small. */
-  background: radial-gradient(closest-side, #fff 0%, color-mix(in srgb, var(--anc-c, #e6b45a) 40%, #fff) 30%,
-    var(--anc-c, #e6b45a) 72%, color-mix(in srgb, var(--anc-c, #e6b45a) 70%, #000) 100%);
+  background: center / 100% 100% no-repeat; /* its picture: plateArt.ts `coreArt` */
 }
 
 /* ── THE REVEAL PASS (2026-09-27) ── */
@@ -362,17 +361,6 @@ body.anc-covered .app { visibility: hidden !important; content-visibility: hidde
 }
 /* The card appears out of its spark, so it scales about the art's centre (the spark's point), not the card's middle. */
 .anc-offer .anc-card { transform-origin: 50% calc(145 * var(--u)); }
-/* The invitation once every Ancient is present: small gold caps between two fine rules, under the cards. */
-.anc-choose {
-  position: absolute; left: 0; right: 0; bottom: calc(-6 * var(--u)); display: flex; justify-content: center; align-items: center;
-  gap: calc(12 * var(--u)); pointer-events: none; opacity: 0; transform: translateY(calc(6 * var(--u)));
-  font-family: var(--font-ui); font-weight: 800; font-size: calc(16 * var(--u)); letter-spacing: 0.22em; text-transform: uppercase; color: #efdcaa;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
-  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-.anc-choose::before, .anc-choose::after { content: ''; width: calc(46 * var(--u)); height: 1px; background: linear-gradient(90deg, rgba(233, 196, 106, 0), #e9c46a); }
-.anc-choose::after { transform: scaleX(-1); }
-.anc-choose.in { opacity: 1; transform: none; }
 /* IDLE LIFE once the choice is open: the only loop in the awakening, and it is TRANSFORM ONLY (the individual
    `translate`, on the slot, so it composes with the card's hover lift and the pick's collapse). Staggered starts
    (positive delays, so nothing jumps). Paused while the pick plays; off under reduced motion. */
@@ -405,6 +393,46 @@ body.anc-covered .app { visibility: hidden !important; content-visibility: hidde
 body.ancpeek .anc-gate,
 body.ancpeek .anc-offer { display: none; }
 body.ancpeek.ancgate:not(.ancclosing) [data-zone="tavern"] { opacity: 1; }
-/* The Ancients' cards run taller than a Discover's (art, name, effect, then "Choose one"), so the shared 67% spot sits
-   on their text: the button takes ONE spot below "Choose one", the same for both states. */
+/* The Ancients' cards run taller than a Discover's (art, name, effect), so the shared 67% spot sits
+   on their text: the button takes ONE spot below the words, the same for both states. */
 .disc-toggle.disc-peek.anc-peek { top: 80%; }
+
+/* ── THE AWAKENING CANVAS and its THRONES (R-ANCIENT-AWAKENING-01, `awakening/`) ──
+   One transparent canvas over the live Shop (the Shop row stays: the ring opens over it). The offered three are the
+   canvas's; here are only the words and three clear buttons, a third of the screen each. */
+.anc-awaken-cv { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.anc-offer.thrones { background: transparent; display: block; }
+.anc-offer.thrones .disc-panel { position: absolute; inset: 0; width: auto; max-width: none; padding: 0; margin: 0; transform: none; scale: none; }
+/* Owner 2026-12-29: white, no stroke, "a dark and tight drop shadow". Ligatures and kerning off: the "oo" pair interlocks. */
+.anc-title {
+  position: absolute; left: 0; right: 0; top: 3.4%; text-align: center; pointer-events: none; z-index: 1;
+  font-family: var(--title-font, 'Cinzel Decorative'), 'Cinzel Decorative', serif; font-weight: 700; font-size: calc(78 * var(--u)); line-height: 1.1; letter-spacing: 0.02em;
+  font-variant-ligatures: none; font-kerning: none; color: #fff;
+  text-shadow: 0 calc(2.3 * var(--u)) calc(2 * var(--u)) #000, 0 calc(3 * var(--u)) calc(6.5 * var(--u)) rgba(0, 0, 0, 0.87);
+}
+.anc-offer.thrones .anc-cards { position: absolute; inset: 0; display: flex; gap: 0; margin: 0; align-items: stretch; }
+.anc-offer.thrones .anc-slot { flex: 1 1 0; min-width: 0; animation: none; pointer-events: none; }
+.anc-offer.thrones .anc-card { width: 100%; height: 100%; display: block; opacity: 1; }
+.anc-offer.thrones .anc-card:hover { transform: none; }
+/* What the mouse targets is the panel as drawn, with its leaning edges (`LEAN` in show.ts: 42 of 1080 either way). */
+.anc-offer.thrones .anc-card { --lean: calc(3.8889 * var(--vh, 1vh)); pointer-events: none; }
+.anc-offer.thrones .anc-card::after {
+  content: ''; position: absolute; inset: 0 calc(-1 * var(--lean)) 0 calc(-1 * var(--lean) - 2px); pointer-events: auto; /* each overlaps the last by 2px: no dead line between them */
+  clip-path: polygon(calc(2 * var(--lean)) 0, 100% 0, calc(100% - 2 * var(--lean)) 100%, 0 100%);
+}
+.anc-offer.thrones .anc-slot:first-child .anc-card::after { clip-path: polygon(0 0, 100% 0, calc(100% - 2 * var(--lean)) 100%, 0 100%); }
+.anc-offer.thrones .anc-slot:last-child .anc-card::after { clip-path: polygon(calc(2 * var(--lean)) 0, 100% 0, 100% 100%, 0 100%); }
+.anc-offer.thrones.closing .anc-card::after { pointer-events: none; }
+.anc-offer.thrones.settled:not(.closing) .anc-cards:has(.anc-card:hover) .anc-card:not(:hover) { opacity: 1; }
+.anc-offer.thrones .anc-card:focus-visible { outline-offset: calc(-10 * var(--u)); }
+.anc-offer.thrones .anc-art-frame { position: absolute; left: 50%; top: 38%; width: calc(250 * var(--u)); height: calc(250 * var(--u)); margin: calc(-125 * var(--u)); border: 0; border-radius: 50%; background: none; box-shadow: none; }
+.anc-offer.thrones .anc-art-frame::before, .anc-offer.thrones .anc-art-frame::after { display: none; }
+.anc-throne-words { position: absolute; left: 50%; top: 72.5%; width: min(calc(480 * var(--u)), 92%); translate: -50% 0; display: flex; flex-direction: column; align-items: center; transition: scale 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.anc-card:not(:disabled):hover .anc-throne-words { scale: 1.04; }
+.anc-offer.thrones .anc-cardx-name { margin-top: 0; font-size: calc(33.5 * var(--u)); color: #fff6e4; text-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) #000, 0 0 calc(23 * var(--u)) var(--anc-c); }
+.anc-offer.thrones .anc-cardx-rulebar { width: calc(115 * var(--u)); margin: calc(8 * var(--u)) 0; }
+.anc-offer.thrones .anc-cardx-rule { display: block; min-height: 0; padding: 0; background: none; font-size: calc(21.5 * var(--u)); line-height: 1.42; font-weight: 600; text-shadow: 0 calc(1.5 * var(--u)) calc(6 * var(--u)) #000, 0 0 calc(15 * var(--u)) #000; }
+.anc-offer.thrones .anc-cardx-rule b { color: #ffcb85; }
+body:has(.anc-offer.thrones) .disc-toggle.disc-peek.anc-peek { top: 94.5%; }
+/* The same title when the choice stands on cards (a phone, reduced motion, a watcher joining late). */
+.anc-offer .disc-ornate-title { color: #fff; background: none; -webkit-text-fill-color: #fff; filter: none; text-shadow: 0 calc(2 * var(--u)) calc(2 * var(--u)) #000, 0 calc(3 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.87); }

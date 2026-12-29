@@ -473,7 +473,7 @@ const RANKED: AchievementDef[] = [
 
 // Heroes ─────────────────────────────────────────────────────────────────────────────────────────────────────
 /**
- * The 42 playable heroes (not archived), id and display name. The progression package stays dependency-free, so
+ * The playable heroes (not archived), id and display name. The progression package stays dependency-free, so
  * the list lives here; packages/sim/src/achievementHeroes.test.ts fails CI when it drifts from `playableHeroes()`.
  * Each hero's TITLE name lives with the catalog (`HERO_TITLE_NAMES` in cosmetics.ts, owner 2026-09-29).
  */
@@ -483,12 +483,12 @@ export const ACHIEVEMENT_HEROES: ReadonlyArray<{ id: string; name: string }> = O
   { id: 'darah', name: 'Darah' }, { id: 'risen', name: 'Lord of the Risen' }, { id: 'gildmaster', name: 'Gildmaster' },
   { id: 'discodan', name: 'Disco Dan' }, { id: 'brackus', name: 'Brackus' }, { id: 'baggerben', name: 'Rascal' },
   { id: 'hermithank', name: 'Tradesman' },
-  { id: 'runesmith', name: 'Runesmith' }, { id: 'runeguard', name: 'Guardian' }, { id: 'repete', name: 'Re-Pete' }, { id: 'gorr', name: 'Gorr' }, { id: 'kindness', name: 'Kindness' },
+  { id: 'runesmith', name: 'Runesmith' }, { id: 'runeguard', name: 'Guardian' }, { id: 'tiff', name: 'Tiff' } /* back 2026-12-29 */, { id: 'repete', name: 'Re-Pete' }, { id: 'gorr', name: 'Gorr' }, { id: 'kindness', name: 'Kindness' },
   { id: 'merrin', name: 'Merrin' }, { id: 'tobin', name: 'The Storyteller' }, { id: 'nexus', name: 'The Shard Weaver' } /* both new 2026-12-29 */, { id: 'gambler', name: 'Gambler' }, { id: 'xerox', name: 'Xerox' }, { id: 'frank', name: 'Frantic Frank' },
   { id: 'pete', name: 'Pete' }, { id: 'flint', name: 'Foreman Flint' }, { id: 'vale', name: 'Emissary' }, // re-enabled 2026-10-15
   { id: 'quillen', name: 'Quillen' }, { id: 'hunch', name: 'Hunch' }, { id: 'emeraldwarden', name: 'Emerald Warden' }, { id: 'underdweller', name: 'Underdweller' }, { id: 'albus', name: 'Albus' },
   { id: 'flash', name: 'Flash' }, { id: 'midas', name: 'Midas' }, { id: 'juggler', name: 'Juggler' }, { id: 'membrance', name: 'Membrance' }, { id: 'bram', name: 'Braum' },
-  { id: 'cia', name: 'Ayse' }, { id: 'keshi', name: 'Keshi the Protector' }, { id: 'rayse', name: 'Rayse' }, { id: 'gorun', name: 'Gorun' }, { id: 'cindara', name: 'Cindara' } /* re-activated 2026-12-05 */, { id: 'mimic', name: 'Mimic' },
+  { id: 'cia', name: 'Ayse' }, { id: 'odelle', name: 'Odelle' }, { id: 'harlan', name: 'Harlan' } /* both back 2026-12-29 */, { id: 'keshi', name: 'Keshi the Protector' }, { id: 'rayse', name: 'Rayse' }, { id: 'gorun', name: 'Gorun' }, { id: 'cindara', name: 'Cindara' } /* re-activated 2026-12-05 */, { id: 'fibbsy', name: 'Fibbsy' } /* back 2026-12-29 */, { id: 'mimic', name: 'Mimic' },
   { id: 'rossler', name: 'Rossler' }, // owner 2026-12-03
 ]);
 

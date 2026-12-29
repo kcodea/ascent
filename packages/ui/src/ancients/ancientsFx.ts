@@ -114,6 +114,11 @@ if (import.meta.env?.DEV && typeof window !== 'undefined') {
   (window as unknown as { __ancients?: unknown }).__ancients = { playGateDemo };
 }
 
+/** Which awakening is playing on the awakening canvas (`awakening/`); null: none, so the choice stands on cards. */
+let canvasSeq: number | null = null;
+export function setAwakenCanvas(seq: number | null): void { if (canvasSeq !== seq) { canvasSeq = seq; emit(); } }
+export function useAwakenCanvas(): number | null { return useSyncExternalStore(subscribe, () => canvasSeq, () => canvasSeq); }
+
 /** A WATCH SCREEN's run: `spectatorRunOf` (versus/spectate.ts) names it `spectate:<game>:<seat>`, live lobby and Versus. */
 export function isWatchScreenRun(run: { runId?: string }): boolean {
   return typeof run.runId === 'string' && run.runId.startsWith('spectate:');

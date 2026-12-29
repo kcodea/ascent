@@ -17,6 +17,7 @@ import { publicArt } from '../phoneArt';
 import { stageHost, stageScale, xToStage, yToStage } from '../stage';
 import { handLockInShot, type LockInShot } from './lockInDraw';
 import { LOCK_IN_END_MS, LOCK_MS, PARTS_MS, SLAP_MS, liftFor, lockInPose, partAngles, partOut, RING_R, thudAt } from './lockInPose';
+import { LIVE_DRAG } from '../liveDrag';
 import { claimPopSlot } from './popStack';
 
 /** Flights that start within this of each other are one moment. */
@@ -352,7 +353,7 @@ function follow(f: Flight): { x: number; y: number } | null {
   const here = held() ? null : centre(f.badge);
   if (here) return here;
   const sel = f.stat === 'attack' ? '.badge.atk' : '.badge.hp';
-  const next = (held() ? document.querySelector<HTMLElement>(`.dragcard .card ${sel}`) : null)
+  const next = (held() ? document.querySelector<HTMLElement>(`${LIVE_DRAG} .card ${sel}`) : null)
     ?? (f.uid === undefined ? null : document.querySelector<HTMLElement>(`[data-zone] .card[data-uid="${f.uid}"]:not(.dragsrc) ${sel}`));
   const card = next?.closest<HTMLElement>('.card');
   const at = next && centre(next);

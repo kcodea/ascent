@@ -146,10 +146,9 @@ describe('runeforgePool honours the run tribes', () => {
   });
 });
 
-/** Tiff + Flint are the only tribe-gated heroes, and both were ARCHIVED 2026-09-24 (heroArchive.test.ts), so the
- *  gate is exercised with their archive flag lifted for the test body and restored after. The Ancients release switch
- *  is forced OFF inside: neither has Ancient pairings, so while Ancients are live the unpaired-hero archive
- *  (`heroArchivedByAncients`, owner 2026-11-17) would hide them too, and this test is about the TRIBE gate. */
+/** Tiff (Dragons), Flint (Dwarves) and Fibbsy (Kobolds, owner 2026-12-29) are the tribe-gated heroes. The gate is
+ *  exercised with any archive flag lifted for the test body and the Ancients release switch forced OFF, so neither archive
+ *  can hide a hero here: this test is about the TRIBE gate alone. */
 const withUnarchived = (ids: string[], fn: () => void): void => {
   const defs = ids.map((id) => HEROES.find((h) => h.id === id)!);
   const saved = defs.map((h) => h.wip);
@@ -158,7 +157,9 @@ const withUnarchived = (ids: string[], fn: () => void): void => {
 };
 
 describe('hero tribe gate', () => {
-  it('Tiff needs Dragons, Flint needs Dwarves; no tribes = no filter', () => withUnarchived(['tiff', 'flint'], () => {
+  it('Tiff needs Dragons, Flint needs Dwarves, Fibbsy needs Kobolds; no tribes = no filter', () => withUnarchived(['tiff', 'flint', 'fibbsy'], () => {
+    expect(playableHeroes(['beast', 'dragon']).map((h) => h.id)).not.toContain('fibbsy');
+    expect(practiceHeroes(['kobold']).map((h) => h.id)).toContain('fibbsy');
     const noDragons: Tribe[] = ['kobold', 'dwarf', 'undead', 'spirit', 'celestial'];
     expect(playableHeroes(noDragons).map((h) => h.id)).not.toContain('tiff');
     expect(playableHeroes(noDragons).map((h) => h.id)).toContain('flint');

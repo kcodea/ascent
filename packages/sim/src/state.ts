@@ -295,6 +295,9 @@ export interface BoardCard {
   /** Hourglass Reserve: a hand card that cannot be played until you reach this WAVE (the wave AFTER it was
    *  discovered) — the "can't play until next turn" lock. Same contract as `lockedUntilTier`, on the wave meter. */
   lockedUntilWave?: number;
+  /** Guardian × Ancient of Genesis: locked in hand until you own an Epic rune. Same contract as `lockedUntilTier`; cleared at
+   *  the action boundary where one is owned (`ancientSyncPass1`). */
+  lockedUntilEpicRune?: true;
   /** Funeral on Loan: a BORROWED minion. Playing it triggers its Echo (Deathrattle) out of combat and destroys
    *  it (never enters the board). It is NOT discarded at turn end — it keeps in hand until played. */
   borrowed?: boolean;
@@ -575,7 +578,7 @@ export type DiscoverSpec =
 export type DiscoverDuos = 'rest' | 'pass' | 'copy';
 /** ANCIENTS: where a Discover came from, for the pairings that treat its pick specially (`AncientDiscoverTag`). Only set
  *  on an Ancients run. */
-export type DiscoverAncientTag = 'triple' | 'crown' | 'archive' | 'discoDeath' | 'discoGenesis' | 'kindnessGenesis' | 'soulkeeper' | 'boardCopy';
+export type DiscoverAncientTag = 'triple' | 'crown' | 'archive' | 'discoDeath' | 'discoGenesis' | 'kindnessGenesis' | 'soulkeeper' | 'boardCopy' | 'dragonTamer' | 'guardianGenesis';
 
 /** A quest the player has bought — its live objective progress + completion flag. Persists for the run
  *  (shown in the quest panel); one is bought per quest turn, so most heroes accumulate up to 2 (waves 5 & 11),

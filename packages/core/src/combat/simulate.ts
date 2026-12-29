@@ -78,6 +78,8 @@ type ExactCopyLive = { effects: EffectDef[]; tribe: Minion['tribe']; tribe2?: Mi
  *  pulsed as a player `questTrigger` so the hero power's "(N left this combat)" counts down live with the replay. Only
  *  one pairing is active per run, so one flag serves every capped pairing (R-ANCFIX-09). */
 export const ANCIENT_CAP_SPENT_FLAG = 'ancientCapSpent';
+/** One friendly attack counted toward Fibbsy × War's Ruby: a live counter for the replay, never a proc. */
+export const ANCIENT_ATTACK_TICK_FLAG = 'ancientAttackTick';
 /** ANCIENT TRIGGER PROC (owner 2026-11-17, R-FX-ANCIENT-PROC-01): "ancients that fire from events, like warden's fortune
  *  ... should play the same animation that runes do when they trigger". An Ancient whose effect fires from a combat EVENT
  *  pulses one `questTrigger` of this flag per fire, for the side it belongs to, the moment it fires (before its
@@ -6084,9 +6086,17 @@ export function simulate(
       const ag = modsFor(attacker.side).ancientAttackGold;
       if (ag) {
         ancientAttackCount[attacker.side] += 1;
+        if (ag.ruby) fireTrigger(ANCIENT_ATTACK_TICK_FLAG, attacker.side); // the power's "(N more to go)" ticks live
         if ((ag.tick + ancientAttackCount[attacker.side]) % Math.max(1, ag.every) === 0) {
-          ctx.grantBonusGold(ag.gold, attacker.side, attacker.uid);
-          fireTrigger(ag.flag, attacker.side);
+          if (ag.ruby) {
+            // ANCIENT OF WAR × Fibbsy: "Every 3 attacks by your minions, cast a Ruby on the attacker. It is permanent." The one
+            // combat Ruby primitive, the attacker its own source, before the exchange (it sharpens the swing that earned it).
+            nextStep(); fireTrigger(ag.flag, attacker.side);
+            if (!attacker.dead && attacker.health > 0) playRubyOn(ctx, attacker, attacker, 1, true);
+          } else {
+            ctx.grantBonusGold(ag.gold, attacker.side, attacker.uid);
+            fireTrigger(ag.flag, attacker.side);
+          }
         }
       }
       const oldHuntStep = modsFor(attacker.side).oldHuntStep ?? 0;
@@ -7136,6 +7146,28 @@ export function simulate(
           if (!edgeProc) { edgeProc = true; ancientProc(scSide); } // AUCTIONEER / DRAKKO × TIME fires
           emit({ type: 'sc', source: m.uid, text: `${smods.ancientEdgeShouts.label}: ${m.name}'s Shout` });
           for (let r = 0; r < drakkoRepeats(ctx, scSide); r++) fireShout(ctx, m, m, r);
+        }
+      }
+      // ANCIENT OF WAR × Guardian (owner 2026-12-29): "Start of Combat: give your left-most minion Taunt and +10/+10 for each rune
+      // you own." The left-most living minion, this combat's body only.
+      const lead10 = smods.ancientSocLeftmost ? boards[scSide].find((m) => !m.dead && m.health > 0) : undefined;
+      if (lead10 && smods.ancientSocLeftmost) {
+        const g = smods.ancientSocLeftmost;
+        nextStep();
+        ancientProc(scSide); // GUARDIAN × WAR fires (R-FX-ANCIENT-PROC-01)
+        if (!lead10.keywords.includes('T')) { lead10.keywords.push('T'); emit({ type: 'keyword', target: lead10.uid, keyword: 'T' }); }
+        if (g.attack > 0 || g.health > 0) ctx.buff(lead10, g.attack, g.health, g.label);
+      }
+      // ANCIENT OF DEATH × Runesmith (owner 2026-12-29): "Start of Combat: trigger your left-most Echo. With 3 runes, trigger it
+      // twice." The left-most living minion with an Echo, through the one Echo path (multipliers, watchers and tallies hear it).
+      if (smods.ancientSocEcho) {
+        const m = boards[scSide].find((x) => !x.dead && x.health > 0 && x.effects.some(isEchoEffect));
+        for (let r = 0; m && r < smods.ancientSocEcho.reps; r++) {
+          if (m.dead || m.health <= 0) break;
+          nextStep();
+          if (r === 0) ancientProc(scSide); // RUNESMITH × DEATH fires: one Start of Combat fire (R-FX-ANCIENT-PROC-01)
+          emit({ type: 'sc', source: m.uid, text: `${smods.ancientSocEcho.label}: ${m.name}'s Echo` });
+          triggerEcho(ctx, m, m, 1);
         }
       }
       // ANCIENT OF WAR × Nadja (owner 2026-10-06): "Start of Combat: Your left-most minion gains Rally: give your minions +3
@@ -8487,7 +8519,27 @@ export function simulate(
     const draw = grantRngFor(side);
     for (let k = 0; k < fires; k++) {
       ancientProc(side); // GORR / MERRIN / EMERALD WARDEN × DEATH fires, one per Fury repeat (R-FX-ANCIENT-PROC-01)
-      ctx.grantToHand(ga.ids[draw.int(ga.ids.length)]!, side, victim?.uid);
+      if (ga.rubies) ctx.grantRubies(ga.rubies, side, victim?.uid); // FIBBSY × DEATH: Rubies, minted at settle with the live Ruby strength
+      else ctx.grantToHand(ga.ids[draw.int(ga.ids.length)]!, side, victim?.uid);
+    }
+  });
+  // ANCIENT OF DEATH × Guardian (owner 2026-12-29): "Avenge (3): give a random friendly minion Ward." Each fire picks a living
+  // friendly minion without Ward (all warded: nothing). Rune of Fury repeats.
+  bus.on('avenge', (payload) => {
+    const { side, count } = payload as { side: Side; count: number };
+    const wa = modsFor(side).ancientWardAvenge;
+    if (!wa || !avengeDue(wa.every, count)) return;
+    const fires = 1 + (modsFor(side).runeFury ? flagCopiesOf(side, 'runeFury') : 0);
+    const draw = grantRngFor(side);
+    for (let k = 0; k < fires; k++) {
+      const open = boards[side].filter((m) => !m.dead && m.health > 0 && !m.divineShield);
+      nextStep();
+      ancientProc(side); // GUARDIAN × DEATH fires (R-FX-ANCIENT-PROC-01)
+      if (open.length === 0) continue;
+      const m = open[draw.int(open.length)]!;
+      m.divineShield = true;
+      if (!m.keywords.includes('DS')) m.keywords.push('DS');
+      emit({ type: 'shieldUp', target: m.uid });
     }
   });
   // CINDY × ANCIENT OF DEATH (Duos only, owner 2026-11-14, R-ANCCINDY-01; R-ANCIENT-CARRYOVER-01 2026-11-19: now "When 15

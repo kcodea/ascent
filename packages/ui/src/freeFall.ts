@@ -260,6 +260,7 @@ export function startFall(uid: string, card: HTMLElement): boolean {
     if (down) return;
     down = true;
     card.removeAttribute('data-falling');
+    layer.setAttribute('data-down', '');
     if (!row.querySelector('[data-falling]')) row.removeAttribute('data-fallrow');
     timer = window.setTimeout(putOut, Math.max(F.pressMs, stopLight ? F.hangMs + 55 + 235 - landMs : 0) / rate);
     if (card.isConnected) {

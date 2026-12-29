@@ -4130,6 +4130,7 @@ body.modalup .app { z-index: auto; }
 .card[data-falling] { pointer-events: none !important; z-index: 14; }
 .app:not(.combat) .row.warband[data-fallrow] { z-index: 114; }
 .fall-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 13; pointer-events: none; }
+.fall-layer[data-down] { z-index: 3; } /* landed: its shadow fades out UNDER the minion, never over it */
 .fall-layer > div { position: absolute; }
 /* The burning plate: the held card without its minion, drawn as `.dragcard` draws it. */
 .fall-plate { position: absolute; }

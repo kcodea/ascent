@@ -74,6 +74,9 @@ describe('the switch', () => {
     const highest = z(/> \.card\[data-bz\] \{ z-index: calc\((\d+) \+/) + 6; // seven minions: `badgeLevels` never needs more than six steps
     expect(layer).toBeGreaterThan(highest);
     expect(falling).toBeGreaterThan(layer);
+    // Landed, the card is an ordinary one again: what is left of the shadow goes under it.
+    expect(z(/\.fall-layer\[data-down\] \{ z-index: (\d+)/)).toBeLessThan(5);
+    expect(src('freeFall.ts')).toMatch(/removeAttribute\('data-falling'\);\s*layer\.setAttribute\('data-down'/);
   });
 });
 

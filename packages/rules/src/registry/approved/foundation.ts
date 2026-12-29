@@ -24012,7 +24012,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-ANCIENT-AWAKENING-01',
     title: 'The Calling of the Ancients is one scene, from the hero power to the choice',
     statement:
-      'On a PC, three rings of runes lock round the hero power, the ring flies open over the Shop, and inside it the six Ancients stand dark, lit only from behind. '
+      'On a PC, three wispy rings of smoke and light lock round the hero power, with no hard or runic lines, the ring flies open over the Shop, and inside it the six Ancients stand dark, lit only from behind. '
       + 'Their eyes light in pairs, the light comes up, and the three on offer grow to fill the screen under a white "Choose an Ancient" with a tight dark shadow and no outline. '
       + 'Every sound lands on what it belongs to. No effect shows the edge of its box, and no line between two panels is jagged. '
       + 'A computer that cannot draw it gets the older six panels, and the choice always comes.',
@@ -24020,6 +24020,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, Claude Code project thread 2026-12-28 (the rune gate)', quote: 'can we do the rune gate effect, but it opens to the backlit sillouettes of the ancients' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the rings: same spin and timing, a softer look)', quote: 'arent such hard lines and runic? and instead a bit more whispy and aura esque' },
       { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the title)', quote: 'remove the stroke and put a dark and tight drop shadow behind the choose an ancient text.' },
       { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-28 (box edges)', quote: 'i can see hard lines on the edge of various effects, like boxes' },
       { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the line between panels)', quote: 'the only issue im having visually is this really jagged line that forms between the wipe and choice section' },

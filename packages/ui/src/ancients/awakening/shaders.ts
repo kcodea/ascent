@@ -46,7 +46,7 @@ export const FS_HOLE = `#version 300 es
 precision highp float;in vec2 wp;out vec4 o;uniform vec2 uP;uniform float uHole,uT,uDim;uniform vec3 uCol;
 ${NOISE}
 // Clears everything outside the opening ring, so the live Shop shows there, and lights the ring's edge.
-void main(){float r=length(wp-uP),e=r-uHole-(fbm(wp*.012+uT*.5)-.5)*46.,a=smoothstep(-2.,3.,e);
+void main(){float r=length(wp-uP),e=r-uHole-(fbm(wp*.012+uT*.5)-.5)*46.,a=smoothstep(-10.,30.,e);
  if(uDim>0.){o=vec4(0.,0.,0.,a*uDim*(.34+.34*smoothstep(150.,1000.,r)));return;}
  o=vec4(uCol*exp(-max(e,0.)/34.)*.75*a,a);}`;
 export const VS_FX = `#version 300 es
@@ -54,7 +54,7 @@ layout(location=0) in vec2 p;layout(location=1) in vec2 q;layout(location=2) in 
 void main(){u=q;col=c;par=k;add=ad;gl_Position=vec4((p.x-960.)/uHw,1.-p.y/540.,0,1);}`;
 /** The effect pieces, one kind per branch. Every kind fades to nothing before its square ends. 0 glow, 1 spark,
  *  2 ring, 3 rune, 4 flare, 6 beams, 7 mist, 8 torn ring, 10 line of light, 13 dark seam, 14 the Shop stepping
- *  back, 15 the shade behind the choice's words. */
+ *  back, 15 the shade behind the choice's words, 16-19 the rings of the charge: smoke, silk, tendrils, aura. */
 export const FS_FX = `#version 300 es
 precision highp float;in vec2 u;in vec4 col;flat in vec4 par;flat in float add;out vec4 o;uniform sampler2D uAt;uniform float uT;
 ${NOISE}
@@ -68,6 +68,13 @@ void main(){int k=int(par.x+.5);float r=length(u),a=0.;vec3 c=col.rgb;
  else if(k==7){float n=fbm(u*vec2(par.w,1.6)+vec2(par.y+par.z*.25,par.z*.12));a=smoothstep(.34,.8,n)*smoothstep(1.,.30,length(u*vec2(.92,1.)));}
  else if(k==8){float n=fbm(vec2(atan(u.y,u.x)*3.,par.z));float d=abs(r-.82);a=exp(-d/(par.y*(.5+n)))*smoothstep(1.,.9,r);}
  else if(k==10){a=exp(-abs(u.x)*par.y)*smoothstep(1.,.45,abs(u.x))*smoothstep(1.,min(par.z,.97),abs(u.y));c=mix(c,vec3(1.),exp(-abs(u.x)*par.y*3.)*.8);}
+ else if(k>=16&&k<=19){float d=r-.6,an=atan(u.y,u.x),tg=par.y,sd=par.w,sp=an+log(max(r,.02)/.6)*1.5;vec2 e=vec2(cos(sp),sin(sp));
+  float w=fbm(e*1.7+vec2(sd,uT*.22)),n=0.;
+  if(k==16){n=fbm(e*2.3+vec2(d*9.,-d*7.)+w*1.6+sd*1.7-uT*.12);float q=d+(w-.5)*.20,wd=mix(.13,.085,tg);float body=exp(-q*q/(wd*wd)*(q>0.?.62:1.35));a=body*(.10+1.05*smoothstep(.36,.70,n))+.40*exp(-abs(q)*30.)*smoothstep(.3,.62,n);c=mix(c,vec3(1.),.45*exp(-abs(q)*22.)*n);}
+  else if(k==17){for(int i=0;i<5;i++){float f=float(i),ph=sd*2.+f*1.9+uT*(.5+.13*f),am=mix(.085,.040,tg),R=.6+am*sin(an*(2.+mod(f,3.))+ph)+am*.5*sin(an*(3.+f)-ph*.7)+(f-2.)*.018;float x=r-R,lit=.30+.70*pow(.5+.5*sin(an*(1.+mod(f,2.))+ph*1.3+f),1.6);a+=(.50*exp(-abs(x)*62.)+.20*exp(-max(x,0.)*15.)*smoothstep(-.012,.012,x))*lit;}a*=.62+.5*w;c=mix(c,vec3(1.),clamp(a-.45,0.,.6));}
+  else if(k==18){float N=4.+mod(sd,3.),ph=fract(an*N/6.28318+(w-.5)*.55+sd*.37),R=.6+(.5-ph)*mix(.26,.15,tg)+(w-.5)*.10,wd=mix(.018,.082,sqrt(ph)*(1.-ph*.35)),x=r-R;n=fbm(e*3.1+vec2(d*12.,sd)-uT*.2);float env=pow(ph,1.25)*smoothstep(1.,.84,ph);a=env*(exp(-x*x/(wd*wd))*(.28+.95*smoothstep(.32,.68,n))+.55*exp(-abs(x)*48.));a+=.10*exp(-d*d*60.)*n*2.;c=mix(c,vec3(1.),.6*env*exp(-abs(x)*40.));}
+  else{float o=max(d,0.);n=fbm(e*3.4+vec2(sd,sd*.7)-vec2(cos(an),sin(an))*(uT*1.1-o*2.2));float h=mix(.05,.40,n*n*1.5)*mix(1.,.72,tg);a=d<0.?exp(d*17.):pow(max(0.,1.-o/h),1.5);a*=.45+.75*n;c=mix(c,vec3(1.),.55*exp(-abs(d)*20.)*n);}
+  float g=fract(an/6.28318+.25);a*=smoothstep(par.z+.02,par.z-.22,g*.8)*mix(smoothstep(0.,.2,g)*smoothstep(1.,.86,g),1.,smoothstep(.75,1.05,par.z))*smoothstep(1.,.80,r)*smoothstep(.02,.14,r);}
  else if(k==13){float w=max(fwidth(u.x),1e-4)*1.1;a=(1.-smoothstep(par.y-w,par.y+w,abs(u.x)));}
  else if(k==14){a=.34+.34*smoothstep(150.,1000.,r*par.y);}
  else if(k==15){a=smoothstep(0.,.49,u.y*.5+.5);}

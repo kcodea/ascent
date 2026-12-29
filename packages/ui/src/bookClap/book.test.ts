@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { CARD_INDEX } from '@game/content';
 import { CONSEQUENCE_PRESENTERS } from '../choreographer/consequencePresenters';
 import { FireBuf } from '../felFire/fireMesh';
-import { bookEnd, bookPic, clapScale, clapShake, drawBook } from './bookDraw';
+import { bookEnd, bookPic, clapScale, drawBook } from './bookDraw';
 import { BOOK_CLIPS, bookMix } from './bookMix';
 import { BOOK, CLAP_AGAIN, clapAt, gainsOf, isFrontToBack, type Strength, strengthOf, strengthOfAll } from './bookTiming';
 import { PageBuf } from './pageMesh';
@@ -59,10 +60,14 @@ describe('the picture', () => {
     expect(end.pages.n).toBe(0);
     expect(end.under.n).toBe(0);
   });
-  it('leaves the card and the table exactly as they were', () => {
+  it('leaves the card exactly as it was', () => {
     expect(Math.abs(clapScale(460, 2) - 1)).toBeLessThan(0.003);
-    expect(clapShake(0, 2).x).toBeCloseTo(0); expect(clapShake(320, 2)).toEqual({ x: 0, y: 0 });
   });
+});
+
+it('never shakes the table: the only card it moves is the one it lands on, and your own copies', () => {
+  const src = readFileSync(new URL('./bookFx.ts', import.meta.url), 'utf8');
+  expect(src).not.toMatch(/shake|\.zone|\.row\b/i);
 });
 
 describe('the sound', () => {

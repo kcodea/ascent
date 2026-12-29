@@ -31,12 +31,6 @@ const bell = (t: number, a: number, b: number, c: number): number => (t < b ? ss
 /** The card's own size, `b` ms after a clap. */
 export const clapScale = (b: number, s: Strength): number => (b < 0 ? 1 : 1 + [0.13, 0.17, 0.23][s]! * Math.exp(-b * 0.011) * Math.cos(b * 0.019));
 export const CLAP_KICK_MS = 460;
-/** The table's shake, `b` ms after a clap. Picture units. */
-export function clapShake(b: number, s: Strength): { x: number; y: number } {
-  if (b < 0 || b >= 320) return { x: 0, y: 0 };
-  const k = [2.7, 4, 6.5][s]! * Math.exp(-b * 0.013) * (1 - sst(240, 320, b));
-  return { x: Math.sin(b * 0.16) * k * 0.6, y: Math.cos(b * 0.13) * k };
-}
 
 // ── pages ──
 const A = { x: 0, y: 0 }, B = { x: 0, y: 0 };

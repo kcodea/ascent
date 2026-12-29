@@ -5113,10 +5113,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'number goes up on the clap. The book is stronger when one cast gives over 100 total stats (Attack and Health together): thicker, '
       + 'with a few loose pages. Over 500 it is the great book, which runs through its pages first. All three are gold. Cast more than '
       + 'once, the same book claps once for each cast, and each clap adds its own part. After the last clap the improved number lights up on '
-      + 'every copy its caster holds. It looks the same cast by you, a minion, a rune or an opponent, in the Shop, at End of Turn and in combat.',
+      + 'every copy its caster holds. Only the minion it lands on moves: the table and the other minions never shake. '
+      + 'It looks the same cast by you, a minion, a rune or an opponent, in the Shop, at End of Turn and in combat.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28', quote: 'remove screen shake from front to back\'s animation' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'Clap shut is the best for sure but make the pages look ethereal and when they close should be on "top" of the card and not behind it' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'Make 3 tiers of strength for it now. Breakpoints when it grants total stats over 100 and then total stats over 500' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, on colours for each strength', quote: 'Eh just go back to how you had it with the all gold' },
@@ -5125,9 +5127,9 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     example: 'Front to Back at +54/+54 gives 108 stats: the thick book claps, three or four pages fly up, and the minion gains +54/+54 as it shuts.',
     currentBehaviour:
-      'Conforms as of 2026-12-27. The printed number on a held copy changes at once, as all card text does; its light comes after the clap. '
+      'Conforms as of 2026-12-28 (the shake of both rows on each clap is gone). The printed number on a held copy changes at once, as all card text does; its light comes after the clap. '
       + 'Copies held by an opponent are not shown, so they do not light. With reduced motion, or where the book cannot be drawn, the plain cast plays.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/bookClap/book.test.ts'], lastVerifiedAt: '2026-12-27' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/bookClap/book.test.ts'], lastVerifiedAt: '2026-12-28' },
   },
   {
     id: 'R-PICKY-SAME-AGAIN-01',

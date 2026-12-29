@@ -12,7 +12,7 @@ original lettering on the descriptions, title "Choose an Ancient" in white with 
 - **Fallbacks.** No WebGL 2, a lost context, or a canvas not ready in 1.5 s: the older six panels. Phones and reduced motion keep their short versions.
 - **Colours** are each hero's own theme (R-ANCIENT-COLOUR-01), made richer by `vivid`, because light added over the bright board washed the pastels out.
 - **The jagged panel line** was an un-antialiased quad. Any hard-edged shape in these shaders needs an `fwidth` edge (FX kind 13).
-- **Stand-ins.** The ring's grind and the eyes' ding are the owner's own files, not in the repo yet; two game sounds stand in, marked in the score.
+- **The mix is the owner's own, clip for clip.** The ring's grind and the eyes' ding are the owner's own files (`ancient-ring-grind`, `ancient-eyes-ding`).
 - **Not measured:** speed on a real graphics card. The cloud machine draws in software.
 - **The names are pictures** (`awakening/names-art/`), not live text: a browser's first blurred glow is slow, and this is built during the Shop.
 - **Two CSS gradients froze a frame for 160 ms each on their first draw in a fresh browser** (traced on an RTX 4090: the plate's rim, and the line under each name). Both are pictures now, baked by `scripts/ancient-light-art.py` (R-ANCIENT-FIRST-DRAW-01). A blend with five or more stops is the suspect if a first-use freeze shows up elsewhere.

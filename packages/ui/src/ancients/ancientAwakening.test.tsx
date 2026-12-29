@@ -4,6 +4,8 @@
  * hero power, the ring opens on six dark Ancients, their eyes light, the light comes up, and the three on offer grow into the
  * choice, all on one canvas; the title and the words arrive with the last beat of the owner's own sound mix.
  */
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -109,4 +111,9 @@ it('the sound lands on the picture: a slam per lock, the blast on the burst, the
 it('the dark cut between two panels is drawn with a smoothed edge, never a stepped one', () => {
   const cut = FS_FX.slice(FS_FX.indexOf('k==13'));
   expect(cut.slice(0, cut.indexOf('}'))).toMatch(/fwidth\(u\.x\).*smoothstep/s);
+});
+
+it('every clip in the mix is a real file, and the ring and the eyes play the owner\'s own two', () => {
+  for (const { clip } of AWAKEN_SCORE) expect(existsSync(resolve(__dirname, `../audio/${clip}.mp3`)), clip).toBe(true);
+  expect(AWAKEN_SCORE.filter((s) => /ring-grind|eyes-ding/.test(s.clip)).map((s) => [s.at, s.v, s.p])).toEqual([[1580, 0.72, 0.6], [2920, 0.09, -3.2], [3074, 0.09, -8.4], [3178, 0.1, -10.4]]);
 });

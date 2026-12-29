@@ -16,14 +16,12 @@ export const AWAKEN_SCORE: readonly Hit[] = [
   { clip: 'gateslam', at: 770, v: 0.14, p: 5.2 }, // ring 1 locks
   { clip: 'gateslam', at: 1110, v: 0.28, p: 2.4 },
   { clip: 'gateslam', at: 1410, v: 0.36, p: -0.9 },
-  // STAND-INS for the owner's two own files (the ring's grind at 1580 ms, v 0.72, p 0.6; the eyes' ding at v 0.09 /
-  // 0.09 / 0.10, p -3.2 / -8.4 / -10.4, c1 505 / 615 / 900, fo 820 / 700 / 850), until they are in the repo.
-  { clip: 'wipegears', at: 2130, v: 0.22, p: -3.9 },
+  { clip: `${FX}ancient-ring-grind`, at: 1580, v: 0.72, p: 0.6 }, // the owner's own file, like the ding below
   { clip: `${FX}ancient-hp-explosion`, at: 2050, v: 0.22, p: -7.4 },
   { clip: `${FX}ancient-explosion-swoosh`, at: 2082, v: 0.3 },
-  { clip: `${FX}grim-eyes-ignite`, at: 2920, v: 0.3, p: -3.2 },
-  { clip: `${FX}grim-eyes-ignite`, at: 3074, v: 0.3, p: -5.4 },
-  { clip: `${FX}grim-eyes-ignite`, at: 3178, v: 0.3, p: -7.4 },
+  { clip: `${FX}ancient-eyes-ding`, at: 2920, v: 0.09, p: -3.2, c1: 505, fo: 820 }, // the eyes, pair by pair
+  { clip: `${FX}ancient-eyes-ding`, at: 3074, v: 0.09, p: -8.4, c1: 615, fo: 700 },
+  { clip: `${FX}ancient-eyes-ding`, at: 3178, v: 0.1, p: -10.4, c1: 900, fo: 850 },
   { clip: `${FX}ancient-slam`, at: 3602, v: 0.19, p: -3.9 }, // the light comes up
   { clip: `${FX}reveal-shimmer`, at: 3610, v: 0.5, p: -1.8 },
   { clip: `${FX}ancient-pick-pulse`, at: 4480, v: 0.13, p: -2.3 }, // three are chosen

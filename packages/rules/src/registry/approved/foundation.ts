@@ -24028,8 +24028,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/ancients/awakening/ (show.ts, awakeningSound.ts, awakeningStage.ts); AncientGate.tsx; AncientOffer.tsx (thrones)' },
     ],
     currentBehaviour:
-      'Conforms in code from 2026-12-29. PARTIAL: two of the owner\'s own sounds (the ring\'s grind and the eyes) are stand-ins until the files are in the repo, '
-      + 'and the soft edges of the glows were checked by eye on filmed frames, not by a test. Phones and reduced motion keep their short versions (R-ANCIENT-PHONE-MEMORY-01).',
+      'Conforms in code from 2026-12-29. The sounds are the owner\'s own mix, clip for clip. '
+      + 'PARTIAL: the soft edges of the glows were checked by eye on filmed frames, not by a test. Phones and reduced motion keep their short versions (R-ANCIENT-PHONE-MEMORY-01).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/ancientAwakening.test.tsx'], lastVerifiedAt: '2026-12-29' },
   },
   {

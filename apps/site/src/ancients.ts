@@ -18,7 +18,7 @@ function select(doc: Document, key: string, id: string): void {
   }
 }
 
-export function initShowcase(doc: Document, key: 'ancient' | 'rune'): void {
+export function initShowcase(doc: Document, key: string): void {
   for (const tile of doc.querySelectorAll(`[data-${key}]`)) {
     const id = tile.getAttribute(`data-${key}`);
     if (!id) continue;

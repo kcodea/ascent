@@ -1,0 +1,58 @@
+// The patch notes pages (updates/<slug>/update.json, rendered by scripts/updates.mjs).
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/sections.css';
+import './styles/patch.css';
+import { initShowcase } from './ancients';
+import { applyPlatform, detectPlatform } from './platform';
+import { initScroll } from './scroll';
+
+/** Tapping a card opens it and closes the one before. With a mouse, hover does the same in the stylesheet. */
+export function initToggles(doc: Document): void {
+  const all = [...doc.querySelectorAll<HTMLElement>('[data-change], [data-toggle]')];
+  for (const el of all) {
+    el.addEventListener('click', () => {
+      const open = el.getAttribute('aria-expanded') !== 'true';
+      for (const other of all) other.setAttribute('aria-expanded', String(other === el && open));
+    });
+  }
+}
+
+/** Sections rise in the first time they are seen. */
+function initReveal(doc: Document): void {
+  const els = doc.querySelectorAll('[data-reveal]');
+  if (typeof IntersectionObserver === 'undefined') {
+    for (const el of els) el.classList.add('is-in');
+    return;
+  }
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+  }, { rootMargin: '0px 0px -12% 0px' });
+  for (const el of els) io.observe(el);
+}
+
+/** A card leans towards the mouse. */
+function initTilt(doc: Document): void {
+  for (const el of doc.querySelectorAll<HTMLElement>('[data-tilt]')) {
+    let box: DOMRect | null = null;
+    el.addEventListener('pointerenter', () => { box = el.getBoundingClientRect(); });
+    el.addEventListener('pointermove', (e) => {
+      if (!box || e.pointerType === 'touch') return;
+      const x = (e.clientX - box.left) / box.width - 0.5;
+      const y = (e.clientY - box.top) / box.height - 0.5;
+      el.style.transform = `perspective(900px) rotateX(${(-y * 9).toFixed(2)}deg) rotateY(${(x * 11).toFixed(2)}deg) translateY(-6px)`;
+    });
+    el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  applyPlatform(document, detectPlatform(navigator.userAgent, navigator.maxTouchPoints));
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  for (const row of document.querySelectorAll<HTMLElement>('[data-picker]')) initShowcase(document, row.dataset.picker!);
+  initToggles(document);
+  initReveal(document);
+  if (finePointer && !reducedMotion) initTilt(document);
+  initScroll(document, { reducedMotion, finePointer });
+});

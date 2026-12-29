@@ -1,0 +1,133 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { cardsOf, chips, markChanged, renderIndex, renderUpdate, rich, SECTION_TYPES, updatesFor, type Section } from '../scripts/updates.mjs';
+import { ART_MANIFEST } from './artManifest';
+import { pieceAt, restOf, sceneOffset, seqProgress } from './scroll';
+
+const SITE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const REPO = resolve(SITE, '../..');
+const read = (path: string): string => readFileSync(resolve(REPO, path), 'utf8');
+const all = updatesFor({ drafts: true });
+const section = (slug: string, match: (s: Section) => boolean): Section => all.find((u) => u.slug === slug)!.sections.find(match)!;
+/** Source text with TypeScript's quoting taken out, so a card's words can be looked up in it. */
+const words = (path: string): string => read(path).replace(/\\'/g, "'");
+
+describe('update pages', () => {
+  it('a draft is left out unless it is asked for', () => {
+    expect(all.length).toBeGreaterThan(0);
+    expect(updatesFor({ drafts: false }).every((u) => u.live)).toBe(true);
+    for (const u of all) expect(/name="robots" content="noindex"/.test(renderUpdate(u))).toBe(!u.live);
+  });
+
+  it('only a preview deploy carries drafts', () => {
+    expect(read('scripts/site-deploy.mjs')).toMatch(/plan\.branch === 'preview'\) process\.env\.SITE_DRAFTS = '1';\s*else delete process\.env\.SITE_DRAFTS;/);
+  });
+
+  for (const u of all) {
+    describe(u.slug, () => {
+      const html = renderUpdate(u);
+
+      it('every section has a layout, and every in-page link lands on one', () => {
+        for (const s of u.sections) expect(SECTION_TYPES).toContain(s.type);
+        for (const [, id] of html.matchAll(/href="#([\w-]+)"/g)) expect(html, id).toContain(`id="${id}"`);
+        const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+        expect(new Set(ids).size).toBe(ids.length);
+      });
+
+      it('every picture is in the art manifest or in public', () => {
+        for (const [, path] of [...html.matchAll(/(?:src="|url\(')(\/[^"']+\.(?:webp|png|jpg|svg))/g)]) {
+          const known = path.startsWith('/art/') ? path.slice(5) in ART_MANIFEST : existsSync(resolve(SITE, `public${path}`));
+          expect(known, path).toBe(true);
+        }
+      });
+
+      it('reads the way the game does: no dashes for commas, no native tooltips, no retired words', () => {
+        const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
+        expect(text).not.toMatch(/[—–]|--/);
+        expect(text).not.toMatch(/recruit phase|\boath\b/i);
+        expect(text).not.toMatch(/\*\*|==|\{\w+\}|undefined|NaN/);
+        expect(html).not.toMatch(/ title="/);
+      });
+    });
+  }
+
+  it('the index lists them all', () => {
+    const html = renderIndex(all);
+    for (const u of all) expect(html).toContain(`href="/patch-notes/${u.slug}"`);
+  });
+});
+
+describe('Shards & Stories says what the game says', () => {
+  const slug = 'shards-and-stories';
+  const items = (key: string): { id: string; text: string; ancients?: { ancient: string; text: string }[] }[] => section(slug, (s) => s.key === key).items as never;
+
+  it('the Awakenings and the legends', () => {
+    const minions = words('packages/content/src/cards/heroMinions.ts') + words('packages/content/src/nexus.ts');
+    expect(items('core')).toHaveLength(8);
+    expect(items('legend')).toHaveLength(12);
+    for (const it of items('legend')) expect(minions, it.id).toContain(it.text);
+    // An Awakening's X is a live number in the game.
+    for (const it of items('core')) expect(minions.replace('${SPELLBOUND_EVERY}', '2').replace(/\{\w+\}/g, 'X'), it.id).toContain(it.text);
+  });
+
+  it('the new heroes\' Ancients', () => {
+    const game = words('packages/sim/src/ancients.ts');
+    for (const id of ['shard-weaver', 'storyteller']) for (const a of section(slug, (s) => s.id === id).ancients as { text: string }[]) expect(game).toContain(a.text);
+  });
+
+  it('every returning hero names two of its Ancients', () => {
+    expect(items('hero')).toHaveLength(6);
+    for (const it of items('hero')) expect(new Set(it.ancients!.map((a) => a.ancient)).size, it.id).toBe(2);
+  });
+
+  it('goes live only once the heroes and Undead on it are in the game', () => {
+    const live = all.find((u) => u.slug === slug)!.live;
+    const game = words('packages/sim/src/ancients.ts');
+    const undead = words('packages/content/src/cards/set6/undead.ts');
+    const heroes = items('hero').every((it) => it.ancients!.every((a) => game.includes(a.text)));
+    const roster = section(slug, (s) => s.id === 'undead').arriving as { name: string; text: string }[];
+    if (live) expect({ heroes, undead: roster.every((c) => undead.includes(`name: '${c.name}'`)) }).toEqual({ heroes: true, undead: true });
+  });
+});
+
+describe('text and numbers', () => {
+  it('escapes before it marks up', () => {
+    expect(rich('<i> **a** ==b==')).toBe('&lt;i&gt; <b>a</b> <span class="flagged">b</span>');
+  });
+  it('marks only the words that changed', () => {
+    expect(markChanged('give **2** minions +10/+10', 'give a minion +10/+10')).toBe('give <mark>2 minions</mark> +10/+10');
+  });
+  it('shows each figure a card changed', () => {
+    const gulaag = cardsOf('2026-12-28-undead-balance').find((c) => c.now.n === 'Gulaag')!;
+    expect(chips(gulaag).join('')).toContain('<s>1/1</s> <b>4/3</b>');
+  });
+});
+
+describe('scroll depth', () => {
+  it('a scene is centred at 0 and clamped far away', () => {
+    expect(sceneOffset(1000, 800, 1000, 800)).toBe(0);
+    expect(sceneOffset(99999, 800, 0, 800)).toBe(1.6);
+  });
+  it('the pinned pieces go one by one and all land before the end', () => {
+    expect(seqProgress(0, 800, 1000, 3000)).toBe(0);
+    expect(seqProgress(9000, 800, 1000, 3000)).toBe(1);
+    expect(pieceAt(0, 0, 6)).toBe(0);
+    expect(pieceAt(0.2, 0, 6)).toBeGreaterThan(pieceAt(0.2, 1, 6));
+    for (let i = 0; i < 6; i++) expect(pieceAt(0.86, i, 6)).toBe(1);
+    expect(new Set([0, 1, 2, 3, 4, 5].map((i) => JSON.stringify(restOf(i, 6)))).size).toBe(6);
+  });
+});
+
+describe('patch.css', () => {
+  const css = read('apps/site/src/styles/patch.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  it('takes every colour from the tokens', () => expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i));
+  it('moves only with motion allowed', () => {
+    const outside = css.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/g, '');
+    expect(outside).not.toMatch(/animation(-name)?\s*:/);
+  });
+  it('has a tone for every section', () => {
+    for (const u of all) for (const s of u.sections) if (s.tone !== 'plain') expect(css, s.tone).toContain(`.tone-${s.tone} {`);
+  });
+});

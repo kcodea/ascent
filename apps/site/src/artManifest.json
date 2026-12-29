@@ -153,5 +153,453 @@
     "src": "apps/web/public/packs/chibi-pack.webp",
     "width": 360,
     "format": "webp"
+  },
+  "patch/cascades-0.webp": {
+    "src": "apps/web/public/locations/cascades/layer0.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/cascades-1.webp": {
+    "src": "apps/web/public/locations/cascades/layer1.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/cascades-2.webp": {
+    "src": "apps/web/public/locations/cascades/layer2.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/cascades-3.webp": {
+    "src": "apps/web/public/locations/cascades/layer3.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/sunkenarchive-0.webp": {
+    "src": "apps/web/public/locations/sunkenarchive/layer0.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/sunkenarchive-1.webp": {
+    "src": "apps/web/public/locations/sunkenarchive/layer1.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/sunkenarchive-2.webp": {
+    "src": "apps/web/public/locations/sunkenarchive/layer2.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/sunkenarchive-3.webp": {
+    "src": "apps/web/public/locations/sunkenarchive/layer3.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/emberforge-0.webp": {
+    "src": "apps/web/public/locations/emberforge/layer0.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/emberforge-1.webp": {
+    "src": "apps/web/public/locations/emberforge/layer1.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/emberforge-2.webp": {
+    "src": "apps/web/public/locations/emberforge/layer2.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/emberforge-3.webp": {
+    "src": "apps/web/public/locations/emberforge/layer3.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/hero-nexus.webp": "packages/ui/src/art/heroes/nexus.webp",
+  "patch/hero-tobin.webp": "packages/ui/src/art/heroes/tobin.webp",
+  "patch/core.webp": "packages/ui/src/art/minions/nexuscore.webp",
+  "patch/fable.webp": "packages/ui/src/art/minions/pip.webp",
+  "patch/shard-stone.webp": {
+    "src": "packages/ui/src/coreShard/gems/shard_stone.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/shard-pulse.webp": {
+    "src": "packages/ui/src/coreShard/gems/shard_pulse.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/shard-ember.webp": {
+    "src": "packages/ui/src/coreShard/gems/shard_ember.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/shard-battle.webp": {
+    "src": "packages/ui/src/coreShard/gems/shard_battle.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/shard-surge.webp": {
+    "src": "packages/ui/src/coreShard/gems/shard_surge.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/shard-giant.webp": {
+    "src": "packages/ui/src/coreShard/gems/shard_giant.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/shard-twin.webp": {
+    "src": "packages/ui/src/coreShard/gems/shard_twin.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/shard-mirror.webp": {
+    "src": "packages/ui/src/coreShard/gems/shard_mirror.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/shard-hungry.webp": {
+    "src": "packages/ui/src/coreShard/gems/shard_hungry.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/shard-frothing.webp": {
+    "src": "packages/ui/src/coreShard/gems/shard_frothing.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/shard-spellbound.webp": {
+    "src": "packages/ui/src/coreShard/gems/shard_spellbound.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/shard-resonant.webp": {
+    "src": "packages/ui/src/coreShard/gems/shard_resonant.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/shard-tampered.webp": {
+    "src": "packages/ui/src/coreShard/gems/shard_tampered.webp",
+    "width": 240,
+    "format": "webp"
+  },
+  "patch/core-tampered.webp": {
+    "src": "packages/ui/src/art/quests/core_tampered.webp",
+    "width": 420,
+    "format": "webp"
+  },
+  "patch/core-mirror.webp": {
+    "src": "packages/ui/src/art/quests/core_mirror.webp",
+    "width": 420,
+    "format": "webp"
+  },
+  "patch/core-twin.webp": {
+    "src": "packages/ui/src/art/quests/core_twin.webp",
+    "width": 420,
+    "format": "webp"
+  },
+  "patch/core-resonant.webp": {
+    "src": "packages/ui/src/art/quests/core_resonant.webp",
+    "width": 420,
+    "format": "webp"
+  },
+  "patch/core-hungry.webp": {
+    "src": "packages/ui/src/art/quests/core_hungry.webp",
+    "width": 420,
+    "format": "webp"
+  },
+  "patch/core-frothing.webp": {
+    "src": "packages/ui/src/art/quests/core_frothing.webp",
+    "width": 420,
+    "format": "webp"
+  },
+  "patch/core-spellbound.webp": {
+    "src": "packages/ui/src/art/quests/core_spellbound.webp",
+    "width": 420,
+    "format": "webp"
+  },
+  "patch/core-giant.webp": {
+    "src": "packages/ui/src/art/quests/core_giant.webp",
+    "width": 420,
+    "format": "webp"
+  },
+  "patch/legend-dragonslayer.webp": {
+    "src": "packages/ui/src/art/minions/fable_dragonslayer.webp",
+    "width": 480,
+    "format": "webp"
+  },
+  "patch/legend-king.webp": {
+    "src": "packages/ui/src/art/minions/fable_king.webp",
+    "width": 480,
+    "format": "webp"
+  },
+  "patch/legend-undying.webp": {
+    "src": "packages/ui/src/art/minions/fable_undying.webp",
+    "width": 480,
+    "format": "webp"
+  },
+  "patch/legend-archmage.webp": {
+    "src": "packages/ui/src/art/minions/fable_archmage.webp",
+    "width": 480,
+    "format": "webp"
+  },
+  "patch/legend-merchantprince.webp": {
+    "src": "packages/ui/src/art/minions/fable_merchantprince.webp",
+    "width": 480,
+    "format": "webp"
+  },
+  "patch/legend-bard.webp": {
+    "src": "packages/ui/src/art/minions/fable_bard.webp",
+    "width": 480,
+    "format": "webp"
+  },
+  "patch/legend-avenger.webp": {
+    "src": "packages/ui/src/art/minions/fable_avenger.webp",
+    "width": 480,
+    "format": "webp"
+  },
+  "patch/legend-inventor.webp": {
+    "src": "packages/ui/src/art/minions/fable_inventor.webp",
+    "width": 480,
+    "format": "webp"
+  },
+  "patch/legend-warlord.webp": {
+    "src": "packages/ui/src/art/minions/fable_warlord.webp",
+    "width": 480,
+    "format": "webp"
+  },
+  "patch/legend-gembaron.webp": {
+    "src": "packages/ui/src/art/minions/fable_gembaron.webp",
+    "width": 480,
+    "format": "webp"
+  },
+  "patch/legend-innkeeper.webp": {
+    "src": "packages/ui/src/art/minions/fable_innkeeper.webp",
+    "width": 480,
+    "format": "webp"
+  },
+  "patch/legend-worldeater.webp": {
+    "src": "packages/ui/src/art/minions/fable_worldeater.webp",
+    "width": 480,
+    "format": "webp"
+  },
+  "patch/card-s6_n2_conductor.webp": {
+    "src": "packages/ui/src/art/minions/n2_conductor.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-s6_n_symphony.webp": {
+    "src": "packages/ui/src/art/minions/s6_n_symphony.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-s6_n_phil.webp": {
+    "src": "packages/ui/src/art/minions/s6_n_phil.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-s6_n_chamber.webp": {
+    "src": "packages/ui/src/art/minions/s6_n_chamber.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-s6_n2_paragon.webp": {
+    "src": "packages/ui/src/art/minions/n2_paragon.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-s6_n2_fatecarver.webp": {
+    "src": "packages/ui/src/art/minions/n2_fatecarver.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-devour.webp": {
+    "src": "packages/ui/src/art/spells/devour.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-rune_bounty_board.webp": {
+    "src": "packages/ui/src/art/runes/rune_bounty_board.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-u3_bicyclebob.webp": {
+    "src": "packages/ui/src/art/minions/u3_bicyclebob.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-s6_u3_squatimus.webp": {
+    "src": "packages/ui/src/art/minions/s6_u3_squatimus.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-s6_u_loxley.webp": {
+    "src": "packages/ui/src/art/minions/s6_u_loxley.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-s6_u_gipsie.webp": {
+    "src": "packages/ui/src/art/minions/s6_u_gipsie.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-s6_u_gulaag.webp": {
+    "src": "packages/ui/src/art/minions/s6_u_gulaag.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-s6_u3_rodrick.webp": {
+    "src": "packages/ui/src/art/minions/s6_u3_rodrick.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-s6_u_gallows.webp": {
+    "src": "packages/ui/src/art/minions/s6_u_gallows.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-s6_disperse.webp": {
+    "src": "packages/ui/src/art/equipment/s6_disperse.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/med-avenge.webp": "apps/web/public/medallions/avenge.webp",
+  "patch/med-echo.webp": "apps/web/public/medallions/echo.webp",
+  "patch/med-rebirth.webp": "apps/web/public/medallions/rebirth.webp",
+  "patch/med-spell.webp": "apps/web/public/medallions/spell.webp",
+  "patch/med-rally.webp": "apps/web/public/medallions/rally.webp",
+  "patch/med-power.webp": "apps/web/public/medallions/power.webp",
+  "patch/rune-actioned.webp": {
+    "src": "packages/ui/src/art/runes/rune_actioned_beasts.webp",
+    "width": 300,
+    "format": "webp"
+  },
+  "patch/rune-fated.webp": {
+    "src": "packages/ui/src/art/runes/s6_rune_fated.webp",
+    "width": 300,
+    "format": "webp"
+  },
+  "patch/rune-bounty.webp": {
+    "src": "packages/ui/src/art/runes/rune_bounty_board.webp",
+    "width": 300,
+    "format": "webp"
+  },
+  "patch/rune-recycler.webp": {
+    "src": "packages/ui/src/art/runes/s6_rune_recycler.webp",
+    "width": 300,
+    "format": "webp"
+  },
+  "patch/shaft.webp": "apps/web/public/runeforge/shaft-basic.webp",
+  "patch/hero-fibbsy.webp": {
+    "src": "packages/ui/src/art/heroes/fibbsy.webp",
+    "width": 640,
+    "format": "webp"
+  },
+  "patch/hero-tiff.webp": {
+    "src": "packages/ui/src/art/heroes/tiff.webp",
+    "width": 640,
+    "format": "webp"
+  },
+  "patch/hero-runesmith.webp": {
+    "src": "packages/ui/src/art/heroes/runesmith.webp",
+    "width": 640,
+    "format": "webp"
+  },
+  "patch/hero-runeguard.webp": {
+    "src": "packages/ui/src/art/heroes/runeguard.webp",
+    "width": 640,
+    "format": "webp"
+  },
+  "patch/hero-harlan.webp": {
+    "src": "packages/ui/src/art/heroes/harlan.webp",
+    "width": 640,
+    "format": "webp"
+  },
+  "patch/hero-odelle.webp": {
+    "src": "packages/ui/src/art/heroes/odelle.webp",
+    "width": 640,
+    "format": "webp"
+  },
+  "patch/ancient-war.webp": {
+    "src": "packages/ui/src/art/ancients/war.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "patch/ancient-fortune.webp": {
+    "src": "packages/ui/src/art/ancients/fortune.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "patch/ancient-time.webp": {
+    "src": "packages/ui/src/art/ancients/time.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "patch/ancient-bonds.webp": {
+    "src": "packages/ui/src/art/ancients/bonds.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "patch/ancient-genesis.webp": {
+    "src": "packages/ui/src/art/ancients/genesis.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "patch/ancient-death.webp": {
+    "src": "packages/ui/src/art/ancients/death.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "patch/outskirts-0.webp": {
+    "src": "apps/web/public/locations/outskirts/layer0.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/outskirts-1.webp": {
+    "src": "apps/web/public/locations/outskirts/layer1.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/outskirts-2.webp": {
+    "src": "apps/web/public/locations/outskirts/layer2.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/outskirts-3.webp": {
+    "src": "apps/web/public/locations/outskirts/layer3.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/underbelly-0.webp": {
+    "src": "apps/web/public/locations/underbelly/layer0.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/underbelly-1.webp": {
+    "src": "apps/web/public/locations/underbelly/layer1.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/underbelly-2.webp": {
+    "src": "apps/web/public/locations/underbelly/layer2.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/underbelly-3.webp": {
+    "src": "apps/web/public/locations/underbelly/layer3.webp",
+    "width": 2200,
+    "format": "webp"
+  },
+  "patch/card-rallying-wraith.webp": "apps/site/updates/shards-and-stories/art/rallying-wraith.webp",
+  "patch/card-haunted.webp": "apps/site/updates/shards-and-stories/art/haunted.webp",
+  "patch/card-s6_u_krane.webp": {
+    "src": "packages/ui/src/art/minions/s6_u_krane.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-deathsayer.webp": {
+    "src": "packages/ui/src/art/minions/deathsayer.webp",
+    "width": 400,
+    "format": "webp"
   }
 }

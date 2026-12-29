@@ -5066,7 +5066,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Edge Fire is the one effect for every spell buff, whatever raised it and in every phase',
     statement:
       'When your Spell Power rises, Edge Fire plays: two blades of fire race round what raised it, meet under it and run '
-      + 'round the edge of each held spell that got stronger, and that spell\'s new value stands on it. It is the same for a minion, '
+      + 'round the edge of each held spell that got stronger, and that spell\'s new value stands on it, in numbers with a thin outline that leave the card\'s picture in view. It is the same for a minion, '
       + 'a rune, the hero\'s power and an Equipment, in the Shop, at End of Turn and in combat, and it plays once per gain. It '
       + 'starts on the thing that raised it: the minion\'s card, the rune\'s badge, the power or the Equipment slot. A held spell '
       + 'the gain does not change is left alone (R-HANDFX-01). A Shout waits for its minion to land (R-PLAY-FREE-FALL-01).',
@@ -5074,14 +5074,15 @@ export const FOUNDATION_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-23', quote: 'Edge fire is great. This should be our generic spell buff for any spell buff minions and runes as well.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat', quote: 'can we reduce the size of the stroke on the spell buff amount numbers? and reduce their size a bit too?' },
       { kind: 'fix-pr', ref: 'feat/spell-power-edge-fire: packages/ui/src/spellEdge/spellBuffFx.ts (fireSpellBuff, the one entry), sim spellPowerBy, core grantSpellPower(rune)' },
     ],
     example: 'Drunk Daniel at End of Turn with a Growth and a Lasso in hand: fire races round Daniel, then round Growth, and +2/+2 stands on Growth. Lasso does not react.',
     currentBehaviour:
       'Conforms as of 2026-12-23. Before, arrows rose over the minion and the spells sparked on their own, and a rune\'s gain '
       + 'in combat (Spell Tempering, Appraisal) showed nothing. With reduced motion the gain floats over its source and the '
-      + 'spells pop as before. Front to Back improving itself is not Spell Power, so it keeps its own hand cue.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellEdge/spellEdge.test.ts', 'packages/ui/src/ancientsHunchFx.test.ts', 'packages/core/src/combat/set3DragonRunesBasic.test.ts'], lastVerifiedAt: '2026-12-23' },
+      + 'spells pop as before. The numbers are 15% smaller, with a little over half the outline, from 2026-12-29. Front to Back improving itself is not Spell Power, so it keeps its own hand cue.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellEdge/spellEdge.test.ts', 'packages/ui/src/ancientsHunchFx.test.ts', 'packages/core/src/combat/set3DragonRunesBasic.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-FX-QUICK-STUDY-01',

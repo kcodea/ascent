@@ -17,7 +17,7 @@ const LAND = FREE_FALL.hangMs + FREE_FALL.fallMs;
 
 describe('the motion', () => {
   it('plays the settings the owner signed off on', () => {
-    expect(FREE_FALL).toMatchObject({ hangMs: 70, fallMs: 60, height: 0.04, tilt: 29, tiltStart: 0.2, sideLift: 12, shadow: 121, throw: 0.55, pull: 1.65, brakePast: 10, brake: 0.9, press: 0.03, pressMs: 110, rapidMs: 60, playMs: 130, grabMs: 130, speed: 1 });
+    expect(FREE_FALL).toMatchObject({ hangMs: 40, fallMs: 40, height: 0.04, tilt: 29, tiltStart: 0.2, sideLift: 12, shadow: 121, throw: 0.55, pull: 1.65, brakePast: 10, brake: 0.9, press: 0.03, pressMs: 110, rapidMs: 60, playMs: 40, grabMs: 60, speed: 1 });
   });
   it('starts exactly where it was let go, and lands flat, at board size, on its slot', () => {
     for (const o of [{}, { x: 500, y: 120, vx: 2, vy: -3 }, { x: -700, rapid: true }]) {
@@ -70,7 +70,7 @@ describe('the motion', () => {
     expect(flick(0).scale).toBeCloseTo(1.39 * grip, 6); // no jump at the release
     for (const t of sampleTimes(LAND)) {
       expect(flick(t).scale).toBeLessThanOrEqual(1.39 * grip + 1e-6);
-      if (t >= 60) expect(flick(t).scale).toBeCloseTo(slow(t).scale, 6);
+      if (t >= FREE_FALL.hangMs) expect(flick(t).scale).toBeCloseTo(slow(t).scale, 6);
     }
     expect(flick(FREE_FALL.hangMs).ease).toBeCloseTo(1 / grip, 6);
     expect(fallMotion(drop({ scale: 1.39 * grip, grip, rapid: true }))(fallLandMs(true, 200)).scale).toBeCloseTo(1, 6);
@@ -137,8 +137,8 @@ describe('the landing', () => {
     onTouchdown('a', () => ran.push('dust'));
     expect(card.hasAttribute('data-falling')).toBe(true);
     expect(isFalling('a')).toBe(true);
-    expect(fallLeadMs()).toBeCloseTo(LAND, 0);
-    expect(shopDestroyBeatRemainingMs()).toBeCloseTo(LAND, 0);
+    expect(fallLeadMs()).toBeCloseTo(FREE_FALL.playMs, 0);
+    expect(shopDestroyBeatRemainingMs()).toBeCloseTo(FREE_FALL.playMs, 0);
     expect(ran).toEqual([]);
     ends[0]!();
     expect(ran).toEqual(['sound', 'dust']);
@@ -235,21 +235,21 @@ describe('the landing', () => {
     expect(ran).toEqual(['later action']);
     resetFallConfig();
   });
-  it('starts the effects with the landing until the slider is moved', () => {
-    expect(FREE_FALL.playMs).toBe(LAND);
-    expect(FREE_FALL.grabMs).toBe(LAND);
+  it('ships with the effects starting in the air, then the grab, then the landing', () => {
+    expect(FREE_FALL.playMs).toBeLessThan(FREE_FALL.grabMs);
+    expect(FREE_FALL.grabMs).toBeLessThan(LAND);
   });
   it('has the fast drop switched off: a quick play hangs and falls like any other', () => {
     for (let i = 0; i < 4; i++) noteShopAction('play');
     armFall('a', held);
-    expect(fallLeadMs()).toBeCloseTo(LAND, 0);
+    expect(fallLeadMs()).toBeCloseTo(FREE_FALL.playMs, 0);
   });
   it('with the fast drop on, is short under rapid input, and then nothing waits for it', () => {
     setFastDrop(true);
     for (let i = 0; i < 4; i++) noteShopAction('play');
     armFall('a', held);
     expect(fallLeadMs()).toBe(0);
-    expect(fallLandMs(true)).toBeLessThan(LAND / 2);
+    expect(fallLandMs(true)).toBeLessThan(LAND);
   });
   it('does not fall under reduced motion', () => {
     const mm = window.matchMedia;

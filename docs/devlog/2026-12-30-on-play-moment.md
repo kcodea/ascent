@@ -14,3 +14,4 @@ Mike asked for a tuner "that determines how long after letting go the "on-play" 
 - **Grabbed early, it goes off early** (Mike: "the effects should go off the moment it is grabbed"): `grabbed()` lands it, runs what waited and calls
   `hurryShop` (`fx/shopHurry.ts`), which takes the rest of the wait off everything that action scheduled. The wait is baked into each delay at the
   commit, so a NEW timer that includes `fallLeadMs()` must be a `shopTimeout` / `shopFxLater`, and a new clock of its own must ask with `onShopHurry`.
+- **Ships with** (Mike, 2026-12-30): hang 40, fall 40 (so it lands at 80), on-play effect 40, sell window 60; everything else as it was.

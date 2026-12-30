@@ -23820,10 +23820,11 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'lets add another tuner that determines how long after letting go the "on-play" effect occurs, like shout as an example' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat; replaces "the MOMENT it hits the ground" above)', quote: 'it cannot be selected until it hits the ground, but we need to be able to change that separate from when it hits the ground' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'if the unit is grabbed in the time of the animation and before it lands, the effects should go off the moment it is grabbed' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat, the numbers it ships with)', quote: 'lets reduce hang to 40 and fall time to 40. lets have the on play effect at 40 and make it grabbable at 60' },
       { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, coalesceDrift.ts; packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-12-29, with the numbers he sent that day. Turned off between those dates: a minion slid into its '
+      'Conforms from 2026-12-29; since 2026-12-30 it lands 80 ms after release, its effects start at 40 and it can be grabbed at 60. Turned off between those dates: a minion slid into its '
       + 'slot in about 0.12 s and everything it did started at once (FREE_FALL_ON in freeFall.ts is the switch). The shorter drop for quick plays is built but switched off for now (FAST_DROP_ON, same file). Under reduced motion it still slides.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-30' },
   },

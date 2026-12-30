@@ -4769,6 +4769,10 @@ html.lite-art .statusbar .hero .f .heroimg, html.lite-art .combatopp-img {
    sit AFTER the bar's combat rules so they win at equal specificity. */
 body.duel-attacker-player .statusbar { z-index: 100; }
 body.duel-attacker-opp .combatopp { z-index: 100; }
+/* An attack that THROWS the struck hero across the table (Top Rope, 2026-12-30) lifts that side too, just under the attacker, so
+   the portrait passes over the board's rails and buttons. Its name and health stay up, unlike the attacker's. */
+body.duel-thrown-player .statusbar { z-index: 99; }
+body.duel-thrown-opp .combatopp { z-index: 99; }
 
 /* Hero-power box — a standalone card to the RIGHT of the hero frame (a `.statusrow` flex sibling), stretched to
    the hero's height. Sized up so an active power is an obvious button; the whole box glows when usable. */

@@ -15,7 +15,7 @@ import { Container, Texture } from 'pixi.js';
 import { COSMETIC_INDEX } from '@game/progression';
 import { HERO_ATTACK_TIER_THRESHOLDS, tierOf as sharedTierOf } from '../heroAttack/tiers';
 import { HERO_BLAST_DEFAULTS, blastPlan } from '../heroBlast/heroBlastConfig';
-import { HERO_POISON_DEFAULTS, poisonPlan } from '../heroPoison/heroPoisonConfig';
+import { attackTier } from '../heroAttack/tiers';
 import { DEV_HERO_ATTACK_CHOICES, HERO_ATTACK_STYLES, resolveHeroAttackStyle, styleOfCosmetic } from '../heroBlast/heroAttackStyle';
 import {
   AVOID_SHIFT, BLEED_CAPS, HERO_BLEED_DEFAULTS, RAKE_FAN, ZIP_FAN, lineOrientation, rakeLines, zipGeos, HERO_BLEED_RANGES, bleedCameraAt, bleedCameraFocus, bleedCues, bleedFlightMs, bleedPlan,
@@ -52,7 +52,7 @@ describe('the damage tiers (shared with every style)', () => {
       const t = plan([d], d).tier;
       expect(t, `dmg ${d}`).toBe(sharedTierOf(d));
       expect(t).toBe(blastPlan({ total: d, distance: 1600 }, HERO_BLAST_DEFAULTS).tier);
-      expect(t).toBe(poisonPlan({ total: d, distance: 1600 }, HERO_POISON_DEFAULTS).tier);
+      expect(t).toBe(attackTier(d, undefined));
     }
   });
 

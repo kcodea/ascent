@@ -21,6 +21,13 @@ import { ART_URL_GROUPS, artFor } from './art';
 
 beforeEach(() => { calls.length = 0; __resetPreloadPlan(); });
 
+/** Pictures worn by cards in no pool. An archived Season 1 fork (Deathsayer) wears its base card's picture, and an old board
+ *  can still show it, so that picture loads with the live ones although an unplayable set owns the base card. */
+const poollessArt = (): string[] => {
+  const pooled = new Set((Object.keys(SETS) as SetId[]).flatMap((id) => poolFor(id).all.map((c) => c.id)));
+  return Object.keys(CARD_INDEX).filter((id) => !pooled.has(id)).map((id) => artFor(id)).filter((u): u is string => !!u);
+};
+
 describe('splitPublicArt', () => {
   const list = [
     'playingboard.webp', 'board.jpg', 'cursors/gauntlet_open.svg', 'frames/cardplate-beast.webp',
@@ -149,7 +156,7 @@ describe('preloadBootArt: the loading gate (owner 2026-09-30: "i think id rather
   it("leaves the cards only an unplayable set owns behind the gate, in `idle` (the Collection's set picker)", () => {
     const g = new Set(preloadBootArt());
     const idle = new Set(calls.filter((c) => c.lane === 'idle').flatMap((c) => c.urls));
-    const liveArt = new Set(liveSets.flatMap(artsOf));
+    const liveArt = new Set([...liveSets.flatMap(artsOf), ...poollessArt()]);
     let behind = 0;
     for (const id of offSets) {
       for (const u of artsOf(id)) {
@@ -212,7 +219,7 @@ describe('preloadBootArt on a PHONE (owner 2026-10-18: "the iPhone crashes a lot
     expect(firstEarly?.urls).toEqual(Object.values(ART_URL_GROUPS.hero));
     const queued = new Set(calls.flatMap((c) => c.urls));
     const liveIds = new Set(liveSets.flatMap((id) => poolFor(id).all.map((c) => c.id)));
-    const liveArt = new Set([...liveIds].map((id) => artFor(id))); // a Season 1 fork wears its base card's picture
+    const liveArt = new Set([...[...liveIds].map((id) => artFor(id)), ...poollessArt()]); // a Season 1 fork wears its base card's picture
     for (const id of offSets) {
       for (const c of poolFor(id).all) {
         const u = artFor(c.id);

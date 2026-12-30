@@ -11,3 +11,5 @@ The last Undead changes from the season planner, already promised on the Shards 
 - The planner has no Gilded text. Assumed: Gilded doubles each effect.
 - Found on the way: the Shop showed Subject 1 with Shop buffs its buy never pays. `shopView` now leaves them out (R-GILD-SHOP-STATS-01). The new
   card list reshuffled `goldenOfferStats.test.ts`'s 200 seeded offers onto it.
+- The archived Deathsayer has no picture of its own, it wears the base card's. `splitCardArt` only followed forks that are in a pool, so that
+  picture would have popped in on an old board. It now follows archived forks too.

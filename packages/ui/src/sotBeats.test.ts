@@ -167,7 +167,7 @@ describe('the Shop plays the beats after the wipe (source pins)', () => {
     expect(block).toContain('setSotPlaying(true);');
     expect(RECRUIT).toContain('|| !!sotHolds.hand?.has(uid) ||');
     expect(RECRUIT).toContain('displayShop = displayShop.filter((o) => !off.has(o.uid));');
-    expect(RECRUIT).toContain('const board = sotOff?.size || gildOff || questOff.size ? run.board.filter((c) => !sotOff?.has(c.uid) && c.uid !== gildOff && !questOff.has(c.uid)) : run.board;');
+    expect(RECRUIT).toContain('const board = sotOff?.size || gildOff?.size || questOff.size ? run.board.filter((c) => !sotOff?.has(c.uid) && !gildOff?.has(c.uid) && !questOff.has(c.uid)) : run.board;');
   });
 
   it('queues the batch on its seq and plays it only when sotBeatsMayPlay (the wipe at rest), source first', () => {

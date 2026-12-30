@@ -23793,12 +23793,13 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PLAY-FREE-FALL-01',
-    title: 'A minion played from the hand hangs, then free falls onto the board, and everything it does waits for it to land',
+    title: 'A minion played from the hand hangs, then free falls onto the board, and what it does waits for its on-play moment',
     statement:
       'When a minion is played from the hand, its card plate burns off where it was let go while the bare minion hangs, then the '
       + 'minion free falls into its slot and lands flat. It keeps some of the speed of the hand toward its slot, and nothing pulls it before it '
-      + 'is let go. The play counts at the moment of release; what the player sees and hears of it (landing dust, sounds, '
-      + 'Shout, buffs, summons, destroys, Discover) starts when it touches down. While it is in the air it cannot be hovered or picked up, and it can '
+      + 'is let go. The play counts at the moment of release; its landing dust and sounds '
+      + 'start when it touches down, and what it sets off (Shout, buffs, summons, destroys, Discover) starts at its on-play moment, a set time after '
+      + 'release that is tuned apart from the landing. While it is in the air it cannot be hovered or picked up, and it can '
       + 'be the moment it lands. It never holds the player up: other cards can be played while it falls. Every drop '
       + 'is the same full one, however quickly cards are played. A flick is never a big drop: the card falls from the same height as one held first and from where it was let go, never carried further from its slot, and one let go far off is never snapped down in a jump. It falls in front of every other minion on the board. A fall that is cut short lands at once and loses nothing. Minions moved on '
       + 'the board, spells, Rubies and Magnetic merges do not fall.',
@@ -23815,12 +23816,13 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (card drop thread)', quote: 'were you able to diagnose the big flicks? we need this removed completely' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat, with the final settings: hang 70, fall 60, throw 55%, slot pull 165%, the rest unchanged)', quote: 'here are the drop speed values' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat)', quote: 'can we remove the "fast drop" functionality for now? just toggle it off?' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'lets add another tuner that determines how long after letting go the "on-play" effect occurs, like shout as an example' },
       { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, coalesceDrift.ts; packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:
       'Conforms from 2026-12-29, with the numbers he sent that day. Turned off between those dates: a minion slid into its '
       + 'slot in about 0.12 s and everything it did started at once (FREE_FALL_ON in freeFall.ts is the switch). The shorter drop for quick plays is built but switched off for now (FAST_DROP_ON, same file). Under reduced motion it still slides.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-29' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: 'R-CI-NIGHTLY-01',

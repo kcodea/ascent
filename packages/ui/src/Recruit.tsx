@@ -3295,7 +3295,7 @@ export function Recruit() {
   // hero Discover, hero-quest offer or any other opening offer waits for the lobby reveal AND the Good Luck words (the
   // reveal keeps that store active while it plays). The same signal holds the shop clock (`introPlaying` below).
   const introHold = useGoodLuckIntroActive();
-  // …and for the minion whose play opened them to land (R-PLAY-FREE-FALL-01).
+  // …and for the on-play moment of the minion whose play opened them (R-PLAY-FREE-FALL-01).
   const fallHold = useFallHold(!!run.discover || !!run.chooseOne);
   // …and for the board to rebuild after a rune is taken (R-RUNEFORGE-BREAK-01): what the rune opens comes up over the minions.
   const forgeBusy = useForgeBusy();
@@ -7818,7 +7818,7 @@ export function Recruit() {
     );
     // Only when a card actually takes the medallion pulse (R-PERF-APM-03): the unconditional write handed React a NEW
     // Set on every played Shout, bound burst or not, which is one whole extra `Recruit` render per play.
-    // Its Shout is heard and seen when it LANDS (R-PLAY-FREE-FALL-01).
+    // Its Shout is heard and seen at its on-play moment, `playMs` after it was let go (R-PLAY-FREE-FALL-01).
     const announce = (): void => {
     if (pulseFallback.length > 0) setBattlecryUids((s) => new Set([...s, ...pulseFallback]));
     // ...except when the card that just landed is the one that raised RUBY strength in this same action: the Ruby
@@ -7875,7 +7875,7 @@ export function Recruit() {
       }, 760));
     }
     };
-    afterFall(announce);
+    afterFall(announce, true);
   }, [run.board, inCombat]);
 
   // `minionPlayed` cue — fire the by-card "played from hand" binding (e.g. Void Panther → its growl). A minion

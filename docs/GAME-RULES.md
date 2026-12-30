@@ -3313,8 +3313,8 @@ best two (rule R-GILD-SUM-01). Say if you want it.", the owner answered *"yes"*.
 ### A minion played from the hand free falls onto the board (owner 2026-12-23, off until 2026-12-29, R-PLAY-FREE-FALL-01)
 
 Let a minion go and its card drifts away while the minion hangs in the air (0.07 s), keeping some of the speed of the hand toward its slot,
-then it falls into its slot (0.06 s). The play counts at once. Its sounds, dust, Shout, buffs, summons, destroys and Discover
-show when it lands. It cannot be hovered or picked up in the air, and can be the moment it lands. Other cards can be played
+then it falls into its slot (0.06 s). The play counts at once. Its landing sound and dust come when it lands. What it sets off (Shout,
+buffs, summons, destroys and Discover) shows 0.13 s after you let go, which is also when it lands; the two are tuned apart. It cannot be hovered or picked up in the air, and can be the moment it lands. Other cards can be played
 while it falls, and every drop is the same full one however quickly they come (a shorter one for quick plays is switched off for now). Reduced motion slides it into place instead.
 
 ### A spell leaves your hand before it resolves (player report 2026-12-15, R-SPELL-FREES-SLOT-01)

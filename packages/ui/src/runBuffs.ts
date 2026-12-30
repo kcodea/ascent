@@ -102,6 +102,9 @@ export interface CombatPreviewFold {
   /** Conductor's run-wide improvement grown so far this fight, per side (`improve` events carrying `conductor`). */
   conductor: number;
   conductorEnemy: number;
+  /** Orchestral improves counted so far this fight, per side (`improve` events carrying `orchestral`). */
+  orchestral: number;
+  orchestralEnemy: number;
 }
 
 const ESCALATION_RE = /improves \+(\d+)\/\+(\d+)$/;
@@ -111,11 +114,11 @@ export function combatPreviewFold(events: readonly CombatEvent[], upto: number):
   return foldPrefix(COMBAT_PREVIEW_FOLD, events, upto, undefined);
 }
 
-interface PreviewAcc { escA: number; escH: number; spellsCast: number; friendlyDeaths: number; bladeAttacks: number; scout: number; conductor: number; conductorEnemy: number }
+interface PreviewAcc { escA: number; escH: number; spellsCast: number; friendlyDeaths: number; bladeAttacks: number; scout: number; conductor: number; conductorEnemy: number; orchestral: number; orchestralEnemy: number }
 
 /** `combatPreviewFold` as a continuable fold (`choreo/prefixFold.ts`): the replay hook steps it beat by beat. */
 export const COMBAT_PREVIEW_FOLD: PrefixFoldSpec<PreviewAcc, CombatPreviewFold> = {
-  init: () => ({ escA: 0, escH: 0, spellsCast: 0, friendlyDeaths: 0, bladeAttacks: 0, scout: 0, conductor: 0, conductorEnemy: 0 }),
+  init: () => ({ escA: 0, escH: 0, spellsCast: 0, friendlyDeaths: 0, bladeAttacks: 0, scout: 0, conductor: 0, conductorEnemy: 0, orchestral: 0, orchestralEnemy: 0 }),
   step: (a, e) => {
     // Every one of these is the PLAYER's own readout, so each channel checks `side` after narrowing (an enemy
     // Quil's casts must not move your hand). `side` lives on the individual event shapes, not the union base.
@@ -125,13 +128,14 @@ export const COMBAT_PREVIEW_FOLD: PrefixFoldSpec<PreviewAcc, CombatPreviewFold> 
     else if (e.type === 'improve') {
       if (e.scout && e.side !== 'enemy') a.scout += e.scout;
       if (e.conductor) { if (e.side === 'enemy') a.conductorEnemy += e.conductor; else a.conductor += e.conductor; } // Conductor (owner 2026-10-24), either side
+      if (e.orchestral) { if (e.side === 'enemy') a.orchestralEnemy += e.orchestral; else a.orchestral += e.orchestral; } // R-S6-ORCHESTRAL-01
     } // either side's Squirl Scout stamps `scout` + `side` (R-SYMMETRY-01); an untagged one is the player's (older logs)
     else if (e.type === 'sc' && e.side === 'player') {
       const m = ESCALATION_RE.exec(e.text);
       if (m) { a.escA += Number(m[1]); a.escH += Number(m[2]); }
     }
   },
-  read: (a) => ({ escalation: { attack: a.escA, health: a.escH }, spellsCast: a.spellsCast, friendlyDeaths: a.friendlyDeaths, bladeAttacks: a.bladeAttacks, scout: a.scout, conductor: a.conductor, conductorEnemy: a.conductorEnemy }),
+  read: (a) => ({ escalation: { attack: a.escA, health: a.escH }, spellsCast: a.spellsCast, friendlyDeaths: a.friendlyDeaths, bladeAttacks: a.bladeAttacks, scout: a.scout, conductor: a.conductor, conductorEnemy: a.conductorEnemy, orchestral: a.orchestral, orchestralEnemy: a.orchestralEnemy }),
 };
 
 /**

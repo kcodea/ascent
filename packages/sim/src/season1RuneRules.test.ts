@@ -300,10 +300,10 @@ describe('Symphony, Apples, Bulwark', () => {
     s = act(s, { type: 'play', uid: 's1', toIndex: 5 });
     expect(['b1', 'b2'].filter((u) => gain(s, u, 'Symphony')[0] === 2)).toHaveLength(1);
     expect([gain(s, 'u', 'Symphony'), gain(s, 'd', 'Symphony'), gain(s, 'p', 'Symphony')]).toEqual([[2, 2], [2, 2], [0, 0]]);
-    expect(s.conductorBuff).toBe(2);
+    expect(s.orchestralImproves).toBe(1);
     s = act(s, { type: 'play', uid: 's2', toIndex: 6 });
     expect(total(s)).toBe(6 + 3 * 8);
-    expect(s.conductorBuff, 'Gilded improves by double').toBe(6);
+    expect(s.orchestralImproves, 'a Gilded one improves twice').toBe(3);
   });
   it('Apples: this Shop +2/+3, or 2 minions +1/+2', () => {
     const a = CARD_INDEX['s6_apples']!;

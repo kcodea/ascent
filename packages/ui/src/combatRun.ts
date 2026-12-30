@@ -17,7 +17,7 @@ import type { RunState } from '@game/sim';
  */
 export const COMBAT_PREVIEW_KEYS = [
   'fxSpellPowerPreview', 'fxEscalationPreview', 'fxSpellsCastPreview', 'fxFriendlyDeathPreview',
-  'fxBladeAttacksPreview', 'fxScoutPreview', 'fxConductorPreview',
+  'fxBladeAttacksPreview', 'fxScoutPreview', 'fxConductorPreview', 'fxOrchestralPreview',
 ] as const satisfies readonly (keyof RunState)[];
 
 const PREVIEW = new Set<string>(COMBAT_PREVIEW_KEYS);

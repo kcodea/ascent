@@ -296,6 +296,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   const pen = new Pen();
   pen.set = colourAt(colour);
   const uids = c.to.map((e) => (e.card as HTMLElement | null | undefined)?.dataset?.uid ?? null);
+  if (look.lasts) for (const g of T) if (g.follow) g.follow.worn = true;
   let t = -wait, stood = 0, done = false, lost = false;
   const play: Play = {
     id, key,
@@ -352,7 +353,11 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
     for (let i = 0; i < T.length; i++) {
       const g = T[i]!;
       ti = i;
-      if (look.put && g.follow?.card.classList.contains('dragsrc')) { // picked up: the effect plays on where the card was, and the light that was on the card is over
+      if (g.follow?.card.classList.contains('dragsrc') && (look.put || g.follow.update().planted)) { // picked up: the effect plays on where the card was, and the light that was on the card is over
+        if (g.follow.planted) {
+          const f = g.follow, o = g.on ? onCard(g.on, f.now.x, f.now.y, f.w) : { x: f.now.x, y: f.now.y, k: f.w / SKETCH_CARD };
+          g.spot.x = o.x; g.spot.y = o.y; g.spot.k = o.k * scale;
+        }
         g.follow = null;
         g.light?.end(); g.light = null; g.soft = false;
       }
@@ -361,7 +366,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
         if (f.gone && uids[i]) { // the row was drawn again under it (a swapped offer): go on with the card that took its place
           const el = document.querySelector(unitSelector(uids[i]!)), next = el && el !== f.card ? CardFollow.of(el) : null;
           if (!look.lasts) uids[i] = null; // once
-          if (next) { g.follow = next; f = next.update(); }
+          if (next) { next.worn = !!look.lasts; g.follow = next; f = next.update(); }
         }
         if (f.gone) {
           if (look.lasts) { g.light?.set({ a: 0, heat: 1 }, 0, 0, 1, 0); continue; } // it waits for its card to be drawn again

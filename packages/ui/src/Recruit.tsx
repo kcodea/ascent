@@ -105,6 +105,7 @@ import { SYM_KINDS } from './choreo/channels/float';
 import { cardViewEqual, stabilizeViewMap, stabilizeRefMap, stabilizeView } from './cardViewEqual';
 import { buildShopViews, type ShopViewCacheEntry } from './shopViewCache';
 import { deriveDragDecision, dragDecisionEqual, computeCastingSpell, handDragLines, handMinionCommits, handReleaseKind, NO_DRAG_DECISION, INSERT_FRAC, indexFromSlots, reorderIndexFromSlots, type DragGeo, type DragDecision } from './dragDecision';
+import { leftSpotOf } from './landingSpot';
 import { LIVE_DRAG } from './liveDrag';
 import { dragStore, useDragSlice, type DragSnapshot, type DragState } from './dragStore';
 import { QuestCard } from './QuestCard';
@@ -2293,7 +2294,7 @@ export function Recruit() {
       cardIdOf: (uid) => runRef.current.board.find((c) => c.uid === uid)?.cardId ?? null,
       measure: (uid) => {
         const el = document.querySelector<HTMLElement>(`[data-uid="${uid}"]`);
-        return el ? restingCenterOf(el) : null;
+        return leftSpotOf(uid, el) ?? (el ? restingCenterOf(el) : null);
       },
       // The gem sound. On a board `rubyLanded` cascade this fires per gem, matching the sweep the eye sees;
       // on a `shopRubied` span the cue calls it ONCE, so the whole shop volley is a single gem sound.
@@ -6524,7 +6525,7 @@ export function Recruit() {
           cardIdOf: (u) => runRef.current.board.find((c) => c.uid === u)?.cardId ?? null,
           measure: (u) => {
             const el = document.querySelector<HTMLElement>(`[data-uid="${u}"]`);
-            return el ? restingCenterOf(el) : null;
+            return leftSpotOf(u, el) ?? (el ? restingCenterOf(el) : null);
           },
         });
       }
@@ -7852,7 +7853,7 @@ export function Recruit() {
           cardIdOf: (u) => runRef.current.board.find((c) => c.uid === u)?.cardId ?? null,
           measure: (u) => {
             const el = document.querySelector<HTMLElement>(`[data-uid="${u}"]`);
-            return el ? restingCenterOf(el) : null;
+            return leftSpotOf(u, el) ?? (el ? restingCenterOf(el) : null);
           },
           // The Shout burst keeps its visuals but drops its own sound when this card's Shout raised Ruby strength.
           muteSound: uid === rubyUid,
@@ -7909,7 +7910,7 @@ export function Recruit() {
           cardIdOf: (u) => runRef.current.board.find((b) => b.uid === u)?.cardId ?? null,
           measure: (u) => {
             const el = document.querySelector<HTMLElement>(`[data-uid="${u}"]`);
-            return el ? restingCenterOf(el) : null;
+            return leftSpotOf(u, el) ?? (el ? restingCenterOf(el) : null);
           },
         },
       ));
@@ -10379,8 +10380,8 @@ export function Recruit() {
     // so the dust lands where the card ends up even while the slide is still running.
     requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(`[data-zone="warband"] .row.warband .card[data-uid="${uid}"]`);
-      const c = el && restingCenterOf(el);
-      if (!el || !c || el.matches('.dragsrc, [data-falling]')) return; // picked up again before it landed: nothing hit the table
+      const c = el && (leftSpotOf(uid, el) ?? restingCenterOf(el)); // picked up again already: the dust still rises where it came down
+      if (!el || !c) return;
       // The authored `landing-dust` def: sized to this card (`scale`, from the layout width so a mid-slide
       // transform can't shrink it) and +50% denser here than the combat-summon poof (`intensity`).
       playDef('landing-dust', { source: c, target: c },

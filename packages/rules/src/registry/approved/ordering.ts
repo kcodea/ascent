@@ -2398,17 +2398,20 @@ export const ORDERING_RULES: GameRule[] = [
     title: 'An effect the owner wants in place stays in the slot when its card is picked up or sold',
     statement:
       'Some short effects on a card belong to the spot where they went off. When the player picks that card up, to sell it or to move it, such an effect plays to its end where the card was and never travels with the pointer. '
-      + 'Until then it goes with its card like every other (R-FX-CARD-FOLLOW-01), so it still lies on a card the board itself is sliding. Paymaster Pimm\'s coins are the first of them, wherever they are used. The owner names each one.',
+      + 'Until then it goes with its card like every other (R-FX-CARD-FOLLOW-01), so it still lies on a card the board itself is sliding. Paymaster Pimm\'s coins are the first of them, wherever they are used. The owner names each one. '
+      + 'Everything a minion just played from the hand shows on itself (its landing dust, its Shout\'s burst) is one of them too: picked up, even before it landed, it leaves them on the spot where it came down.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, playing the build with the new effects', quote: "for paymaster pim's effect, the effect follows the card, can we have it play in place instead? so if i go to sell the unit right away, it doesnt drag along with him?" },
       { kind: 'code', ref: 'packages/ui/src/moveFx/look.ts (Look.put), moveFx.ts (the player lets go of a picked up card), spellLooks.ts (coin-shout)' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'is it possible to have the effect that lands play on the spot it landed? even if the sell window happened earlier than the landing?' },
+      { kind: 'code', ref: 'packages/ui/src/landingSpot.ts, noted by freeFall.ts and read by cardFollow.ts, moveFx.ts and Recruit.tsx' },
     ],
     currentBehaviour:
-      'From 2026-12-28 (claude/project-thread-df54kc). Only `coin-shout` has it: Paymaster Pimm\'s Shout, and the Golden Ruby, which plays the same coins. The light on the card itself ends as the card is picked up. '
-      + 'Every other effect on a card still goes along with a drag.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/putLooks.test.ts'], lastVerifiedAt: '2026-12-28' },
+      'From 2026-12-28 (claude/project-thread-df54kc). Only `coin-shout` has it always: Paymaster Pimm\'s Shout, and the Golden Ruby, which plays the same coins. The light on the card itself ends as the card is picked up. '
+      + 'Since 2026-12-30 a minion played from the hand leaves its effects on its spot until 1.5 s after its on-play moment. Every other effect on a card still goes along with a drag.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/putLooks.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: 'R-FX-CHOICE-CAST-01',

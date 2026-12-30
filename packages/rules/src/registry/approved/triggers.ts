@@ -2362,13 +2362,15 @@ export const TRIGGERS_RULES: GameRule[] = [
     id: 'R-S6-ORCHESTRAL-01',
     title: 'Orchestral minions (Season 1) share one improvement, and every "Improve your Orchestral minions" raises it',
     statement:
-      'Orchestral is a group of neutral minions, not a tribe: Conductor, Symphony and Phil. What each one gives is its printed amount plus one improvement they all share for the whole game, in the Shop, in hand, on the board and in combat. '
-      + 'A card that says "Improve your Orchestral minions" pays its own effect first, then raises that improvement by the amount it prints: Conductor and Symphony +2/+2, Phil +1/+1. It does so every time the effect triggers, not only when the card is played. A Shout triggered in combat gives combat stats, but the improvement stays. '
-      + 'Gilded doubles what the card gives and what it improves by. Each card prints what it gives right now. Chamber hands out a random Orchestral minion at End of Turn (Gilded 2) and is not one itself. In card text the word Orchestral is white fading to light violet with a small purple glow.',
+      'Orchestral is a group of neutral minions, not a tribe: Conductor, Symphony and Phil Harmonic. What each one gives is its printed amount plus one improvement they all share for the whole game, in the Shop, in hand, on the board and in combat. '
+      + 'A card that says "Improve your Orchestral minions" pays its own effect first, then raises that improvement by the amount it prints: Conductor and Symphony +2/+2, Phil Harmonic +1/+1. It does so every time the effect triggers, not only when the card is played. A Shout triggered in combat gives combat stats, but the improvement stays. '
+      + 'Gilded doubles what the card gives and what it improves by. Each card prints what it gives right now. Chamber hands out a random Orchestral minion at End of Turn (Gilded 2) and is not one itself. In card text the word Orchestral is white fading to light violet with a small purple glow. '
+      + 'The horn player\'s name is Phil Harmonic, never just Phil: that is the Season 1 Beast.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29 (planner text for all four cards)', quote: 'orchestra stuff looks good. i committed live, branch and build' },
+      { kind: 'owner-chat', ref: 'Mike on Discord, 2026-12-29, passed on by Kevin as the request (the name)', quote: 'oh and his name shoudl be Phil Harmonic not just Phil' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (an improve with no number)', quote: 'it improves +2/+2, like other improve effects do, it imprOves by the same amount.' },
       { kind: 'code', ref: 'packages/core/src/effects/arena.ts improveOrchestral + battlecryConductorAdjacent; packages/core/src/effects/season1Neutral.ts; packages/content/src/cards/set6/neutral.ts; packages/ui/src/cardText.ts conductorText' },
     ],

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { autoplayRun } from '../snapshot';
-import { createRunLobby, driverFor, warmLobbySeatStep } from './runLobby';
-import { buildRecording, builtRecording, recordRun } from './seats';
+import { createRunLobby, driverFor, playerOpponent, settleRunLobbyRound, warmLobbySeatStep } from './runLobby';
+import { lobbySeatRecordings } from './savedSeats';
+import { buildRecording, builtRecording, recordedSeat, recordRun } from './seats';
 
 /** R-PERF-SEAT-SLICES-01: a generated opponent is built a few ms at a time, and its boards do not depend on the cuts. */
 describe('generated seats are built in slices', () => {
@@ -24,11 +25,43 @@ describe('generated seats are built in slices', () => {
     expect(builtRecording(7202, 'mimic')).toEqual(autoplayRun(7202, 'mimic'));
   });
 
-  it('a round that needs a half-built seat finishes it on the spot', () => {
+  it('the opening Shop plays a half-built seat only as far as round 1, with the finished recording\'s board', () => {
     for (let i = 0; i < 10; i++) buildRecording(7301, 'warden', undefined, () => false);
     expect(builtRecording(7301, 'warden')).toBeNull();
-    expect(recordRun(7301, 'warden').prepare(3)?.minions).toEqual(recordRun(7301, 'warden').prepare(3)?.minions);
+    const early = recordRun(7301, 'warden').prepare(1);
+    expect(builtRecording(7301, 'warden'), 'not the whole recording').toBeNull();
+    while (!buildRecording(7301, 'warden', undefined, () => false)); // the slices carry on from there
     expect(builtRecording(7301, 'warden')).toEqual(autoplayRun(7301, 'warden'));
+    expect(early).toEqual(recordRun(7301, 'warden').prepare(1));
+    expect(early?.minions.length).toBeGreaterThan(0);
+  });
+
+  // R-PERF-SHOP-OPEN-01: the board asked for early is the board of the finished recording, every round and past its end.
+  it('asked round by round, a seat fields exactly what its finished recording fields', () => {
+    for (const [seed, hero] of [[7401, 'mimic'], [7402, 'warden'], [7403, 'soren']] as const) {
+      const live = recordRun(seed, hero);
+      const early = Array.from({ length: 24 }, (_, i) => live.prepare(i + 1));
+      const whole = recordedSeat('x', autoplayRun(seed, hero));
+      expect(early, hero).toEqual(Array.from({ length: 24 }, (_, i) => whole.prepare(i + 1)));
+    }
+  });
+
+  it('seating a table and naming the first opponent builds no whole recording', () => {
+    const lobby = createRunLobby(515151, 'warden', {}, 'set1');
+    const hybrids = lobby.seats.filter((s) => s.kind === 'hybrid');
+    expect(hybrids.length).toBeGreaterThan(0);
+    expect(playerOpponent(lobby)?.board.minions.length).toBeGreaterThan(0);
+    for (const s of hybrids) expect(builtRecording(s.seed, s.heroId, s.setId), s.heroId).toBeNull();
+  });
+
+  // R-LOBBY-SERVE-01: a save holds the whole recording of every opponent that has fought, however fast the Shop was.
+  it('a round that is fought finishes every recording, so the save holds them all', () => {
+    const lobby = createRunLobby(616161, 'warden', {}, 'set1');
+    const seated = lobby.seats.filter((s) => s.kind === 'hybrid').length;
+    expect(playerOpponent(lobby)).not.toBeNull();
+    expect(lobbySeatRecordings(lobby).hybrids).toHaveLength(0);
+    settleRunLobbyRound(lobby, { result: 'draw', playerDamage: 0, enemyDamage: 0 } as never);
+    expect(lobbySeatRecordings(lobby).hybrids).toHaveLength(seated);
   });
 
   it('warming a whole lobby in slices leaves every seat ready', () => {

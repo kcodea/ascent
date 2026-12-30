@@ -18,7 +18,7 @@ uniform vec3 uRim,uMagic;uniform vec2 uLd;uniform vec4 uClip;uniform float uClip
 ${NOISE}
 float clipA(){if(uClipOn<.5)return 1.;float x=wp.x-uClip.z*(1.-2.*wp.y/1080.),f=max(uClip.w,.9);return smoothstep(-f,f,x-uClip.x)*smoothstep(-f,f,uClip.y-x);}
 void main(){float ca=clipA();if(ca<=0.){discard;}vec2 u=uv;
- if(uFlow>0.){vec4 b=textureLod(uTex,uv,2.);vec3 c=b.rgb/max(b.a,.02);float m=max(c.r,max(c.g,c.b)),n=min(c.r,min(c.g,c.b)),sa=(m-n)/max(m,.05);
+ float ls=log2(float(textureSize(uTex,0).x)/(uMode==3?900.:1024.));if(uFlow>0.){vec4 b=textureLod(uTex,uv,max(0.,2.+ls));vec3 c=b.rgb/max(b.a,.02);float m=max(c.r,max(c.g,c.b)),n=min(c.r,min(c.g,c.b)),sa=(m-n)/max(m,.05);
   float mg=smoothstep(.80,.97,dot(normalize(c+.001),normalize(uMagic)))*smoothstep(.3,.7,sa);if(uMode==3)mg=1.;
   float k=uMode==2?smoothstep(.62,.05,uv.y)*mg:1.;
   vec2 f=vec2(fbm(uv*vec2(7.,5.)+vec2(0.,uT*.9))-.47,fbm(uv*vec2(5.,6.)+vec2(9.,uT*.8))-.47);u+=f*k*uFlow*(uMode==3?.03:.022);}
@@ -30,12 +30,12 @@ void main(){float ca=clipA();if(ca<=0.){discard;}vec2 u=uv;
   vec3 body=mix(mix(gold,uMagic,.25)*.98,mix(uRim,uMagic,.12)*.74,v)*uSat*(.30+.62*df+.42*gr)*mix(1.,.80,inr)+gold*pow(df,10.)*(1.-inr)*.75+uMagic*sw*.40;float fa=m.r*k;
   vec3 c4=body*fa+uMagic*hot*m.r*1.6+uRim*edge*uRimI*(1.-k)*1.25+uRim*m.g*uEmis*(.42*k+.30*uRimI*(1.-k))+(uMagic*m.r+uRim*m.g)*uFlash;
   float al=clamp(max(fa,m.g*uDrama*max(k,uRimI*.5)),0.,1.);o=vec4(c4,al)*uA;return;}
- vec4 t=uLod>0.?textureLod(uTex,u,uLod):texture(uTex,u);if(t.a<.003){discard;}vec3 c=t.rgb/t.a;vec3 col;
+ vec4 t=uLod>0.?textureLod(uTex,u,max(0.,uLod+ls)):texture(uTex,u);if(t.a<.003){discard;}vec3 c=t.rgb/t.a;vec3 col;
  if(uMode==1){float g=dot(c,vec3(.3,.59,.11));vec3 un=mix(vec3(g),c,.75)*.085;float sw=.88+.12*sin(uT*.7+uv.y*4.);col=mix(un,c*(1.-.25*uDrama*smoothstep(.35,1.,uv.y))*mix(1.,sw,uDrama),uLit)+c*uFlash*.7+uRim*uFlash*.08;col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,uSat);o=vec4(col,1.)*t.a*ca*uA;}
  else if(uMode==2){vec2 px=vec2(1./1024.,1./1536.)*3.;const vec3 lw=vec3(.3,.59,.11);
-  float gx=dot(textureLod(uTex,u+vec2(px.x,0),1.5).rgb-textureLod(uTex,u-vec2(px.x,0),1.5).rgb,lw),gy=dot(textureLod(uTex,u+vec2(0,px.y),1.5).rgb-textureLod(uTex,u-vec2(0,px.y),1.5).rgb,lw);
+  float gx=dot(textureLod(uTex,u+vec2(px.x,0),max(0.,1.5+ls)).rgb-textureLod(uTex,u-vec2(px.x,0),max(0.,1.5+ls)).rgb,lw),gy=dot(textureLod(uTex,u+vec2(0,px.y),max(0.,1.5+ls)).rgb-textureLod(uTex,u-vec2(0,px.y),max(0.,1.5+ls)).rgb,lw);
   vec3 n=normalize(vec3(-gx*4.,-gy*4.,1.));vec2 ld=normalize(uLd+1e-4);float df=clamp(dot(n,normalize(vec3(ld*.9,.62))),0.,1.3);
-  vec2 ud=ld*vec2(1.,.6667);float r1=1.-textureLod(uTex,u+ud*.030,3.6).a,r2=1.-textureLod(uTex,u+ud*.0085,1.6).a;float rim=r1*r1*.5+r2*.85;rim*=smoothstep(.15,.9,t.a);
+  vec2 ud=ld*vec2(1.,.6667);float r1=1.-textureLod(uTex,u+ud*.030,max(0.,3.6+ls)).a,r2=1.-textureLod(uTex,u+ud*.0085,max(0.,1.6+ls)).a;float rim=r1*r1*.5+r2*.85;rim*=smoothstep(.15,.9,t.a);
   float m=max(c.r,max(c.g,c.b)),nn=min(c.r,min(c.g,c.b)),sa=(m-nn)/max(m,.05);float em=smoothstep(.86,.985,dot(normalize(c+.001),normalize(uMagic)))*smoothstep(.35,.8,sa)*smoothstep(.3,.85,m);
   float foot=mix(1.,.45,uDrama*smoothstep(.55,1.,uv.y));
   vec3 un=c*vec3(.035,.035,.055)+c*em*uEmis;vec3 li=c*mix(1.,.45+.95*df,uDrama*.75)*foot+c*em*uEmis*.10;

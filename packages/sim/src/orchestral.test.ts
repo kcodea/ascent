@@ -1,4 +1,4 @@
-/** ORCHESTRAL (Season 1, R-S6-ORCHESTRAL-01): Conductor, Symphony and Phil share one run-wide improvement; Chamber hands them out. */
+/** ORCHESTRAL (Season 1, R-S6-ORCHESTRAL-01): Conductor, Symphony and Phil Harmonic share one run-wide improvement; Chamber hands them out. */
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX, forkedCardId, poolFor } from '@game/content';
 import { combatSide, makeRng, simulate, type BoardMinion } from '@game/core';
@@ -15,12 +15,17 @@ const run = (over: Partial<RunState>): RunState => ({ ...createRun(1), setId: 's
 const got = (s: RunState, uid: string): number[] => { const c = s.board.find((x) => x.uid === uid)!, d = CARD_INDEX[c.cardId]!; return [c.attack - d.attack, c.health - d.health]; };
 
 describe('Orchestral minions', () => {
-  it('are Conductor, Symphony and Phil; the season sells all four cards', () => {
+  it('are Conductor, Symphony and Phil Harmonic; the season sells all four cards', () => {
     const pool = poolFor('set7').buyable;
     expect(pool.filter((c) => c.orchestral).map((c) => c.id).sort()).toEqual([C, P, S].sort());
     expect(pool.some((c) => c.id === H)).toBe(true);
     expect(pool.some((c) => c.id === 'n2_conductor'), 'the old one left with its fork').toBe(false);
     expect(forkedCardId('set7', 'n2_conductor')).toBe(C);
+  });
+
+  it('the horn player is Phil Harmonic; only the Beast is just Phil', () => {
+    expect(CARD_INDEX[P]!.name).toBe('Phil Harmonic');
+    expect(poolFor('set7').buyable.filter((c) => c.name === 'Phil').map((c) => c.id)).toEqual(['s6_b_phil']);
   });
 
   it('a Conductor played improves Phil, and Phil sold improves Conductor', () => {

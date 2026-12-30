@@ -24269,8 +24269,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Generated opponents are built a few milliseconds at a time',
     statement:
       'A generated opponent\'s recording is built in short slices during the opening Shop, never as one block. How it is cut never changes a '
-      + 'board: the recording is the same, action for action, as one built in a single go. A round that needs an opponent who is only part '
-      + 'built finishes them on the spot.',
+      + 'board: the recording is the same, action for action, as one built in a single go. The opening Shop may '
+      + 'show an opponent who is only part built. A round that is fought finishes every opponent first, so a save always holds their boards.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -24298,6 +24298,25 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'npm run perf stood in front of the Runeforge on turn 6 with every hero, and perf:late in front of the Ancient awakening on round 9, both reporting "within budget".',
     currentBehaviour: 'Conforms from 2026-12-29 for npm run perf and npm run perf:late.',
     enforcement: { kind: 'scenario', refs: ['packages/tools/src/perfBot.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-PERF-SHOP-OPEN-01',
+    title: 'Opening the Shop does only the work that frame needs',
+    statement:
+      'When a game opens its first Shop, that moment pays only for the screen the player is about to see. The first opponent is played as '
+      + 'far as round 1, never through their whole game, and their boards are the ones their finished recording holds. Nothing '
+      + 'reads the page\'s layout inside the commit unless the first picture needs it: a position that only a later animation uses, or that a '
+      + 'corner button sits on, is read just before the next paint. A sound the Shop cannot need yet is prepared on idle time.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, performance pass request, 2026-12-29', quote: 'open a new thread for a performance pass / code review of the entire game' },
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md, memory fps-bar-160)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/seats.ts (recordingUpTo, recordRun.prepare, recordingFieldsBoard); packages/ui/src/LobbyPanel.tsx (the reflow\'s first read); packages/ui/src/friends/dock/bottomLeft.ts (useBottomLeftAnchor); packages/ui/src/sfx.ts (warmWipeGate)' },
+    ],
+    example: 'Drawing the lobby rail for the first time used to play the first opponent\'s whole recorded game, only to name them as your next fight.',
+    currentBehaviour: 'PARTIAL from 2026-12-29. The enforced part is the opponent: seating a table and naming the first opponent builds no whole recording, and every early board equals the finished recording\'s. The layout reads and the sound have no test of their own. Seating generated opponents still checks each one inside the hero pick.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/seatSlices.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-ANCIENT-AWAKENING-01',
@@ -24391,5 +24410,22 @@ export const FOUNDATION_RULES: GameRule[] = [
       "Fixed 2026-12-29 in every location's hero select. Before: the blurred water used the reveal's perspective ripples, which squeeze to hairlines at the far left and right of a wide lake. Water is kept off "
       + 'nearer pieces only where the map says so (The Sunken Archive); the motes keep their own small soft edge.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/locationReveal/locationReveal.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-ANCIENT-SHARP-01',
+    title: 'The Calling of the Ancients is as sharp as the screen it is played on',
+    statement:
+      'The Calling is drawn with every pixel the screen has, up to 4K, and never drawn small and stretched. The paintings of the six Ancients hold enough detail for a 4K screen, '
+      + 'and each computer loads them only as large as its own screen shows them. A computer that cannot keep up may draw fewer pixels, never fewer frames.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code project thread 2026-12-29 (sharper Ancients)', quote: 'how possible is it to get new images of the ancients in higher resolution through higgsfield?' },
+      { kind: 'owner-chat', ref: 'Mike, same project 2026-12-29 (full-size drawing, and all three layers of all six)', quote: 'just do them all' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/awakening/sharpness.ts (canvasScale, sheetScale), awakeningStage.ts, shaders.ts (blur levels follow the sheet size); packages/ui/src/art/ancients/panels/' },
+    ],
+    currentBehaviour:
+      'Conforms in code from 2026-12-29 (before that the canvas stopped at 1920 x 1200 pixels). PARTIAL: the tests hold the sizes; the frame rate at 1440p and 4K can only be measured on a real graphics card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/awakening/sharpness.test.ts', 'packages/ui/src/artMaxSize.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
 ];

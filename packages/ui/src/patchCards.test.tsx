@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 /** R-PATCHNOTES-CARDS-01: the rows, the green and red, the bold words, the old and new card, the filters, and the data files. */
 import { act } from 'react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mount, type Mounted } from './renderedText.mount';
 import { PATCH_NOTES } from './patchNotes';
@@ -64,5 +66,35 @@ describe('patch note cards', () => {
         expect(!c.was || valueChanges(c).length > 0 || !!textChange(c) || 'kw' in c.was || 'power' in c.was || 'g' in c.was, `${slug} ${c.now.n}`).toBe(true);
       }
     }
+  });
+});
+
+/** R-PATCHNOTES-CARDS-02: the preview is in front of the "Updated to vX" window, and starts beside it. */
+describe('the preview over the update window', () => {
+  const css = (f: string): string => readFileSync(resolve(process.cwd(), 'packages/ui/src', f), 'utf8');
+  const layer = (f: string, sel: string): number => Number(new RegExp(`^\\${sel} \\{[^}]*z-index: (\\d+)`, 'm').exec(css(f))?.[1]);
+  it('sits on a higher layer than the window and its dimmer, in the same host', () => {
+    expect(layer('updatedPanel.css', '.updpanel-scrim')).toBeGreaterThan(0);
+    expect(layer('patchCards.css', '.pnpair')).toBeGreaterThan(layer('updatedPanel.css', '.updpanel-scrim'));
+  });
+  it('starts right of the window when there is room, and stays put on the Patch Notes page', () => {
+    const rect = Element.prototype.getBoundingClientRect;
+    const vw = window.innerWidth;
+    // The window ends at 85% of the screen, past where the preview would start on its own.
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      return this.classList.contains('updpanel') ? new DOMRect(0, 0, Math.round(vw * 0.85), 500) : new DOMRect(0, 0, 10, 10);
+    };
+    const leftIn = (cls: string): number => {
+      ui = mount(<div className={cls}><PatchCardRows cards={[rodrick]} detailed={false} /></div>);
+      const row = document.querySelector('.pncard.can')!;
+      act(() => { row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
+      const left = parseFloat(document.querySelector<HTMLElement>('.pnpair')!.style.left);
+      ui.unmount(); ui = null;
+      return left;
+    };
+    try {
+      expect(leftIn('updpanel')).toBe(Math.round(vw * 0.85) + 16);
+      expect(leftIn('page')).toBeLessThan(Math.round(vw * 0.85));
+    } finally { Element.prototype.getBoundingClientRect = rect; }
   });
 });

@@ -35,8 +35,9 @@ function Face({ card, old, gilded }: { card: PatchCard; old: PatchCard | null; g
 }
 const turnOf = (c: PatchCardChange, label: string): string => valueChanges(c).find((v) => v.label === label)?.turn ?? '';
 
-/** The pair, placed once per hover at the right of the screen, level with its row, so the names stay readable. */
-const Pair = memo(function Pair({ change, top }: { change: PatchCardChange; top: number }): JSX.Element {
+/** The pair, placed once per hover at the right of the screen, level with its row, so the names stay readable.
+ *  `clear` = the right edge of the update window it was opened from: the pair starts past it where the screen has room. */
+const Pair = memo(function Pair({ change, top, clear }: { change: PatchCardChange; top: number; clear: number }): JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const plateK = useMemo(previewPlateK, []);
@@ -46,9 +47,9 @@ const Pair = memo(function Pair({ change, top }: { change: PatchCardChange; top:
     const host = ref.current;
     if (!host) return;
     const at = rectToStage(host.getBoundingClientRect()), b = paintedBox(host) ?? { l: at.left, t: at.top, r: at.right, b: at.bottom }, vp = stageViewport();
-    const w = b.r - b.l, h = b.b - b.t, left = Math.max(8, Math.min(vp.w - w - 28, (vp.w - w) / 2 + vp.w * 0.24)), y = Math.max(40, Math.min(top - h / 2, vp.h - h - 24));
+    const w = b.r - b.l, h = b.b - b.t, left = Math.max(8, Math.min(vp.w - w - 28, Math.max((vp.w - w) / 2 + vp.w * 0.24, clear + 16))), y = Math.max(40, Math.min(top - h / 2, vp.h - h - 24));
     setPos({ left: Math.round(left - (b.l - at.left)), top: Math.round(y - (b.t - at.top)) });
-  }, [top]);
+  }, [top, clear]);
   const style = { left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? undefined : 'hidden', '--ch': `${PREVIEW_CH}px`, '--cw': `${Math.round(PREVIEW_CH * 0.752)}px`, '--ccw': `${PREVIEW_CCW}px`, '--k': k, '--plate-k': plateK } as CSSProperties;
   return createPortal(
     <div ref={ref} className={`pnpair${change.now.k === 'rune' ? ' runes' : ''}`} style={style} aria-hidden>
@@ -61,9 +62,14 @@ const Pair = memo(function Pair({ change, top }: { change: PatchCardChange; top:
 
 function Row({ change, detailed }: { change: PatchCardChange; detailed: boolean }): JSX.Element {
   const [top, setTop] = useState<number | null>(null);
+  const clear = useRef(0);
   const touch = useRef(false);
   const { now } = change, values = valueChanges(change), text = textChange(change), can = drawn(now.k);
-  const open = (el: Element): void => { const r = rectToStage(el.getBoundingClientRect()); setTop(r.top + r.height / 2); };
+  const open = (el: Element): void => {
+    const r = rectToStage(el.getBoundingClientRect()), win = el.closest('.updpanel');
+    clear.current = win ? rectToStage(win.getBoundingClientRect()).right : 0;
+    setTop(r.top + r.height / 2);
+  };
   const on = can ? {
     tabIndex: 0,
     onPointerEnter: (e: PointerEvent) => { touch.current = e.pointerType === 'touch'; if (!touch.current) open(e.currentTarget); },
@@ -88,7 +94,7 @@ function Row({ change, detailed }: { change: PatchCardChange; detailed: boolean 
         </span>
       )}
       {detailed && !change.was && <span className="pncard-text"><span className="new"><span dangerouslySetInnerHTML={{ __html: mdBold(now.x) }} /></span></span>}
-      {top !== null && <Pair change={change} top={top} />}
+      {top !== null && <Pair change={change} top={top} clear={clear.current} />}
     </li>
   );
 }

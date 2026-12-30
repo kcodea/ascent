@@ -257,6 +257,10 @@ export const CASES: ProcCase[] = [
       return buys(full, [{ cardId: N(0) }, { cardId: N(9) }, { cardId: N(1) }]).procs;
     },
   },
+  {
+    hero: 'underdweller', ancient: 'bonds', phase: 'shop', fires: 2, note: 'two buys; the second completes a triple',
+    run: () => buys(pickedRun('underdweller', 'bonds', { board: [body('a', N(0))] }), [{ cardId: N(0) }, { cardId: N(0) }]).procs,
+  },
   // ── MEMBRANCE ─────────────────────────────────────────────────────────────────────────────────────────────────
   {
     hero: 'membrance', ancient: 'genesis', phase: 'shop', fires: 1, note: 'the first Memory buy of the turn comes with a copy; the second does not',

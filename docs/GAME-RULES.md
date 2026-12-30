@@ -892,12 +892,11 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   recoil off the foe, a coil, a dash back in and its own impact, each harder than the last (I one hit; II a double; III a
   combo of three with a finisher, the blow landing once on the finisher; IV a rampage of five slams that speed up, then the
   hero rears way back and brings an overhead haymaker down on the foe with a flaming crescent, a rage shockwave, molten
-  cracks and an ember storm, the blow landing on the haymaker). **Poison Darts** is the sixth, `attack_poison`
-  ("Venom Volley", a placeholder name; Legendary, from chests; R-PROG-ATTACK-12): after the same damage formation the hero
-  flicks small poison darts that thunk into the struck hero and stick at varied angles, with venom splashes and a sickly
-  green tint (I one dart; II two in quick succession; III a fan of five, the blow landing once on the last; IV six darts
-  stick round the face, glow and swell, are sucked into one point and burst in a toxic cloud, the blow landing on the
-  burst). **Frost Nova** is the seventh, `attack_frost` ("Frost Nova", a placeholder name; Legendary, from chests;
+  cracks and an ember storm, the blow landing on the haymaker). **Venom Volley** is the sixth, `attack_poison`
+  (Legendary, from chests; R-PROG-ATTACK-12; "Bad Blood" since 2026-12-30): after the same damage formation the hero looses
+  one dart, glowing veins spread from the wound over the struck hero's portrait, beat like a heart and burst (I a small
+  sting; II halfway and one beat; III the whole face and two beats; IV the veins lash out across the table on every beat;
+  the blow lands once, on the burst). **Frost Nova** is the seventh, `attack_frost` ("Frost Nova", a placeholder name; Legendary, from chests;
   R-PROG-ATTACK-13): after the same damage formation, faceted icicles crystallise round the hero's portrait and fire at the
   struck hero, shattering into shards while frost creeps over its edge (I one; II two; III a volley of five, the blow
   landing once on the last; IV four icicles, then a frost nova rolls across the screen from the attacker to the target,
@@ -920,14 +919,10 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   streaks down onto it and detonates: a white-hot flash, shockwaves, a fire nova racing outward, a fireball rolling up into
   a mushroom of smoke, burning debris flung out on arcs, a pillar of fire engulfing the struck hero and a scorch (the blow
   landing on the detonation). **Grave Call** is
-  the tenth, `attack_undead` ("Grave Call", a placeholder name; Legendary, from chests; R-PROG-ATTACK-17): a flat undead
-  attack in spectral green and teal over purple-black. After the same damage formation a grave circle turns under the
-  hero and ghost wisps spiral in, then: I a spectral skull pops out of the hero, shrieks, flies at the struck hero
-  trailing afterimages and bites it, bursting into wisps and bone; II two skulls; III skeletal hands claw up round the
-  struck hero and drag it down while a swarm of eight ghost wisps strikes it, then a big skull finishes it (the blow
-  landing once, on that bite); IV a grave rift tears open between the heroes, a giant skull maw rises out of it,
-  shrieks, lunges and chomps the struck hero (the blow landing on the chomp), and a wave of necrotic mist washes out.
-  The maw always stays whole on screen. **The
+  the tenth, `attack_undead` (Legendary, from chests; R-PROG-ATTACK-17; "Soul Rip" since 2026-12-30): after the same damage
+  formation teal tendrils hook the struck hero's soul, drag a ghost of their own portrait out across the table and let it
+  snap back into them (the blow landing on the snap back). The bigger the hit, the more tendrils and the further it is
+  dragged, to the middle of the table at IV. **The
   Stampede** is the eleventh, `attack_beast` ("Stampede", a placeholder name; Legendary, from chests; R-PROG-ATTACK-18): a
   beast chomp rush in feral green and amber. After the same damage formation the hero crouches and growls, then spirit
   wolves (heads of feral energy with streaming manes and gleaming fangs) leap from it at the struck hero, and as each
@@ -936,15 +931,11 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   last); IV six chomps round the face, then a colossal beast's jaws rise far above and below the struck hero, creep in and
   SLAM shut over the whole portrait (the blow landing on the slam), and the beast roars (shockwave rings and speed lines,
   FX only). **Banana
-  Cannon** is the twelfth, `attack_banana` ("Oona's Banana Cannon", a placeholder name; Legendary, from chests;
-  R-PROG-ATTACK-19), built on King Oona's own card FX: her painted banana (spinning with backspin) is every projectile
-  and her painted juice splat every impact, with her juice particles and clips. After the same damage formation a golden
-  flourish opens on the hero and it flings bananas on high lobbed arcs: I one; II a double; III a barrage of eight (the
-  blow landing once, on the last); IV four warm-ups, then a giant golden banana arcs high, hangs (a crown glint, a flat
-  golden target ring), and lands stuck in the struck hero's rim; the striking portrait dashes over and slams it in six
-  times, reeling far back between slams, driving it deeper each time (only its end sticks out by the last), a crater and
-  cracks spreading, extra bursts of banana juice splats from the fourth slam on (no blood); the sixth slam bursts it into a massive splat and a banana shower, and no dark crater ring is left behind (the
-  blow landing there). While it slams, the striking portrait is drawn on top of the banana. **Hemorrhage** is
+  Cannon** is the twelfth, `attack_banana` ("Oona's Banana Cannon"; Legendary, from chests; R-PROG-ATTACK-19; "Full Auto,
+  Jammed In" since 2026-12-30): after the same damage formation Oona's own painted cannon swings out in front of the hero and
+  fires a burst of bananas (I none; II two; III five; IV ten), the last and biggest one sticks out of the struck hero's
+  face, and the striking portrait charges in and hammers it deeper (I once; II twice; III three times; IV four times, the
+  last wound up from across the table) until it bursts in golden juice (no blood; the blow landing on the last slam). **Hemorrhage** is
   the thirteenth, `attack_bleed` ("Hemorrhage", a placeholder name; Legendary, from chests; R-PROG-ATTACK-21): a stylised
   crimson slashing attack, drawn flat. After the same damage formation the hero draws back and swings: each slash
   looses a crimson crescent that turns to its cut and runs through the struck hero's face, a white seam drawing behind it,
@@ -1036,8 +1027,8 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   launched from light, the top look a held beat of quiet and one enormous shell blooming over the struck hero) and
   `attack_glass` ("Fourth Wall", moved down from Ancient by the owner: the SCREEN is a pane of glass the blow chips,
   webs, breaks and finally shatters; it has a coded Knockout variant but, as an Epic, a knockout plays its plain top
-  look); two LEGENDARIES, `attack_wrestle` ("Top Rope": both portraits wrestle, a chop, a body slam, an elbow drop from
-  the top of the screen, and ring ropes, a clothesline, the pin and a three count) and `attack_combo` ("Flawless": an
+  look); two LEGENDARIES, `attack_wrestle` ("Top Rope": "Slingshot" since 2026-12-30, the struck hero is
+  whipped across the table into a glowing rope, flung back and clotheslined, further the bigger the hit) and `attack_combo` ("Flawless": an
   arcade fighting game combo whose counter ends on the blow's real damage, the top look a super with input glyphs and
   K.O.); and three ANCIENTS, `attack_warhost` ("Warhost", the Ancient of War: an army of tiny soldiers, from one eager
   spearman to the whole host; its Knockout variant keeps soldiers cheering round the banner with a prismatic shock and

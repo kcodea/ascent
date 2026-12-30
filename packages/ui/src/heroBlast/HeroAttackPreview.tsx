@@ -12,7 +12,6 @@ import { heroBladesPreviewSpeed } from '../heroBlades/heroBladesConfig';
 import { playHeroEnraged } from '../heroEnraged/heroEnraged';
 import { heroEnragedPreviewSpeed } from '../heroEnraged/heroEnragedConfig';
 import { playHeroPoison } from '../heroPoison/heroPoison';
-import { heroPoisonPreviewSpeed } from '../heroPoison/heroPoisonConfig';
 import { playHeroFrost } from '../heroFrost/heroFrost';
 import { heroFrostPreviewSpeed } from '../heroFrost/heroFrostConfig';
 import { playHeroHoly } from '../heroHoly/heroHoly';
@@ -20,11 +19,9 @@ import { heroHolyPreviewSpeed } from '../heroHoly/heroHolyConfig';
 import { playHeroFire } from '../heroFire/heroFire';
 import { heroFirePreviewSpeed } from '../heroFire/heroFireConfig';
 import { playHeroUndead } from '../heroUndead/heroUndead';
-import { heroUndeadPreviewSpeed } from '../heroUndead/heroUndeadConfig';
 import { playHeroBeast } from '../heroBeast/heroBeast';
 import { heroBeastPreviewSpeed } from '../heroBeast/heroBeastConfig';
 import { playHeroBanana } from '../heroBanana/heroBanana';
-import { heroBananaPreviewSpeed } from '../heroBanana/heroBananaConfig';
 import { playHeroBleed } from '../heroBleed/heroBleed';
 import { heroBleedPreviewSpeed } from '../heroBleed/heroBleedConfig';
 import { playHeroCards } from '../heroCards/heroCards';
@@ -50,7 +47,6 @@ import { playHeroCombo } from '../heroCombo/heroCombo';
 import { playHeroWrestle } from '../heroWrestle/heroWrestle';
 import { heroBaseballPreviewSpeed } from '../heroBaseball/heroBaseballConfig';
 import { heroComboPreviewSpeed } from '../heroCombo/heroComboConfig';
-import { heroWrestlePreviewSpeed } from '../heroWrestle/heroWrestleConfig';
 import { playHeroSoccer } from '../heroSoccer/heroSoccer';
 import { playHeroPong } from '../heroPong/heroPong';
 import { heroSoccerPreviewSpeed } from '../heroSoccer/heroSoccerConfig';
@@ -97,13 +93,13 @@ const RUNNERS: Record<string, { play: (o: HeroAttackOptions & { textures?: null 
   arcana: { play: (o) => playHeroArcana(o), speed: heroArcanaPreviewSpeed },
   blades: { play: (o) => playHeroBlades(o), speed: heroBladesPreviewSpeed },
   enraged: { play: (o) => playHeroEnraged(o), speed: heroEnragedPreviewSpeed },
-  poison: { play: (o) => playHeroPoison(o), speed: heroPoisonPreviewSpeed },
+  poison: { play: (o) => playHeroPoison(o), speed: () => 1 },
   frost: { play: (o) => playHeroFrost(o), speed: heroFrostPreviewSpeed },
   holy: { play: (o) => playHeroHoly(o), speed: heroHolyPreviewSpeed },
   fire: { play: (o) => playHeroFire(o), speed: heroFirePreviewSpeed },
-  undead: { play: (o) => playHeroUndead(o), speed: heroUndeadPreviewSpeed },
+  undead: { play: (o) => playHeroUndead(o), speed: () => 1 },
   beast: { play: (o) => playHeroBeast(o), speed: heroBeastPreviewSpeed },
-  banana: { play: (o) => playHeroBanana(o), speed: heroBananaPreviewSpeed },
+  banana: { play: (o) => playHeroBanana(o), speed: () => 1 },
   bleed: { play: (o) => playHeroBleed(o), speed: heroBleedPreviewSpeed },
   cards: { play: (o) => playHeroCards(o), speed: heroCardsPreviewSpeed },
   chess: { play: (o) => playHeroChess(o), speed: heroChessPreviewSpeed },
@@ -116,7 +112,7 @@ const RUNNERS: Record<string, { play: (o: HeroAttackOptions & { textures?: null 
   basketball: { play: (o) => playHeroBasketball(o), speed: heroBasketballPreviewSpeed },
   baseball: { play: (o) => playHeroBaseball(o), speed: heroBaseballPreviewSpeed },
   combo: { play: (o) => playHeroCombo(o), speed: heroComboPreviewSpeed },
-  wrestle: { play: (o) => playHeroWrestle(o), speed: heroWrestlePreviewSpeed },
+  wrestle: { play: (o) => playHeroWrestle(o), speed: () => 1 },
   soccer: { play: (o) => playHeroSoccer(o), speed: heroSoccerPreviewSpeed },
   pong: { play: (o) => playHeroPong(o), speed: heroPongPreviewSpeed },
   void: { play: (o) => playHeroVoid(o), speed: heroVoidPreviewSpeed },

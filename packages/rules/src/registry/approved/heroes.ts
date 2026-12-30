@@ -3369,7 +3369,7 @@ export const HEROES_RULES: GameRule[] = [
     title: "Underdweller × Ancient of Bonds: a copy of a minion you control gives both +8/+8, improving",
     statement:
       "With the Ancient of Bonds, a minion that arrives in your hand (a buy, a Discover, a grant, a combat copy at settle) and shares its card with a minion on your board gives that card and the left-most matching board minion +X/+X, permanently. "
-      + "X starts at +8/+8 and improves by +8/+8 after each trigger. Gilded and plain copies of a card match each other. A triple's Gilded result and a summon are not arrivals.",
+      + "X starts at +8/+8 and improves by +8/+8 after each trigger. Gilded and plain copies of a card match each other. A triple's Gilded result and a summon are not arrivals, but the copy that completes the triple is (R-ANCUNDER-07).",
     domain: 'heroes',
     status: 'approved',
     evidence: [
@@ -5985,5 +5985,21 @@ export const HEROES_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms from 2026-12-30. The Storyteller, The Shard Weaver and Priestess had none before. The test checks that the file exists; that a person heard it first is by convention.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/heroSelectLines.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-ANCUNDER-07',
+    title: 'Underdweller × Ancient of Bonds: the copy that completes a triple counts, and the Gilded minion keeps both gains',
+    statement:
+      'With the Ancient of Bonds, a copy that arrives in your hand and completes a triple (or any Gild made from copies) is still a copy of a minion you control. '
+      + 'Both copies gain the current +X/+X, then they Gild, so the Gilded minion carries both gains, and X improves. '
+      + 'If the left-most matching board minion did not go into the triple, it keeps its own gain. A triple made with no copy on the board gives nothing.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-30 (decision card: what Ancient of Bonds gives when the copy completes a triple)', quote: 'Buff both copies, then Gild' },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts ancientNoteTriple / ancientOnCardsGained; packages/sim/src/reducer.ts checkTriples' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-30 (player report). Before, the copies combined ahead of the action boundary that looks for arrivals, so the copy that completed a triple gave no stats and did not improve the power.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsUnderdweller.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
 ];

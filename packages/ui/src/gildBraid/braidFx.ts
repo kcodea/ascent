@@ -40,9 +40,11 @@ const isHand = (card: Element): boolean => card.closest('[data-zone="hand"]') !=
 const shapeOf = (card: Element, hand: boolean): HTMLElement | null => card.querySelector<HTMLElement>(hand ? '.cardplate' : '.cframe-img:not(.cshadow), .tframe-img:not(.cshadow)');
 
 interface Ghost { box: HTMLElement; place: Place; /** Its size where it stood: a dragged card and a Discover option are larger. */ k: number }
-/** The copy as the player last saw it, standing where it stood. It never carries the card's name: nothing may find it. */
-function stand(s: GildSource): Ghost | null {
-  if (!s.el || typeof document === 'undefined') return null;
+/** The copy as the player last saw it, built but not on the page yet. It never carries the card's name: nothing may find it. The three
+ *  steps (all built, all measured, all placed) are what keeps the page to ONE layout for a triple. */
+interface Raised { s: GildSource; hand: boolean; box: HTMLElement; copy: HTMLElement }
+function raise(s: GildSource): Raised | null {
+  if (!s.el) return null;
   const hand = s.hand === true, box = document.createElement('div'), copy = s.el.cloneNode(true) as HTMLElement;
   for (const n of [copy, ...copy.querySelectorAll('[data-uid]')]) n.removeAttribute('data-uid');
   copy.classList.remove('popin', 'popdelay', 'dragsrc');
@@ -62,10 +64,15 @@ function stand(s: GildSource): Ghost | null {
   // Laid out at the size its row gives it, then scaled: what is in a card is sized off the row, not off the card's own box.
   Object.assign(box.style, { left: `${at.left}px`, top: `${at.top}px`, width: hand ? `${toStage(s.w ?? 0)}px` : 'var(--ccw)', height: hand ? `${toStage(s.h ?? 0)}px` : 'var(--ccw)' });
   box.appendChild(inner);
-  stageHost().appendChild(box);
-  const r = copy.getBoundingClientRect(), b = box.getBoundingClientRect();
+  return { s, hand, box, copy };
+}
+interface Sized extends Raised { r: DOMRect; b: DOMRect; own: number; tilt: number }
+/** Only reads. */
+const size = (g: Raised): Sized => ({ ...g, r: g.copy.getBoundingClientRect(), b: g.box.getBoundingClientRect(), own: g.copy.offsetWidth, tilt: g.hand ? turnOf(g.copy) : 0 });
+/** Only writes: standing exactly where it stood. */
+function stand({ s, hand, box, r, b, own, tilt }: Sized): Ghost | null {
   if (r.width <= 0) { box.remove(); return null; }
-  const ref = hand ? REF.hand : REF.board, tilt = hand ? turnOf(copy) : 0, k = hand ? 1 : (s.w ?? r.width) / r.width, s0 = (copy.offsetWidth * k) / ref.box, drop = toScreen(ref.drop * s0);
+  const ref = hand ? REF.hand : REF.board, k = hand ? 1 : (s.w ?? r.width) / r.width, s0 = (own * k) / ref.box, drop = toScreen(ref.drop * s0);
   // Its middle goes back exactly where it was, whatever its row used to do to it, and it shrinks about the middle of its shape.
   const mx = r.left + r.width / 2, my = r.top + r.height / 2, px = mx - Math.sin(tilt) * (drop / k), py = my + Math.cos(tilt) * (drop / k), cx = s.x - Math.sin(tilt) * drop, cy = s.y + Math.cos(tilt) * drop;
   box.style.transformOrigin = `${toStage(px - b.left)}px ${toStage(py - b.top)}px`;
@@ -91,18 +98,24 @@ export interface BraidOpts { /** Which set of the same action this is. */ index?
  */
 export function playBraid(sources: readonly GildSource[], card: HTMLElement, o: BraidOpts = {}): boolean {
   if (typeof document === 'undefined' || !sources.length || !pixiFx.renderer) return false;
-  const hand = isHand(card), shape = shapeOf(card, hand), f = CardFollow.of(card), q = shape?.getBoundingClientRect();
-  if (!f || !shape || !q || q.width <= 0) return false;
-  const size = shape.offsetWidth / (hand ? REF.hand : REF.board).shape, scale = toScreen(1) * size;
+  const hand = isHand(card), shape = shapeOf(card, hand);
+  if (!shape) return false;
+  const raised = sources.map(raise), page = document.createDocumentFragment();
+  for (const g of raised) if (g) page.appendChild(g.box);
+  stageHost().appendChild(page);
+  // Everything is read here, in one go, before anything is written.
+  const f = CardFollow.of(card), q = shape.getBoundingClientRect(), sized = raised.map((g) => g && size(g));
+  if (!f || q.width <= 0) { for (const g of raised) g?.box.remove(); return false; }
+  const big = shape.offsetWidth / (hand ? REF.hand : REF.board).shape, scale = toScreen(1) * big;
   // From the middle of the frame (what `f` follows) to the middle of the whole shape, on the level card.
   const ox = q.left + q.width / 2 - f.now.x, oy = q.top + q.height / 2 - f.now.y, c0 = Math.cos(f.now.tilt), s0 = Math.sin(f.now.tilt), vx = ox * c0 + oy * s0, vy = oy * c0 - ox * s0, k0 = f.now.s;
   const Z: Place = { x: 0, y: 0, hand, tilt: 0, s: 1 };
   const ghosts: (Ghost | null)[] = [];
-  const P = sources.map((src): Place => {
-    const g = stand(src);
+  const P = sources.map((src, i): Place => {
+    const at = sized[i], g = at ? stand(at) : null;
     ghosts.push(g);
-    const p = g?.place ?? { x: src.x, y: src.y, hand: false, tilt: 0, s: size, bare: true };
-    return { ...p, x: p.x / scale, y: p.y / scale, s: (p.s ?? 1) / size };
+    const p = g?.place ?? { x: src.x, y: src.y, hand: false, tilt: 0, s: big, bare: true };
+    return { ...p, x: p.x / scale, y: p.y / scale, s: (p.s ?? 1) / big };
   });
   const plan = planBraid(P.length), stage = pool.pop() ?? new Stage(), pace = braidPace(), wait = (o.index ?? 0) * braidConfig().next * pace, look = { s: 1, a: 1, hot: 0, glow: 0 };
   if (import.meta.env.DEV) last = { sources, uid: card.dataset.uid };

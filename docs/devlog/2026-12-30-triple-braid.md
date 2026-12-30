@@ -10,3 +10,4 @@ and the speed and gaps are in `gildBraid/braidConfig.ts`. After trying it he rai
 - A copy is laid out at its row's size and then scaled. Stretching the box instead put the glow off the card, because a card's art is sized by `--ccw`.
 - The old `gild-trail` def stays: the Ancients use it.
 - Not measured: frame rate on a real graphics card.
+- The copies are all built, then all measured, then all placed: one layout for a triple. Doing each in turn made the first frame of it long (12 ms to 5 ms here).

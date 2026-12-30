@@ -67,6 +67,7 @@ export function sideFromSnapshot(snap: BoardSnapshot, fallbackTier: number, pool
     deathrattles: snap.deathrattles ?? 0,
     spellsCast: snap.spellsCast ?? 0, // enemy Umbral Energy
     conductorBuff: snap.conductorBuff ?? 0, // enemy Conductor's snowball — its re-fires pay the OWNER's N
+    orchestralImproves: snap.orchestralImproves ?? 0, // and its Orchestral improves
     beastBuyAtk: snap.beastBuyAtk ?? 0, // enemy Beast aura
     impAtk: snap.impAura?.attack ?? 0, // enemy Imp Aura → correctly-sized enemy Imp summons
     impHp: snap.impAura?.health ?? 0,

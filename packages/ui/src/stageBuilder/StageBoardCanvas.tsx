@@ -72,7 +72,7 @@ export function roundCardViews(draft: GauntletStage, round: number): CardView[] 
       deathrattlesTriggered: buffs.deathrattles, rubyCasts: buffs.rubyCasts, rubyBonus: buffs.rubyBonus,
       fodderConsumed: buffs.fodderConsumed, undeadBuyAtk: buffs.undeadBuyAtk, soulsmanGold: 0, impAura: buffs.impAura,
       revelerX: buffs.revelerX, spiritsPlayed: buffs.spiritsPlayed, squirlScoutBuff: buffs.squirlScoutBuff,
-      conductorBuff: buffs.conductorBuff, goldSpent: buffs.goldSpentThisTurn,
+      conductorBuff: buffs.conductorBuff, orchestralImproves: buffs.orchestralImproves, goldSpent: buffs.goldSpentThisTurn,
     }) : null;
     return {
       name: def?.name ?? m.cardId,

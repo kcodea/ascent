@@ -262,6 +262,7 @@ export function fuzzCombatSide(r: Rng, set: FuzzPool, tag: string, board: BoardM
     impAtk: r.int(3),
     impHp: r.int(3),
     conductorBuff: r.int(3),
+    orchestralImproves: 0, // no draw: a new one would move every seed after it
     fodderConsumedAtk: r.int(3),
     fodderConsumedHp: r.int(3),
     beastBuyAtk: r.int(3),

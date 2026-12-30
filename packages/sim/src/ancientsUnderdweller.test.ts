@@ -171,33 +171,33 @@ describe('Underdweller × TIME: "After combat: get a plain copy of the first ene
   });
 });
 
-describe('Underdweller × BONDS: "When you get a copy of a minion you control, give both copies +2/+2 and improve this."', () => {
-  it('buying a copy of a board minion gives both +2/+2, then +4/+4 the next time; printed live', () => {
+describe('Underdweller × BONDS: "When you get a copy of a minion you control, give both copies +8/+8 (owner 2026-12-29, was +2/+2) and improve this."', () => {
+  it('buying a copy of a board minion gives both +8/+8, then +16/+16 the next time; printed live', () => {
     let s = picked('bonds', { board: [card('a', N(0)), card('b', N(1))] });
-    expect(heroPowerText(s)).toContain('give both copies **+2/+2** and improve this by **+2/+2**');
+    expect(heroPowerText(s)).toContain('give both copies **+8/+8** and improve this by **+8/+8**');
     const d0 = CARD_INDEX[N(0)]!;
     s = buy(s, N(0));
-    expect(s.hand.find((c) => c.cardId === N(0))).toMatchObject({ attack: d0.attack + 2, health: d0.health + 2 });
-    expect(at(s, 'a')).toMatchObject({ attack: d0.attack + 2, health: d0.health + 2 });
+    expect(s.hand.find((c) => c.cardId === N(0))).toMatchObject({ attack: d0.attack + 8, health: d0.health + 8 });
+    expect(at(s, 'a')).toMatchObject({ attack: d0.attack + 8, health: d0.health + 8 });
     expect(at(s, 'b').attack).toBe(CARD_INDEX[N(1)]!.attack);
-    expect(s.ancients!.underBondsGain).toBe(4);
-    expect(heroPowerText(s)).toContain('give both copies **+4/+4**');
+    expect(s.ancients!.underBondsGain).toBe(16);
+    expect(heroPowerText(s)).toContain('give both copies **+16/+16**');
     s = buy({ ...s, hand: [] }, N(1), 'p');
-    expect(at(s, 'b').attack).toBe(CARD_INDEX[N(1)]!.attack + 4);
-    expect(s.ancients!.underBondsGain).toBe(6);
+    expect(at(s, 'b').attack).toBe(CARD_INDEX[N(1)]!.attack + 16);
+    expect(s.ancients!.underBondsGain).toBe(24);
   });
   it('a minion you do not control, or a different Ancient: nothing', () => {
     const s = buy(picked('bonds', { board: [card('a', N(0))] }), N(2));
     expect(s.hand[0]!.attack).toBe(CARD_INDEX[N(2)]!.attack);
-    expect(s.ancients!.underBondsGain).toBe(2);
+    expect(s.ancients!.underBondsGain).toBe(8);
     const t = buy(picked('time', { board: [card('a', N(0))] }), N(0));
     expect(t.hand[0]!.attack).toBe(CARD_INDEX[N(0)]!.attack);
   });
   it('a Soulkeeper pick that copies a board minion counts', () => {
     let s = fight(picked('bonds', { board: [card('a', N(0), { attack: 90, health: 90 }), card('b', N(1), { attack: 1, health: 90 })] }), [{ cardId: N(1), attack: 0, health: 1 }]);
     s = take(s, N(1));
-    expect(s.hand.find((c) => c.cardId === N(1))!.attack).toBe(CARD_INDEX[N(1)]!.attack + 2);
-    expect(at(s, 'b').attack).toBe(1 + 2);
+    expect(s.hand.find((c) => c.cardId === N(1))!.attack).toBe(CARD_INDEX[N(1)]!.attack + 8);
+    expect(at(s, 'b').attack).toBe(1 + 8);
   });
 });
 
@@ -205,7 +205,7 @@ describe('Underdweller × save / restore and determinism', () => {
   it('the Bonds amount and the War graves survive a JSON round trip', () => {
     let s = buy(picked('bonds', { board: [card('a', N(0))] }), N(0));
     s = JSON.parse(JSON.stringify(s)) as RunState;
-    expect(heroPowerText(s)).toContain('**+4/+4**');
+    expect(heroPowerText(s)).toContain('**+16/+16**');
     let w = fight(picked('war', { board: [card('a', N(0), { attack: 50, health: 2 })] }), [{ cardId: 'sandbag', attack: 5, health: 400 }]);
     w = JSON.parse(JSON.stringify(w)) as RunState;
     expect(take(w, N(0)).hand.find((c) => c.cardId === N(0))).toMatchObject({ attack: 50, health: 2 });

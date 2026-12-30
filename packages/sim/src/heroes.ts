@@ -22,7 +22,7 @@ export type HeroPowerKind =
   | 'grantWard' // Warden: spend Gold — give a friendly minion a permanent Ward (Divine Shield), then +5 Attack to every Warded minion (active, targeted)
   | 'scalingGold' // Bagger Ben: gain Gold now, the payout climbing +1 each turn (active, untargeted, once/game)
   | 'cheapMinions' // Hermit Hank (passive): shop minions cost 2 Gold, but tavern-ups cost 1 more
-  | 'summitLock' // Brackus (passive): turn-1 Tier 7 Discover, locked until 70 Gold is spent this run
+  | 'summitLock' // Brackus (passive): turn-1 Tier 7 Discover, locked until 65 Gold is spent this run
   | 'discoLock' // Disco Dan (passive): turn-1 sequential Discover T6→T4→T2, each locked in hand until that shop tier
   | 'questChronos' // Chronos (passive): buy 4 End-of-Turn minions → get a Chronos (resolved in the buy case)
   | 'heroQuest' // Fi & Coran (passive): on turn 1, Discover ONE of two quests from that hero's own private list
@@ -45,20 +45,20 @@ export type HeroPowerKind =
   | 'possession' // RETIRED with Atrius (2026-07-20). Kept so saves/replays of old runs still resolve;
   //                the Start-of-Combat machinery in simulate.ts remains as an unused primitive.
   | 'fourPeat' // Gorr (passive): buy 3 minions in one turn → a plain copy of one of them at random (once/turn)
-  | 'pocketMagic' // Merrin: get a random Shop spell to hand (active, untargeted, 1 Gold)
+  | 'pocketMagic' // Merrin: get a random Shop spell to hand (active, untargeted, 1 Gold); every 10 friendly deaths bank a charge
   | 'dice' // Gambler: roll a die, gain that much Gold, then the power is locked for that many turns (active, 1 Gold)
   | 'copyMachine' // Xerox: copy a friendly board minion into your hand (active, targeted, once per game)
   | 'clearance' // Frantic Frank: refresh the Shop; its minions cost 2 Gold this turn (active, untargeted, once per turn)
-  | 'contraband' // Pete (passive): every 3rd refresh appends a minion from the tier above your Shop tier
+  | 'contraband' // Pete (passive): every 2nd refresh, the 2 right-most Shop minions are from the tier above your Shop tier
   | 'companyRate' // Foreman Flint (passive): Dwarf Shop minions cost 2 Gold
   | 'unitedFront' // Emissary (passive): SoC — one friendly of each type +1/+1 per spell cast this game
   | 'archive' // Quillen: once/turn, archive a chosen friendly/Shop minion; every 3rd → Discover from those tribes
-  | 'roundedSpellbook' // Hunch: a copy of the last spell you cast — 3 Gold, dropping 1 per turn since the last use
+  | 'roundedSpellbook' // Hunch: a copy of the last spell you cast — 2 Gold, dropping 1 per turn since the last use
   | 'vanguard' // Emerald Warden (passive): every tavern-up also hands you a random minion of the tier you just reached
   | 'soulkeeper' // Underdweller: 3 Gold — Discover among the minions that DIED last combat, either side
   | 'empowerment' // Albus: 1 Gold — a Shop minion becomes a Discover from the tier above it
   | 'investment' // Bram: 1 Gold/turn banked; the 5th Gold invested pays out a random Gilded minion
-  | 'luckySeat' // Croupier Ayse (passive): each Shop roll may arrive Enchanted; 3 Enchanted buys pay a prize
+  | 'luckySeat' // Croupier Ayse (passive): each Shop roll may arrive Enchanted; 2 Enchanted buys pay a prize
   | 'exhibition' // Odelle (passive): play a minion BETWEEN two others of three distinct types → all three buffed
   | 'buyout' // Harlan: take the whole Shop, then reroll it. 11 Gold, −1 per turn, re-based on use
   | 'soulbind' // Sable: bond your outermost minions for a turn — a stat gain on one mirrors onto the other
@@ -156,6 +156,17 @@ export interface HeroDef {
    *  `practiceHeroes` unless the caller asks for a Duos deal, and never in `powerDiscoverPool`. */
   duosOnly?: boolean;
 }
+
+// OWNER BALANCE 2026-12-29: the native numbers more than one file reads. The printed power texts below say the same.
+/** Brackus (Summit): Gold spent this run before the Tier 7 pick unlocks (70 before). */
+export const SUMMIT_LOCK_GOLD = 65;
+/** Hunch (Rounded Spellbook): the price right after a use, before it drops 1 per turn (3 before). */
+export const SPELLBOOK_START_COST = 2;
+/** Ayse (Lucky Seat): Enchanted cards bought per reward (3 before). */
+export const LUCKY_SEAT_NEED = 2;
+/** Pete (Contrabanana): Refreshes per Contrabanana (3 before), and the right-most Shop minions each upgrades (1 before). */
+export const CONTRABANANA_EVERY = 2;
+export const CONTRABANANA_COUNT = 2;
 
 export const HEROES: HeroDef[] = [
   {
@@ -379,7 +390,7 @@ export const HEROES: HeroDef[] = [
       name: 'Summit',
       kind: 'summitLock',
       passive: true, // resolved at run start (the locked Tier 7 Discover) + the play-gate on the locked card
-      text: 'At the start of the game, **Discover** a **Tier 7** minion. It is locked until you spend **70 Gold**.',
+      text: 'At the start of the game, **Discover** a **Tier 7** minion. It is locked until you spend **65 Gold**.',
     },
   },
   {
@@ -538,7 +549,7 @@ export const HEROES: HeroDef[] = [
     name: 'Gorr',
     blurb: 'Buy three, and a fourth walks itself home.',
     resolve: 30,
-    armor: 23, // +10 owner 2026-12-01 (was 13)
+    armor: 25, // owner balance 2026-12-29: 23 -> 25
     power: {
       name: 'Four Peat',
       kind: 'fourPeat',
@@ -575,7 +586,7 @@ export const HEROES: HeroDef[] = [
       kind: 'pocketMagic',
       cost: 1,
       untargeted: true, // fires immediately: a random Shop spell to hand
-      text: 'Get a random Shop spell.',
+      text: 'Get a random Shop spell. Every **10** friendly deaths, gain a charge.', // the charge: owner balance 2026-12-29 (`pocketCharge.ts`)
     },
   },
   {
@@ -661,8 +672,8 @@ export const HEROES: HeroDef[] = [
     power: {
       name: 'Contrabanana',
       kind: 'contraband',
-      passive: true, // resolved in the roll case: every 3rd refresh upgrades the right-most offer a tier
-      text: 'Every third refresh, the right-most Shop minion is from the tier above your Shop tier.',
+      passive: true, // resolved in the roll case: every 2nd refresh upgrades the 2 right-most offers a tier
+      text: 'Every **2** Refreshes, your **2** right-most Shop minions are from the tier above your Shop tier.', // owner balance 2026-12-29
     },
   },
   {
@@ -712,15 +723,15 @@ export const HEROES: HeroDef[] = [
     name: 'Hunch',
     blurb: 'He never forgets a page. He just waits for the price to drop.',
     resolve: 30,
-    armor: 25, // owner balance 2026-12-10: 24 -> 25; // +10 owner 2026-12-01 (was 14) // owner balance 2026-11-01: 10 -> 14
+    armor: 15, // owner balance 2026-12-29: 25 -> 15; 2026-12-10: 24 -> 25; // +10 owner 2026-12-01 (was 14) // owner balance 2026-11-01: 10 -> 14
     power: {
       name: 'Rounded Spellbook',
       kind: 'roundedSpellbook',
-      // NO static `cost` — the shrinking price (3, −1 per turn since the last use, floor 0) is charged in the
+      // NO static `cost` — the shrinking price (`SPELLBOOK_START_COST`, −1 per turn since the last use, floor 0) is charged in the
       // reducer and the coin shows the LIVE value (the dragonTamer/dynamiteDig pattern; a def-level cost would
       // double-charge via the shared block).
       untargeted: true,
-      text: 'Get a copy of the last spell you cast. Costs **3 Gold**, reduced by 1 each turn.',
+      text: 'Get a copy of the last spell you cast. Costs **2 Gold**, reduced by 1 each turn.',
     },
   },
   {
@@ -741,7 +752,7 @@ export const HEROES: HeroDef[] = [
     name: 'Underdweller',
     blurb: 'Nothing that falls down here stays lost for long.',
     resolve: 30,
-    armor: 19, // +10 owner 2026-12-01 (was 9)
+    armor: 23, // owner balance 2026-12-29: 19 -> 23
     power: {
       name: 'Soulkeeper',
       kind: 'soulkeeper',
@@ -824,7 +835,7 @@ export const HEROES: HeroDef[] = [
     name: 'Membrance',
     blurb: 'She remembers every board that ever stood against her, and sells you the copy.',
     resolve: 30,
-    armor: 18, // +10 owner 2026-12-01 (was 8)
+    armor: 20, // owner balance 2026-12-29: 18 -> 20
     power: {
       name: 'Memory',
       kind: 'memory',
@@ -856,12 +867,12 @@ export const HEROES: HeroDef[] = [
     name: 'Ayse',
     blurb: 'The house always seats you somewhere interesting.',
     resolve: 30,
-    armor: 25, // +10 owner 2026-12-01 (was 15) // owner balance 2026-11-06: 10 -> 15
+    armor: 18, // owner balance 2026-12-29: 25 -> 18
     power: {
       name: 'Lucky Seat',
       kind: 'luckySeat',
       passive: true,
-      text: 'Buy **3** Enchanted cards for a reward.',
+      text: 'Buy **2** Enchanted cards for a reward.',
     },
   },
   {

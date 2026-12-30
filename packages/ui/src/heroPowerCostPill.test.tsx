@@ -41,11 +41,11 @@ beforeEach(() => { ui = mount(<div />); });
 afterEach(() => { ui.unmount(); });
 
 describe('the cost coin on adopted hero powers', () => {
-  it('Void: Rounded Spellbook (slot 0) prints 3 on the pick turn; Empowering Vines (slot 1) is a passive, no coin', () => {
+  it('Void: Rounded Spellbook (slot 0) prints 2 on the pick turn; Empowering Vines (slot 1) is a passive, no coin', () => {
     show(voidWith('hunch', 'rayse', 4));
     const [p0, p1] = panels();
     expect(p0 && p1, 'both slots render').toBeTruthy();
-    expect(coinOf(p0!), 'slot 0: the coin is back, at the full 3').toBe('3');
+    expect(coinOf(p0!), 'slot 0: the coin is back, at the full 2').toBe('2');
     // On the medallion itself (owner 2026-12-03); the main power has no name pill at all.
     expect(p0!.querySelector('.hpwrap > .hpcost'), 'slot 0: the coin sits on the medallion').toBeTruthy();
     expect(p0!.querySelector('.hptitle, .hphead .hplabel'), 'slot 0: no name pill').toBeNull();
@@ -57,11 +57,9 @@ describe('the cost coin on adopted hero powers', () => {
   it('the coin tracks the wave from the PICK turn, exactly as the native hero from wave 1', () => {
     const s = voidWith('hunch', 'rayse', 4);
     show({ ...s, wave: 5 });
-    expect(coinOf(panels()[0]!), 'wave N+1 → 2').toBe('2');
-    show({ ...s, wave: 6 });
-    expect(coinOf(panels()[0]!), 'wave N+2 → 1').toBe('1');
+    expect(coinOf(panels()[0]!), 'wave N+1 → 1').toBe('1');
     show({ ...createRun(3, 'hunch'), phase: 'recruit', wave: 1, embers: 20 } as RunState);
-    expect(coinOf(panels()[0]!), 'native Hunch, wave 1').toBe('3');
+    expect(coinOf(panels()[0]!), 'native Hunch, wave 1').toBe('2');
   });
 
   it('slot 1 renders the coin for a costed adopted power too (Dragon Tamer → 5)', () => {

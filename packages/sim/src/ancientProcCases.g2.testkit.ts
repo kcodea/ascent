@@ -141,11 +141,17 @@ export const CASES: ProcCase[] = [
     note: 'two Enchanted minion buys fire, a plain buy between them does not',
     run: () => ciaBuys(pickedRun('cia', 'war', CIA), [[AY(0), true], [AY(1), false], [AY(2), true]]).procs,
   },
-  // GENESIS: completing Lucky Seat (the 3rd Enchanted buy) pays a copy; buys 1 and 2 are ticks. Two cycles = two fires.
+  // GENESIS: completing Lucky Seat (the 2nd Enchanted buy) pays a copy; the 1st is a tick. Two cycles = two fires.
   {
     hero: 'cia', ancient: 'genesis', phase: 'shop', fires: 2,
-    note: 'six Enchanted buys = two Lucky Seat completions',
-    run: () => ciaBuys(pickedRun('cia', 'genesis', CIA), Array.from({ length: 6 }, (_, i) => [AY(i), true] as [string, boolean])).procs,
+    note: 'four Enchanted buys = two Lucky Seat completions',
+    run: () => ciaBuys(pickedRun('cia', 'genesis', CIA), Array.from({ length: 4 }, (_, i) => [AY(i), true] as [string, boolean])).procs,
+  },
+  // BONDS: each Lucky Seat completion buffs the board's edges.
+  {
+    hero: 'cia', ancient: 'bonds', phase: 'shop', fires: 2,
+    note: 'four Enchanted buys = two Lucky Seat completions',
+    run: () => ciaBuys(pickedRun('cia', 'bonds', { ...CIA, board: [body('a', AY(5)), body('b', AY(6))] }), Array.from({ length: 4 }, (_, i) => [AY(i), true] as [string, boolean])).procs,
   },
   // TIME: the End-of-Turn grant's own beat (Enchanted buys this turn > 0).
   {

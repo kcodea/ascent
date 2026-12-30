@@ -659,6 +659,30 @@ export const RETIRED_RULES: RetiredRule[] = [
     retiredAt: '2026-11-16',
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsCassen.test.ts"], lastVerifiedAt: '2026-11-16' },
   },
+  {
+    id: 'R-ANCPASS3-01',
+    why: "Superseded by R-ANCPETE-09 (hero balance, owner 2026-12-29): Pete × Ancient of Time upgrades a frozen Shop at End of Turn. Two right-most minions are the power itself now (R-PETE-01).",
+    retiredAt: '2026-12-30',
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-ANCPETE-04',
+    why: "Superseded by R-ANCPETE-08 (hero balance, owner 2026-12-29): Pete × Ancient of Genesis gives an Indy. Two right-most minions are the power itself now (R-PETE-01).",
+    retiredAt: '2026-12-30',
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-ANCPETE-05',
+    why: "Superseded 2026-11-16 by R-ANCPASS3-01, itself superseded by R-ANCPETE-09 (hero balance, owner 2026-12-29).",
+    retiredAt: '2026-12-30',
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-ANCPASS1-02',
+    why: "Superseded by R-ANCAYSE-07 (hero balance, owner 2026-12-29): Lucky Seat itself needs 2 now (R-LUCKYSEAT-01), so Ayse × Ancient of Bonds went back to its edge buff. Owner picked: \"Bring back the earlier version\"",
+    retiredAt: '2026-12-30',
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsAyse.test.ts"], lastVerifiedAt: '2026-12-30' },
+  },
 ];
 
 export const RETIRED_IDS: ReadonlySet<string> = new Set(RETIRED_RULES.map((r) => r.id));

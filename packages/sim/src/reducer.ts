@@ -8,6 +8,7 @@ import { UNDEAD_AURA_ROW } from './recruit';
 import { canBeGilded, enchantMul } from '@game/core'; // the one Gild guard (`noGild`)
 import { spellRefusesTarget } from '@game/core'; // Second Draft never takes Recaller (owner 2026-12-06)
 import { helpfulRefresh, helpfulRefreshApplies } from './helpfulRefresh';
+import { pocketCharges, pocketDeaths, spendPocketCharge } from './pocketCharge'; // Merrin's charges (2026-12-29)
 import { grevlinIncOnAcquire, tradeInOnSale } from './season1Runes'; // Season 1 runes (2026-12-21)
 import { ancientAvengeReset, ancientGorrFirstFree, ancientSecondHandDue, ancientSecondHandSources, ancientSecondHandIsExact, ancientSecondHandExactCopy, ancientOnDiscoverAny, ancientOnBuy, ancientRobinBondsPrice, ancientSpendRobinBonds, ancientCopyChargeReady, ancientSpendCopyCharge, ancientOnCopyMachine, ancientXeroxBondTripled, ancientCombatMods, ancientAfterPowerGild, ancientOfferOpen, ancientLeadsRuneforge, ancientPowerTargetsGilded, ancientReplacesPowerGild, ancientsCombatTick, ancientsRefreshTick, ancientsSetMeter, pickAncient, ancientPulseExtraThenDestroy, ancientPulseDiscovers, ancientPulsePassive, ancientAfterPulse, ancientAegisDestroys, ancientAegisRecipient, ancientAegisDestroyAndGive, ancientAegisResilient, ancientAfterCombat, ancientBondsReact, ancientStartOfTurn, ancientEmpowerPassive, ancientOnEmpowerPick, ancientOnSpellbook, ancientClearancePassive, ancientClearanceStacks, ancientSpendClearanceStack, ancientClearanceRefresh, ancientMarkClearanceOffer, ancientAfterClearance, ancientOnClearanceBuy, ancientTimePrice, ancientNoteMinionBuy, ancientAfterRefresh, ancientTradesBuy, ancientTradesNewShop, ancientRallyGoldGraft, ancientUpgradeSurchargeOff, FRUGAL_UPGRADE_SURCHARGE, ancientReclaimInShop, ancientShopReclaim, ancientAfterReclaimMark, ancientTradesRefreshFree, ancientTradesSpendFreeRefresh } from './ancients';
 import { ancientSotSource } from './ancients'; // Ancient trigger procs (R-FX-ANCIENT-PROC-01)
@@ -17,7 +18,7 @@ import { ancientGreatPresenceSpec, ancientAfterGreatPresence, ancientDiscoverPic
 import { ancientSwapBuyBackPrice, ancientSwapCharges, ancientSpendSwapCharge, ancientBeforeSwap, ancientAfterSwap } from './ancients'; // Darah
 import { ancientAfterGoldspring, ancientOnSpendGold } from './ancients'; // Nadja
 import { ancientGildedPlayExtraRewards, ancientNoteHandSpellCast, ancientNoteTargetedCast, ancientOnTripleRewardOpen } from './ancients'; // ancient pass 2: Membrance / Hunch / Keshi
-import { ancientAllInPassive, ancientAfterAllIn, ancientDiceRollsTwo, ancientAfterDice, ancientLockedFirstDiscount, ancientContrabandEvery, ancientContrabandCount, ancientContrabandNewShop, ancientContrabandPool, ancientOnContraband, ancientOnBananaBuy, ancientTribeFirstFree, ancientFirstRefreshTribe, ancientCoinNeed, ancientCoinBuyCount } from './ancients'; // the 2026-11-10 batch A: Rascal / Gambler / Pete / Flint / Juggler
+import { ancientAllInPassive, ancientAfterAllIn, ancientDiceRollsTwo, ancientAfterDice, ancientLockedFirstDiscount, ancientContrabandPool, ancientOnContraband, ancientOnBananaBuy, ancientTribeFirstFree, ancientFirstRefreshTribe, ancientCoinNeed, ancientCoinBuyCount } from './ancients'; // the 2026-11-10 batch A: Rascal / Gambler / Pete / Flint / Juggler
 import { ancientAfterBuyout, ancientBuyoutRefresh, runExhibition } from './ancients'; // Harlan, Odelle
 import { takeOfferToHand } from './recruit';
 import { ancientRubyAdjacent, ancientRubyWealthGets, ancientTamerSpec } from './ancients'; // Fibbsy, Tiff
@@ -25,7 +26,7 @@ import { ancientMarkSoulkeeperDiscover, ancientAfterDiscoverTaken, ancientOnCard
 import { ancientOnGoldSpent, ancientOnCardPlayed } from './ancients'; // Brackus
 import { buildDiscoverPick } from './discoverPick'; // the one Discover pick body (shared with the offer preview)
 import { ancientCrownDueNow, ancientCrownBuyTimes, ancientMidasTripleToo, ancientTierDiscount, ancientSetlistPrice, ancientTripleRewardTag, ancientOnDiscoverTaken, ancientArchiveNeed, ancientOnArchive, ancientArchiveDiscovers, ancientMarkArchiveDiscover, ancientGildedEchoGraft } from './ancients'; // Midas / Keshi / Quillen / Disco Dan
-import { ancientCommissionSecond, ancientStartSecondCommission, ancientTakeDueSecondCommission, ancientSyncPass1, ancientLuckySeatNeed } from './ancients'; // ancient pass 1
+import { ancientCommissionSecond, ancientStartSecondCommission, ancientTakeDueSecondCommission, ancientSyncPass1 } from './ancients'; // ancient pass 1
 import { procAncient as procAncientG2 } from './ancients'; // ancient trigger procs, group 2 (R-FX-ANCIENT-PROC-01)
 import { ancientCommissionDueNow, ancientCommissionReps, ancientAfterCommission, commissionDelayOf, ancientDrumlineNeed, ancientDrumlineComplete, ancientShoutDiscount, ancientFlashCopies, ancientTripleRewardTwice, DRAKKO_CARD_ID } from './ancients'; // the 2026-10-09 batch
 import { runSpells } from './spellPool';
@@ -45,7 +46,7 @@ import { heroOfferOf, openNextHeroOffer } from './heroOffers';
 import { devFableQuest, pickEquipment, pickStory } from './story';
 import { buyShard, coreOf, coreOnBuyMinion, coreOnGold, devCoreAwaken, isCore, pickAwakening, shardPrice, syncCore, takeShard } from './nexusCore';
 import { frozenShardOffer, isShardId } from './nexusOffer';
-import { DEFAULT_HERO_ID, activePowers, getHero, type HeroPowerKind, gildCopiesNeeded, hasPower, powerDiscoverPool, swapPowerLatch, powerLatchSpent, markPowerLatchSpent, wieldedPowerId, powerHolderId } from './heroes';
+import { CONTRABANANA_COUNT, CONTRABANANA_EVERY, DEFAULT_HERO_ID, LUCKY_SEAT_NEED, SUMMIT_LOCK_GOLD, activePowers, getHero, type HeroPowerKind, gildCopiesNeeded, hasPower, powerDiscoverPool, swapPowerLatch, powerLatchSpent, markPowerLatchSpent, wieldedPowerId, powerHolderId } from './heroes';
 import { buildEnemyBoard, selectThreat } from './threats';
 import { pickOpponent, opponentBoard, oppKey } from './opponents';
 import { duosMemberView } from './versus/duos';
@@ -620,26 +621,19 @@ function payArchiveIfFull(s: RunState): void {
  *  owner ruling 2026-08-14: it upgrades the existing offer rather than adding an eighth. Capped at 7 only when
  *  the run has Tier-7 access (rune/hero/quest/rift), else 6; at the ceiling the right-most is guaranteed to be
  *  AT that ceiling tier instead. No-op if the pool is empty or the row has no minion offer. */
-/** ANCIENT OF TIME × Pete (owner 2026-11-16): "The two right-most Shop minions are from above your Shop Tier." The
- *  turn-start roll is a Contrabanana too (a no-op unless picked); the Refresh half rides the `roll` branch's cadence. */
-function newShopContraband(s: RunState): void {
-  const n = hasPower(s, 'contraband') ? ancientContrabandNewShop(s) : 0;
-  const done = new Set<string>();
-  for (let k = 0; k < n; k++) upgradeRightmostOffer(s, done);
-}
-
 function upgradeRightmostOffer(s: RunState, done?: Set<string>): void {
   const cap = hasTier7Access(s) ? 7 : 6;
   const tgt = Math.min(s.tier + 1, cap);
   // ANCIENT OF BONDS × Pete: "Contrabanana minions are of your most common type." (the same pool, narrowed)
   const pool = ancientContrabandPool(s, poolOf(s).buyable.filter((c) => !c.spell && !c.ruby && c.tier === tgt));
   if (pool.length === 0) return;
-  // The right-most MINION offer (spells/Rubies in the row are not minions; the Starform is never replaced).
+  // The right-most MINION offer (spells/Rubies in the row are not minions; the Starform is never replaced, nor a token a
+  // card just added: with Genesis an Indy's Golden Monkey lands on the very Refresh Contrabanana triggers on).
   let idx = -1;
   for (let i = s.shop.length - 1; i >= 0; i--) {
     const d = CARD_INDEX[s.shop[i]!.cardId];
-    // `done` (Pete × Ancient of Genesis: the 2 right-most): an offer this Contrabanana already upgraded is skipped.
-    if (d && !d.spell && !d.ruby && !s.shop[i]!.starform && !done?.has(s.shop[i]!.uid)) { idx = i; break; }
+    // `done` (the 2 right-most): an offer this Contrabanana already upgraded is skipped.
+    if (d && !d.spell && !d.ruby && !d.token && !s.shop[i]!.starform && !done?.has(s.shop[i]!.uid)) { idx = i; break; }
   }
   if (idx < 0) return;
   const rng = makeRng(s.rngCursor);
@@ -1596,7 +1590,7 @@ function settleBuyTallies(state: RunState, next: RunState, offer: ShopCard | und
       // Rune of Wishbone makes the power trigger twice.
       const bought = offer ?? slot ?? undefined;
       if (bought?.enchanted && hasPower(state, 'luckySeat')) {
-        ancientOnEnchantedBuy(next, adef.id, body, (state.ciaEnchantedBought ?? 0) + 1 >= ancientLuckySeatNeed(state), wishboneReps(next));
+        ancientOnEnchantedBuy(next, adef.id, body, (state.ciaEnchantedBought ?? 0) + 1 >= LUCKY_SEAT_NEED, wishboneReps(next));
       }
     }
   }
@@ -3628,11 +3622,10 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // Rune of Open Enrollment: after a refresh, add ONE extra offer of your most common type per copy held
       // (owner 2026-08-27, unique-engine doubling).
       if (s.runeOpenEnrollment) { procRune(s, 'runeOpenEnrollment'); for (let k = 0; k < runeStacksOf(s, 'rune_open_enrollment'); k++) appendDominantTypeOffer(s); }
-      // Pete (Contrabanana): every 3rd refresh guarantees the RIGHT-MOST offer is from the tier above.
+      // Pete (Contrabanana): every 2nd refresh the 2 RIGHT-MOST minion offers are from the tier above.
       if (hasPower(s, 'contraband')) {
         s.refreshCount = (s.refreshCount ?? 0) + 1;
-        // ANCIENTS × Pete (3 and 1 unless picked): Time triggers it every 2 Refreshes; Genesis upgrades the 2 right-most.
-        if (s.refreshCount % ancientContrabandEvery(s) === 0) { const done = new Set<string>(); for (let k = 0; k < ancientContrabandCount(s); k++) upgradeRightmostOffer(s, done); }
+        if (s.refreshCount % CONTRABANANA_EVERY === 0) { const done = new Set<string>(); for (let k = 0; k < CONTRABANANA_COUNT; k++) upgradeRightmostOffer(s, done); }
       }
       // Rune of Top Shelf (Set 2 Epic, owner 2026-11-12): one offer from the Tier above per copy held. AFTER Pete, and it
       // never replaces an offer already above your Tier, so the two never undo each other.
@@ -4154,7 +4147,9 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       const chargeUse = !readyNow && !stackUse && slot === 0 && power.kind === 'copyMachine' && ancientCopyChargeReady(s);
       // ANCIENT OF WAR × Darah: once the turn's own Swap is spent, a banked Swap charge (from its Pummel) pays for one more.
       const swapChargeUse = !readyNow && !stackUse && !chargeUse && slot === 0 && power.kind === 'displace' && ancientSwapCharges(s) > 0;
-      const available = readyNow || stackUse || chargeUse || swapChargeUse;
+      // MERRIN (owner 2026-12-29): once Pocket Magic's own use is spent, a banked charge (10 friendly deaths) pays for one more.
+      const pocketUse = !readyNow && power.kind === 'pocketMagic' && pocketCharges(s) > 0;
+      const available = readyNow || stackUse || chargeUse || swapChargeUse || pocketUse;
       if (!available) return state;
       // Powers with a Mana cost (Nadja's Mana Font) also need the Mana on hand.
       if (power.cost && s.embers < power.cost) return state;
@@ -4690,6 +4685,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       if (stackUse) ancientSpendClearanceStack(s); // WAR: the extra use takes a stack (the turn's charge is already spent)
       else if (chargeUse) ancientSpendCopyCharge(s); // GENESIS × Xerox: the extra use takes the banked charge
       else if (swapChargeUse) ancientSpendSwapCharge(s); // WAR × Darah: the extra Swap takes a banked charge
+      else if (pocketUse) spendPocketCharge(s); // MERRIN: the extra use takes a banked charge
       else if (power.usesPerTurn) {
         // Fibbsy: count this turn's use; heroReady stays TRUE until the last charge is spent, so the button is
         // still armed for the second press. On the final use it flips false, which is how every "used" UI cue
@@ -6469,6 +6465,7 @@ function settleCombat(s: RunState, result: CombatResult): void {
   if (s.questFlags?.runeBodyCounting) {
     s.runeBodyCountTick = ((s.runeBodyCountTick ?? 0) + (result.playerDeaths ?? 0)) % BODY_COUNTING_DEATHS;
   }
+  pocketDeaths(s, result.playerDeaths ?? 0); // MERRIN: the fight's friendly deaths join Pocket Magic's running count
   // SET 3 DRAGON RUNES (Basic): what the fight grew comes home. Rune of Borrowed Flame's improve is permanent; Rune of Spell Tempering's
   // meter advances by the fight's Whisper casts (its payouts already landed live, through the spell-power carry).
   if (s.questFlags?.runeBorrowedFlame && result.playerShoutCarry?.borrowedFlameGain) {
@@ -6961,7 +6958,6 @@ function advanceCombat(s: RunState): void {
     // deliberately excluded above: it wasn't re-rolled, so it fires no refresh watchers; its slot enchants land
     // inside `topUpTavern` instead (a gap-filler in the right-most slot takes the full total).
     applyShopRefreshed(s);
-    newShopContraband(s); // ANCIENT OF TIME × Pete: every new Shop's right-most minions are from the tier above
   }
   // Start-of-turn modals resolve ONE AT A TIME, in priority order (Quest > Runeforge > Discover/other). A quest
   // offer or the Runesmith forge (set above) shows first; the Epic Runeforge + any queued Discovers wait their
@@ -7286,7 +7282,6 @@ function advanceCombat(s: RunState): void {
     } else {
       refreshTavern(s, true);
       applyShopRefreshed(s); // same fresh-roll rule as the main start-of-turn path above
-      newShopContraband(s);
     }
   }
   // ANCIENTS: the combat just fought fills the meter as the next Shop opens (a no-op unless the run has Ancients).
@@ -7844,9 +7839,9 @@ function seedAdoptedPower(s: RunState, heroId: string): void {
       s.hand.push({ uid: `b${s.uidSeq++}`, cardId: 'symbioticattachment', tribe: def.tribe, attack: def.attack, health: def.health, keywords: [...def.keywords], golden: false });
     }
   }
-  // Brackus: the Tier-7 pick, still locked behind 70 Gold spent THIS RUN — an adopter who has already spent
-  // 70 gets it unlocked, which is the same rule the native hero lives under (the lock reads run.goldSpent).
-  if (kind === 'summitLock') queueDiscover(s, { kind: 'minion', tier: 7, exactTier: 7, lockGold: 70 });
+  // Brackus: the Tier-7 pick, still locked behind 65 Gold spent THIS RUN — an adopter who has already spent
+  // 65 gets it unlocked, which is the same rule the native hero lives under (the lock reads run.goldSpent).
+  if (kind === 'summitLock') queueDiscover(s, { kind: 'minion', tier: 7, exactTier: 7, lockGold: SUMMIT_LOCK_GOLD });
   // Guardian: book the Epic Runeforge — turn 8 as authored when that is still ahead, else the next turn
   // (an adopted power must never schedule a visit into the past, which would simply never open). Booked
   // BESIDE any forge the run already holds for that turn (Rune of the Epic Forge), never in its place.
@@ -9707,7 +9702,7 @@ function jugglerBuy(s: RunState, cardId?: string): void {
 function ciaBuyEnchanted(s: RunState, offer: ShopCard): void {
   if (!offer.enchanted || !hasPower(s, 'luckySeat')) return;
   const n = (s.ciaEnchantedBought ?? 0) + 1;
-  if (n < ancientLuckySeatNeed(s)) { s.ciaEnchantedBought = n; return; } // Ayse × Ancient of Bonds: 2
+  if (n < LUCKY_SEAT_NEED) { s.ciaEnchantedBought = n; return; }
   s.ciaEnchantedBought = 0;
   const suit = s.ciaSuit ?? 'hearts';
   const cap = randomTierCeiling(s); // R-RANDOM-TIER7-01: a random prize reaches Tier 7 only from a Tier 7 Shop

@@ -2157,7 +2157,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "These 5 powers all the work happens at run creation (opening tokens, locked Discovers, the turn-1 quest offer). — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "heroes",
     "currentBehaviour": "heroPowerFamilies.ts classifies these 5 powers as 'start-of-run'; the heroPowerLane + stager suites verify each against that reading.",
-    "cardText": "Exemplar — Brackus, Summit: \"At the start of the game, Discover a Tier 7 minion. It is locked until you spend 70 Gold.\" · Members: Brackus — Summit [summitLock] · Coran — Pathfinder [heroQuest] · Disco Dan — Setlist [discoLock] · Fi — Errand [heroQuest] · Yirin — Reflector [startingReflector]",
+    "cardText": "Exemplar — Brackus, Summit: \"At the start of the game, Discover a Tier 7 minion. It is locked until you spend 65 Gold.\" · Members: Brackus — Summit [summitLock] · Coran — Pathfinder [heroQuest] · Disco Dan — Setlist [discoLock] · Fi — Errand [heroQuest] · Yirin — Reflector [startingReflector]",
     "example": "Brackus's Summit the work happens at run creation (opening tokens, locked Discovers, the turn-1 quest offer)."
   },
   {

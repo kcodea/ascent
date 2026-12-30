@@ -42,21 +42,21 @@ function shifterAdopting(heroId: string, over: Partial<RunState> = {}): RunState
 }
 
 describe('Rounded Spellbook adopted mid-run (the owner report)', () => {
-  it('a Void picking it on wave 4 pays 3 on wave 4 and 2 on wave 5 — as Hunch does on waves 1 and 2', () => {
+  it('a Void picking it on wave 4 pays 2 on wave 4 and 1 on wave 5 — as Hunch does on waves 1 and 2', () => {
     let s = voidAdopting('hunch', 'rayse', 4, { lastSpellCastId: spell.id });
     expect(s.voidPowerIds).toEqual(['hunch', 'rayse']);
     expect(s.hunchResetWave, 'the countdown re-based to the pick turn').toBe(4);
-    expect(heroPowerCostOf(activePowers(s)[0]!, s, 0), 'the live price on the pick turn').toBe(3);
+    expect(heroPowerCostOf(activePowers(s)[0]!, s, 0), 'the live price on the pick turn').toBe(2);
     const before = s.embers;
     s = reduce(s, { type: 'heroPower', slot: 0 });
     expect(s.hand.some((c) => c.cardId === spell.id), 'a copy of the last spell').toBe(true);
-    expect(before - s.embers, 'CHARGED 3 — the number the coin prints').toBe(3);
+    expect(before - s.embers, 'CHARGED 2 — the number the coin prints').toBe(2);
 
-    // The turn after a use is already back down to 2 (the native ruling), and the next unused turn 1.
+    // The turn after a use is already down to 1 (the native ruling), and the next unused turn 0.
     s = { ...s, wave: 5, heroReady: true, embers: 20, hand: [] };
-    expect(heroPowerCostOf(activePowers(s)[0]!, s, 0)).toBe(2);
+    expect(heroPowerCostOf(activePowers(s)[0]!, s, 0)).toBe(1);
     s = reduce(s, { type: 'heroPower', slot: 0 });
-    expect(20 - s.embers, 'charged 2 on wave N+1').toBe(2);
+    expect(20 - s.embers, 'charged 1 on wave N+1').toBe(1);
   });
 
   it('the price shown equals the price paid at every step — one helper for both', () => {
@@ -71,12 +71,12 @@ describe('Rounded Spellbook adopted mid-run (the owner report)', () => {
     }
   });
 
-  it('a Power Shifter adopting it starts at 3 too, whatever the wave', () => {
+  it('a Power Shifter adopting it starts at 2 too, whatever the wave', () => {
     const s = shifterAdopting('hunch', { wave: 9, lastSpellCastId: spell.id });
     expect(s.adoptedPowerId).toBe('hunch');
-    expect(heroPowerCostOf(activePowers(s)[0]!, s, 0)).toBe(3);
+    expect(heroPowerCostOf(activePowers(s)[0]!, s, 0)).toBe(2);
     const after = reduce(s, { type: 'heroPower' });
-    expect(20 - after.embers).toBe(3);
+    expect(20 - after.embers).toBe(2);
   });
 
   it('a MIMIC adopting it prices from its pick turn, not from wave 1', () => {
@@ -85,8 +85,8 @@ describe('Rounded Spellbook adopted mid-run (the owner report)', () => {
       lastSpellCastId: spell.id, powerOffer: { heroIds: ['hunch', 'warden'], slot: 'mimic' }, discover: undefined,
     } as RunState;
     s = reduce(s, { type: 'pickPower', index: 0 });
-    expect(heroPowerCostOf(activePowers(s)[0]!, s, 0)).toBe(3);
-    expect(20 - reduce(s, { type: 'heroPower' }).embers).toBe(3);
+    expect(heroPowerCostOf(activePowers(s)[0]!, s, 0)).toBe(2);
+    expect(20 - reduce(s, { type: 'heroPower' }).embers).toBe(2);
   });
 });
 

@@ -94,18 +94,18 @@ describe('Xerox — Copy Machine', () => {
 describe('Hunch — Rounded Spellbook', () => {
   it('copies the last spell cast, at a cost that drops 1 per turn', () => {
     const spell = CARD_INDEX['spiritfire']!;
-    // Wave 1, never used → full 3 Gold.
+    // Wave 1, never used → full 2 Gold (owner balance 2026-12-29: 3 -> 2).
     let s: RunState = { ...createRun(3, 'hunch'), embers: 10, maxEmbers: 20, heroReady: true, hand: [], wave: 1, lastSpellCastId: spell.id };
     const before = s.embers;
     s = reduce(s, { type: 'heroPower' });
     expect(s.hand.some((c) => c.cardId === spell.id), 'a copy of the last spell').toBe(true);
-    expect(before - s.embers, 'cost 3 on the first turn').toBe(3);
+    expect(before - s.embers, 'cost 2 on the first turn').toBe(2);
     expect(s.hunchResetWave, 'the countdown re-bases to this wave').toBe(1);
 
-    // Two turns later the cost has fallen to 1 (3 − 2 turns elapsed since the use).
-    const later: RunState = { ...s, wave: 3, heroReady: true, embers: 10, hand: [] };
+    // The next turn the cost has fallen to 1.
+    const later: RunState = { ...s, wave: 2, heroReady: true, embers: 10, hand: [] };
     const after = reduce(later, { type: 'heroPower' });
-    expect(10 - after.embers, 'cost 1 two turns after the last use').toBe(1);
+    expect(10 - after.embers, 'cost 1 one turn after the last use').toBe(1);
   });
 
   it('no-ops with no spell cast yet', () => {
@@ -218,16 +218,15 @@ describe('Quillen — Archive', () => {
 });
 
 describe('Pete — Contrabanana', () => {
-  it('every 3rd refresh makes the RIGHT-MOST offer a tier above (no extra offer added)', () => {
+  it('every 2nd refresh makes the 2 RIGHT-MOST offers a tier above (no extra offer added)', () => {
     let s: RunState = { ...createRun(4, 'pete'), embers: 50, maxEmbers: 50, heroReady: true, tier: 3, freeRolls: 99 };
     s = reduce(s, { type: 'roll' });
     const widthAfter1 = s.shop.length;
     s = reduce(s, { type: 'roll' });
-    s = reduce(s, { type: 'roll' });
-    expect(s.refreshCount).toBe(3);
+    expect(s.refreshCount).toBe(2);
     expect(s.shop.length, 'the row is the same width — an offer is UPGRADED, not appended').toBe(widthAfter1);
-    // The right-most MINION offer is from the tier above.
+    // The two right-most MINION offers are from the tier above.
     const minions = s.shop.filter((o) => { const d = CARD_INDEX[o.cardId]; return d && !d.spell && !d.ruby; });
-    expect(CARD_INDEX[minions[minions.length - 1]!.cardId]?.tier, 'right-most is Tier 4').toBe(4);
+    expect(minions.slice(-2).map((o) => CARD_INDEX[o.cardId]?.tier), 'both are Tier 4').toEqual([4, 4]);
   });
 });

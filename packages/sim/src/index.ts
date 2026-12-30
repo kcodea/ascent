@@ -29,6 +29,7 @@ export { DUOS_PASS_GOLD, DUOS_TEAM_WIRE_ID, duosPassBlocked, duosPassCost, duosF
 export { duosRuneTally, duosCatchAllowance, duosCatchUsed, type DuosRuneState, type DuosRuneMeter } from './duosRunes'; // the Duos-only runes (R-DUOS-RUNES-01)
 export { gratitudeView, type GratitudeView, type GratitudeState } from './goldenGratitude'; // Cindy's Golden Gratitude (Duos only, R-DUOS-CINDY-01)
 export { MAGIC_HAT_BUYS, MAGIC_HAT_PER_TURN, magicHatView, magicHatSentThisTurn, type MagicHatView } from './magicHat'; // Magician's Magic Hat (Duos only, R-DUOS-MAGICIAN-01)
+export { POCKET_CHARGE_DEATHS, pocketCharges, pocketChargeView, pocketUsesBadge } from './pocketCharge'; // Merrin's charges
 export { heroPowerArmed } from './powerArmed'; // "the next action, or the end of this turn, fires this power" (the armed glow)
 export { mostCommonTribe, mostCommonMateTribe, mateTribeCounts, runReadsMateTribes, passMinionToTeammate, passariaTarget, passariaHasTarget, effectPassCard, applyOwnTeamEffect } from './recruit'; // DUOS-ONLY CARDS: the team primitives (R-DUOS-CARDS-01)
 export * from './shopClock';

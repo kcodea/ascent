@@ -19,12 +19,14 @@ import { ancientSpendRepeats } from './ancients'; // Rascal × Genesis
 import { ancientOnPassMade } from './ancients'; // Priestess (Duos)
 import { ancientGildedEchoGraft, gildedEchoGraftEffect, ancientNoteDiscoverOpened, MIDAS_ECHO_MARK } from './ancients'; // Midas / Keshi / Quillen / Disco Dan
 import { ancientAyseTimeLive, ancientRunAyseTime } from './ancients'; // Ayse
+import { ancientIndyEvery, ancientPeteElevateLive, ancientRunPeteElevate } from './ancients'; // Pete
+import { pocketChargeText, pocketDeaths } from './pocketCharge'; // Merrin
 import { ancientAllInExtra, ancientForcedGambleRoll, ancientCoinGold, ancientCoinBonus, ancientOnCoinCast } from './ancients'; // the 2026-11-10 batch A: Rascal / Gambler / Juggler
 import { ancientDarahEotCopyLive, ancientRunDarahEotCopy } from './ancients'; // Darah
 import { ancientNadjaShopDeath, ancientHunchShopDeath } from './ancients'; // Nadja / Hunch
 import { ancientBrackusShopDeath } from './ancients'; // Brackus
 import { ancientHeroAvengeShopDeath, ancientDrakkoEotShoutLive, ancientRayseEotRiseLive, ancientRunRayseEotRise, commissionDelayOf, ancientCommissionReps } from './ancients'; // the 2026-10-09 batch
-import { ancientEotShoutCount, ancientLuckySeatNeed, ancientCommissionSecond } from './ancients'; // ancient pass 1
+import { ancientEotShoutCount, ancientCommissionSecond } from './ancients'; // ancient pass 1
 import { procAncient as procAncientG1 } from './ancients'; // ancient trigger procs, group 1 (R-FX-ANCIENT-PROC-01)
 import { procAncient as procAncientG2 } from './ancients'; // ancient trigger procs, group 2 (R-FX-ANCIENT-PROC-01)
 import { ancientBuyoutStart, ancientTamerStart, ancientUnitedFrontShape, ancientUnitedFrontAtEot, ancientBatchBEotLive, ancientRunBatchBEot } from './ancients'; // the 2026-11-10 batch B
@@ -49,7 +51,7 @@ import { alignmentOf } from './alignment';
 import { lobbyOpponentBoard } from './lobby/runLobby';
 import { discoverElevateCeiling, legalRandomMinionPool, poolOf, randomTierCeiling, setIdOf } from './cardPool';
 import { CONFIG, hasTier7Access, maxTierFor, SHIFTER_OPTIONS } from './config';
-import { type HeroPower, spellAmplifyBonus, hasPower, activePowers, primaryPower, powerDiscoverPool, swapPowerLatch } from './heroes';
+import { type HeroPower, LUCKY_SEAT_NEED, SPELLBOOK_START_COST, spellAmplifyBonus, hasPower, activePowers, primaryPower, powerDiscoverPool, swapPowerLatch } from './heroes';
 import { captureRuneStir, captureShopStir } from './shopStir';
 import { handCap, heldRuneId, runeFxAnchor, spellPowerBy, runeGrantOverflow, recordBounceFx, recordAleRecruitFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EchoAgainFx, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow, type CoreGift } from './state';
 export { ALE_IDS };
@@ -1532,13 +1534,13 @@ export function heroOfferPrice(state: RunState, offer: { cardId: string }): numb
   return undefined;
 }
 
-/** Hunch (Rounded Spellbook): 3 Gold, dropping 1 per TURN elapsed since the last use (floor 0). Using it
- *  re-bases the countdown to the current wave — so the turn after a use it is already back down to 2 (owner
+/** Hunch (Rounded Spellbook): `SPELLBOOK_START_COST` (2) Gold, dropping 1 per TURN elapsed since the last use (floor 0). Using it
+ *  re-bases the countdown to the current wave — so the turn after a use it is already back down to 1 (owner
  *  ruling 2026-08-14: "the cost reduction still counts"). Shared by the reducer's charge and the UI's cost
  *  coin, so the price shown is the price paid. */
 export function roundedSpellbookCostOf(state: RunState): number {
   const base = state.hunchResetWave ?? 1; // runs open on wave 1
-  return Math.max(0, 3 - Math.max(0, state.wave - base));
+  return Math.max(0, SPELLBOOK_START_COST - Math.max(0, state.wave - base));
 }
 
 /**
@@ -1858,9 +1860,9 @@ function baseHeroPowerText(state: RunState, which: number, live: HeroPowerLive):
   }
   if (power.kind === 'luckySeat') {
     const suit = state.ciaSuit ?? 'hearts';
-    // Ayse × Ancient of Bonds (ancient pass 1): 2 instead of 3.
-    return `Buy **${ancientLuckySeatNeed(state)}** Enchanted cards for a reward. ${CIA_SUIT_TEXT[suit]}`;
+    return `Buy **${LUCKY_SEAT_NEED}** Enchanted cards for a reward. ${CIA_SUIT_TEXT[suit]}`;
   }
+  if (power.kind === 'pocketMagic') return `Get a random Shop spell. ${pocketChargeText(state, live.friendlyDeaths ?? 0)}`; // Merrin
   if (power.kind === 'grantWard') {
     const g = aegisGrantOf(state);
     const grant = g.health > 0 ? `+${g.attack}/+${g.health}` : `+${g.attack} Attack`;
@@ -8541,7 +8543,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  every N. Golden doubles the count. The Shop never grows past its slots (`addCardToShop`). */
   onShopRefreshAddToShop: (ctx, self, params, payload) => {
     if (!payload.playerRoll) return;
-    const every = Math.max(1, num(params.every, 5));
+    const every = ancientIndyEvery(ctx.state, self.cardId, Math.max(1, num(params.every, 5))); // Pete × Genesis: 4
     const tick = (self.eotTick ?? 0) + 1;
     self.eotTick = tick;
     if (tick % every !== 0) return;
@@ -13477,6 +13479,7 @@ export function fireOnFriendDeath(state: RunState, dead: BoardCard, opts?: { ret
   // ANCIENTS × Xerox (a no-op unless picked): Death's hero Avenge counts this Shop death; Bonds breaks on it.
   ancientXeroxShopDeath(state, dead);
   ancientTradesShopDeath(state); // TRADESMAN × DEATH: the Shop half of the running Avenge (3)
+  pocketDeaths(state, 1); // MERRIN: the Shop half of Pocket Magic's running "every 10 friendly deaths"
   ancientGorrShopDeath(state); // GORR × DEATH: the Shop half of the running Avenge (6)
   ancientBramShopDeath(state); // BRAUM × DEATH: the Shop half of the running "when 16 friendly minions die"
   ancientNadjaShopDeath(state); // NADJA × DEATH: the Shop half of the running Avenge (6), +1 max Gold
@@ -17378,6 +17381,7 @@ function applyEndOfTurnBody(state: RunState): void {
     if (effect === 'ancientTradesUpgrade') return { source: beatSource('hero', state.heroId, ANCIENTS.time.name), trigger: 'endOfTurn', policy: 'ownBeat' };
     if (effect === 'ancientRobinMaxGold') return { source: beatSource('hero', state.heroId, ANCIENTS.time.name), trigger: 'endOfTurn', policy: 'ownBeat' };
     if (effect === 'ancientGorrEotCopy') return { source: beatSource('hero', state.heroId, ANCIENTS.time.name), trigger: 'endOfTurn', policy: 'ownBeat' };
+    if (effect === 'ancientPeteElevate') return { source: beatSource('hero', state.heroId, ANCIENTS.time.name), trigger: 'endOfTurn', policy: 'ownBeat' };
     if (effect === 'ancientAyseTime') return { source: beatSource('hero', state.heroId, ANCIENTS.time.name), trigger: 'endOfTurn', policy: 'ownBeat' };
     if (effect === 'ancientDarahEotCopy') return { source: beatSource('hero', state.heroId, ANCIENTS.time.name), trigger: 'endOfTurn', policy: 'ownBeat' };
     // Drakko × Time, and (ancient pass 1) the Auctioneer × Bonds: the beat names the Ancient actually picked.
@@ -18144,6 +18148,8 @@ export function recurringEotEffects(state: RunState): NonNullable<RunState['ques
     // ANCIENT PASS 2 (owner 2026-11-16): Juggler × Time ("End of Turn: your Carnival Coins improve +1/+1 for each coin in
     // your hand.") and Mimic × War ("+1/+1 for every 2 Shop spells, at End of Turn"). One virtual entry.
     ...(ancientPass2EotLive(state) ? ['ancientPass2Eot' as const] : []),
+    // ANCIENT OF TIME × Pete (owner 2026-12-29): "end of turn: upgrade frozen units in the shop by 1 shop tier."
+    ...(ancientPeteElevateLive(state) ? ['ancientPeteElevate' as const] : []),
   ];
 }
 
@@ -18191,6 +18197,8 @@ function runRecurringEndOfTurn(
     ancientRunRobinMaxGold(state);
   } else if (effect === 'ancientGorrEotCopy') {
     ancientRunGorrEotCopy(state);
+  } else if (effect === 'ancientPeteElevate') {
+    ancientRunPeteElevate(state);
   } else if (effect === 'ancientAyseTime') {
     ancientRunAyseTime(state, step);
   } else if (effect === 'ancientDarahEotCopy') {
@@ -18828,6 +18836,7 @@ const RECURRING_EOT_LABEL: Record<string, string> = {
   ancientRobinMaxGold: 'Ancient of Time',
   ancientGorrEotCopy: 'Ancient of Time',
   ancientAyseTime: 'Ancient of Time',
+  ancientPeteElevate: 'Ancient of Time',
   ancientDarahEotCopy: 'Ancient of Time',
   ancientDrakkoEotShout: 'Ancient of Time',
   ancientRayseEotRise: 'Ancient of Time',

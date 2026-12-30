@@ -220,25 +220,25 @@ describe('Gorr × TIME (ancient pass 2, owner 2026-11-16): "End of Turn, refresh
   });
 });
 
-describe('Gorr × BONDS: "When you buy 3 cards, give them +2/+2 and improve this."', () => {
-  it('every 3rd card bought gives the minions among those 3 +X/+X wherever they are (X: 2, then 4); spells get nothing', () => {
+describe('Gorr × BONDS: "When you buy 3 cards, give them +5/+5 (owner 2026-12-29, was +2/+2) and improve this."', () => {
+  it('every 3rd card bought gives the minions among those 3 +X/+X wherever they are (X: 5, then 10); spells get nothing', () => {
     let s = picked('bonds', { wave: 3 });
-    expect(heroPowerText(s)).toContain('**+2/+2** and improve this by **+2/+2** (**3** more to go)');
+    expect(heroPowerText(s)).toContain('**+5/+5** and improve this by **+5/+5** (**3** more to go)');
     s = buy(s, N(0), 'a');
     const first = s.hand[0]!;
     s = reduce(s, { type: 'play', uid: first.uid }); // the first one moves to the board before the payout
     s = buy(s, SPELLS[0]!, 'b');
     s = buy(s, N(1), 'c');
-    expect(at(s, first.uid)).toMatchObject({ attack: CARD_INDEX[N(0)]!.attack + 2, health: CARD_INDEX[N(0)]!.health + 2 });
+    expect(at(s, first.uid)).toMatchObject({ attack: CARD_INDEX[N(0)]!.attack + 5, health: CARD_INDEX[N(0)]!.health + 5 });
     const second = s.hand.find((c) => c.cardId === N(1))!;
-    expect(second).toMatchObject({ attack: CARD_INDEX[N(1)]!.attack + 2, health: CARD_INDEX[N(1)]!.health + 2 });
+    expect(second).toMatchObject({ attack: CARD_INDEX[N(1)]!.attack + 5, health: CARD_INDEX[N(1)]!.health + 5 });
     expect(s.hand.find((c) => c.cardId === SPELLS[0])!.buffs ?? []).toEqual([]);
-    expect(s.ancients!.gorrBondsGain).toBe(4);
-    expect(heroPowerText(s)).toContain('**+4/+4**');
+    expect(s.ancients!.gorrBondsGain).toBe(10);
+    expect(heroPowerText(s)).toContain('**+10/+10**');
     s = buyAll(s, [N(2), N(3), N(4)]);
     const third = s.hand.find((c) => c.cardId === N(4))!;
-    expect(third.attack).toBe(CARD_INDEX[N(4)]!.attack + 4);
-    expect(s.ancients!.gorrBondsGain).toBe(6);
+    expect(third.attack).toBe(CARD_INDEX[N(4)]!.attack + 10);
+    expect(s.ancients!.gorrBondsGain).toBe(15);
   });
 });
 
@@ -248,7 +248,7 @@ describe('Gorr × save / restore and determinism', () => {
     s = JSON.parse(JSON.stringify(s)) as RunState;
     expect(heroPowerText(s)).toContain('(**1** more to go)');
     s = buy(s, N(2), 'z');
-    expect(s.ancients!.gorrBondsGain).toBe(4);
+    expect(s.ancients!.gorrBondsGain).toBe(10);
     let d = buyAll(picked('death', { wave: 4 }), [N(0)]);
     d = reduce(fightNow({ ...d, hand: [] }, 0, 1), { type: 'resolveCombat' });
     d = JSON.parse(JSON.stringify(d)) as RunState;

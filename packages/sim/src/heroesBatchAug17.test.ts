@@ -57,9 +57,9 @@ describe('Membrance — Memory', () => {
     expect(after.shop.map((o) => o.cardId)).toEqual(foe);
   });
 
-  it('is an 8-armor, 1-Gold untargeted power', () => {
+  it('is a 20-armor, 1-Gold untargeted power', () => {
     const h = getHero('membrance');
-    expect([h.armor, h.power.kind, h.power.cost, h.power.untargeted]).toEqual([18, 'memory', 1, true]);
+    expect([h.armor, h.power.kind, h.power.cost, h.power.untargeted]).toEqual([20, 'memory', 1, true]);
   });
 
   it("restocks the Shop with PLAIN copies of the last opponent's board", () => {
@@ -235,7 +235,7 @@ describe("Midas — Midas' Touch", () => {
     return reduce(s, { type: 'buy', uid: 's1' } as never);
   };
 
-  it('is an 8-armor passive', () => {
+  it('is a 20-armor passive', () => {
     const h = getHero('midas');
     expect([h.armor, h.power.kind, h.power.passive]).toEqual([18, 'midasTouch', true]); // owner balance 2026-11-30: 11 -> 8
   });

@@ -84,7 +84,7 @@ function Sockets({ items, selectedId, armed, live, children }: Props): JSX.Eleme
           return <Token key={it.id} it={it} anchor={it.id === selectedId} armed={armed && it.id === selectedId} live={live} onHover={setHover} style={{ '--x': s.x, '--y': s.y, '--d': s.d } as CSSProperties} />;
         })}
       </div>
-      {at && <div className="eqtip" style={{ '--x': seatOf(at).x + seatOf(at).d / 2 + 14, '--y': seatOf(at).y } as CSSProperties}><Tip it={at} /></div>}
+      {at && <div className="eq-at" style={{ '--x': seatOf(at).x + seatOf(at).d / 2 + 14, '--y': seatOf(at).y } as CSSProperties}><Tip it={at} /></div>}
       {children}
     </div>
   );
@@ -121,7 +121,7 @@ function Belt({ items, selectedId, armed, live, children }: Props): JSX.Element 
           <Token key={it.id} it={it} anchor={it.id === selectedId} armed={armed && it.id === selectedId} live={live} k={i + 1} onHover={setHover} style={{ '--x': 806 + x(i), '--y': 192, '--d': 52 } as CSSProperties} />
         ))}
       </div>
-      {at && <div className="eqtip up" style={{ '--x': 806 + x(items.indexOf(at)), '--y': 156 } as CSSProperties}><Tip it={at} /></div>}
+      {at && <div className="eq-at up" style={{ '--x': 806 + x(items.indexOf(at)), '--y': 156 } as CSSProperties}><Tip it={at} /></div>}
       {children}
     </div>
   );
@@ -205,7 +205,7 @@ function MinionFirst({ items, selectedId, armed, live, children }: Props): JSX.E
         ))}
         {items.some((it) => it.ready && it.aimed) && <span className="hplabel eq-word">Click a minion</span>}
       </div>
-      {at && <div className="eqtip up" style={{ '--x': 0, '--y': xy(0).y - 38 } as CSSProperties}><Tip it={at} /></div>}
+      {at && <div className="eq-at up" style={{ '--x': 0, '--y': xy(0).y - 38 } as CSSProperties}><Tip it={at} /></div>}
       {children}
       {seat && fits.length > 0 && createPortal(
         <div className="eqpop" ref={popRef} style={{ '--n': fits.length, left: seat.x, top: seat.y } as CSSProperties} role="group" aria-label="Use on this minion">
@@ -352,7 +352,7 @@ function PickUp({ items, selectedId, armed, live, children }: Props): JSX.Elemen
         />
         <span className="hplabel eq-word">{ready === 0 ? 'All used' : ready === 1 ? top.name : `${ready} ready`}</span>
       </div>
-      {hover && held === null && <div className="eqtip up" style={{ '--x': 0, '--y': -74 } as CSSProperties}><Tip it={top} /></div>}
+      {hover && held === null && <div className="eq-at up" style={{ '--x': 0, '--y': -74 } as CSSProperties}><Tip it={top} /></div>}
       {children}
       {it && createPortal(
         <div className="eqp-hold" ref={tokenRef} aria-hidden="true">

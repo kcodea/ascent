@@ -24469,4 +24469,22 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'saw the menu backdrop. Both people need this build: a player on an older one sends no set, and a ranked game of theirs keeps the plain backdrop. The words beside the plate are checked by picture, not by a test.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectateHeroSelect.test.tsx'], lastVerifiedAt: '2026-12-30' },
   },
+  {
+    id: 'R-TRIBE-FLAGS-01',
+    title: 'Small flags in the top right corner show the tribes in the game; a press opens the Compendium on that tribe',
+    statement:
+      'In the Shop, one small banner for each tribe of the game hangs in the top right corner, above Refresh and the round, in the color of the tribe with its gold icon. '
+      + 'They are exactly the tribes this game was made with, so a Practice game with two tribes shows two, in the order the location hangs its parchments. Hovering one says only the name of the tribe. '
+      + 'Pressing one opens the quick Compendium (R-COMPENDIUM-QUICK-01) on that tribe. They leave for combat with the player list, since the opponent stands in that corner, and come back with the Shop. '
+      + 'The Tutorial and a phone do not show them.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2026-12-30', quote: 'can we add little tribe flags in the top right corner that show the tribes that are in the game with the tribe icons? show me concepts for it first' },
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2026-12-30 (picking from five concepts)', quote: 'the first one is best, but make them smaller overall and mouseover should just say like "Dwarves" etc but clicking brings up their page in the compendium' },
+      { kind: 'code', ref: 'packages/ui/src/TribeFlags.tsx; packages/ui/src/tribeFlags.css; packages/ui/src/Recruit.tsx' },
+    ],
+    currentBehaviour: 'Built 2026-12-30. That the Tutorial and phones leave them out is the choice of the build, not a ruling.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tribeFlags.test.tsx'], lastVerifiedAt: '2026-12-30' },
+  },
 ];

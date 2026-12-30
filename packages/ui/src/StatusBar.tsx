@@ -46,6 +46,7 @@ import { AvengeTally } from './AvengeTally';
 import { playQuestComplete } from './questFx/questFx';
 import { AncientCounterView } from './PowerCounters';
 import { StoryLog, storyLog } from './StoryLog';
+import { EquipTip } from './EquipTip';
 import { PowerTipFoot, powerKindLabel } from './PowerTipFoot';
 import { runeTally } from './runeTally';
 import { QUEST_INDEX, RUNE_INDEX } from '@game/content';
@@ -1674,21 +1675,10 @@ export function StatusBar() {
             {/* A clock-window sell bonus in flight (Thymepiece): "Sell +1 Gold · 6s", counting on the turn clock. Its own
                 leaf so the per-second subscription never reaches this component (see SellWindowReadout). */}
             {run.sellBonusWindow && <SellWindowReadout window={run.sellBonusWindow} goldClockSeconds={goldClockOf(run, practiceTimer)?.seconds ?? null} />}
-            <div className="herotip" role="tooltip">
-              <b>{selectedEquipDef.name}</b>{selectedEquip.version === 'gilded' ? ' · gilded' : ''}
-              <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(equipRule) }} />
-              {equipNext && <NextSpellLine note={equipNext} />}
-              <span className="herotip-rule">
-                {equipUses > 0
-                  ? `${equipUses} charge${equipUses === 1 ? '' : 's'} left for ${selectedEquipDef.name}${equipPool > 0 ? ` (${equipPool} shared bonus)` : ''}`
-                  : `No charges left for ${selectedEquipDef.name} this turn`}
-                {equipCost > 0 && run.embers < equipCost ? ' · not enough Gold' : ''}
-                {equipAmplified > 0 ? ' · Amplified: triggers twice on its next activation' : ''}
-              </span>
-              {/* NO glossary pills here (owner 2026-09-22): the Equipment tooltip is a rule plus its charges,
-                  and a stacked definition box under it made a small hover into a wall of text. The same
-                  definitions are one hover away on any card that carries the keyword. */}
-            </div>
+            <EquipTip
+              name={selectedEquipDef.name} gilded={selectedEquip.version === 'gilded'} rule={equipRule} next={equipNext}
+              uses={equipUses} shared={equipPool} amplified={equipAmplified > 0} tooDear={equipCost > 0 && run.embers < equipCost}
+            />
             {/* THE SELECTOR — a rail that slides out to the RIGHT on hover (owner ask 2026-08-28: "when i
                 mouse over the equipment, can it show the available equipment options slide out to the right?
                 then i can click on an option to select it"). It replaced a permanent row of text buttons

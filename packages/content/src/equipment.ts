@@ -992,8 +992,9 @@ export const POOP: EquipmentDefinition = {
 export const DISPERSE: EquipmentDefinition = {
   id: 's6_disperse',
   name: 'Disperse',
-  text: "Give a different friendly minion this minion's stats.",
-  goldenText: "Give a different friendly minion **double** this minion's stats.",
+  // The slot has no minion beside it, so "this minion" (the card's words) would point at nothing: it names Everything.
+  text: "Give a different friendly minion **Everything's** stats.",
+  goldenText: "Give a different friendly minion **double Everything's** stats.",
   baseCost: 3,
   targetMode: 'friendly',
   neverItsGranter: true, // owner 2026-12-27

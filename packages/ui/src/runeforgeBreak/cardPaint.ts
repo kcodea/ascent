@@ -129,8 +129,10 @@ export function paintCard(el: HTMLElement, id: string, unit: number, res: number
   }
   // the coin on its top edge
   const coin = el.querySelector<HTMLElement>('.runecard-cost');
+  let at: Face['coin'] = [0, 0, 0];
   if (coin) {
     const r = coin.getBoundingClientRect(), x = (r.left - box.left + r.width / 2) / k, y = (r.top - box.top + r.height / 2) / k, R = r.width / k / 2, off = coin.classList.contains('discounted');
+    at = [x / w, y / h, R / w];
     const a = g.createRadialGradient(x - R * 0.24, y - R * 0.4, 0, x - R * 0.24, y - R * 0.4, R * 1.5);
     for (const [p, col] of (off ? [[0, '#8fe3a4'], [0.58, '#3ea45c'], [1, '#1f6b38']] : [[0, '#ffe293'], [0.58, '#eab63f'], [1, '#b9821f']]) as [number, string][]) a.addColorStop(p, col);
     g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 7 * res; g.shadowOffsetY = 3 * res; g.fillStyle = off ? '#112233' : '#7a571f'; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); g.restore();
@@ -143,5 +145,5 @@ export function paintCard(el: HTMLElement, id: string, unit: number, res: number
   if (lock) words(g, lock, box.left, box.top, k);
   let round: HTMLCanvasElement | null = null;
   if (art) { const [q, z] = canvas(160, 160); z.imageSmoothingQuality = 'high'; const s = 160 * 1.39; z.drawImage(art, 80 - s / 2, 80 - s / 2, s, s); round = q; }
-  return { face: { rgb: runeLight(id, art), w: box.width * unit, h: box.height * unit, rcy: Math.min(0.5, ah / 2 / h), mg: [M[0] / w, M[1] / h], can }, card: c, round };
+  return { face: { rgb: runeLight(id, art), w: box.width * unit, h: box.height * unit, rcy: Math.min(0.5, ah / 2 / h), mg: [M[0] / w, M[1] / h], coin: at, can }, card: c, round };
 }

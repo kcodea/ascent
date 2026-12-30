@@ -686,7 +686,10 @@ export const RUNES_RULES: GameRule[] = [
       + 'Inspect the board rebuilds the board with nothing over it and Back to the runes breaks it again; both are free and can be repeated. A re-roll flips the cards over in place. '
       + 'Nothing the rune opens (a Discover) shows, and in a game with its own clock the Shop timer does not run, until the minions are back. A shared Versus or Duos clock keeps running. '
       + 'Everything fades; nothing is swapped on one frame. The minions stand over the scene for as long as any of it shows, so they never blink out and back as it opens, closes or peeks. '
-      + 'A re-roll starts to turn on the press, and a new rune is never seen before its card has turned. With reduced motion, or on a machine that cannot draw it in time, the plain forge opens instead with the same choices.',
+      + 'A re-roll starts to turn on the press, and a new rune is never seen before its card has turned. '
+      + 'Inspect the board and Back to the runes each take about half a second. While the runes are up the scenery and the hand are a little blurred; the game board, its fittings, the heroes and their numbers stay sharp. '
+      + 'Nothing is cut in half: a card\'s light runs behind its price, the two pills stand clear of the clock\'s bar, the light along the rim follows the Freeze gem, and the Tier up price, which hangs over the hole, fades out. '
+      + 'The runes are drawn at the screen\'s own pixels, so their words are as sharp as the page\'s. With reduced motion, or on a machine that cannot draw it in time, the plain forge opens instead with the same choices.',
     domain: 'runes',
     status: 'approved',
     evidence: [
@@ -694,13 +697,17 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-29, playing the build', quote: 'minions come back after selection bit then flash back in at the tail end of the animation. they also flash quickly at the beginning' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, on the pick', quote: 'turn the circle into a mote when it condenses instead of it being the rune art that sits and flies over' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, on the rebuild', quote: 'can you make them slightly more like magical platform style float/dropping a bit instead of wobbling around so much and smooth out the transitions on the end a bit' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-30, with four screenshots of the forge', quote: 'some visual bugs here and unclean cuts. also looks somewhat blurry to me?' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-30, on the peek', quote: 'we need to speed up the inspect/back to runes animation too, it\'s way too slow' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-30, on the background', quote: 'the background should be a bit blurred, but not the game board' },
       { kind: 'code', ref: 'packages/ui/src/runeforgeBreak/ (scene.ts, stage.ts, timing.ts, useForgeBreak.ts); packages/ui/src/Recruit.tsx (RuneforgeOverlay, forgeBusy); packages/ui/src/replay/replayPlayer.ts' },
     ],
     contentIds: [],
     currentBehaviour:
       'From 2026-12-29 (feat/runeforge-breakthrough). The Shop timer waiting for the minions is Claude\'s reading of the owner\'s rule that the clock waits while the forge is open. '
-      + 'R-RUNE-18 still describes the plain forge. The sounds are the owner\'s own mix, one clip a moment, the same for both forges.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeforgeBreak/runeforgeBreak.test.ts'], lastVerifiedAt: '2026-12-29' },
+      + 'R-RUNE-18 still describes the plain forge. The sounds are the owner\'s own mix, one clip a moment, the same for both forges. '
+      + 'From 2026-12-30: the peek takes 480 ms and the way back 560 (were 1350 and 1590), its clips fading out as the board stops; which parts count as background (scenery and hand) is Claude\'s reading. The test pins the numbers, the notch and the wiring; the drawing itself was checked by eye.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeforgeBreak/runeforgeBreak.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: 'R-RUNE-19',

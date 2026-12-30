@@ -2411,7 +2411,7 @@ export const ORDERING_RULES: GameRule[] = [
     ],
     currentBehaviour:
       'From 2026-12-28 (claude/project-thread-df54kc). Only `coin-shout` has it always: Paymaster Pimm\'s Shout, and the Golden Ruby, which plays the same coins. The light on the card itself ends as the card is picked up. '
-      + 'Since 2026-12-30 a minion played from the hand leaves its effects on its spot until 1.5 s after its on-play moment, whether they play on it or start from it. A look it wears for good still goes with it. Every other effect on a card still goes along with a drag.',
+      + 'Since 2026-12-30 a minion played from the hand leaves its effects on its spot until 1.5 s after its on-play moment, whether they play on it or start from it, also when they begin before it has landed (until then the horn, a beam or a trail could start where it was let go). A look it wears for good still goes with it. Every other effect on a card still goes along with a drag.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/putLooks.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {

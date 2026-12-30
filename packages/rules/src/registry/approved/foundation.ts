@@ -24511,4 +24511,19 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'The name, address and picture are changed by hand for the next major update; a test checks that the page exists on the site under that name.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherShell.test.ts', 'apps/desktop/launcher/render.test.ts', 'apps/desktop/launcher/launch.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
+  {
+    id: 'R-SELL-HOLD-01',
+    title: 'Your minions hold their places while you drag one out to sell it, and close the gap once it is sold',
+    statement:
+      'Dragging a minion out of your row leaves its slot empty and moves nobody. The others slide together once, when the sale has gone through. '
+      + 'Brought back before that, it finds its slot still there. Over your own row the gap follows the card, to reorder. Buying is not part of this: the Shop closes up behind a card lifted out of it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat, on selling a minion)', quote: "do the units hold their current slot or fill in to replace while dragging? im thinking with this we'd want them to hold their place until the unit is sold." },
+      { kind: 'code', ref: 'packages/ui/src/rowSlides.ts (warbandSlide), used by the warband row in Recruit.tsx' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-30. Before, the row closed up as soon as the card was 50 px out of it, sold or not.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowSlides.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
 ];

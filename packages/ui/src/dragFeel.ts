@@ -40,8 +40,8 @@ export interface DragFeel {
   /** Duration of the Mech 'absorb' slide on a magnetic merge (ms). */
   magSlideMs: number;
   magWeldLeadMs: number;
-  /** Vertical drag distance (px) before the row closes up behind a lifted card — when you pull a board
-   *  minion (or shop offer) up/down out of its slot this far, the others slide in to fill the gap. */
+  /** Vertical drag distance (px) before the Shop row closes up behind a lifted offer: pulled this far out of its slot,
+   *  the others slide in to fill the gap. The warband holds its places until the sale (R-SELL-HOLD-01). */
   collapseY: number;
   /** Spell cast/aim line — how far DOWN toward the hand a spell (targeted, untargeted, or Ruby) must be lifted
    *  before it arms, as a fraction of the gap from the warband's bottom to the hand's top: 0 = at the warband
@@ -165,7 +165,7 @@ export const DRAG_DESC: Record<keyof DragFeel, string> = {
   snapMs: 'How fast an invalid drop springs back to its slot (milliseconds).',
   magSlideMs: 'Duration of the Mech “absorb” slide when a Magnetic minion merges (milliseconds).',
   magWeldLeadMs: 'How early (ms before the slide ends) the weld commits, so the ring OVERLAPS the tail of the slide instead of starting after it. 0 = the old back-to-back timing.',
-  collapseY: 'Vertical distance (px) you must lift a card out of its row before the others slide in to fill the gap.',
+  collapseY: 'Vertical distance (px) you must lift a Shop card out of its row before the others slide in to fill the gap.',
   spellLine: 'How far a SPELL must be lifted from the hand before it arms (0 = up at the warband; 1 = right at the hand’s top edge). Higher = less drag to cast. Spells only — minions unchanged.',
   playLine: 'The line a MINION must clear before it plays and the warband opens a slot to make room. LOWER = the warband reacts SOONER (opens the slot with less drag up); higher = later. Can sit well below 0. Minions only.',
   playCommitLine: 'The line a MINION must be past for a RELEASE to play it (same scale as the play line). Between the two lines the warband makes room, but letting go sends the card back to hand. The card glows blue once it is past this line. Minions only.',

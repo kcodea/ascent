@@ -40,7 +40,7 @@ const SPECS: Record<keyof DragFeel, [string, TunerUnit | undefined, string, stri
   handGrabY:     ['Hand grab point', '×', 'Where a HAND card hangs from the cursor, as a fraction of card height. 0.5 is centre; higher hangs it lower, nearer the stat badges. Hand only — shop and board ride centred.', 'Settle'],
   snapMs:        ['Snap-back time', 'ms', 'How long the card takes to snap home on an invalid drop.', 'Settle'],
 
-  collapseY:     ['Row collapse lift', 'px', 'How far you must lift a card out of its row before the others slide in to fill the gap.', 'Row behaviour'],
+  collapseY:     ['Row collapse lift', 'px', 'How far you must lift a Shop card out of its row before the others slide in to fill the gap. Your own row holds its places until the sale.', 'Row behaviour'],
   handFloor:     ['Hand card floor', '×', 'Where a hovered hand card’s BOTTOM lands, as a multiple of card height. Works against the pop lift — higher sits lower.', 'Row behaviour'],
   handPop:       ['Hand card pop', '×', 'How far a hovered hand card pops up, as a multiple of card height.', 'Row behaviour'],
 

@@ -113,6 +113,11 @@ describe('R-FX-PICKED-UP-01: what a minion just played shows on itself belongs t
     expect(standingRect(el).left).toBe(100); // still standing there: its own box
     pickUp(el);
     expect(standingRect(el)).toMatchObject({ left: 230, top: 500, width: W, height: H });
+    el.classList.remove('dragsrc');
+    el.setAttribute('data-falling', ''); // not down yet, and its effect has already begun
+    expect(standingRect(el).left).toBe(230);
+    el.removeAttribute('data-falling');
+    el.classList.add('dragsrc');
     forgetLandingSpots(); // a card picked up later in the turn
     expect(standingRect(el).left).toBe(100);
     vi.unstubAllGlobals();

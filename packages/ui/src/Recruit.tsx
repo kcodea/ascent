@@ -314,7 +314,7 @@ import { AncientOfferOverlay } from './ancients/AncientOffer';
 import { awakeningWaits, useAwakeningHoldsForge } from './ancients/awakeningLeadsForge';
 import { pickInScene, useForgeBreak, useForgeBusy, useForgeStage } from './runeforgeBreak/useForgeBreak';
 import { playGildTrail } from './gildTrail';
-import { commitSlidePlan } from './rowSlides';
+import { commitSlidePlan, warbandSlide } from './rowSlides';
 import { resolveGildSources, snapshotGildCandidates, type GildSnap, type Pt } from './gildTrailSources';
 import { slideHome } from './rowSlide';
 import { playBuySlide, type BuyFrom } from './buySlide';
@@ -5798,9 +5798,9 @@ export function Recruit() {
         && handMinionCommits(e.clientY, playFloorRef.current, commitFloorRef.current);
       const boardReorderDrop = d.source === 'board' && zone === 'warband';
       const shopReorderDrop = d.source === 'shop' && zone === 'tavern' && d.uid !== run.spell?.uid;
-      // A SELL (board→tavern) re-centres the WARBAND; a BUY (shop→hand) re-centres the TAVERN. During the
-      // pull-out drag the source row already slid its survivors to the closed-gap (re-centred) spots via
-      // boardSlide/shopSlide, so snapshot their LIVE positions here too and route them through the same
+      // A SELL (board→tavern) re-centres the WARBAND; a BUY (shop→hand) re-centres the TAVERN. The warband held its
+      // places for the whole drag (R-SELL-HOLD-01) and closes from there; during a buy's pull-out the shop already
+      // slid its survivors to the closed-gap (re-centred) spots via shopSlide. So snapshot their LIVE positions here too and route them through the same
       // drop-time FLIP as a reorder. The commit then glides each survivor from where it visually sits (already
       // re-centred) → its final slot ≈ zero motion — instead of the commit-branch FLIP snapping them back to
       // the full-row layout and re-sliding (the reported "replay the sliding motion after a sell/buy").
@@ -8614,8 +8614,8 @@ export function Recruit() {
   }, [heldConsume]);
 
   // --- Live warband drag: a dragged board minion is *lifted out* of the row entirely
-  // (the floating copy IS the card) for the whole drag; the rest physically close up,
-  // and an empty drop-slot opens at the live insertion point while over the warband.
+  // (the floating copy IS the card) for the whole drag; the rest hold their places until it is sold
+  // (R-SELL-HOLD-01), and an empty drop-slot opens at the live insertion point while over the warband.
   // Dropping lands the card straight into that slot — no post-drop "swap". A played
   // hand card opens the same slot. ---
   // Everything the drag draws as the pointer moves — the drop-gap indices, the magnetize/cast highlights, the
@@ -11481,7 +11481,7 @@ export const selectWarbandDrag = (s: DragSnapshot) => ({
   viewerDrag: s.drag?.active === true && s.drag.ghost !== true,
   dragCardId: s.drag?.view.cardId,
   castingSpell: s.castingSpell, castTargetUid: s.decision.castTargetUid, aimTargetUid: s.aimTargetUid, aimHeldUid: s.aimHeldUid,
-  gapIndex: s.decision.gapIndex, collapsedLift: s.decision.collapsedLift,
+  gapIndex: s.decision.gapIndex,
   dropok: s.decision.overWarband || s.decision.wouldMagnetize, magTargetUid: s.magTargetUid,
 });
 export const selectHandDrag = (s: DragSnapshot) => ({
@@ -11671,7 +11671,7 @@ const WarbandRow = memo(function WarbandRow({
   electrifyUids: ReadonlySet<string>; karwindFlameUids: ReadonlySet<string>;
   returningFromCombat: boolean; hasPendingTarget: boolean; onCardPointerDown: (e: ReactPointerEvent) => void;
 }) {
-  const { dragActive, viewerDrag, dragUid, dragSource, dragCardId, castingSpell, castTargetUid, aimTargetUid, aimHeldUid, gapIndex, collapsedLift, dropok, magTargetUid } = useDragSlice(selectWarbandDrag);
+  const { dragActive, viewerDrag, dragUid, dragSource, dragCardId, castingSpell, castTargetUid, aimTargetUid, aimHeldUid, gapIndex, dropok, magTargetUid } = useDragSlice(selectWarbandDrag);
   // A `targetNoGolden` spell (Handout, CueBee's Pass) lights no Golden minion (R-DUOS-PASS-GOLDEN-TARGET-01).
   // Second Draft (`targetNotCards`) lights no Recaller, through the same shared refusal.
   const castDef = castingSpell ? CARD_INDEX[dragCardId ?? ''] : undefined;
@@ -11682,27 +11682,7 @@ const WarbandRow = memo(function WarbandRow({
   // that's what stops the neighbours re-centring inward the instant you lift it (the "snap in then back out").
   // The gap moves via per-card slide transforms (see `boardSlide`), not by removing the card.
   const draggedBoardIdx = draggingBoard ? boardOrder.indexOf(dragUid ?? '') : -1;
-  const boardSlide = (i: number): number => {
-    if (draggingBoard) {
-      if (gapIndex < 0) {
-        // Not reordering within the warband. Once lifted vertically clear of the row, close the gap. The row
-        // loses a card (N → N-1) and RE-CENTERS, so every survivor moves a HALF slot toward centre — cards
-        // before the lifted one shift right (+0.5), cards after shift left (-0.5). (The mirror of a hand-play
-        // insert.) A full-slot shift would fling them all the way to the lifted card's spot — the reported bug.
-        if (collapsedLift && draggedBoardIdx >= 0)
-          return i === draggedBoardIdx ? 0 : i < draggedBoardIdx ? 0.5 : -0.5;
-        return 0;
-      }
-      // Reordering an existing minion: the dragged card holds its slot (invisible). Every OTHER card shifts by
-      // a whole slot only when the gap crosses it — so nothing moves until the card is dragged clear.
-      if (i === draggedBoardIdx) return 0;
-      const p = i < draggedBoardIdx ? i : i - 1;      // its index among the non-dragged cards
-      return (p < gapIndex ? p : p + 1) - i;          // its index once the dragged card reinserts at the gap
-    }
-    if (gapIndex < 0) return 0;
-    // Playing a new card from hand: open a half-slot gap each side at the insertion point.
-    return i < gapIndex ? -0.5 : 0.5;
-  };
+  const boardSlide = (i: number): number => warbandSlide(i, draggedBoardIdx, draggingBoard, gapIndex);
   const minionRow = useRef<HTMLDivElement>(null);
   useBadgeOrder(minionRow);
   return (

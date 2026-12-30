@@ -7,4 +7,6 @@ Mike: "is it possible to have the effect that lands play on the spot it landed? 
 - A look the card WEARS (`lasts`) sets `worn` on its follow and still goes with the card.
 - The landing dust, skipped on an early grab until now, rises on the spot.
 - Effects that start from the minion (buff trails, Shout chains, given beams, the horn, Thane, fel fire) read its box. The emptied slot slides as the row closes
-  up, so those reads go through `standingRect` / `offSpot` / `restingCenterOf`, which answer the spot. New code that measures a giver in the Shop should too.
+  up, so those reads go through `standingRect` / `offSpot` / `restingCenterOf`, which answer the spot. The same helpers answer it for a minion still in the air: the on-play effect (40 ms) starts before the landing (80 ms), so the Warhorn's ring was drawn where
+  the card was let go. New code that measures a giver in the Shop should too.
+- Selling (R-SELL-HOLD-01): the warband no longer closes up behind a lifted minion. `warbandSlide` keeps every slot until the sale commits, and the drop's own FLIP closes the row from there.

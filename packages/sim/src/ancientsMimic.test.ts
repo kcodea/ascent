@@ -291,8 +291,8 @@ describe('Mimic wielding a batch A / B hero\'s power under a Mimic Ancient: the 
       expect(heroPowerArmed({ ...j, jugglerBuys: 2 } as RunState), `juggler/${id}: armed at 2 of 3`).toBe(true);
       expect(heroPowerArmed({ ...j, jugglerBuys: 1 } as RunState), `juggler/${id}: not at 1`).toBe(false);
       const p = picked(id, {}, 'pete');
-      expect(heroPowerArmed({ ...p, refreshCount: 2 } as RunState), `pete/${id}: armed before the 3rd Refresh`).toBe(true);
-      expect(heroPowerArmed({ ...p, refreshCount: 1 } as RunState), `pete/${id}`).toBe(false);
+      expect(heroPowerArmed({ ...p, refreshCount: 1 } as RunState), `pete/${id}: armed before the 2nd Refresh`).toBe(true);
+      expect(heroPowerArmed({ ...p, refreshCount: 2 } as RunState), `pete/${id}`).toBe(false);
     }
   });
 });

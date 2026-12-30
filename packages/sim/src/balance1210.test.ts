@@ -63,7 +63,7 @@ describe('the card changes, as data', () => {
   });
   it('hero armor', () => {
     const armor = (name: string): number => Object.values(HEROES).find((h) => h.name === name)!.armor;
-    expect(['Robin', 'Tradesman', 'Darah', 'Foreman Flint', 'Braum', 'Drakko', 'Hunch', 'Nadja'].map(armor)).toEqual([12, 16, 21, 18, 22, 19, 25, 21]);
+    expect(['Robin', 'Tradesman', 'Darah', 'Foreman Flint', 'Braum', 'Drakko', 'Hunch', 'Nadja'].map(armor)).toEqual([12, 16, 21, 18, 22, 19, 15, 21]);
   });
 });
 

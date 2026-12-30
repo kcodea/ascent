@@ -1,0 +1,10 @@
+[
+  {"now":{"k":"hero","id":"hunch","n":"Hunch","armor":15,"power":"Rounded Spellbook","cost":0,"x":"Get a copy of the last spell you cast. Costs **2 Gold**, reduced by 1 each turn."},"was":{"armor":25,"x":"Get a copy of the last spell you cast. Costs **3 Gold**, reduced by 1 each turn."}},
+  {"now":{"k":"hero","id":"merrin","n":"Merrin","armor":21,"power":"Pocket Magic","cost":1,"x":"Get a random Shop spell. Every **10** friendly deaths, gain a charge."},"was":{"x":"Get a random Shop spell."}},
+  {"now":{"k":"hero","id":"cia","n":"Ayse","armor":18,"power":"Lucky Seat","cost":0,"x":"Buy **2** Enchanted cards for a reward."},"was":{"armor":25,"x":"Buy **3** Enchanted cards for a reward."}},
+  {"now":{"k":"hero","id":"brackus","n":"Brackus","armor":18,"power":"Summit","cost":0,"x":"At the start of the game, **Discover** a **Tier 7** minion. It is locked until you spend **65 Gold**."},"was":{"x":"At the start of the game, **Discover** a **Tier 7** minion. It is locked until you spend **70 Gold**."}},
+  {"now":{"k":"hero","id":"underdweller","n":"Underdweller","armor":23,"power":"Soulkeeper","cost":2,"x":"Discover a minion that died last combat, from **either** side."},"was":{"armor":19}},
+  {"now":{"k":"hero","id":"gorr","n":"Gorr","armor":25,"power":"Four Peat","cost":0,"x":"When you buy 3 minions in a turn, get a plain copy of one of them at random."},"was":{"armor":23}},
+  {"now":{"k":"hero","id":"membrance","n":"Membrance","armor":20,"power":"Memory","cost":1,"x":"Refresh the Shop with plain copies of your last opponent's board."},"was":{"armor":18}},
+  {"now":{"k":"hero","id":"pete","n":"Pete","armor":19,"power":"Contrabanana","cost":0,"x":"Every **2** Refreshes, your **2** right-most Shop minions are from the tier above your Shop tier."},"was":{"x":"Every third refresh, the right-most Shop minion is from the tier above your Shop tier."}}
+]

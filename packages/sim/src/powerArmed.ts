@@ -19,9 +19,9 @@
  *                              more is not armed; the tally resets at turn setup.
  *  - Juggler (`baldgecoin`):   one minion buy short of the next Carnival Coin (`jugglerBuys === need - 1`; need = 3,
  *                              or 2 with the Ancient of Genesis; carries across turns).
- *  - Pete (`contraband`):      the NEXT refresh is the one that fires (`refreshCount % every === every - 1`; every =
- *                              3, or 2 with the Ancient of Time; carries across turns).
- *  - Ayse (`luckySeat`):       2 of 3 Enchanted cards bought (`ciaEnchantedBought`, wraps at 3, carries across turns).
+ *  - Pete (`contraband`):      the NEXT refresh is the one that fires (`refreshCount % CONTRABANANA_EVERY`, 2; carries
+ *                              across turns).
+ *  - Ayse (`luckySeat`):       one Enchanted buy short of the reward (`ciaEnchantedBought` of `LUCKY_SEAT_NEED`, 2; carries across turns).
  *  - Drakko (`quest`):         one Shout buy short of Drumline (`drakkoBuys === need - 1`; need = 6, or 5 / 4 on a later
  *                              Ancient of Genesis completion) and the holding slot's once-per-game latch is not spent.
  *                              A completed quest is never armed again.
@@ -38,8 +38,8 @@
  *
  * Phase-agnostic on purpose, like `magicHatView`: the caller decides where a glow may show (the Shop only).
  */
-import { ancientArchiveNeed, ancientCoinNeed, ancientContrabandEvery, ancientDrumlineNeed, ancientLuckySeatNeed, ancientSecondHandCountdown, ancientSecondHandSources } from './ancients';
-import { activePowers, powerLatchSpent, wieldedPowerId } from './heroes';
+import { ancientArchiveNeed, ancientCoinNeed, ancientDrumlineNeed, ancientSecondHandCountdown, ancientSecondHandSources } from './ancients';
+import { CONTRABANANA_EVERY, LUCKY_SEAT_NEED, activePowers, powerLatchSpent, wieldedPowerId } from './heroes';
 import { magicHatView } from './magicHat';
 import { runeStacksOf } from './runeDup';
 import type { RunState } from './state';
@@ -66,8 +66,8 @@ export function heroPowerArmed(run: RunState, slot: 0 | 1 = 0): boolean {
     case 'secondHand': return ancientSecondHandCountdown(run).dueThisTurn && ancientSecondHandSources(run).length > 0;
     case 'fourPeat': return (run.gorrBuys?.length ?? 0) === FOUR_PEAT_BUYS - 1;
     case 'baldgecoin': return (run.jugglerBuys ?? 0) >= ancientCoinNeed(run) - 1; // the next buy pays
-    case 'contraband': { const every = ancientContrabandEvery(run); return (run.refreshCount ?? 0) % every === every - 1; }
-    case 'luckySeat': return (run.ciaEnchantedBought ?? 0) >= ancientLuckySeatNeed(run) - 1; // 3; 2 with the Ancient of Bonds (the next buy pays)
+    case 'contraband': return (run.refreshCount ?? 0) % CONTRABANANA_EVERY === CONTRABANANA_EVERY - 1;
+    case 'luckySeat': return (run.ciaEnchantedBought ?? 0) >= LUCKY_SEAT_NEED - 1; // the next buy pays
     case 'quest': {
       const holder = wieldedPowerId(run, slot);
       return !!holder && !powerLatchSpent(run, holder) && (run.drakkoBuys ?? 0) === ancientDrumlineNeed(run) - 1;

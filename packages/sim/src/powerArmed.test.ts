@@ -72,26 +72,22 @@ describe('Juggler (Carnival Coin): armed at 2 of 3', () => {
   });
 });
 
-describe('Pete (Contrabanana): armed when the next refresh is the third', () => {
-  it('arms after 2 refreshes, the 3rd upgrades the right-most offer and clears it', () => {
+describe('Pete (Contrabanana): armed when the next refresh is the second', () => {
+  it('arms after 1 refresh, the 2nd upgrades the 2 right-most offers and clears it', () => {
     let s = shop('pete');
-    expect(heroPowerArmed(s)).toBe(false);
-    s = roll(s);
     expect(heroPowerArmed(s)).toBe(false);
     s = roll(s);
     expect(heroPowerArmed(s)).toBe(true);
     const fired = roll(s);
-    expect(fired.shop.some((o) => o.contraband)).toBe(true);
+    expect(fired.shop.filter((o) => o.contraband).length).toBe(2);
     expect(heroPowerArmed(fired)).toBe(false);
-    expect(heroPowerArmed(roll(roll(fired))), 'and again two refreshes later').toBe(true);
+    expect(heroPowerArmed(roll(fired)), 'and again one refresh later').toBe(true);
   });
 });
 
-describe('Ayse (Lucky Seat): armed at 2 of 3 Enchanted buys', () => {
-  it('arms at 2 Enchanted buys, a plain buy changes nothing, the 3rd pays and clears it', () => {
+describe('Ayse (Lucky Seat): armed at 1 of 2 Enchanted buys', () => {
+  it('arms at 1 Enchanted buy, a plain buy changes nothing, the 2nd pays and clears it', () => {
     let s = shop('cia', { ciaSuit: 'clubs', ciaEnchantedBought: 0 });
-    s = buy(s, PLAIN[0]!, { enchanted: true });
-    expect(heroPowerArmed(s)).toBe(false);
     s = buy(s, PLAIN[1]!);
     expect(heroPowerArmed(s), 'a buy that is not Enchanted does not count').toBe(false);
     s = buy(s, PLAIN[2]!, { enchanted: true });
@@ -199,7 +195,7 @@ describe('it follows the held power', () => {
     const two = buyPlain(v, 2);
     expect(heroPowerArmed(two, 0)).toBe(false);
     expect(heroPowerArmed(two, 1)).toBe(true);
-    const rolled = roll(roll(two));
+    const rolled = roll(two);
     expect(heroPowerArmed(rolled, 0)).toBe(true);
     expect(heroPowerArmed(rolled, 1)).toBe(true);
   });

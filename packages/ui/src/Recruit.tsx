@@ -84,6 +84,7 @@ import { countedGoldSpent, countedGoldSpentThisTurn, runeFxAnchor } from '@game/
 import { offerBuyStats, openGravePending, UNDEAD_AURA_ROW } from '@game/sim';
 import { isRiseHeld } from './fx/riseHold';
 import { RISE_GIVEN } from './riseReturn/riseGiven';
+import { INDY_MINION_ID, ancientIndyEvery } from '@game/sim'; // Pete × Genesis
 import { carnivalCoinLive } from '@game/sim'; // Juggler × Ancients
 import { bankedSpellPowerLive } from '@game/sim'; // Spellmaiden's live sale value (Set 2 Epic, 2026-11-23)
 import { discoverOfferCard } from '@game/sim'; // the Discover pick preview (R-DISCOVER-PREVIEW-01)
@@ -1488,7 +1489,7 @@ export function discoverCardText(run: RunState, cardId: string, cardBuffsLive: R
 
 /** The runes that change a card's printed rule (`runeModifiedNote`), read off the run — one builder for every surface. */
 export function runeTextFlagsOf(run: RunState): NonNullable<LiveTextParams['runeFlags']> {
-  return { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, walkThePlank: !!run.questFlags?.runeWalkThePlank, goodBoy: !!run.questFlags?.runeGoodBoy, earthquaking: !!run.questFlags?.runeEarthquaking, symphony: !!run.questFlags?.runeSymphony, insatiability: run.questFlags?.runeInsatiability ? run.flagCopies?.runeInsatiability ?? 1 : 0, grevlinInc: !!run.questFlags?.runeGrevlinInc, bankedSpellPower: bankedSpellPowerLive(run) };
+  return { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, walkThePlank: !!run.questFlags?.runeWalkThePlank, goodBoy: !!run.questFlags?.runeGoodBoy, earthquaking: !!run.questFlags?.runeEarthquaking, symphony: !!run.questFlags?.runeSymphony, insatiability: run.questFlags?.runeInsatiability ? run.flagCopies?.runeInsatiability ?? 1 : 0, grevlinInc: !!run.questFlags?.runeGrevlinInc, indyEvery: ancientIndyEvery(run, INDY_MINION_ID, 5), bankedSpellPower: bankedSpellPowerLive(run) };
 }
 
 /** Per-dispatch extras of the Shop row that are not run fields (memoised in the component). */

@@ -60,7 +60,7 @@ export const ANCIENT_PROC_PHASES: Readonly<Record<string, readonly ProcPhase[]>>
   copyOfControlledBuffImproves: ['shop'], discoverImprovesSpells: ['shop'], duplicatePlayBuffsOthers: ['shop'],
   enchantedBuyBuffImproves: ['shop'], firstBuyExtraCopy: ['shop'], firstTargetedSpellsTwice: ['shop'], fourPeatPassive: ['shop'],
   giftsCastOnAdjacent: ['shop'], rubiesCastOnAdjacent: ['shop'], tribePlayBuffsOthers: ['shop'], gildAlsoTripleReward: ['shop'], gildedPlayBuffsGilded: ['shop'], gildedPlayExtraRewards: ['shop'],
-  goldSpentDiscoverTier7: ['shop'], luckySeatCopyPurchased: ['shop'], memoryFirstBuyCopy: ['shop'], playParityBuff: ['shop'],
+  goldSpentDiscoverTier7: ['shop'], luckySeatCopyPurchased: ['shop'], luckySeatBuffsEdges: ['shop'], memoryFirstBuyCopy: ['shop'], playParityBuff: ['shop'],
   refreshUpgradeDiscount: ['shop'], refreshesCastSpell: ['shop'], saleBuffsLeftmost: ['shop'], saleDiscountsTribe: ['shop'],
   sellGildedGetsPlainCopy: ['shop'], sellsGetCopy: ['shop'], sellsGrantFreeRefresh: ['shop'], shopShoutGold: ['shop'],
   spendGoldBuffsRandom: ['shop'], spoilsPassive: ['shop'], summitGildTier7: ['shop'], tribeBuyBuffsOthers: ['shop'],
@@ -71,7 +71,7 @@ export const ANCIENT_PROC_PHASES: Readonly<Record<string, readonly ProcPhase[]>>
   sotDiscoverTierAbove: ['sot'], sotDiscoverTribeOfTier: ['sot'], sotGainGold: ['sot'], sotGetCard: ['sot'], sotGildRandom: ['sot'], sotCastSpell: ['sot'],
   discoverTier7InTurns: ['sot'], investmentDiscoverTierCopies: ['sot'], greatPresenceGrantsCard: ['sot'],
   // ── End of Turn (the Ancient's own virtual entry beat) ──
-  eotBuffPerEnchantedBuy: ['eot'], eotBuffPerTribeBuy: ['eot'], eotCastSpell: ['eot'], eotCoinsImprove: ['eot'], eotMaxGold: ['eot'], eotRubyEachMinion: ['eot'],
+  eotElevateFrozenShop: ['eot'], eotBuffPerEnchantedBuy: ['eot'], eotBuffPerTribeBuy: ['eot'], eotCastSpell: ['eot'], eotCoinsImprove: ['eot'], eotMaxGold: ['eot'], eotRubyEachMinion: ['eot'],
   eotRandomShopSpells: ['eot'], eotRefreshTopTribeFreeze: ['eot'], eotTierMinion: ['eot'], eotTriggerLeftmostShout: ['eot'],
   eotUnitedFrontPerShopSpells: ['eot'], eotUpgradeDiscount: ['eot'], eotVinesImproves: ['eot'], pairsGoldNextTurn: ['eot'],
   unitedFrontAtEndOfTurn: ['eot'],

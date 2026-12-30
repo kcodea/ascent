@@ -526,7 +526,12 @@ function refillShopFilteredRow(state: RunState, filter: (c: CardDef) => boolean,
  * Per-offer pool accounting: the replaced copy returns and the new copy is taken. When the pick IS the outgoing
  * card those two cancel out, which is exactly right.
  */
-export function elevateShop(state: RunState): void {
+export function elevateShop(state: RunState, opts: {
+  /** Leave a spell or Ruby in the row alone (PETE × TIME: "units"). */
+  minionsOnly?: boolean;
+  /** An offer already at the cap stays as it is, instead of being re-rolled within its tier (PETE × TIME: it was frozen). */
+  keepAtCap?: boolean;
+} = {}): void {
   const prior = [...state.shop];
   const cap = discoverElevateCeiling(state); // R-RANDOM-TIER7-02 (owner 2026-10-21): Tier 7 only from a Tier 7 Shop
   const rng = makeRng(state.rngCursor);
@@ -534,6 +539,8 @@ export function elevateShop(state: RunState): void {
   for (const offer of state.shop) {
     const def = CARD_INDEX[offer.cardId];
     if (!def || offer.starform) { next.push(offer); continue; } // the Starform is never elevated away (rule 3)
+    if (opts.minionsOnly && (def.spell || def.ruby)) { next.push(offer); continue; }
+    if (opts.keepAtCap && def.tier >= cap) { next.push(offer); continue; }
     const target = Math.min(def.tier + 1, cap);
     // The outgoing copy counts as available: it's still held by this offer, so `state.pool` doesn't list it,
     // but a same-tier re-roll is allowed to pick it again.

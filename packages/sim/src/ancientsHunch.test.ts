@@ -62,7 +62,7 @@ describe('Hunch × every Ancient has a written pairing', () => {
     }
   });
   it('the base power is Rounded Spellbook', () => {
-    expect(BASE).toBe('Get a copy of the last spell you cast. Costs **3 Gold**, reduced by 1 each turn.');
+    expect(BASE).toBe('Get a copy of the last spell you cast. Costs **2 Gold**, reduced by 1 each turn.');
   });
 });
 
@@ -181,13 +181,13 @@ describe('Hunch × GENESIS — casting 5 spells recharges Rounded Spellbook at 1
     const board = [card('fc', 'taragosa', { attack: 4, health: 900 })];
     const run = (genesis: boolean): RunState => {
       let s = genesis ? picked('genesis', { lastSpellCastId: POUCH, board }) : picked('time', { lastSpellCastId: POUCH, board });
-      s = book(s); // used on this turn: the native price next turn would be 2
+      s = book(s); // used on this turn: the native price next turn would be 1
       if (genesis) s = { ...s, ancients: { ...s.ancients!, genesisSpells: 4 } };
       s = fightNow(s, 0, 20);
       expect(s.lastCombat!.playerSpellsCast ?? 0, 'the fixture casts in combat').toBeGreaterThan(0);
       return reduce(s, { type: 'resolveCombat' });
     };
-    expect(roundedSpellbookCostOf(run(false))).toBe(2);
+    expect(roundedSpellbookCostOf(run(false))).toBe(1);
     expect(roundedSpellbookCostOf(run(true))).toBe(1);
   });
 });

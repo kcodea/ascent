@@ -41,13 +41,13 @@ describe('the hero-power Discover card says cost and usage', () => {
   });
 
   it('a dynamic price is the price on the pick turn, the same number the reducer charges', () => {
-    // Rounded Spellbook's clock re-bases on adoption: 3 Gold on the pick turn, even on wave 6.
+    // Rounded Spellbook's clock re-bases on adoption: 2 Gold on the pick turn, even on wave 6.
     const run = mimicOffer(['hunch', 'warden']);
     const card = powerOfferCards(run)[0]!;
-    expect(card.cost).toBe(3);
+    expect(card.cost).toBe(2);
     const picked = reduce({ ...run }, { type: 'pickPower', index: 0 });
-    expect(heroPowerCostOf(activePowers(picked)[0]!, picked, 0)).toBe(3);
-    expect(20 - reduce(picked, { type: 'heroPower' }).embers).toBe(3);
+    expect(heroPowerCostOf(activePowers(picked)[0]!, picked, 0)).toBe(2);
+    expect(20 - reduce(picked, { type: 'heroPower' }).embers).toBe(2);
   });
 
   it('a once-per-game power says so, and the text is the live one the hero panel prints after the pick', () => {

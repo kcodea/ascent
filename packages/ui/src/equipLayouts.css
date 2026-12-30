@@ -29,13 +29,15 @@
 .eqt.ready:active { transform: translate(calc(var(--x, 0) * var(--u)), calc(var(--y, 0) * var(--u))) scale(1.04); }
 .eqt:focus { outline: none; }
 .eqt:focus-visible .eqt-light { opacity: 1; }
-.eqt.spent .eqt-pic > img { filter: grayscale(1) brightness(0.34); }
-.eqt.waiting .eqt-pic > img { filter: saturate(0.4) brightness(0.55); }
+/* What you can't use is grey, ring and all. Too dear (or nothing to aim at) keeps its cost, red when it is the Gold; used up is darker and has none. */
+.eqt.waiting .eqt-pic { filter: grayscale(1) brightness(0.72); }
+.eqt.spent .eqt-pic { filter: grayscale(1) brightness(0.42); }
+.eqt.waiting .eqt-cost:not(.dear) { background: var(--ui-muted); }
 .eqt-cost, .eqt-uses, .eqt-key { position: absolute; z-index: 3; display: grid; place-items: center; pointer-events: none; font-family: var(--pill-font), sans-serif; font-weight: 900; line-height: 1; }
 .eqt-cost { left: calc(-5 * var(--u)); top: calc(-5 * var(--u)); width: calc(24 * var(--u)); height: calc(24 * var(--u)); border-radius: 50%; font-size: calc(14.5 * var(--u));
   background: linear-gradient(180deg, var(--ui-edge-hi), var(--pill-gold)); color: var(--pill-navy-bot); box-shadow: 0 0 0 calc(2 * var(--u)) var(--pill-navy-bot); }
 .eqt-cost.less { background: var(--ui-reward); }
-.eqt-cost.dear { background: var(--pill-red); }
+.eqt-cost.dear { background: var(--pill-red); color: var(--pill-text); }
 .eqt-uses { right: calc(-6 * var(--u)); bottom: calc(-3 * var(--u)); height: calc(20 * var(--u)); padding: 0 calc(6 * var(--u)); border-radius: 999px; font-size: calc(13 * var(--u)); background: var(--pill-navy-bot); color: var(--pill-text); box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--pill-edge); }
 .eqt-uses.more { color: var(--ui-reward); }
 .eqt-key { left: 50%; bottom: calc(-9 * var(--u)); translate: -50% 0; min-width: calc(18 * var(--u)); height: calc(18 * var(--u)); border-radius: calc(5 * var(--u)); font-size: calc(12 * var(--u)); background: var(--pill-navy-bot); color: var(--pill-text); box-shadow: 0 0 0 1px var(--pill-hair); }
@@ -131,7 +133,9 @@ body.dragging .statusbar .eqnew .eqt { pointer-events: none; }
 .eqd.shut .eqd-box { transition: transform 150ms ease-in; }
 .eqd.out .eqd-box { transform: translateX(calc(12 * var(--u))); }
 .eqd.out:hover .eqd-box, .eqd.armed .eqd-box, .eqd.out:has(.tt-on) .eqd-box { transform: none; }
-.eqd.used:hover .eqd-box, .eqd.used:has(.tt-on) .eqd-box { transform: translateX(calc(40 * var(--u))); }
+/* Used up: halfway in, still readable. */
+.eqd.used .eqd-box { transform: translateX(calc(46 * var(--u))); }
+.eqd.used:hover .eqd-box, .eqd.used:has(.tt-on) .eqd-box { transform: translateX(calc(12 * var(--u))); }
 :root:root .statusbar .equipslot.eqdrawers .eqw-anchor { transform: translate(calc(140 * var(--u)), calc(var(--ay) * var(--u))); }
 /* The tab reaches past the rail, so its square end never shows. */
 .eqd .eqt, .eqd-blank { position: absolute; left: 0; top: 0; margin: 0; width: calc(110 * var(--u)); height: 100%; transform: none; border-radius: calc(16 * var(--u)) 0 0 calc(16 * var(--u)); }

@@ -1,6 +1,7 @@
 /**
  * THE DRAWERS (Casey 2026-12-30, with a drawing: tabs that slide out from under the board's left frame, the cost on the outer edge,
- * "kinda like this but only 4 slots maybe"). Out means you can use it. Used, it slides nearly shut; an empty one is only its
+ * "kinda like this but only 4 slots maybe"). Out means you can use it. Too dear, it stays out and
+ * turns grey. Used up, it goes grey and slides halfway in; an empty one is only its
  * edge. Who gets a drawer is `drawerSeats.ts`.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';

@@ -39,6 +39,20 @@ function give(n: number): void {
   });
 }
 
+/** Every state at once: one ready, one used up, two that cost more than the 1 Gold left. */
+function giveStates(): void {
+  give(5);
+  useGame.setState((s) => {
+    const eq = s.run.equipment;
+    if (s.run.phase !== 'recruit' || !eq) return {};
+    const show = ['bloodpot', 'napkin', 'titan_hammer', 'contract'];
+    return { run: {
+      ...s.run, embers: 1, board: s.run.board.filter((_, i) => show.includes(SETS[i]![0])),
+      equipment: { ...eq, available: eq.available.filter((a) => show.includes(a.equipmentId)).map((a) => ({ ...a, ownChargeSpent: a.equipmentId === 'napkin' })) },
+    } };
+  });
+}
+
 /** Every Equipment and a card that gives it, the seven above first: what "Play one" and "Cycle one" deal from. */
 const ALL: [string, string][] = [...SETS, ...Object.values(CARD_INDEX).flatMap((c): [string, string][] => {
   const id = c.effects?.find((e) => e.do === 'grantEquipment')?.params?.equipmentId;
@@ -80,6 +94,7 @@ function Bar(): JSX.Element {
       {EQ_LAYOUTS.filter(isWorn).map((l) => <button key={l} type="button" aria-pressed={l === on} onClick={() => setEquipLayout(l)}>{EQ_LAYOUT_LABELS[l]}</button>)}
       <b>Give me</b>
       {[1, 3, 4, 7].map((n) => <button key={n} type="button" onClick={() => give(n)}>{n}</button>)}
+      <button type="button" onClick={giveStates}>Greyed out</button>
       {on === 'drawers' && (
         <span className="eqtest-more">
           <button type="button" onClick={() => { playOne(); }}>Play one</button>

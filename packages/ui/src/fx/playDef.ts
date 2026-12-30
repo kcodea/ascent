@@ -4,6 +4,7 @@ import { perfMonitor } from '../perfMonitor';
 import { pixiFx } from '../pixiFx';
 import { breathe } from '../dragonBreath/breathFx';
 import { throwSeeds } from '../growthSeeds/seedFx';
+import { throwLob } from '../oonaLob/lobFx';
 import { dropStars } from '../riftStars/starFx';
 import { isLook, type Look, type LookId, LOOKS } from '../moveFx/looks';
 import { tribeColour } from '../moveFx/combatLooks';
@@ -648,6 +649,8 @@ export function playDef(id: string, anchors: FxAnchors, opts: PlayDefOptions = {
   if (id === 'growth-effect') return perfMonitor.measure(`fx:${id}`, () => playSeeds(anchors, opts));
   // …and WAKING RIFT (R-WAKING-RIFT-STARFALL-01): a blue star, then a gold one, drops on every minion of the caster's side.
   if (id === 'waking-rift-fx') return perfMonitor.measure(`fx:${id}`, () => playStarfall(anchors, opts));
+  // …and KING OONA'S BANANA (R-OONA-BANANA-01): it tumbles end over end from her cannon and bursts on the Beast.
+  if (id === 'oona-banana' && !opts.soundOnly) return perfMonitor.measure(`fx:${id}`, () => playBanana(anchors, opts) ?? playDefInner(id, anchors, opts));
   // …and GOLDEN ALE (R-FX-GOLDEN-ALE-01): the sign on its mug pays out in coins that fly to the Gold counter.
   if (id === 'coin-ale') return perfMonitor.measure(`fx:${id}`, () => playPayout(anchors, opts) ?? playDefInner(id, anchors, opts));
   // …and THE BOARD'S OWN EFFECTS (R-FX-BOARD-LOOKS-01): the Shop's buttons, Gold, the clock and the pointer.
@@ -741,6 +744,21 @@ function playSeeds(anchors: FxAnchors, opts: PlayDefOptions): (() => void) | nul
   if (cancel && !opts.muteSound) { playDefInner('growth-effect', anchors, { ...opts, soundOnly: true }); sfx.growthSeeds(); }
   if (FX_LEDGER_ON) fxOutcome('def:growth-effect', cancel ? 'started' : 'no-renderer');
   return cancel;
+}
+
+/** King Oona's banana, from her to the Beast, with the def's own three sounds. Null when it cannot be drawn: the def's layers play instead. */
+function playBanana(anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
+  const { source, target } = anchors;
+  if (!source || !target || typeof document === 'undefined') return null;
+  const card = (uid: string | null | undefined) => (): Element | null => (uid ? document.querySelector(unitSelector(uid)) : null);
+  const cancel = throwLob(source, target, {
+    oona: card(opts.uids?.source), beast: card(opts.uids?.target), key: opts.uids?.target, target: opts.target,
+    speed: (opts.speed ?? 1) * (fxSlowRate() || 1), onDone: opts.onDone,
+  });
+  if (!cancel) return null;
+  const quiet = opts.muteSound ? null : playDefInner('oona-banana', anchors, { ...opts, onDone: undefined, soundOnly: true });
+  if (FX_LEDGER_ON) fxOutcome('def:oona-banana', 'started');
+  return () => { cancel(); quiet?.(); };
 }
 
 /** Dragonflame's breath on the buffed minion. The fire runs from that minion's own side of the table to the far side. */

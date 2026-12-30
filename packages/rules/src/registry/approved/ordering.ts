@@ -2451,4 +2451,26 @@ export const ORDERING_RULES: GameRule[] = [
     example: 'You Sell a minion with Sailsey and three other Dwarves on the board. The Dwarf shine runs from Sailsey to the three, and none of the four plays the self-buff effect.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/saleGiverFx.test.ts', 'packages/ui/src/tribeBuff/saleShine.test.ts', 'packages/ui/src/choreo/score.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
+  {
+    id: 'R-OONA-BANANA-01',
+    title: 'King Oona lobs her painted banana end over end high over the row, and it bursts on the Beast as the stats go up',
+    statement:
+      'Each time King Oona buffs a Beast, her own painted banana leaves the mouth of her cannon, climbs high over the row while it tumbles end over '
+      + 'end, and bursts on that Beast. The Beast\'s stats go up as it lands. It never rolls flat. The splat spreads on the table behind the cards, '
+      + 'and what lands on the Beast itself clears at once, so its picture and its Attack and Health stay readable. It lands where the Beast comes to '
+      + 'rest, and from then on moves with that Beast. Two Oonas throw one after the other, and every banana is its own throw and its own splat. '
+      + 'It looks the same on both sides of the board. Her three sounds, their volume and their timing do not change.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Project thread, 2026-12-30', quote: 'I want the entire essence fully in tact and keep the current sound effects. I just want you to clean up the animation and modernize it to our current bar' },
+      { kind: 'owner-chat', ref: 'Project thread, 2026-12-30, on the High Lob concept', quote: 'make the high lob look more like it\'s turning over itself instead of rolling flat , does that make sense' },
+      { kind: 'owner-chat', ref: 'Project thread, 2026-12-30, on the clip of High Lob with two Oonas and three summons', quote: 'this is great, merge this' },
+      { kind: 'owner-chat', ref: 'Project thread, 2026-12-30, the next message, correcting that one', quote: 'build this**' },
+      { kind: 'code', ref: 'packages/ui/src/oonaLob/lobDraw.ts; packages/ui/src/oonaLob/lobFx.ts; packages/ui/src/fx/playDef.ts (playBanana)' },
+    ],
+    contentIds: ['b2_oona'],
+    currentBehaviour: 'From 2026-12-30. The banana lands 700 ms after it is thrown and a second Oona throws 90 ms after the first, both as before. The older flat banana plays only where the new pictures could not be loaded. On the concept page Oona also leaned in just before the shot; in the game the shot starts the moment, so only the kick after it plays.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/oonaLob/lob.test.ts', 'packages/ui/src/choreo/oonaBanana.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
 ];

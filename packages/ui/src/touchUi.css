@@ -341,8 +341,10 @@ html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot .hp
 /* What it does, above it while you hold it or aim it, in words the size of a card's. */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip { left: 0; right: auto; translate: none; transform: none; width: 300px; max-width: none; box-sizing: border-box; padding: 0.38em 0.54em 0.46em; font-size: calc(var(--atip-z-body) * 1.514); line-height: 1.14; text-align: left; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot.armed > .herotip { opacity: 1; transition-delay: 0s; }
-html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip > b { font-size: 1.12em; line-height: 1.1; }
-html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot.armed > .herotip > .herotip-rule + .herotip-rule { display: none; } /* the uses are on its corner */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip > .herotip-head { margin: -0.38em -0.54em 0.1em; padding: 0.3em 0.54em 0.26em; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip > .herotip-head > b { font-size: 1.12em; line-height: 1.1; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip > .hptip-foot { margin: 0.1em -0.54em -0.46em; padding: 0.34em 0.54em 0.4em; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot.armed > .herotip > :is(.herotip-rule + .herotip-rule, .hptip-foot) { display: none; } /* the uses are on its corner */
 @media (hover: none) and (pointer: coarse) { html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar:has(.equipslot.armed) { z-index: 43; } } /* over the Tier gem and the runes, as a held one is */
 html[data-touch-ui][data-phone-zoom] .statusbar .hero .hpbox { translate: 21.5% -23px; scale: 1.43; } /* 21.5% = half of 1.43 - 1: centred under the portrait however wide the plate is (with Armor, without, one digit) */
 /* The run's game-wide buffs (a tap on your portrait), at reading size beside the portrait. */

@@ -101,8 +101,8 @@ const KNOWN_UNATTRIBUTED: readonly UnattributedPin[] = [
   },
   {
     action: 'play',
-    why: '`fireBattlecryTriggered` + `fire(onSummon)` + Den Marker dispatch bare after the played Shout (Embermouth reacts to a Shout with no scope); rune spell-cast procs (Scales) and a Ruby from hand (reducer.ts `def.ruby`) buff with no scope',
-    repro: () => ({ state: withState('warden', { board: [mk('b1', 'd2_embermouth')], hand: [mk('h1', 'dw_ironlung')] }), action: { type: 'play', uid: 'h1' } }),
+    why: '`fire(onSummon)` + Den Marker dispatch bare after the played Shout; rune spell-cast procs (Scales) and a Ruby from hand (reducer.ts `def.ruby`) buff with no scope',
+    repro: () => ({ state: withState('warden', { runeScales: true, ownedRunes: ['rune_scales'], board: [mk('b1', 'd2_runefire')], hand: [mk('h1', 'growth')] }), action: { type: 'play', uid: 'h1', targetUid: 'b1' } }),
   },
   {
     action: 'chooseOne',
@@ -111,16 +111,6 @@ const KNOWN_UNATTRIBUTED: readonly UnattributedPin[] = [
       state: withState('warden', { runeScales: true, ownedRunes: ['rune_scales'], board: [mk('b1', 'd2_runefire')], hand: [mk('h1', 'crestclimb')], chooseOne: { uid: 'h1', cardId: 'crestclimb', spell: true, targetUid: 'b1' } }),
       action: { type: 'chooseOne', index: 1 },
     }),
-  },
-  {
-    action: 'battlecryTarget',
-    why: '`fireBattlecryTriggered` (Shout-watchers: Karwind, Embermouth) dispatches bare after the aimed Shout resolves — the aimed Shout itself is scoped since 2026-09-11',
-    repro: () => {
-      const dragon = Object.values(CARD_INDEX).find((c) => c && !c.token && !c.spell && c.tribe === 'dragon' && c.id !== 'emissary' && c.id !== 'd2_embermouth')!;
-      let s = withState('warden', { board: [mk('b1', 'd2_embermouth'), mk('b2', dragon.id)], hand: [mk('h1', 'emissary')] });
-      s = reduceWithPresentation(s, { type: 'play', uid: 'h1' }, true).state;
-      return { state: s, action: { type: 'battlecryTarget', targetUid: 'b2' } };
-    },
   },
   {
     action: 'discover',

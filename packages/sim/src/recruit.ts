@@ -14596,7 +14596,20 @@ function fireBattlecryTriggered(state: RunState, source?: BoardCard): void {
     for (const effect of def.effects) {
       if (effect.on !== 'battlecryTriggered') continue;
       const fn = RECRUIT_FACTORIES[effect.do];
-      if (fn) captureBuffFx(ctx.state, card, 'minion', () => fn(ctx, card, effect.params ?? {}, { minion: card }));
+      if (!fn) continue;
+      // Its OWN nested trigger, the `fireSpellCastWatcher` shape: inside an End-of-Turn beat what Karwind or Sporeling gives is
+      // credited to them, not to the minion whose Shout went off (R-FX-SALE-GIVER-01). With no collector running it is the bare call.
+      withRecruitTrigger(
+        ctx,
+        {
+          phase: endOfTurnDepth > 0 ? 'endOfTurn' : 'recruit',
+          source: { kind: 'minion', id: card.cardId, uid: card.uid, side: 'player', label: def.name },
+          trigger: 'battlecryTriggered',
+          ...beatIdentity(`factory:${effect.do}:battlecryTriggered`),
+        },
+        () => captureBuffFx(ctx.state, card, 'minion', () => fn(ctx, card, effect.params ?? {}, { minion: card })),
+        { discardIfEmpty: true },
+      );
     }
   }
   // Twin Sun Oath (Dragon capstone): this Shout trigger buffs your leftmost + rightmost board minion. Fires per

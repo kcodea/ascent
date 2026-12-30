@@ -2432,6 +2432,7 @@ export const ORDERING_RULES: GameRule[] = [
     title: 'A minion that buffs others is shown as the giver, and one that buffs its allies and itself plays only its tribe effect',
     statement:
       'When a sale makes a minion on your board buff other minions, each of them is shown receiving it from that minion, with its own buff effect. '
+      + 'So is every buff a minion gives because a Shout went off, at End of Turn too: it belongs to that minion, not to the one whose Shout it was. '
       + 'The effect for a minion that buffs itself plays only on a minion that raised its own stats. '
       + 'A minion that buffs its allies and itself at once plays its tribe effect for all of it, with no self-buff effect of its own on top, in the Shop, at End of Turn and in a fight. '
       + 'Where that effect shows nothing on the giver (Dragons and Undead), the giver is lit like the minions it buffs, and its number goes up with that light. '
@@ -2443,7 +2444,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code project thread, 2026-12-29', quote: 'it shoudl be the tribe buff animation, the shine one' },
       { kind: 'owner-chat', ref: 'Project chat, 2026-12-29, asked about the other minions that buff their tribe and themselves', quote: 'Yes to removing self buff from others like salesy' },
       { kind: 'code', ref: 'packages/ui/src/tribeBuff/tribeGift.ts sharesTribeGift, sharesTribeCast, tribeGiftBeats; packages/ui/src/choreo/score.ts' },
-      { kind: 'code', ref: 'packages/sim/src/recruit.ts (the minionSold watchers run inside captureBuffFx); packages/ui/src/Recruit.tsx (the self-buff cue skips every recorded target)' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (the minionSold watchers run inside captureBuffFx; fireBattlecryTriggered opens a trigger for each watcher); packages/ui/src/Recruit.tsx (the self-buff cue skips every recorded target)' },
     ],
     contentIds: ['s6_dw3_salezarsails', 'dw3_hankpepe'],
     currentBehaviour: 'Conforms since 2026-12-29. Before, sale watchers left no record of what they gave, so every Dwarf Sailsey or Hank Pepe raised played the self-buff effect. Since 2026-12-30 every minion like her does the same, in every phase. That Kobolds and Celestials keep the rings was the build\'s reading, reported to the owner.',

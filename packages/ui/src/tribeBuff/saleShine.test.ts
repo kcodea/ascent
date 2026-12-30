@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
-import { createRun, reduce, type BoardCard, type RunState } from '@game/sim';
-import type { CombatEvent } from '@game/core';
+import { createRun, reduce, reduceWithPresentation, type BoardCard, type RunState } from '@game/sim';
+import type { CombatEvent, ConsequenceEvent } from '@game/core';
 import { groupBuffCasts } from '../choreo/channels/buffCast';
 import type { Moment } from '../choreo/compile';
+import { normalizePresentationBatch } from '../choreographer/adapters/presentationBatchAdapter';
+import { compileTimeline } from '../choreographer/compileTimeline';
 import { sharesTribeCast, sharesTribeGift, tribeGift, tribeGiftBeats } from './tribeGift';
 
 /** R-FX-SALE-GIVER-01 (owner 2026-12-29: "it shoudl be the tribe buff animation, the shine one", then "Yes to removing self
@@ -62,6 +64,14 @@ describe('a minion that raises its allies and itself plays only its tribe effect
       consequenceDeliveries: [at('both', 'g'), at('both', 'x'), at('alone', 'g'), at('spell', 'x', { spellId: 'growth' })],
     } as unknown as Parameters<typeof tribeGiftBeats>[0];
     expect([...tribeGiftBeats(turn)]).toEqual(['both']);
+  });
+  it.each([['karwind', ['d2_shrieker', 'd2_broodfire']], ['spore', ['d2_shrieker', 'alley']]])('a Shout set off at End of Turn: what %s gives for it is its own beat, not the shouter\'s', (giver, others) => {
+    const s = { ...createRun(11, 'warden', 'ascent', undefined, 'set2'), phase: 'recruit', embers: 5, tier: 6, wave: 5, hand: [], board: [...others, giver].map((id, i) => card(id, `m${i}`)) } as RunState;
+    const { batch } = reduceWithPresentation(s, { type: 'faceOmen' }, true), t = compileTimeline(normalizePresentationBatch(batch!));
+    const gains = t.consequenceDeliveries.flatMap((d) => { const c = d.consequence.payload as ConsequenceEvent, b = t.beats.find((x) => x.id === d.beatId)!; return c.type === 'statsChanged' && b.source.uid === 'm2' ? [{ to: c.target.uid, beat: b.id }] : []; });
+    expect(gains.map((g) => g.to)).toEqual(expect.arrayContaining(['m0', 'm1', 'm2']));
+    const gifts = tribeGiftBeats(t);
+    for (const g of gains) expect(gifts.has(g.beat), 'the giver is lit with them, no rings').toBe(true);
   });
   it('the Shop, End of Turn and fight cues all ask', () => {
     const recruit = readFileSync(new URL('../Recruit.tsx', import.meta.url), 'utf8'), score = readFileSync(new URL('../choreo/score.ts', import.meta.url), 'utf8');

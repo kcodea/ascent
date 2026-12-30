@@ -8,6 +8,6 @@
 import type { LauncherArt } from './launcherNews';
 
 export const LAUNCHER_ART: LauncherArt = {
-  gameplay: { picture: 'launcher/2026-12-30-patch-notes.webp', note: '2026-12-30-hero-balance' },
-  cosmetics: { picture: 'launcher/2026-12-30-cosmetics.webp', note: '2026-12-23-holiday-pack-new' },
+  gameplay: { picture: 'launcher/2026-12-30-2-patch-notes.webp', note: '2026-12-30-tribe-flags' },
+  cosmetics: { picture: 'launcher/2026-12-30-2-cosmetics.webp', note: '2026-12-23-holiday-pack-new' },
 };

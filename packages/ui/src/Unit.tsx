@@ -3,7 +3,7 @@ import { damageMeterOf } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { grantedTriggersOfSnapshot } from './grantedTriggers';
 import { chooseBothActive, hasTier7Access, unusedEquipmentCount, runeStacksOf, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, orchestralImprovesLive, spiritsPlayedThisTurn, tribesPlayedThisTurn, runTallyFor } from '@game/sim';
-import { INDY_MINION_ID, ancientIndyEvery, countedGoldSpent, countedGoldSpentThisTurn } from '@game/sim';
+import { countedGoldSpent, countedGoldSpentThisTurn } from '@game/sim';
 import { Card, type CardView } from './Card';
 import { stepProgress } from './cardText';
 import { LINKED_TAG, liveCardText } from './instView';
@@ -14,6 +14,7 @@ import { isSpeedTimedAnim, liveCombatSpeed } from './floatConfig';
 import { withDeathTally, type UnitFrame } from './useCombatReplay';
 import { questEvolveSource } from './questFx/questFxConfig';
 import { awaitEvolveSwap, evolveAddedKeywords } from './questFx/evolveHold';
+import { INDY_MINION_ID, ancientIndyEvery } from '@game/sim'; // Pete × Genesis
 
 /* Floats (damage numbers, keyword glyphs) used to render HERE, as siblings of the `<Card>`. They now live in
    a board-level overlay in `Recruit.tsx` (`.floatanchor`) so their z-index is globally comparable and the

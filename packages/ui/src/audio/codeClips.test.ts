@@ -24,7 +24,7 @@ const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
   overflow: ['u3_squatimus', 'u3_bicyclebob', 'monk', 'rune_crowded_crypt', 's6_rune_overflow', 'rune_overflow'],
   rachelHorns: ['dm_radrachel'],
   studyCast: ['quickstudy', 'd3_studioussteven', 's6_dm_voxus'], // the spell and the minions that name it (R-FX-QUICK-STUDY-01); any other caster decodes it on the first cast
-  lanternCast: ['lanternofsouls', 'anubis', 'watcher', 'u3_hierophant'],
+  lanternCast: ['lanternofsouls', 'anubis', 'watcher', 'u3_hierophant', 's6_u_haunted'],
   coreShard: ['nexuscore'], // Nexus's Core
   bookClap: ['fronttoback', 's6_fronttoback'], // the spell and the season's own copy of it (R-FX-FRONT-TO-BACK-01); a minion that casts it decodes it on the first cast
   swapPortal: ['displacement'], // Darah has no card: her first Swap decodes it at boot (warmSwapPortal)

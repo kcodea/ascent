@@ -683,6 +683,7 @@ export const EffectFactoryIdSchema = z.enum([
   'onTribeDamagedBuffAllTribe',   // Xavier (Season 1): a friendly Beast takes damage, all friendly and summoned Beasts +3/+2
   'onTribeAttackBuffAllTribe',    // Glowhorn (Season 1): a friendly Beast attacks, all friendly and summoned Beasts +6 Attack
   'equipmentGrantKeywordsNextCombat', // Poop (Pupu's Equipment, Season 1): a friendly Beast gains Taunt and Rise next combat
+  'rallyBuffUndeadAttack',                // Rallying Wraith (Season 1): Rally, your Undead Aura +2 Attack
   'deathrattleBuffUndeadAttack',          // Gulaag (Season 1): Echo, your Undead Aura +2 Attack, double in the Shop
   'tribeAttackGainAlsoHealth',            // Waster (Season 1): passive marker, your Undead gain Health when they gain Attack
   'avengeGrantTribeMinionHeld',           // Husk (Season 1): Avenge (4), get a random Undead minion (remembered for its Echo)

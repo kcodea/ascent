@@ -378,9 +378,10 @@ export const GILDING_RULES: GameRule[] = [
       + '#3273) withheld twice the buff from a Gilded offer, so its number dipped below the old one before it climbed, and a swapped-in '
       + 'minion and the Starform did not count up at End of Turn, so the mist made theirs dip too. The shown stats include the live '
       + 'Undead Aura, which the buy does not bake in because the bought card shows it too. A card '
-      + 'the run gave a type (Drakko, R-RUNE-35) shows that type\'s Auras in the Shop like any other card of the type.',
+      + 'the run gave a type (Drakko, R-RUNE-35) shows that type\'s Auras in the Shop like any other card of the type. Subject 1, which '
+      + 'takes no Shop buff, showed them in the Shop, Gilded or not, until 2026-12-30.',
     example: 'A Gilded 7/6 with +3/+4 on it and a +5/+6 Shop bonus shows 22/22 and is bought as 22/22 (it used to show 30/32).',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/goldenOfferStats.test.ts', 'packages/ui/src/shopStir/gildedStir.test.ts'], lastVerifiedAt: '2026-12-21' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/goldenOfferStats.test.ts', 'packages/ui/src/shopStir/gildedStir.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: 'R-TRIPLE-SUMMON-01',

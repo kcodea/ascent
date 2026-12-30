@@ -463,6 +463,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:rallyTriggerTribeShouts:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyTriggerOwnShout:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:onTribeAttackCastNamedSpell:onAttack': { policy: 'ownBeat', family: 'rally' },
+  'factory:rallyBuffUndeadAttack:onAttack': { policy: 'ownBeat', family: 'rally' }, // Rallying Wraith (Season 1): your Undead Aura +2 Attack
   'factory:rallyCastTribeAttack:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyDamageRandomEnemy:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyGetRubies:onAttack': { policy: 'ownBeat', family: 'rally' },

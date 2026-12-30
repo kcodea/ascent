@@ -54,6 +54,16 @@ describe('a Gilded Shop offer shows what its buy pays', () => {
     expect([b.attack - a.attack, b.health - a.health]).toEqual([def.attack, def.health]);
   });
 
+  it('Subject 1 takes no Shop buff, so its row promises none, plain and Gilded', () => {
+    for (const golden of [false, true]) {
+      const offer: ShopCard = { uid: 'x', cardId: 's6_n_subject1', golden, atk: 3, hp: 4 };
+      const s = runWith(offer, { tavernBuyBonus: { atk: 5, hp: 6 }, undeadBuyAtk: 2, beastBuyAtk: 3, beastBuyHp: 2 });
+      const bought = reduce(s, { type: 'buy', uid: 'x' }).hand.find((c) => c.cardId === offer.cardId)!;
+      expect(shown(view(s, offer))).toEqual(shown(bought));
+      expect(itemized(s, offer)).toEqual(shown(bought));
+    }
+  });
+
   it('200 seeded offers, Gilded and not: the row, the inspect lines and offerBuyStats agree', () => {
     const pool = Object.values(CARD_INDEX).filter((c) => !c.spell && !c.ruby && c.id !== 'ce3_starform');
     const rng = makeRng(0x601d);

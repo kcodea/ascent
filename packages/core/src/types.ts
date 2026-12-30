@@ -1204,6 +1204,7 @@ export type EffectFactoryId =
   | 'onTribeDamagedBuffAllTribe' // Xavier (Season 1 Beast): `onDamaged` on a friendly `tribe` minion, all friendly and summoned `tribe` minions +a/+h (`buffAllOfTribe`); x2 gilded. Both phases
   | 'onTribeAttackBuffAllTribe' // Glowhorn (Season 1 Beast): a friendly `tribe` minion attacks (itself included), all friendly and summoned `tribe` minions +a/+h (`buffAllOfTribe`); x2 gilded. Both phases
   | 'equipmentGrantKeywordsNextCombat' // Poop (Pupu's Equipment, Season 1): the aimed friendly `tribe` minion gains the comma-separated `keywords` for the NEXT combat only (Last Stand's bank). Shop only
+  | 'rallyBuffUndeadAttack' // Rallying Wraith (Season 1): Rally, give your Undead Aura +`amount` Attack (the Deathswarmer channel); golden doubles
   | 'deathrattleBuffUndeadAttack' // Gulaag (Season 1 Undead, owner planner 2026-12-21): Echo, give your Undead Aura +`amount` Attack (the Deathswarmer channel), x`shopTimes` in the Shop phase; golden double (both phases)
   | 'tribeAttackGainAlsoHealth' // Waster (Season 1 Undead): passive marker read where stat gains land (`ctx.buff`, `addBuff`), a board `tribe` minion that gains Attack gains that much Health (both phases; golden double; one hop, Flashover-guarded)
   | 'avengeGrantTribeMinionHeld' // Husk (Season 1 Undead): Avenge (`count`), get a random `tribe` minion (x2 golden) and REMEMBER it for this fight (combat)

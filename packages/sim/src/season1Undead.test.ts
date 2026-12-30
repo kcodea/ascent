@@ -1,6 +1,7 @@
 /**
  * SEASON 1 UNDEAD (set 6, owner planner board 2026-12-21). Every changed Undead is a fork (`s6_<base>`) and the season adds
- * Husk, Gulaag, Corporal Krane, Gallows, Chelsea Grin, Gipsie, Loxley, Mort, Waster and Quote. One block per card, through
+ * Husk, Gulaag, Corporal Krane, Gallows, Chelsea Grin, Gipsie, Loxley, Mort, Waster and Quote, then Rallying Wraith and Haunted (2026-12-30, when Krane and
+ * Deathsayer left the pool). One block per card, through
  * the real reducer / `simulate` in every phase the card works in, plus the pool: `poolFor('set6')` holds the forks and the
  * new cards and never their bases. Revenant and Black Ice are pinned in season1UndeadBlackIce.test.ts.
  */
@@ -37,10 +38,10 @@ const armed = (id: string, uid: string, progress = 0, over: Partial<BoardCard> =
 const skeletons = (s: RunState): BoardCard[] => s.board.filter((c) => c.cardId === 'u3_skeleton');
 
 const FORKS: Record<string, string> = {
-  deathswarmer: 's6_deathswarmer', u3_poochy: 's6_u3_poochy', soulsman: 's6_soulsman', deathsayer: 's6_deathsayer',
+  deathswarmer: 's6_deathswarmer', u3_poochy: 's6_u3_poochy', soulsman: 's6_soulsman',
   u3_ems: 's6_u3_ems', u3_robinson: 's6_u3_robinson', u3_squatimus: 's6_u3_squatimus', u3_rodrick: 's6_u3_rodrick',
 };
-const NEW = ['s6_u_husk', 's6_u_gulaag', 's6_u_krane', 's6_u_gallows', 's6_u_chelseagrin', 's6_u_gipsie', 's6_u_loxley', 's6_u_mort', 's6_u_waster', 's6_u_quote'];
+const NEW = ['s6_u_husk', 's6_u_gulaag', 's6_u_gallows', 's6_u_chelseagrin', 's6_u_gipsie', 's6_u_loxley', 's6_u_mort', 's6_u_waster', 's6_u_quote', 's6_u_wraith', 's6_u_haunted'];
 
 describe('the Season 1 pool', () => {
   const pool = poolFor(SET);
@@ -52,6 +53,10 @@ describe('the Season 1 pool', () => {
   });
   it.each(NEW)('%s is new and drawable', (id) => {
     expect(pool.buyable.some((c) => c.id === id)).toBe(true);
+  });
+  it.each([['s6_u_krane', 'Corporal Krane'], ['s6_deathsayer', 'Deathsayer']])('%s left the season, and old saves and boards still know it', (id, name) => {
+    for (const set of ['set6', 'set7', 'set8', 'set9'] as const) expect(poolFor(set).all.some((c) => c.id === id || c.name === name), set).toBe(false);
+    expect(CARD_INDEX[id]?.name).toBe(name);
   });
   it('the shipped cards are untouched', () => {
     expect(CARD_INDEX['deathswarmer']).toMatchObject({ attack: 0 });
@@ -91,6 +96,8 @@ describe('stat, tier, type and name moves', () => {
     ['s6_u_mort', 5, 3, 3],
     ['s6_u_waster', 7, 10, 6],
     ['s6_u_quote', 5, 5, 5],
+    ['s6_u_wraith', 3, 1, 6],
+    ['s6_u_haunted', 6, 4, 10],
   ] as const)('%s is Tier %i, %i/%i', (id, tier, attack, health) => {
     expect(CARD_INDEX[id]).toMatchObject({ tier, attack, health, tribe: 'undead' });
   });
@@ -100,10 +107,11 @@ describe('stat, tier, type and name moves', () => {
     expect([r.name, r.attack, r.health]).toEqual(['Keeper Rodrick', 7, 3]);
     expect([r.keywords, r.text, r.goldenText]).toEqual([['R'], CARD_INDEX['u3_rodrick']!.text, '**Rise. Echo:** summon a **Gilded Spear Warden**.']);
   });
-  it('Quote has Rise; Krane and Gallows are Rally minions', () => {
+  it('Quote has Rise; Krane, Gallows and Rallying Wraith are Rally minions', () => {
     expect(CARD_INDEX['s6_u_quote']!.keywords).toEqual(['R']);
     expect(CARD_INDEX['s6_u_krane']!.keywords).toEqual(['RL']);
     expect(CARD_INDEX['s6_u_gallows']!.keywords).toEqual(['RL']);
+    expect(CARD_INDEX['s6_u_wraith']!.keywords).toEqual(['RL']);
   });
 });
 
@@ -169,6 +177,42 @@ describe('Squatimus: Overflow, give your minions +4/+4 permanently', () => {
       const s = run([card('s6_u3_squatimus', 'q', { golden }), card('s6ut_plain', 'a')]);
       fireSummonOverflow(s);
       expect([at(s, 'a').attack, at(s, 'a').health]).toEqual([1 + want, 30 + want]);
+    }
+  });
+});
+
+describe('Rallying Wraith: Rally, give your Undead Aura +2 Attack', () => {
+  it('SHOP: +2 (Gilded +4) for the board and hand Undead and every future one, and only on its own Rally', () => {
+    for (const [golden, want] of [[false, 2], [true, 4]] as const) {
+      const s = run([card('s6_u_wraith', 'w', { golden }), card('s6ut_dead', 'u'), card('s6ut_plain', 'n')], [card('s6ut_dead', 'h')]);
+      fireShopRally(s, at(s, 'n'));
+      expect(s.undeadBuyAtk ?? 0, 'another minion rallying').toBe(0);
+      fireShopRally(s, at(s, 'w'));
+      expect(s.undeadBuyAtk).toBe(want);
+      expect([at(s, 'u').attack, at(s, 'h').attack, at(s, 'n').attack]).toEqual([1, 1, 1].map((v, i) => (i < 2 ? v + want : v)));
+    }
+  });
+  it('COMBAT: each of its attacks gives +2 (Gilded +4) to the living Undead, and the total comes home', () => {
+    for (const [golden, want] of [[false, 2], [true, 4]] as const) {
+      const out = fight([bm('s6_u_wraith', { health: 900, golden }), bm('s6ut_dead', { attack: 0, health: 900 }), bm('s6ut_plain', { attack: 0, health: 900 })], [bm('s6ut_plain', { attack: 0, health: 900 })]);
+      const [wraith, dead, plain] = out.initial.player.map((m) => m.uid);
+      const n = attacks(out.events).filter((a) => a.attacker === wraith).length;
+      expect(n).toBeGreaterThan(0);
+      expect(out.playerUndeadBuyAtkGain).toBe(want * n);
+      const buffs = out.events.filter((e): e is Extract<CombatEvent, { type: 'buff' }> => e.type === 'buff' && e.source === wraith);
+      expect(buffs.filter((b) => b.target === dead).map((b) => [b.attack, b.health])).toEqual(Array(n).fill([want, 0]));
+      expect(buffs.some((b) => b.target === plain), 'not an Undead').toBe(false);
+    }
+  });
+});
+
+describe('Haunted: Avenge (3), cast Lantern of Souls', () => {
+  it('COMBAT: the 3rd friendly death casts it (Gilded: twice), the 2nd does not, and the Aura comes home', () => {
+    const printed = CARD_INDEX['lanternofsouls']!.effects[0]!.params!.amount as number;
+    for (const [deaths, golden, casts] of [[2, false, 0], [3, false, 1], [3, true, 2]] as const) {
+      const out = fight([...fodder(deaths), bm('s6_u_haunted', { attack: 0, health: 9000, golden })], [bm('s6ut_plain', { attack: 10, health: 9000 })]);
+      expect(out.events.filter((e) => e.type === 'spellcast' && e.side === 'player'), `${deaths} deaths`).toHaveLength(casts);
+      expect(out.playerUndeadAuraGain?.attack ?? 0, 'what the spell itself gives').toBe(printed * casts);
     }
   });
 });

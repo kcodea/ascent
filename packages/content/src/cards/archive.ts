@@ -1749,4 +1749,34 @@ export const ARCHIVED_CARDS: CardDef[] = [
     effects: [{ on: 'cast', do: 'spellResetQuest' }],
     text: 'Reset a **Quest** minion that has granted its **Reward**. It can complete its **Quest** again.',
   },
+  // -- 2026-12-30 owner planner: Rallying Wraith and Haunted took these two Season 1 Undead's places. --
+  {
+    // ARCHIVED 2026-12-30. Moved verbatim from set6/undead.ts.
+    // CORPORAL KRANE: Chimerus's Rally body on any minion (`tribe: ''`): its (maximum) Health to 2 DIFFERENT friendly
+    // minions, never another Krane (R-TARGET-02, `excludeId`). Both phases. Gilded: the hand-out runs twice.
+    id: 's6_u_krane',
+    name: 'Corporal Krane',
+    tribe: 'undead',
+    tier: 6,
+    attack: 5,
+    health: 9,
+    keywords: ['RL'],
+    effects: [{ on: 'onAttack', do: 'rallyGiveHealthToDragons', params: { tribe: '', excludeId: 's6_u_krane' } }],
+    text: "**Rally:** give this minion's **Health** to **2** different friendly minions.",
+    goldenText: "**Rally:** give this minion's **Health** to **2** different friendly minions, **twice**.",
+  },
+  {
+    // ARCHIVED 2026-12-30. Season 1's Deathsayer, the def its fork in set6/undead.ts made: Tier 3, 3/4, and the Rally re-fires
+    // your left-most Shout only (`shoutOnly`). The base Deathsayer (`deathsayer`) keeps shipping in its own sets.
+    id: 's6_deathsayer',
+    name: 'Deathsayer',
+    tribe: 'undead',
+    tier: 3,
+    attack: 3,
+    health: 4,
+    keywords: ['RL'],
+    effects: [{ on: 'onAttack', do: 'rallyProcDeathrattle', params: { shoutOnly: true } }],
+    text: '**Rally:** trigger your left-most **Shout**.',
+    goldenText: '**Rally:** trigger your left-most **Shout** twice.',
+  },
 ];

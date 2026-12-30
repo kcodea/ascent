@@ -1663,6 +1663,11 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
       baseAttack: c.attack * (golden ? 2 : 1), baseHealth: c.health * (golden ? 2 : 1),
     };
   }
+  // SUBJECT 1 takes no gain aimed at it, so its buy pays no Shop buff (`offerBuyStats`): the row must not promise one.
+  if (c.effects.some((e) => e.do === 'adjacentGainsOnly')) {
+    card = { ...card, atk: undefined, hp: undefined, buffs: undefined };
+    opts = { ...opts, tavernAtk: 0, tavernHp: 0, tavernSources: undefined, undeadBuyAtk: 0, beastBuyAtk: 0, beastBuyHp: 0, magneticBuyAtk: 0, magneticBuyHp: 0 };
+  }
   // A minion offer — fold in the per-offer buff (Fortify hero power), the persistent per-card run buff
   // (Ritualist's Fodder), Staff of Guel's run-wide tavern-buy buff, and the Lantern of Souls aura on
   // Undead — so a buffed offer reads its new stats (green) and carries the baked ones in when bought.

@@ -188,7 +188,7 @@ const CASCADES_JOINED: readonly CardDef[] = CASCADES_JOINED_IDS.map((id) => {
  * Forked cards are excluded through `SEASON1_FORK_OF` and come back as their forks. Spec: `.local/season1/season1.spec.json`.
  */
 const SEASON1_LEFT_IDS: readonly string[] = ["impoverseer", "dm_hank", "dm_tormentor", "dm_curator", "dm_feastmaster", "dm_todd", "d2_scrollrunt", "d2_grimoire", "dw_ironlung", "dw_billings", "b2_fetch", "b2_warcolt", "b2_houndmaster", "b2_beastmaster", "b2_derenor", "b2_florida", "n2_gilligan", "k_beggy", "k_geode", "k_stormchaser", "k_lapidary", "k_crownvein"];
-const SEASON1_JOINED_IDS: readonly string[] = ["d3_gravus", "deathswarmer", "u3_poochy", "u3_adeptus", "u3_noggin", "knit", "u3_bicyclebob", "deathlesshand", "mumi", "soulsman", "wolvesden", "u3_cagebreaker", "deathsayer", "u3_ems", "profgreg", "u3_robinson", "u3_revenant", "sergeant", "u3_squatimus", "u3_rodrick", "forsakenweaver", "u3_ending", "dw3_salezarsails", "k3_kaura", "lanternofsouls", "sp_overflowingcrypt"];
+const SEASON1_JOINED_IDS: readonly string[] = ["d3_gravus", "deathswarmer", "u3_poochy", "u3_adeptus", "u3_noggin", "knit", "u3_bicyclebob", "deathlesshand", "mumi", "soulsman", "wolvesden", "u3_cagebreaker", "u3_ems", "profgreg", "u3_robinson", "u3_revenant", "sergeant", "u3_squatimus", "u3_rodrick", "forsakenweaver", "u3_ending", "dw3_salezarsails", "k3_kaura", "lanternofsouls", "sp_overflowingcrypt"];
 const SEASON1_JOINED: readonly CardDef[] = SEASON1_JOINED_IDS.flatMap((id) => {
   if (SEASON1_FORK_OF[id]) return []; // it joins as its fork
   const def = [...SET3_UNDEAD, ...UNDEAD, ...SET3_DWARVES, ...SET3_DRAGONS, ...SET3_CARDS, ...SPELLS, ...SET3_SPELLS].find((c) => c.id === id);

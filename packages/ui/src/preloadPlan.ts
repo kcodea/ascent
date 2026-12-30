@@ -177,10 +177,11 @@ export function splitCardArt(gated: ReadonlySet<SetId>): { gated: string[]; othe
   };
   const borrowed = new Set<string>();
   for (const [cardId, target] of Object.entries(ART_ALIAS)) if (inGate(cardId)) borrowed.add(target);
-  // A Season 1 fork with no picture of its own wears its base card's (`artFor`), so that file belongs to the gate too.
-  for (const id of gated) for (const c of poolFor(id).all) {
-    const base = season1ForkBase(c.id);
-    if (base !== c.id && !(c.id in ART_URL_GROUPS.minion) && !(c.id in ART_URL_GROUPS.spell)) borrowed.add(base);
+  // A Season 1 fork with no picture of its own wears its base card's (`artFor`), so that file belongs to the gate too:
+  // the forks in a gated pool, and an archived one (Season 1's Deathsayer), which is in no pool.
+  for (const id of Object.keys(CARD_INDEX)) {
+    const base = season1ForkBase(id);
+    if (base !== id && inGate(id) && !(id in ART_URL_GROUPS.minion) && !(id in ART_URL_GROUPS.spell)) borrowed.add(base);
   }
   const g: string[] = [];
   const other: string[] = [];

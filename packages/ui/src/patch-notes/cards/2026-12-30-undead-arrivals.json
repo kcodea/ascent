@@ -1,0 +1,4 @@
+[
+  {"now":{"k":"minion","id":"s6_u_wraith","n":"Rallying Wraith","t":"undead","tier":3,"a":1,"h":6,"kw":["RL"],"x":"**Rally:** give your **Undead Aura +2 Attack**.","g":"**Rally:** give your **Undead Aura +4 Attack**."}},
+  {"now":{"k":"minion","id":"s6_u_haunted","n":"Haunted","t":"undead","tier":6,"a":4,"h":10,"kw":[],"x":"**Avenge (3):** cast **Lantern of Souls**.","g":"**Avenge (3):** cast **Lantern of Souls** twice."}}
+]

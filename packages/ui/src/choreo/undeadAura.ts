@@ -8,13 +8,13 @@
  */
 import { CARD_INDEX } from '@game/content';
 
-/** Minion effects that raise the Undead Aura (Deathswarmer, Karthus, Forsaken Weaver, The Ending, Season 1's Gulaag). */
-const RISER_EFFECTS: ReadonlySet<string> = new Set(['battlecryBuffUndeadAttack', 'onKillBuffUndeadAttack', 'spellCastBuffUndeadAttack', 'overflowGrowUndeadAura', 'deathrattleBuffUndeadAttack']);
+/** Minion effects that raise the Undead Aura (Deathswarmer, Karthus, Forsaken Weaver, The Ending, Season 1's Gulaag and Rallying Wraith). */
+const RISER_EFFECTS: ReadonlySet<string> = new Set(['battlecryBuffUndeadAttack', 'onKillBuffUndeadAttack', 'spellCastBuffUndeadAttack', 'overflowGrowUndeadAura', 'deathrattleBuffUndeadAttack', 'rallyBuffUndeadAttack']);
 /** Runes that raise it in combat, by the name the fight logs. */
 const RISER_LABELS: ReadonlySet<string> = new Set(['Wake', 'Dead Weight', 'Haunted Hand', 'Soul Toll', 'Soul Furnace']);
 /** Rune of the Grim Toast gives your Dwarves the Undead Aura: its buffs only ever land on Dwarves that are no Undead. */
 const TOAST_LABEL = 'Grim Toast';
-/** Spells that raise it (Watcher's and the Hierophant's Lantern of Souls). */
+/** Spells that raise it (Watcher's, Wick Mortis's and Haunted's Lantern of Souls). */
 const RISER_SPELLS: ReadonlySet<string> = new Set(['lanternofsouls']);
 
 export function isUndeadCard(cardId: string | undefined): boolean {

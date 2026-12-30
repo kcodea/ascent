@@ -76,7 +76,7 @@ body.dragging .statusbar .eqnew .eqt { pointer-events: none; }
 .eqp-under.u2 { transform: translate(calc(-7 * var(--u)), calc(-2 * var(--u))) rotate(-9deg); }
 .eqpick .eqt-cost { width: calc(34 * var(--u)); height: calc(34 * var(--u)); font-size: calc(20 * var(--u)); }
 .eqpick.out .eqt { opacity: 0.45; }
-.eqp-hold { position: fixed; left: 0; top: 0; z-index: 9000; width: 0; height: 0; pointer-events: none; will-change: transform; }
+.eqp-hold { position: fixed; left: 0; top: 0; z-index: 420; width: 0; height: 0; pointer-events: none; will-change: transform; }
 /* A pin: the picture stands above the pointer and its tip marks the exact spot. */
 .eqp-pin { position: absolute; left: calc(-37 * var(--u)); bottom: calc(15 * var(--u)); width: calc(74 * var(--u)); height: calc(74 * var(--u)); border-radius: 50%; box-sizing: border-box; border: calc(3.5 * var(--u)) solid var(--ui-edge-hi); background: var(--pill-navy-bot);
   box-shadow: 0 0 0 calc(1.5 * var(--u)) rgba(0, 0, 0, 0.6), 0 calc(8 * var(--u)) calc(16 * var(--u)) rgba(0, 0, 0, 0.5); }

@@ -21,7 +21,7 @@ import { ancientCounters, type AncientCounter, CONTRABANANA_EVERY, ancientCoinNe
 import { LUCKY_SEAT_NEED, POCKET_CHARGE_DEATHS, ancientCommissionSecond, pocketCharges, pocketChargeView, pocketUsesBadge } from '@game/sim'; // Ayse, Merrin's charges, Cassen × Time (two slots)
 import { ancientVanguardSpellId, heroGrantOf, shopLocked, henchmanOffer, ancientDiceLockTurns, ancientCopyCharges, ancientCopyChargeReady, ancientClearanceStacks, ancientClearanceUsesBadge, ancientInvestmentTally, ancientSwapCharges, ancientSwapUsesBadge } from '@game/sim';
 import { useEotAmplified } from './choreographer/equipmentFx';
-import { equipmentHasLegalAim, equipmentWillAmplify, equipmentCostOf, equipmentPrintedCost, equipmentPool, equipmentState, equipmentText, equipmentUsesLeft, selectedEquipment, selectedEquipmentDef } from '@game/sim';
+import { equipmentChargesOf, equipmentHasLegalAim, equipmentWillAmplify, equipmentCostOf, equipmentPrintedCost, equipmentPool, equipmentState, equipmentText, equipmentUsesLeft, selectedEquipment, selectedEquipmentDef } from '@game/sim';
 import { playedThisTurnFor } from '@game/sim';
 import { useEquipRailHover } from './equipRailHover';
 import { equipRepeatTribe } from './cardText'; // Treat Bag's live repeat count
@@ -53,6 +53,10 @@ import { QUEST_INDEX, RUNE_INDEX } from '@game/content';
 import { getEquipFxConfig } from './equipFxConfig';
 import { getEquipSlotConfig } from './equipSlotConfig';
 import { useEquipLook } from './equipLookConfig';
+import { useEquipLayout } from './equipLayoutConfig';
+import { equipItems } from './equipItems';
+import { ToolHand, ToolRing } from './EquipLayouts';
+import { EquipLayoutSwitch } from './EquipLayoutSwitch';
 import { EquipNamePlate } from './EquipNamePlate';
 import { SellWindowReadout } from './SellWindowReadout';
 import { goldClockOf } from './goldClock';
@@ -387,6 +391,15 @@ export function StatusBar() {
   const equipArt = equipmentArtFor(selectedEquipDef?.id);
   // The HOUSING look (owner ask 2026-10-03): Classic draws the bronze bitmap frame; the CSS looks need no image.
   const equipLook = useEquipLook();
+  // THE LAYOUT SWITCH (equipLayoutConfig.ts): today's slot, the Tool hand or the Ring. A phone keeps the slot, and one
+  // Equipment on its own needs no ring.
+  const equipLayoutPick = useEquipLayout();
+  const equipLayout = touchUi().small || (equipLayoutPick === 'ring' && equipOptions.length < 2) ? 'slot' : equipLayoutPick;
+  const equipRowsNow = useMemo(
+    () => (equipLayout === 'slot' ? [] : equipItems(run, clockLocked, eotLock ? eotAmplified : undefined)),
+    [run, clockLocked, equipLayout, eotLock, eotAmplified],
+  );
+  const equipRows = useHeldWhile(shopHeld, equipRowsNow);
 
   /**
    * THE LEAVING FADE (owner ask 2026-08-28: "can you add a brief fade in/fade out for the equipment so it
@@ -1592,7 +1605,16 @@ export function StatusBar() {
             <EquipNamePlate name={equipSnap.name} look={equipLook} />
           </div>
         )}
-        {hasEquip && selectedEquip && selectedEquipDef && (
+        <EquipLayoutSwitch />
+        {hasEquip && equipLayout !== 'slot' && selectedEquipDef && (() => {
+          const Layout = equipLayout === 'hand' ? ToolHand : ToolRing;
+          return (
+            <Layout items={equipRows} selectedId={selectedEquipDef.id} armed={equipArmed} live={run.phase === 'recruit' && !eotAnimating && !clockLocked}>
+              {run.sellBonusWindow && <SellWindowReadout window={run.sellBonusWindow} goldClockSeconds={goldClockOf(run, practiceTimer)?.seconds ?? null} />}
+            </Layout>
+          );
+        })()}
+        {hasEquip && equipLayout === 'slot' && selectedEquip && selectedEquipDef && (
           <div ref={equipSlotRef} className={`heropanel equipslot entering${equipArmed ? ' armed' : equipReady ? ' ready' : ''}${equipUses === 0 ? ' spent' : ''}`}>
             <div className="hpwrap" data-ping={PING_EQUIP}>
               {/* THE FRAME (owner art 2026-08-28: "add the equipment frame around the equipment"). A sibling
@@ -1718,7 +1740,7 @@ export function StatusBar() {
                     <button
                       key={g.equipmentId}
                       type="button"
-                      className={`equiprailbtn${on ? ' on' : ''}`}
+                      className={`equiprailbtn${on ? ' on' : ''}${equipmentChargesOf(run, g.equipmentId) === 0 ? ' out' : ''}`}
                       aria-pressed={on}
                       onPointerDown={(e) => {
                         e.stopPropagation();

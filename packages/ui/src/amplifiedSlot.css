@@ -20,6 +20,7 @@
      shouts READY. */
   z-index: 4;
 }
+:root[data-eq-look="clean"] .equipslot .eq-amp-set { --amp-inset: calc(-2 * var(--u)); --amp-r: calc(25 * var(--u)); --amp-rim: calc(4 * var(--u)); }
 :root[data-eq-look="halo"] .equipslot .eq-amp-set { --amp-inset: calc(-8 * var(--u)); --amp-r: 50%; --amp-rim: calc(8 * var(--u)); }
 :root[data-eq-look="tablet"] .equipslot .eq-amp-set { --amp-inset: calc(-6 * var(--u)); --amp-r: calc(20 * var(--u)); --amp-rim: calc(6 * var(--u)); }
 .equipslot .eq-amp-set > span { position: absolute; pointer-events: none; }

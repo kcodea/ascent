@@ -176,3 +176,52 @@
 }
 :root[data-eq-look="tablet"] .statusbar .equipslot:is(.ready, .armed) .hplabel.eqname { background: none; color: var(--ui-title); }
 :root[data-eq-look="tablet"] .statusbar .equipslot .hplabel.sellwin { bottom: calc(100% + 28 * var(--u)); }
+
+/* ── D. CLEAN (shipped 2026-12-30, Casey: "really sleek and clean") ──────────────────────────────────────────────────
+   One rounded picture in one thin gold line. The name sits on the picture's own dark foot, so there is no second box; the
+   coin and the charges are small and flat; the ready light follows the corners. The picker wears the same navy plate. */
+:root[data-eq-look="clean"] .equipslot:not(.eqalt) .hpwrap::before,
+:root[data-eq-look="clean"] .equipslot:not(.eqalt) .hpwrap::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: calc(24 * var(--u)); }
+:root[data-eq-look="clean"] .equipslot:not(.eqalt) .hpwrap::before { z-index: 0; background: var(--pill-navy-bot);
+  box-shadow: 0 0 0 calc(4 * var(--u)) rgba(0, 0, 0, 0.5), 0 calc(9 * var(--u)) calc(20 * var(--u)) calc(-4 * var(--u)) rgba(0, 0, 0, 0.75); }
+:root[data-eq-look="clean"] .equipslot:not(.eqalt) .hpwrap::after { z-index: 3; background: linear-gradient(180deg, transparent 52%, var(--pill-navy-bot) 90%);
+  box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--ui-edge-main); }
+:root[data-eq-look="clean"] .equipslot:is(.ready, .armed):not(.eqalt) .hpwrap::after { box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--ui-edge-hi); }
+:root[data-eq-look="clean"] .equipslot:not(.eqalt) .heropowerbtn :is(.hpb-artwrap, .hpb-flash) { border-radius: calc(24 * var(--u)); }
+:root[data-eq-look="clean"] .statusbar .equipslot:not(.eqalt) .heropowerbtn .hpb-glow { inset: 0; border-radius: calc(24 * var(--u)); transform: none; }
+:root[data-eq-look="clean"] .statusbar .equipslot:not(.eqalt) .heropowerbtn:is(.ready, .armed) .hpb-glow {
+  box-shadow: 0 0 calc(5 * var(--u)) calc(2 * var(--u)) var(--ui-edge-hi), 0 0 calc(24 * var(--u)) calc(6 * var(--u)) color-mix(in srgb, var(--pill-gold) 70%, transparent); }
+/* The hero power's round pulse and arc do not fit a square picture. */
+:root[data-eq-look="clean"] .statusbar .equipslot .heropowerbtn.ready::before,
+:root[data-eq-look="clean"] .statusbar .equipslot .heropowerbtn.ready::after { content: none; }
+:root[data-eq-look="clean"] .equipslot .hpwrap .hpcost { width: calc(36 * var(--u)); height: calc(36 * var(--u)); top: calc(-10 * var(--u)); left: calc(-10 * var(--u)); border: none;
+  background: linear-gradient(180deg, var(--ui-edge-hi), var(--pill-gold)); box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--pill-navy-bot), 0 calc(3 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.5); }
+:root[data-eq-look="clean"] .equipslot .hpwrap .hpcost.discounted { background: var(--eq-boost); }
+:root[data-eq-look="clean"] .equipslot .hpwrap .hpcost .costn { font-family: var(--pill-font), sans-serif; font-size: calc(21 * var(--u)); color: var(--pill-navy-bot); text-shadow: none; }
+:root[data-eq-look="clean"] .equipslot .hpwrap .hpb-tally {
+  left: auto; top: calc(-8 * var(--u)); right: calc(-8 * var(--u)); box-sizing: border-box; display: grid; place-items: center; min-width: calc(30 * var(--u)); height: calc(30 * var(--u)); padding: 0 calc(7 * var(--u));
+  border: calc(1.5 * var(--u)) solid var(--ui-edge-main); border-radius: 999px; background: var(--pill-navy-bot); color: var(--pill-text);
+  font-family: var(--pill-font), sans-serif; font-size: calc(17 * var(--u)); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: none;
+  box-shadow: 0 calc(3 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.5); transform: translate(calc(var(--equ-x, 0) * 1px), calc(var(--equ-y, 0) * 1px)); }
+:root[data-eq-look="clean"] .equipslot .hpwrap .hpb-tally.boosted { color: var(--eq-boost); border-color: var(--eq-boost); }
+:root[data-eq-look="clean"] .equipslot .hpwrap .hpb-tally.amplified { color: var(--eq-amp); border-color: var(--eq-amp); }
+:root[data-eq-look="clean"] .equipslot.spent .hpwrap .hpb-tally { color: var(--ui-muted); border-color: var(--pill-hair); }
+/* The name keeps the old plate's box (so nothing moves) and is drawn up onto the picture's foot. */
+:root[data-eq-look="clean"] .statusbar .equipslot .hplabel.eqname {
+  position: relative; z-index: 4; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: calc(132 * var(--u)); height: calc(18.6 * var(--u) + 4px); padding: 0 calc(5 * var(--u));
+  border: none; background: none; box-shadow: none; color: var(--pill-text); font-family: var(--pill-font), sans-serif; text-shadow: var(--pill-num-shadow);
+  font-size: calc(14 * var(--u) * var(--eqn-fit, 1)); font-weight: 800; line-height: 1; letter-spacing: 0; white-space: nowrap;
+  transform: translateY(calc(-36 * var(--u))) translate(calc(var(--eqn-x, 0) * 1px), calc(var(--eqn-y, 0) * 1px)) scale(var(--eqn-scale, 1)); }
+:root[data-eq-look="clean"] .statusbar .equipslot.spent .hplabel.eqname { color: var(--ui-muted); }
+:root[data-eq-look="clean"] .statusbar .equipslot .hplabel.sellwin { border: calc(1.5 * var(--u)) solid var(--eq-boost); border-radius: 999px; background: var(--pill-navy-bot); color: var(--eq-boost); bottom: calc(100% + 20 * var(--u)); }
+:root[data-eq-look="clean"] .statusbar .equipslot.eqhand .hplabel.sellwin { bottom: calc(100% + 46 * var(--u)); }
+/* The picker: the tooltip's navy panel, the name first, the cost as a small coin, a used one dimmed. */
+:root[data-eq-look="clean"] .equiprail-in { gap: 3px; padding: 6px; border-radius: 14px; background: var(--pill-plate); border: 1px solid var(--pill-edge); box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.75); }
+:root[data-eq-look="clean"] .equiprailbtn { gap: 10px; padding: 4px 8px 4px 4px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--pill-text); }
+:root[data-eq-look="clean"] .equiprailbtn:hover { background: rgba(255, 255, 255, 0.08); }
+:root[data-eq-look="clean"] .equiprailbtn.on { background: rgba(255, 255, 255, 0.1); border-color: var(--pill-hair); }
+:root[data-eq-look="clean"] .equiprailbtn.out { color: var(--ui-muted); }
+:root[data-eq-look="clean"] .equiprailbtn.out .equiprail-icon { filter: grayscale(1) brightness(0.55); }
+:root[data-eq-look="clean"] .equiprail-icon { width: 34px; height: 34px; }
+:root[data-eq-look="clean"] .equiprail-name { font-size: 13.5px; letter-spacing: 0; }
+:root[data-eq-look="clean"] .equiprail-cost { display: grid; place-items: center; min-width: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--pill-gold); color: var(--pill-navy-bot); font-size: 12.5px; }

@@ -161,6 +161,7 @@ import { GauntletFoe } from './gauntlet/GauntletFoe';
 import { TRIBE_ICON } from './gauntlet/tribeIcon';
 import { foePortrait } from './gauntlet/foePortrait';
 import { useGoldFuseBreak } from './goldFuseBreak';
+import { equipCarry } from './equipCarry';
 import { GOLD_CLOCK_WAITING, goldClockOf, goldClockState, goldClockWaiting, goldTurnClock, practiceClockMult, shopClockInfinite } from './goldClock';
 import { CombatOpponent } from './CombatOpponent';
 import { OpponentHand } from './OpponentHand';
@@ -6036,7 +6037,7 @@ export function Recruit() {
       if (!pt) return;
       const target = minionAt(pt.x, pt.y);
       const uid = target?.uid ?? null;
-      pixiFx.setAimLine({ x: ox, y: oy }, { x: pt.x, y: pt.y }, !!target, getAimFxConfig());
+      if (!equipCarry.on) pixiFx.setAimLine({ x: ox, y: oy }, { x: pt.x, y: pt.y }, !!target, getAimFxConfig()); // a carried Tool hand card IS the aim
       if (uid !== lastUid) {
         lastUid = uid;
         dragStore.set({ aimTargetUid: uid }); // rare — only when you cross onto/off a different minion

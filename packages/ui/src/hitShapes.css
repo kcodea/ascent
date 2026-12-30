@@ -80,7 +80,7 @@ body.dragging .tvbwrap .tvb-cost, body.dragging .tvbwrap .tvb-tierpill, body.dra
    Ancient pill (hovering them shows the power's tip, as before) and the Henchman chip. The Equipment rail turns
    itself on while it is open (styles.css). */
 .statusbar .heropanel:not(.heropanel2):not(.equipslot) > :is(.hplabel, .anc-pill, .hmn-btn) { pointer-events: auto; }
-:root:is([data-eq-look="socket"], [data-eq-look="halo"], [data-eq-look="tablet"]) .statusbar .equipslot .heropowerbtn .hpb-glow { pointer-events: auto; }
+:root:is([data-eq-look="socket"], [data-eq-look="halo"], [data-eq-look="tablet"], [data-eq-look="clean"]) .statusbar .equipslot .heropowerbtn .hpb-glow { pointer-events: auto; }
 body.dragging .statusbar .heropanel .heropowerbtn .hpb-artwrap, body.dragging .statusbar .heropanel .heropowerbtn .hpb-glow { pointer-events: none; }
 /* The foe's power icon (combat): its square box took the hover for its tip; the round art is the shape. */
 .heropowerbtn.opp-power { pointer-events: none; }

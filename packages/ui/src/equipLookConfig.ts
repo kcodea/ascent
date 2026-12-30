@@ -15,14 +15,15 @@ import './equipSlot.css';
 import { useSyncExternalStore } from 'react';
 import type { TunerControl, TunerSpec } from './tunerSchema';
 
-export const EQ_LOOKS = ['classic', 'socket', 'halo', 'tablet'] as const;
+export const EQ_LOOKS = ['classic', 'socket', 'halo', 'tablet', 'clean'] as const;
 export type EqLook = (typeof EQ_LOOKS)[number];
 
 const LOOK_LABELS: Record<EqLook, string> = {
   classic: 'Classic (the bronze frame)',
-  socket: 'A. Gem socket (shipped)',
+  socket: 'A. Gem socket',
   halo: 'B. Halo',
   tablet: 'C. Tablet',
+  clean: 'D. Clean (shipped)',
 };
 
 export interface EquipLookConfig {
@@ -30,7 +31,7 @@ export interface EquipLookConfig {
 }
 
 /** The baked look production renders. */
-const DEFAULTS: EquipLookConfig = { look: 'socket' };
+const DEFAULTS: EquipLookConfig = { look: 'clean' };
 export { DEFAULTS as EQUIP_LOOK_DEFAULTS };
 
 const KEY = 'ascent.equipLook';

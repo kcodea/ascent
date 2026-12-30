@@ -1,4 +1,5 @@
 import { CoreShards } from './CoreShards';
+import { equipCarry } from './equipCarry';
 import { useCoreFace } from './coreFace';
 import { markChanged } from './patchTextDiff';
 import { isResilientHeld, isWardHeld, subscribeWardHolds } from './fx/wardHold';
@@ -1172,7 +1173,7 @@ export const Card = memo(function Card({
       // Mouse only: a finger tap opens the full Inspect overlay instead (touchInput.ts), and the compatibility
       // mouseenter a tap fires would otherwise stack this reveal under it.
       onMouseEnter={(hasPopup || whisperLook) && !dragging ? (e) => {
-        if (lastPointerWasTouch()) return;
+        if (lastPointerWasTouch() || equipCarry.on) return; // carrying a Tool hand card: no reveal over the board
         if (whisperLook) whisperRipple(e.currentTarget); // Set 4: the Whisper's hover ripple (one-shot, throttled)
         if (hasPopup) { const el = e.currentTarget; perfMonitor.measure('input:pointerenter', () => showRefTip(el)); }
       } : undefined}

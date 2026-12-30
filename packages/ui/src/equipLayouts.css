@@ -1,0 +1,127 @@
+/* THE TOOL HAND AND THE RING (EquipLayouts.tsx, the layout switch). Colours come from the shared --ui-* / --pill-* tokens; the only
+   loop is the ready light's opacity. Everything stands on the slot's seat: `.eq-box` is the slot's own 128u square, and each
+   piece is placed in u from its centre. Only the drawn shapes take the pointer (R-HIT-SHAPE-01). */
+.equipslot.eqalt { --eqc-hair: calc(1.5 * var(--u)); }
+.eqalt .eq-box { position: relative; width: calc(128 * var(--u)); height: calc(150 * var(--u)); pointer-events: none; }
+/* The effects' anchor carries the slot's names but none of the slot's housing. */
+:root:root .statusbar .equipslot.eqalt .hpwrap::before, :root:root .statusbar .equipslot.eqalt .hpwrap::after,
+:root:root .statusbar.statusbar .equipslot.eqalt .heropowerbtn.heropowerbtn::before, :root:root .statusbar.statusbar .equipslot.eqalt .heropowerbtn.heropowerbtn::after { content: none; }
+:root:root .statusbar .equipslot.eqalt .heropowerbtn .hpb-art { opacity: 1; filter: none; } /* each piece dims itself */
+.eqalt .hpb-art img, .eqalt .eqh-pic img, .eqalt .eqr-pic img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+
+/* The cost: a flat gold coin with one dark line round it. */
+.eqalt .eq-coin {
+  position: absolute; z-index: 3; display: grid; place-items: center; width: calc(30 * var(--u)); height: calc(30 * var(--u)); border-radius: 50%;
+  background: linear-gradient(180deg, var(--ui-edge-hi), var(--pill-gold)); color: var(--pill-navy-bot);
+  box-shadow: 0 0 0 calc(2 * var(--u)) var(--pill-navy-bot), 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.5);
+  font-family: var(--pill-font), sans-serif; font-weight: 900; font-size: calc(17 * var(--u)); line-height: 1; pointer-events: none;
+}
+.eqalt .eq-coin.less { background: var(--eq-boost); }
+.eqalt .eq-coin.dear { background: var(--pill-red); }
+
+/* The charges: one small gem each. */
+.eqalt .eq-gems { display: flex; justify-content: center; gap: calc(6 * var(--u)); height: calc(9 * var(--u)); }
+.eqalt .eq-gems > i { width: calc(8 * var(--u)); height: calc(8 * var(--u)); border-radius: calc(1.5 * var(--u)); transform: rotate(45deg); background: var(--pill-gold); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+.eqalt .eq-gems > i.more { background: var(--eq-boost); }
+.eqalt .eq-gems > i.amp { background: var(--eq-amp); }
+.eqalt .eq-gems.num { font: 900 calc(13 * var(--u)) / 1 var(--pill-font); color: var(--pill-gold); height: auto; }
+.eqalt .eq-gems.num.more { color: var(--eq-boost); }
+.eqalt .eq-gems.num.amp { color: var(--eq-amp); }
+
+/* One word on a quiet dark pill. */
+:root:root .statusbar .equipslot.eqalt .hplabel:is(.eq-empty, .eq-count) {
+  position: absolute; left: 50%; transform: translateX(-50%); border: var(--eqc-hair) solid var(--pill-hair); border-radius: 999px;
+  padding: calc(5 * var(--u)) calc(13 * var(--u)); font-size: calc(15 * var(--u)); line-height: 1; color: var(--pill-text);
+}
+:root:root .statusbar .equipslot.eqhand .hplabel.eq-empty { top: calc(50% - 14 * var(--u)); color: var(--ui-muted); }
+
+/* ── TOOL HAND ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.eqhand .eqh-card {
+  position: absolute; left: 50%; top: 50%; width: calc(108 * var(--u)); height: calc(150 * var(--u)); margin: calc(-75 * var(--u)) 0 0 calc(-54 * var(--u));
+  padding: 0; border: none; background: none; pointer-events: auto; touch-action: none; border-radius: calc(15 * var(--u));
+  transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))) rotate(var(--r));
+  transition: transform 170ms cubic-bezier(0.2, 0.85, 0.3, 1), opacity 260ms ease;
+}
+/* The lifted card keeps the strip it rose from, so it does not flicker under the pointer at its foot. */
+.eqhand .eqh-card::before { content: ''; position: absolute; inset: 0 0 calc(-34 * var(--u)); display: none; }
+.eqhand .eqh-face {
+  position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: var(--pill-navy-bot);
+  box-shadow: 0 0 0 var(--eqc-hair) var(--ui-edge-deep), 0 0 0 calc(3 * var(--u)) rgba(0, 0, 0, 0.55), 0 calc(7 * var(--u)) calc(16 * var(--u)) calc(-3 * var(--u)) rgba(0, 0, 0, 0.7);
+}
+:root:root .statusbar .equipslot.eqhand :is(.hpwrap, .heropowerbtn, .hpb-art), .eqhand .eqh-pic { position: absolute; inset: 0; width: auto; height: auto; margin: 0; display: block; border-radius: 0; transform: none; }
+.eqhand .eqh-pic { bottom: calc(30 * var(--u)); }
+/* The picture runs into the foot instead of stopping at a line. */
+.eqhand .eqh-face::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 46%, var(--pill-navy-bot) 78%); }
+.eqhand .eqh-foot { position: absolute; z-index: 2; left: calc(6 * var(--u)); right: calc(6 * var(--u)); bottom: calc(10 * var(--u)); display: flex; flex-direction: column; align-items: center; gap: calc(8 * var(--u)); }
+.eqhand .eqh-foot > b { font-family: var(--pill-font), sans-serif; font-weight: 800; font-size: calc(15 * var(--u)); line-height: 1.02; color: var(--pill-text); text-shadow: var(--pill-text-shadow); text-align: center; text-wrap: balance; }
+.eqhand .eq-coin { left: calc(-7 * var(--u)); top: calc(-7 * var(--u)); }
+.eqhand .eqh-card.ready .eqh-face { box-shadow: 0 0 0 calc(2 * var(--u)) var(--ui-edge-hi), 0 0 0 calc(3.5 * var(--u)) rgba(0, 0, 0, 0.5), 0 0 calc(16 * var(--u)) calc(2 * var(--u)) color-mix(in srgb, var(--pill-gold) 45%, transparent), 0 calc(7 * var(--u)) calc(16 * var(--u)) calc(-3 * var(--u)) rgba(0, 0, 0, 0.7); }
+.eqhand .eqh-card.amp .eqh-face { box-shadow: 0 0 0 calc(2 * var(--u)) var(--eq-amp), 0 0 0 calc(3.5 * var(--u)) rgba(0, 0, 0, 0.5), 0 0 calc(18 * var(--u)) calc(4 * var(--u)) color-mix(in srgb, var(--eq-amp) 55%, transparent); }
+.eqhand .eqh-card.waiting .eqh-pic { filter: saturate(0.35) brightness(0.62); }
+.eqhand .eqh-card.waiting .eqh-foot > b { color: var(--ui-muted); }
+.eqhand .eqh-card:hover, .eqhand .eqh-card.tt-on, .eqhand .eqh-card:focus-visible { z-index: 5; outline: none; transform: translate(calc(var(--x) * var(--u)), calc((var(--y) - 24) * var(--u))) scale(1.13); }
+.eqhand .eqh-card:hover::before { display: block; }
+.eqhand .eqh-card.armed { z-index: 6; transform: translate(calc(var(--x) * var(--u)), calc((var(--y) - 24) * var(--u))) scale(1.13); }
+.eqhand .eqh-card[data-carry] { z-index: 9; pointer-events: none; transition: none; transform: translate(calc(var(--cx) * var(--u)), calc(var(--cy) * var(--u))) rotate(-4deg) scale(0.8); }
+.eqhand .eqh-card.spent { pointer-events: none; opacity: 0; transition: transform 170ms ease, opacity 420ms ease 140ms; }
+.eqhand .eqh-card.spent[data-carry] { transition: opacity 260ms ease; }
+/* A carried card travels over the board and the hand. */
+.statusbar:has(.eqh-card[data-carry]) { z-index: 90; }
+.statusbar .equipslot.eqhand:has([data-carry]) { z-index: 90; }
+
+/* ── RING ──────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+:root:root .statusbar .equipslot.eqring .hpwrap { position: absolute; left: 50%; top: 50%; margin: calc(-62 * var(--u)) 0 0 calc(-62 * var(--u)); width: calc(124 * var(--u)); height: calc(124 * var(--u)); }
+:root:root .statusbar .equipslot.eqring .heropowerbtn { width: 100%; height: 100%; border-radius: 50%; pointer-events: auto; touch-action: none; }
+:root:root .statusbar.statusbar .equipslot.eqring .heropowerbtn .hpb-glow { inset: 0; border-radius: 50%; transform: none; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 0 calc(3 * var(--u)) var(--ui-edge-hi), 0 0 calc(20 * var(--u)) calc(4 * var(--u)) color-mix(in srgb, var(--pill-gold) 60%, transparent); }
+:root:root .statusbar.statusbar .equipslot.eqring:is(.ready, .armed) .heropowerbtn .hpb-glow { opacity: 1; animation: eqrready 1.8s ease-in-out infinite; }
+@keyframes eqrready { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+:root:root .statusbar .equipslot.eqring .hpb-art.eqr-faces {
+  position: absolute; inset: 0; z-index: 2; width: auto; height: auto; transform: none; border-radius: 50%; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr;
+  gap: calc(2.5 * var(--u)); background: var(--pill-navy-bot); box-shadow: 0 0 0 var(--eqc-hair) var(--ui-edge-main), 0 0 0 calc(3.5 * var(--u)) rgba(0, 0, 0, 0.55), 0 calc(7 * var(--u)) calc(16 * var(--u)) calc(-3 * var(--u)) rgba(0, 0, 0, 0.7);
+}
+.eqring .eqr-faces.n1 { grid-template-columns: 1fr; }
+.eqring .eqr-faces.n3 > :last-child { grid-column: 1 / 3; }
+.eqring .eqr-face { position: relative; overflow: hidden; min-width: 0; min-height: 0; }
+.eqring .eqr-face > img { position: absolute; inset: 0; }
+.eqring .eqr-face.out { filter: grayscale(1) brightness(0.42); }
+:root:root .statusbar .equipslot.eqring .hplabel.eq-count { z-index: 4; bottom: calc(-1 * var(--u)); }
+:root:root .statusbar .equipslot.eqring.ready .hplabel.eq-count { border-color: var(--pill-edge); }
+.statusbar .equipslot.eqring.open { z-index: 60; }
+.eqring .eqr-disc { position: absolute; left: 50%; top: 50%; width: calc(400 * var(--u)); height: calc(400 * var(--u)); margin: calc(-200 * var(--u)) 0 0 calc(-200 * var(--u)); border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--pill-navy-bot) 96%, transparent) 58%, color-mix(in srgb, var(--pill-navy-bot) 70%, transparent) 78%, transparent 92%); animation: eqrfade 120ms ease-out both; }
+@keyframes eqrfade { from { opacity: 0; } }
+.eqring.open .hpwrap { opacity: 0; }
+.eqring .eqr-word { position: absolute; left: 50%; top: 50%; width: calc(140 * var(--u)); transform: translate(-50%, -50%); text-align: center; text-wrap: balance; pointer-events: none;
+  font-family: var(--pill-font), sans-serif; font-weight: 800; font-size: calc(18 * var(--u)); line-height: 1.1; color: var(--ui-title); text-shadow: var(--pill-text-shadow); }
+.eqring .eqr-item {
+  --d: 86; position: absolute; left: 50%; top: 50%; width: calc(var(--d) * var(--u)); height: calc(var(--d) * var(--u)); margin: calc(var(--d) * -0.5 * var(--u)) 0 0 calc(var(--d) * -0.5 * var(--u));
+  padding: 0; border: none; background: none; border-radius: 50%; pointer-events: auto; touch-action: none;
+  transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))); transition: transform 110ms ease-out; animation: eqrout 140ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+.eqring .eqr-item.small { --d: 74; }
+@keyframes eqrout { from { opacity: 0; transform: translate(0, 0) scale(0.5); } }
+.eqring .eqr-pic { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: var(--pill-navy); box-shadow: 0 0 0 var(--eqc-hair) var(--ui-edge-deep), 0 0 0 calc(3.5 * var(--u)) rgba(0, 0, 0, 0.55); }
+.eqring .eqr-item.ready .eqr-pic { box-shadow: 0 0 0 calc(2 * var(--u)) var(--ui-edge-main), 0 0 0 calc(3.5 * var(--u)) rgba(0, 0, 0, 0.55); }
+.eqring .eqr-item.amp .eqr-pic { box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--eq-amp), 0 0 calc(14 * var(--u)) calc(3 * var(--u)) color-mix(in srgb, var(--eq-amp) 55%, transparent); }
+.eqring .eqr-item:is(.waiting, .spent) .eqr-pic { filter: grayscale(0.85) brightness(0.45); }
+.eqring .eqr-item.ready:is(.at, :focus-visible) { outline: none; z-index: 2; transform: translate(calc(var(--x) * 1.05 * var(--u)), calc(var(--y) * 1.05 * var(--u))) scale(1.16); }
+.eqring .eqr-item.ready:is(.at, :focus-visible) .eqr-pic { box-shadow: 0 0 0 calc(3 * var(--u)) var(--ui-edge-hi), 0 0 calc(18 * var(--u)) calc(4 * var(--u)) color-mix(in srgb, var(--pill-gold) 65%, transparent); }
+.eqring .eqr-item .eq-coin { left: calc(-3 * var(--u)); top: calc(-3 * var(--u)); width: calc(27 * var(--u)); height: calc(27 * var(--u)); font-size: calc(15 * var(--u)); }
+.eqring .eqr-item .eq-gems { position: absolute; left: 0; right: 0; bottom: calc(-3 * var(--u)); }
+
+/* The description: over the fan, or to the right of the open ring. */
+.statusbar .equipslot.eqhand > .herotip { bottom: calc(50% + 154 * var(--u)); }
+.statusbar .equipslot.eqring > .herotip { left: calc(50% + 212 * var(--u)); bottom: auto; top: 50%; transform: translateY(-50%); }
+.statusbar .equipslot.eqring.open > .herotip { opacity: 1; transition-delay: 0s; }
+body.dragging .eqalt :is(.eqh-card, .heropowerbtn) { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .eqhand .eqh-card, .eqring .eqr-item { transition: none; animation: none; }
+  :root:root .statusbar.statusbar .equipslot.eqring .heropowerbtn .hpb-glow { animation: none; }
+}
+
+/* The test bar (EquipLayoutSwitch.tsx), dev builds only. */
+.eqtest { position: fixed; z-index: 95; left: 420px; top: 10px; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px; background: var(--pill-plate); border: 1px solid var(--pill-edge); font: 700 14px/1 var(--pill-font); color: var(--ui-muted); }
+.eqtest > b:not(:first-child) { margin-left: 10px; }
+.eqtest > button { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--pill-hair); background: rgba(255, 255, 255, 0.06); color: var(--pill-text); font: inherit; }
+.eqtest > button[aria-pressed="true"] { background: var(--pill-gold); color: var(--pill-navy-bot); }

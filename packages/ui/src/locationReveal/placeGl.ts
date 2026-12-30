@@ -39,7 +39,9 @@ void main(){
   float n = textureLod(DT, q, 2.).g, gust = .35 + .65 * smoothstep(.35, .75, n2(vec2(q.x * 2.2 - s * .16, q.y + s * .05)));
   q += n * vec2(sin(q.y * 11. + s * 1.7 + q.x * 6.), .4 * cos(q.x * 10. + s * 1.4)) * .0030 * gust;
   // the water is behind the blur like everything here: its own edges as soft as the picture's, its movement broad
-  vec3 wm = textureLod(WT, q, 4.).rgb * .55 + textureLod(WT, q, 5.).rgb * .45; wm.b = textureLod(WT, q, 3.).b; vec3 g0 = texture(BL, q + ripple(q, wm.g, s) * 1.2).rgb;
+  vec3 wm = textureLod(WT, q, 4.).rgb * .55 + textureLod(WT, q, 5.).rgb * .45; wm.b = textureLod(WT, q, 3.).b;
+  if (LK > 0.) wm.g *= 1. - smoothstep(.0, .5, textureLod(WT, q, 4.).b); // a lake's map says (blue) where something stands in front of it
+  vec3 g0 = texture(BL, q + rippleSoft(q, wm.g, s)).rgb;
   // a sky that turns, out of focus: the same slow turn as the reveal's
   if (VX.z > .5) { float vm = smoothstep(.02, .7, textureLod(DT, q, 2.).b) * live; if (vm > .004) g0 = mix(g0, turned(BL, q, 0., vm, s), vm); }
   vec3 c = wetSoft(g0, q, wm, s, .6 * live);
@@ -196,6 +198,7 @@ export class Place {
         gl.uniform1f(u('warmth'), loc.warmth);
         gl.uniform1f(u('EN'), loc.energy ? 1 : 0);
         gl.uniform3f(u('FG'), (loc.forge?.[0] ?? 0) + this.ofs[0], (loc.forge?.[1] ?? 0) + this.ofs[1], loc.forge ? 1 : 0);
+        gl.uniform1f(u('LK'), loc.lake ?? 0);
         gl.uniform1f(u('NK'), loc.ink ? 1 : 0);
         gl.uniform3f(u('VX'), (loc.vortex?.[0] ?? 0) + this.ofs[0], (loc.vortex?.[1] ?? 0) + this.ofs[1], loc.vortex ? 1 : 0);
         gl.uniform4fv(u('EC[0]'), this.hearts);

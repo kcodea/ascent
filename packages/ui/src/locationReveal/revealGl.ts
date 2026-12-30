@@ -419,7 +419,8 @@ export class RevealGl {
     if (u.WARMC) gl.uniform3fv(u.WARMC, loc.warm ?? [1, 1, 1]);
     if (u.DEEP) gl.uniform3fv(u.DEEP, loc.deep);
     if (u.SECOND) gl.uniform3fv(u.SECOND, loc.second);
-    if (u.PLN) gl.uniform3f(u.PLN, loc.row?.depth ?? 0.075, loc.row?.slope ?? 0, loc.row ? 0 : 1);
+    if (u.PLN) gl.uniform4f(u.PLN, loc.row?.depth ?? 0.075, loc.row?.slope ?? 0, loc.row && !loc.lake && !loc.floor ? 0 : 1, loc.lake ?? loc.floor ?? 0.13);
+    if (u.LK) gl.uniform1f(u.LK, loc.lake ?? 0);
     if (u['FLT[0]']) gl.uniform4fv(u['FLT[0]'], fourOf(loc.floats));
     if (u.VX) gl.uniform3f(u.VX, (loc.vortex?.[0] ?? 0) + this.ofs[0], (loc.vortex?.[1] ?? 0) + this.ofs[1], loc.vortex ? 1 : 0);
     if (u.RN) gl.uniform1f(u.RN, loc.runes ? 1 : 0);

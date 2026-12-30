@@ -1,5 +1,5 @@
 import type { CombatEvent } from '@game/core';
-import { standingRect } from '../landingSpot';
+import { giverRect } from '../landingSpot';
 import { CARD_INDEX } from '@game/content';
 import type { Moment } from '../choreo/compile';
 import { bindingFor } from '../choreo/bindings';
@@ -145,7 +145,7 @@ function playFires(sourceUid: string, slot: Slot | null, groups: WardGiven[][], 
         const giver = document.querySelector(unitSelector(sourceUid));
         const source = slot
           ? { left: slot.cx - slot.w / 2, top: slot.cy - slot.h / 2, width: slot.w, height: slot.h }
-          : giver && standingRect(giver);
+          : giverRect(sourceUid, giver);
         const tEl = document.querySelector(unitSelector(w.target));
         let target: { left: number; top: number; width: number; height: number } | null = null;
         if (tEl) {

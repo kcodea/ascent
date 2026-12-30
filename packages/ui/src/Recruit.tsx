@@ -105,7 +105,7 @@ import { SYM_KINDS } from './choreo/channels/float';
 import { cardViewEqual, stabilizeViewMap, stabilizeRefMap, stabilizeView } from './cardViewEqual';
 import { buildShopViews, type ShopViewCacheEntry } from './shopViewCache';
 import { deriveDragDecision, dragDecisionEqual, computeCastingSpell, handDragLines, handMinionCommits, handReleaseKind, NO_DRAG_DECISION, INSERT_FRAC, indexFromSlots, reorderIndexFromSlots, type DragGeo, type DragDecision } from './dragDecision';
-import { landingSpotOf, leftSpotOf, standingRect } from './landingSpot';
+import { giverRect, landingSpotOf, leftAt, leftSpotOf, noteSoldSpot } from './landingSpot';
 import { LIVE_DRAG } from './liveDrag';
 import { dragStore, useDragSlice, type DragSnapshot, type DragState } from './dragStore';
 import { QuestCard } from './QuestCard';
@@ -425,7 +425,7 @@ import { clearShopTimeout, shopTimeout } from './fx/shopHurry';
 import { runeCastTrailLeadMs } from './fx/runeCastFlourish';
 import { goneToken } from './moveFx/goneToken';
 import { TRAIL_HIT } from './moveFx/runeLooks';
-import { shopInputRapid } from './fx/actionPressure';
+import { justSold, saleLeavesPlaying, shopInputRapid } from './fx/actionPressure';
 import { planShopDestroys, playShopDestroyGhost, SHOP_DESTROY_FX, shopDestroyGhostOf, clearShopDestroyGhosts, shopDestroyBeatMs, startShopDestroyBeat, shopDestroyBeatRemainingMs, type ShopDestroyBox } from './fx/shopDestroyFx';
 import { DESTROY_BEAT } from './choreographer/destroyBeat';
 import { RAPID_FX } from './fx/rapidConfig';
@@ -2304,7 +2304,7 @@ export function Recruit() {
       // on a `shopRubied` span the cue calls it ONCE, so the whole shop volley is a single gem sound.
       onLand: m.kind === 'rubyLanded' || m.kind === 'shopRubied' ? () => sfx.gemApply() : undefined,
     })));
-    return () => { for (const stop of stops) stop(); for (const t of late) window.clearTimeout(t); };
+    return () => { if (saleLeavesPlaying()) return; for (const stop of stops) stop(); for (const t of late) window.clearTimeout(t); }; // (R-FX-SOLD-PLAYS-ON-01)
     // ONLY the moment counters. Depending on `run` would re-run this on every dispatch — buy, sell, freeze,
     // refresh, drop — to discover it had nothing to do, which is strictly worse than the per-effect code it
     // replaced (that watched its own seq). The board is read through `runRef` instead, so it is not a dep.
@@ -2337,7 +2337,7 @@ export function Recruit() {
         }));
       }, GOLDEN_RUBY_COIN_DELAY_MS + i * GOLDEN_RUBY_COIN_GAP_MS));
     });
-    return () => { for (const t of timers) clearTimeout(t); for (const s of stops) s(); };
+    return () => { if (saleLeavesPlaying()) return; for (const t of timers) clearTimeout(t); for (const s of stops) s(); }; // (R-FX-SOLD-PLAYS-ON-01)
     // Keyed on the seq only — the payload is read at the moment it moved (the `bounceFx` watcher's contract).
   }, [run.rubyRiderFxSeq]);
   // ANCIENT OF FORTUNE × HUNCH (2026-09-30): each Rounded Spellbook use raises max Gold by 1. The coin burst out of
@@ -3766,6 +3766,7 @@ export function Recruit() {
     });
     const sweep = window.setTimeout(() => { for (const f of retire.splice(0)) f(); }, 1600 + lead);
     return () => {
+      if (saleLeavesPlaying()) return; // it plays on, and `sweep` clears it (R-FX-SOLD-PLAYS-ON-01)
       window.clearTimeout(sweep);
       for (const t of timers) clearShopTimeout(t);
       for (const f of retire.splice(0)) f();
@@ -6624,7 +6625,7 @@ export function Recruit() {
       for (const g of playedFlurryGrants(prevW, run.board)) {
         const b = bindingFor(g.cardId, 'flurryGiven');
         const giver = (): { x: number; y: number } | null => {
-          const el = document.querySelector(unitSelector(g.source)), r = el && standingRect(el);
+          const r = giverRect(g.source, document.querySelector(unitSelector(g.source)));
           return r && (r.width > 0 || r.height > 0) ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
         };
         if (b && launchKeywordBeam('W', giver, g.target, { def: b.def, gain: b.gain, launchAt: fallLeadMs(), later: shopTimeout })) { claimedW.add(g.target); pairs.push(`${g.source}|${g.target}`); }
@@ -6762,7 +6763,7 @@ export function Recruit() {
     const wraiths = all.filter(isWraithGift), whips = all.filter(isWhipRecord), struck = strikeHits(all), events = wraiths.length || whips.length || struck.length ? all.filter((e) => !isWraithGift(e) && !isWhipRecord(e) && !isShopStrike(e)) : all;
     // Pinned NOW: the departure cache is rebuilt every render, and a staggered wave fires from a timeout after
     // later renders have already replaced it.
-    const departedAtReplay = departedCentreRef.current, owns = ownGiftRef.current;
+    const departedAtReplay = leftAt(departedCentreRef.current), owns = ownGiftRef.current;
     // An action that destroyed something plays its wave when the destroy beat ends (`choreographer/destroyBeat.ts`);
     // the departures stay pinned from NOW, so an Echo's tendril still leaves the slot its body died in.
     const body = (): void => {
@@ -7016,7 +7017,7 @@ export function Recruit() {
     prevStrikeSeq.current = run.recruitFxSeq;
     const plan = strikePlan;
     if (!plan) return;
-    const rapid = shopInputRapid(), here = new Set(run.board.map((c) => c.uid)), departed = departedCentreRef.current, slot = (uid: string) => departed.get(uid);
+    const rapid = shopInputRapid(), here = new Set(run.board.map((c) => c.uid)), departed = leftAt(departedCentreRef.current), slot = (uid: string) => departed.get(uid);
     const later = (fn: () => void, ms: number): void => { if (ms <= 0) fn(); else shopFxLater(fn, ms); };
     if (!rapid) {
       startShopDestroyBeat(Math.max(shopDestroyBeatRemainingMs(), plan.landedAt + STRIKE.read));
@@ -7183,7 +7184,7 @@ export function Recruit() {
     if (all.length) grimPlayedRef.current = run.recruitFxSeq;
     // An Echo a Sylus or a Drakko made go off again has its own moment, and that plan holds its numbers: only the mask is raised here.
     const { gifts, later, held } = splitShopGifts(all, echoPlan, drakkoPlan, drakkoPlan ? shopDestroyBeatRemainingMs() : 0);
-    playShopSkulls(gifts, (uid) => departedCentreRef.current.get(uid), (uid) => {
+    playShopSkulls(gifts, (uid) => leftAt(departedCentreRef.current).get(uid), (uid) => {
       const a = was.get(uid), b = grimStatsRef.current.get(uid);
       if (!a || !b) return null;
       const theirs = held(uid);
@@ -7287,7 +7288,7 @@ export function Recruit() {
     prevShoutLinkSeq.current = run.shoutLinkFxSeq;
     const links = run.shoutLinkFx ?? [];
     if (links.length === 0 || inCombat || wipe !== 'idle') return;
-    const departedAtLink = departedCentreRef.current;
+    const departedAtLink = leftAt(departedCentreRef.current);
     const beatsLead = drakkoPlan ? shopDestroyBeatRemainingMs() : fallLeadMs();
     // DAWNCLAW CALLS BOTH NEIGHBOURS AT ONCE (R-DAWNCLAW-WRAP-01): one call per pair of links, instead of a tendril each. A destroyed
     // one calls as a spirit of its card, from where it stood: its picture is taken now, while its ghost is still on the board.
@@ -7391,7 +7392,7 @@ export function Recruit() {
   }, [drakkoLeftRef, setSotHolds]);
   const beatEndOf = useCallback((uid: string): BeatEnd => {
     const unit = document.querySelector<HTMLElement>(`[data-zone="warband"] .row .card[data-uid="${CSS.escape(uid)}"]`);
-    const gone = unit ? undefined : departedCentreRef.current.get(uid); // it left the board: where it last stood
+    const gone = unit ? undefined : leftAt(departedCentreRef.current).get(uid); // it left the board: where it last stood
     return { unit, slot: gone ? { cx: gone.x, cy: gone.y, w: gone.w } : null };
   }, []);
   useLayoutEffect(() => {
@@ -7400,7 +7401,7 @@ export function Recruit() {
     const { run: acted, plan } = drakkoAct, lead = shopDestroyBeatRemainingMs(), impWave = (acted.auraFx ?? []).some((a) => a.tribe === 'demon');
     const ctx = {
       cardIdOf: (uid: string) => runRef.current.board.find((c) => c.uid === uid)?.cardId ?? null,
-      measure: (uid: string) => { const el = document.querySelector<HTMLElement>(`[data-uid="${uid}"]`); return el ? restingCenterOf(el) : null; },
+      measure: (uid: string) => { const el = document.querySelector<HTMLElement>(`[data-uid="${uid}"]`); return leftSpotOf(uid, el) ?? (el ? restingCenterOf(el) : null); },
     };
     const play = (c: ShopBeatCue): void => {
       if (c.kind === 'stir') playSecondBeat({ drakko: beatEndOf(c.repeat.sourceUid), minion: beatEndOf(c.repeat.targetUid), speed: plan.speed });
@@ -7430,7 +7431,7 @@ export function Recruit() {
   }, [drakkoAct]);
   // The player is acting fast, or has left the Shop: nothing waits.
   useEffect(() => {
-    if (drakkoLeftRef.current.length === 0 || (run.phase === 'recruit' && !(shopInputRapid() && drakkoAct?.run !== run))) return;
+    if (drakkoLeftRef.current.length === 0 || (run.phase === 'recruit' && !(shopInputRapid() && !saleLeavesPlaying() && drakkoAct?.run !== run))) return;
     flushDrakkoBeats();
     clearSecondBeats();
   }, [run]);
@@ -7465,7 +7466,7 @@ export function Recruit() {
     bodies.clear();
     for (const c of echoAct.plan.cues) {
       if (c.kind !== 'stir' || bodies.has(c.repeat.targetUid) || echoAct.run.board.some((b) => b.uid === c.repeat.targetUid)) continue;
-      const at = departedCentreRef.current.get(c.repeat.targetUid), el = shopDestroyGhostOf(c.repeat.targetUid);
+      const at = leftAt(departedCentreRef.current).get(c.repeat.targetUid), el = shopDestroyGhostOf(c.repeat.targetUid);
       bodies.set(c.repeat.targetUid, { slot: at ? { cx: at.x, cy: at.y, w: at.w } : null, picture: el && cardReady(el) ? paintCard(el) : null });
     }
     echoLeftRef.current = echoAct.plan.cues;
@@ -7486,7 +7487,7 @@ export function Recruit() {
   }, [echoAct]);
   // The player is acting fast, or has left the Shop: nothing waits.
   useEffect(() => {
-    if (echoLeftRef.current.length === 0 || (run.phase === 'recruit' && !(shopInputRapid() && echoAct?.run !== run))) return;
+    if (echoLeftRef.current.length === 0 || (run.phase === 'recruit' && !(shopInputRapid() && !saleLeavesPlaying() && echoAct?.run !== run))) return;
     flushShopEchoes();
     clearEchoAgain();
   }, [run]);
@@ -7497,7 +7498,7 @@ export function Recruit() {
   const castAtRef = useSwapRef<{ x: number; y: number } | null>(null, swapped); // where the player let the last spell go
   const playShopStirs = useCallback((cues: readonly StirCueAt[], speed = 1): ReadonlyMap<string, number>[] => {
     const landed = cues.map(({ rec, at }) => {
-      const giver = rec.sourceUid ? findEl(rec.sourceUid) as HTMLElement | null : null, gone = rec.sourceUid && !giver ? departedCentreRef.current.get(rec.sourceUid) : undefined;
+      const giver = rec.sourceUid ? findEl(rec.sourceUid) as HTMLElement | null : null, gone = rec.sourceUid && !giver ? leftAt(departedCentreRef.current).get(rec.sourceUid) : undefined;
       const hits = playStir({
         from: rec.sourceUid ? null : rec.runeId ? runeNodeCentre(rec.runeId) : rec.kind === 'heroPower' ? heroPowerPoint() : castAtRef.current,
         giver, giverAt: giver ? restingCenterOf(giver) : gone ?? null, all: rec.all, speed, delayMs: at,
@@ -9138,7 +9139,7 @@ export function Recruit() {
         return played;
       },
       // AN OVERFLOW PAID OUT (R-SQUATIMUS-WRAITHS-01), whatever set the summon off: the number waits for its wave or ribbon.
-      overflowGain: (overflows, uid, gain) => { const his = wraithGain(overflows, uid, gain, (u) => departedCentreRef.current.get(u)); if (his) clangHeld = true; return his; },
+      overflowGain: (overflows, uid, gain) => { const his = wraithGain(overflows, uid, gain, (u) => leftAt(departedCentreRef.current).get(u)); if (his) clangHeld = true; return his; },
       statGain: (uid, _zone, attack, health, from) => {
         const fuse = shopFuse(runRef.current.board, uid, attack, health); // Flashover's fuse (R-FX-FLASHOVER-FUSE-01)
         // SPINETAIL'S SPIN WHIP (R-SPINETAIL-WHIP-01), his own gain included: the number waits for that minion's spines to burst.
@@ -9229,8 +9230,8 @@ export function Recruit() {
         }
       },
       // SHOP DAMAGE AT END OF TURN (R-FX-SHOP-STRIKE-01): the volley leaves on its delivery, and what it took lands with it.
-      shopStrike: (v, speed) => playStrikeVolley({ ...v, travelMs: strikeTravelMs(v.cardId) }, (u) => departedCentreRef.current.get(u), speed * (recorded?.speed ?? 1)),
-      strikeLand: (uid, damage) => floatShopDamage(uid, damage, (u) => departedCentreRef.current.get(u), recorded?.speed ?? 1),
+      shopStrike: (v, speed) => playStrikeVolley({ ...v, travelMs: strikeTravelMs(v.cardId) }, (u) => leftAt(departedCentreRef.current).get(u), speed * (recorded?.speed ?? 1)),
+      strikeLand: (uid, damage) => floatShopDamage(uid, damage, (u) => leftAt(departedCentreRef.current).get(u), recorded?.speed ?? 1),
       rubyLanded: (uid, count) => {
         runRecruitMomentCues(
           { kind: 'rubyLanded', recipients: [{ uid, count }] },
@@ -9336,7 +9337,7 @@ export function Recruit() {
       shoutAgain: (drakkoUid, uid, speed) => { playSecondBeat({ drakko: beatEndOf(drakkoUid), minion: beatEndOf(uid), speed }); },
       echoAgain: (sylusUid, uid, speed, cardId) => {
         playEchoAgain({ sylus: echoEndOf(sylusUid), body: echoEndOf(uid), ghost: false, speed });
-        if (isGrim(cardId)) echoSkullAgain(uid, departedCentreRef.current.get(uid), ECHO_AGAIN.payout / speed);
+        if (isGrim(cardId)) echoSkullAgain(uid, leftAt(departedCentreRef.current).get(uid), ECHO_AGAIN.payout / speed);
       },
       cardDestroyed: (uid, zone, cardId, rise) => {
         // A shop offer consumed on its beat (Bob Blart's End of Turn) leaves the row NOW — so the minion
@@ -9534,7 +9535,7 @@ export function Recruit() {
           if (!wrapCalled.has(key)) {
             wrapCalled.add(key);
             const to = timeline.beats.filter((b) => b.chainLink?.from.uid === from && b.startMs === beat.startMs && b.source.uid).map((b) => b.source.uid!);
-            shopWrapCall(from, to, departedCentreRef.current.get(from), null);
+            shopWrapCall(from, to, leftAt(departedCentreRef.current).get(from), null);
           }
         } else if (link && link.from.kind === 'minion' && link.from.uid && uid && link.from.uid !== uid && canPlayDefs()) {
           const from = restingOf(link.from.uid);
@@ -12256,7 +12257,7 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
     // effect in Recruit, which runs AFTER this layout effect in the same commit and needs the slot the card fell
     // from to stream the tendril. Rebuilt every render, so it only ever holds this commit's departures.
     const departed = new Map<string, { x: number; y: number; w: number }>();
-    for (const [uid, c] of lastCentreRef.current) if (!next.has(uid)) departed.set(uid, c);
+    for (const [uid, c] of lastCentreRef.current) if (!next.has(uid)) { departed.set(uid, c); if (justSold()) noteSoldSpot(uid, c); }
     departedCentreRef.current = departed;
     lastCentreRef.current = next;
   });

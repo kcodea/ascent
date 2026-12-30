@@ -2408,6 +2408,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'is it possible to have the effect that lands play on the spot it landed? even if the sell window happened earlier than the landing?' },
       { kind: 'code', ref: 'packages/ui/src/landingSpot.ts, noted by freeFall.ts and read by cardFollow.ts, moveFx.ts, Recruit.tsx (restingCenterOf), fx/combatAnchors.ts, fx/unitFrameReads.ts, fx/riseGivenLaunch.ts, fx/wardGivenLaunch.ts, captainHorn, thaneClang, felFire and shopStrike' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'and did we add all of the logic that would trigger the l anding effect in place if grabbed early?' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30, his picks on the landing spot switches page', quote: "Landing dust: stay, Shout burst: stay, Shout going off again: stay, Pimm's coins: stay, Buff trails to friends: stay, Warhorn wave: stay, Hitting your whole row: stay, Beam giving a keyword: stay, Buffs sent up to the Shop: stay, A look it keeps, like Ward: follow" },
     ],
     currentBehaviour:
       'From 2026-12-28 (claude/project-thread-df54kc). Only `coin-shout` has it always: Paymaster Pimm\'s Shout, and the Golden Ruby, which plays the same coins. The light on the card itself ends as the card is picked up. '
@@ -2454,5 +2455,23 @@ export const ORDERING_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2026-12-29. Before, sale watchers left no record of what they gave, so every Dwarf Sailsey or Hank Pepe raised played the self-buff effect. Since 2026-12-30 every minion like her does the same, in every phase. That Kobolds and Celestials keep the rings was the build\'s reading, reported to the owner.',
     example: 'You Sell a minion with Sailsey and three other Dwarves on the board. The Dwarf shine runs from Sailsey to the three, and none of the four plays the self-buff effect.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/saleGiverFx.test.ts', 'packages/ui/src/tribeBuff/saleShine.test.ts', 'packages/ui/src/choreo/score.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-FX-SOLD-PLAYS-ON-01',
+    title: 'What a minion set off plays to its end after the minion is sold',
+    statement:
+      'Selling a minion never cuts off what it has set off. Effects already playing finish, and the parts still to come (a later wave, its Shout going off again, a beam that has not left yet, an Equipment\'s spark) play when they would have, from the spot where the minion stood. '
+      + 'It holds for buying, playing and selling a minion within one second too. A look the minion wears, like its Ward, leaves with it.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project thread)', quote: 'what is the logic once the minion is sold? does everythign stop immediately? i think we\'d want everythign to continue playing out' },
+      { kind: 'code', ref: 'packages/ui/src/landingSpot.ts (noteSoldSpot, giverRect, leftAt); packages/ui/src/fx/actionPressure.ts (saleLeavesPlaying); packages/ui/src/Recruit.tsx (the cues\' cleanups, the second Shout)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-30 (PR 3440). Before, a sold minion\'s second Shout never showed, and in a quick buy, play, sell the sale dropped every part still to come. The spot is kept for 8 s. The sale of a minion played just before is let through the tidying of rapid input (R-PERF-APM-01) up to four actions a second; '
+      + 'faster than that, or on any other quick action, the parts not yet started are still dropped. An effect that came from somewhere else and was riding on a sold card fades out with the card.',
+    example: 'Play Broodfire next to Drakko and sell it at once: Drakko\'s ring and the second Shout burst still play over the empty slot.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/soldPlaysOn.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
 ];

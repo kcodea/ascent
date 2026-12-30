@@ -10,7 +10,7 @@
  *
  * Owner-tuned 2026-12-23: first in the "Free fall drop" preview, then by feel in the game with the Free Fall tuner; last on
  * 2026-12-29 (hang 180 to 70, fall 120 to 60, throw 100% to 55%, pull 135% to 165%) and 2026-12-30 (hang and fall to 40, the on-play
- * effect at 40, the grab at 60).
+ * effect and the grab at 40).
  */
 
 export const FREE_FALL = {
@@ -21,7 +21,7 @@ export const FREE_FALL = {
   /** When what the play sets off starts (its Shout, buffs, summons, offers), ms after release. Its own clock: the landing is hang plus fall. */
   playMs: 40,
   /** When it can be hovered and picked up again (to sell it, say), ms after release. Its own clock too. */
-  grabMs: 60,
+  grabMs: 40,
   /** How much it swells toward you as it hangs. */
   height: 0.04,
   /** How far the TOP lifts toward you, degrees (below 0 it dips away). */

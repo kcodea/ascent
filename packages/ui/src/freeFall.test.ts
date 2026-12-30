@@ -17,7 +17,7 @@ const LAND = FREE_FALL.hangMs + FREE_FALL.fallMs;
 
 describe('the motion', () => {
   it('plays the settings the owner signed off on', () => {
-    expect(FREE_FALL).toMatchObject({ hangMs: 40, fallMs: 40, height: 0.04, tilt: 29, tiltStart: 0.2, sideLift: 12, shadow: 121, throw: 0.55, pull: 1.65, brakePast: 10, brake: 0.9, press: 0.03, pressMs: 110, rapidMs: 60, playMs: 40, grabMs: 60, speed: 1 });
+    expect(FREE_FALL).toMatchObject({ hangMs: 40, fallMs: 40, height: 0.04, tilt: 29, tiltStart: 0.2, sideLift: 12, shadow: 121, throw: 0.55, pull: 1.65, brakePast: 10, brake: 0.9, press: 0.03, pressMs: 110, rapidMs: 60, playMs: 40, grabMs: 40, speed: 1 });
   });
   it('starts exactly where it was let go, and lands flat, at board size, on its slot', () => {
     for (const o of [{}, { x: 500, y: 120, vx: 2, vy: -3 }, { x: -700, rapid: true }]) {
@@ -235,8 +235,8 @@ describe('the landing', () => {
     expect(ran).toEqual(['later action']);
     resetFallConfig();
   });
-  it('ships with the effects starting in the air, then the grab, then the landing', () => {
-    expect(FREE_FALL.playMs).toBeLessThan(FREE_FALL.grabMs);
+  it('ships with the effects and the grab both in the air, before the landing', () => {
+    expect(FREE_FALL.playMs).toBeLessThan(LAND);
     expect(FREE_FALL.grabMs).toBeLessThan(LAND);
   });
   it('has the fast drop switched off: a quick play hangs and falls like any other', () => {

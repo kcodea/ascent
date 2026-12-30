@@ -546,7 +546,6 @@ describe('equip cues do not pile up', () => {
   it('each play cues ONCE — the list is not cumulative', () => {
     // The bug: `equipFx` was never cleared between actions, so the UI (which replays the whole list when the
     // seq changes) fired the animation once per Equip minion EVER played. The fifth Frank played it five times.
-    // Two DIFFERENT Equipment, so each play genuinely equips something — a duplicate is silent now (below).
     let s = run({ hand: [body('f', 'e3_frank'), body('sc', 'e3_sculptor')], embers: 30 });
     s = play(s, 'f', 0);
     expect(s.equipFx, 'one cue after the first play').toHaveLength(1);
@@ -565,55 +564,25 @@ describe('equip cues do not pile up', () => {
 });
 
 /**
- * Owner ruling 2026-08-28: *"we need to add logic to only play the equip animation and sfx if a new equipment
- * is actually equipped."* The grant itself is unchanged — duplicate sources still register, still hold the
- * entry alive, still decide Gilded precedence. Only the ANNOUNCEMENT is gated.
+ * R-FX-EQUIP-COPY-01 (owner 2026-12-30, on a second Equip minion of the same Equipment not playing the effect: "it
+ * should"). Replaces the 2026-08-28 ruling that a duplicate is silent, from when a duplicate added nothing.
  */
-describe('the equip cue announces ACQUISITION, not the play', () => {
-  it('a second Alchemist Frank equips nothing new, so it is silent', () => {
-    // Owner: "if i have an alchemist frank on the board and i play another, it should not play that
-    // animation, as i have not equipped new equipment." TWO copies, not three — a third triples them away.
-    let s = run({ hand: [body('f1', 'e3_frank'), body('f2', 'e3_frank')] });
+describe('every Equip minion played plays the equip effect, whatever is already held', () => {
+  it.each([
+    ['a second plain Frank', false, false],
+    ['a plain Frank under a Gilded one', true, false],
+    ['a Gilded Frank over a plain one', false, true],
+    ['a second Gilded Frank', true, true],
+  ])('%s: one cue, on the body that just landed', (_name, first, second) => {
+    // TWO copies, not three: a third triples them away.
+    let s = run({ hand: [body('f1', 'e3_frank', { golden: first }), body('f2', 'e3_frank', { golden: second })] });
     s = play(s, 'f1', 0);
-    expect(s.equipFx, 'the FIRST one really did equip a Bloodpot').toHaveLength(1);
+    const seq = s.equipFxSeq!;
     s = play(s, 'f2', 1);
-    expect(s.equipFx ?? [], 'the second announces nothing').toEqual([]);
-    // …and it still GRANTED: the gate is on the cue alone, never on the state.
-    expect(equipmentState(s).available[0]!.sourceUids, 'both sources are registered').toEqual(['f1', 'f2']);
-  });
-
-  it('a plain Frank under a GILDED one is silent — it is not equipping new Equipment', () => {
-    // Owner: "if i have a gilded alchemist frank and i play a non gilded alchemist frank, that would also NOT
-    // play the sound, because it is not equipping new equipment."
-    let s = run({ hand: [body('g', 'e3_frank', { golden: true }), body('p', 'e3_frank')] });
-    s = play(s, 'g', 0);
-    expect(s.equipFx).toHaveLength(1);
-    s = play(s, 'p', 1);
-    expect(s.equipFx ?? [], 'silent').toEqual([]);
-    expect(equipmentState(s).available[0]!.version, 'and the plain body never downgrades the entry')
-      .toBe('gilded');
-  });
-
-  it('a GILDED Frank over a plain one ANNOUNCES — what you hold actually changed', () => {
-    // Owner ruling 2026-08-29, deciding the case the first ruling left open: "if you gild an equip card with
-    // the basic version of that equipment, then playing the GILDED version … should re-play the equip
-    // animation and sfx etc, since that it is a 'new' equipment being added … there should be player feedback
-    // for the interaction."
-    let s = run({ hand: [body('p', 'e3_frank'), body('g', 'e3_frank', { golden: true })] });
-    s = play(s, 'p', 0);
-    s = play(s, 'g', 1);
-    expect(s.equipFx, 'the slot now holds a better Bloodpot — that is worth announcing').toHaveLength(1);
-    expect(equipmentState(s).available[0]!.version).toBe('gilded');
-  });
-
-  it('a GILDED Frank over an ALREADY-gilded entry is silent — nothing changed', () => {
-    // The far side of the same rule: the upgrade is the event, not the gildedness. Once the entry is at the
-    // top there is nothing left to announce.
-    let s = run({ hand: [body('g1', 'e3_frank', { golden: true }), body('g2', 'e3_frank', { golden: true })] });
-    s = play(s, 'g1', 0);
-    expect(s.equipFx, 'the first gilded source is a new Equipment').toHaveLength(1);
-    s = play(s, 'g2', 1);
-    expect(s.equipFx ?? [], 'the second changes nothing').toEqual([]);
+    expect(s.equipFx).toEqual([{ kind: 'equip', uid: 'f2', cardId: 'e3_frank', equipmentId: 'bloodpot' }]);
+    expect(s.equipFxSeq, 'the UI plays on this change').toBe(seq + 1);
+    expect(equipmentChargesOf(s, 'bloodpot'), 'and the charge it announces is there').toBe(2);
+    expect(equipmentState(s).available[0]!.version, 'a plain body never downgrades the entry').toBe(first || second ? 'gilded' : 'plain');
   });
 
   it('a DIFFERENT Equipment always announces, however many others are held', () => {

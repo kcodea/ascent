@@ -230,9 +230,8 @@ describe('the slot fades out instead of vanishing', () => {
  * *"this sheen should not play if the player already has equipment shown and they play another equip minion …
  * the first equip / going from 0→1 equipment, or when equipment is swapped in the slot."*
  *
- * Note this is a DIFFERENT question from the equip cue's gate. That one asks "did you acquire something?"
- * (`holdsEquipment`); this asks "did the slot's picture change?". They agree on a duplicate Frank — silent
- * either way — and they deliberately disagree elsewhere, which is why both exist.
+ * Note this is a DIFFERENT question from the equip burst's. That one plays for every Equip minion that lands
+ * (R-FX-EQUIP-COPY-01); this asks "did the slot's picture change?". A duplicate Frank bursts and does not sweep.
  */
 describe('the sheen plays only when the shown art changes', () => {
   beforeEach(() => { vi.useFakeTimers(); });

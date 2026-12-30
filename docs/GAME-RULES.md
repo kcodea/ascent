@@ -2311,7 +2311,7 @@ Playing the minion grants it at once, and so does a Swap that puts it on the boa
 owner 2026-11-30, R-EQUIP-SWAP-01: only the Equip fires, never the Shout); selling (or swapping it back out) the minion does **not** revoke it for the rest of the turn; at
 every Start of Turn the collection is rebuilt from the surviving board, so keeping it means keeping an Equip
 minion alive. Duplicates collapse into one entry; a single Gilded source upgrades the entry for everyone, and every copy adds a
-charge (below).
+charge (below) and plays the equip effect (owner 2026-12-30, R-FX-EQUIP-COPY-01).
 
 **Rune-owned Equipment (owner batch 2026-10-07).** A rune can grant Equipment too (Dragon's Egg →
 Dragon's Egg, Wise Armory → Spell Generator). It arrives the moment the rune is bought, with its own

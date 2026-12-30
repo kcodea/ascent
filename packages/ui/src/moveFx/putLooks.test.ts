@@ -15,7 +15,7 @@ vi.mock('../felFire/fireStage', async () => {
 });
 vi.mock('./lights', () => ({ lightCard: () => null, lightPicture: () => null, lightPictures: () => null }));
 const { playLook } = await import('./moveFx');
-const { forgetLandingSpots, leftSpotOf, noteLandingSpot } = await import('../landingSpot');
+const { forgetLandingSpots, leftSpotOf, noteLandingSpot, standingRect } = await import('../landingSpot');
 
 const W = 190, H = 230;
 function card(): HTMLElement {
@@ -104,5 +104,17 @@ describe('R-FX-PICKED-UP-01: what a minion just played shows on itself belongs t
     expect(leftSpotOf('a', el)).toMatchObject(spot);
     expect(leftSpotOf('a', null)).toMatchObject(spot); // sold
     expect(leftSpotOf('b', null)).toBeNull();
+  });
+  it('is where a beam, a buff trail, the horn or a burst leaves from, though the emptied slot has slid', () => {
+    vi.stubGlobal('DOMRect', class { right: number; bottom: number; constructor(public left: number, public top: number, public width: number, public height: number) { this.right = left + width; this.bottom = top + height; } });
+    const el = card(), slid = { ...spot, x: spot.x + 130 };
+    el.dataset.uid = 'a';
+    noteLandingSpot('a', slid, 40);
+    expect(standingRect(el).left).toBe(100); // still standing there: its own box
+    pickUp(el);
+    expect(standingRect(el)).toMatchObject({ left: 230, top: 500, width: W, height: H });
+    forgetLandingSpots(); // a card picked up later in the turn
+    expect(standingRect(el).left).toBe(100);
+    vi.unstubAllGlobals();
   });
 });

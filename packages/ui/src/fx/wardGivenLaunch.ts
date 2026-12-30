@@ -1,4 +1,5 @@
 import type { CombatEvent } from '@game/core';
+import { standingRect } from '../landingSpot';
 import { CARD_INDEX } from '@game/content';
 import type { Moment } from '../choreo/compile';
 import { bindingFor } from '../choreo/bindings';
@@ -141,15 +142,16 @@ function playFires(sourceUid: string, slot: Slot | null, groups: WardGiven[][], 
       const flight = wardLeaves(w.target, (at + arrive) / s);
       const land = (): void => { if (wardLands(w.target, flight)) playWardGained(w.target, w.cardId, { given: true, speed: s }); };
       register(window.setTimeout(() => {
+        const giver = document.querySelector(unitSelector(sourceUid));
         const source = slot
           ? { left: slot.cx - slot.w / 2, top: slot.cy - slot.h / 2, width: slot.w, height: slot.h }
-          : document.querySelector(unitSelector(sourceUid))?.getBoundingClientRect() ?? null;
+          : giver && standingRect(giver);
         const tEl = document.querySelector(unitSelector(w.target));
         let target: { left: number; top: number; width: number; height: number } | null = null;
         if (tEl) {
           const r = tEl.getBoundingClientRect();
           // Aim where the target ENDS UP, not where it is mid-glide into the giver's gap.
-          target = { left: r.left + settledShiftX(document.querySelector(unitSelector(sourceUid)), tEl), top: r.top, width: r.width, height: r.height };
+          target = { left: r.left + settledShiftX(giver, tEl), top: r.top, width: r.width, height: r.height };
         }
         const anchors = b && source && target
           ? combatAnchorsFromRects({ source, target, row: null, viewport: { w: window.innerWidth, h: window.innerHeight } })

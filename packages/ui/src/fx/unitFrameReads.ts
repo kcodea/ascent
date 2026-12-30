@@ -1,3 +1,4 @@
+import { offSpot } from '../landingSpot';
 import type { UnitElementLike } from './anchorParts';
 
 /**
@@ -31,13 +32,14 @@ let kept = new Map<string, Kept>();
 function measure(selector: string, asked?: Set<string>): UnitFrameRead | null {
   const el = document.querySelector<HTMLElement>(selector);
   if (!el) return null;
-  const rect = el.getBoundingClientRect();
+  const off = offSpot(el), stood = (r: DOMRect): DOMRect => (off.x === 0 && off.y === 0 ? r : new DOMRect(r.left + off.x, r.top + off.y, r.width, r.height));
+  const rect = stood(el.getBoundingClientRect());
   const boxes = new Map<string, UnitElementLike | null>();
   const part = (sel: string): UnitElementLike | null => {
     asked?.add(sel);
     const kept = boxes.get(sel);
     if (kept !== undefined) return kept;
-    const r = el.querySelector(sel)?.getBoundingClientRect();
+    const at = el.querySelector(sel)?.getBoundingClientRect(), r = at && stood(at);
     const box: UnitElementLike | null = r ? { getBoundingClientRect: () => r, querySelector: () => null } : null;
     boxes.set(sel, box);
     return box;

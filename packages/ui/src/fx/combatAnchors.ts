@@ -1,4 +1,5 @@
 import type { FxAnchors } from './anchors';
+import { standingRect } from '../landingSpot';
 import { anchorsFromRects, type RectLike } from './boardAnchors';
 
 /**
@@ -90,8 +91,8 @@ export function anchorsForUnits(sourceUid: string | null, targetUid: string | nu
   // a sourceless moment, which is the row that end folded onto.
   const rowEl = (sourceEl ?? targetEl)?.closest('.row') ?? null;
   return combatAnchorsFromRects({
-    source: sourceEl?.getBoundingClientRect() ?? null,
-    target: targetEl?.getBoundingClientRect() ?? null,
+    source: sourceEl && standingRect(sourceEl),
+    target: targetEl && standingRect(targetEl),
     row: rowEl?.getBoundingClientRect() ?? null,
     viewport: { w: window.innerWidth, h: window.innerHeight },
   });

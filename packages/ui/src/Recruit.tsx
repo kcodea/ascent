@@ -105,7 +105,7 @@ import { SYM_KINDS } from './choreo/channels/float';
 import { cardViewEqual, stabilizeViewMap, stabilizeRefMap, stabilizeView } from './cardViewEqual';
 import { buildShopViews, type ShopViewCacheEntry } from './shopViewCache';
 import { deriveDragDecision, dragDecisionEqual, computeCastingSpell, handDragLines, handMinionCommits, handReleaseKind, NO_DRAG_DECISION, INSERT_FRAC, indexFromSlots, reorderIndexFromSlots, type DragGeo, type DragDecision } from './dragDecision';
-import { leftSpotOf } from './landingSpot';
+import { landingSpotOf, leftSpotOf, standingRect } from './landingSpot';
 import { LIVE_DRAG } from './liveDrag';
 import { dragStore, useDragSlice, type DragSnapshot, type DragState } from './dragStore';
 import { QuestCard } from './QuestCard';
@@ -693,6 +693,9 @@ function questBoxOf(el: HTMLElement): QuestFxBox | null {
 }
 
 function restingCenterOf(el: HTMLElement): { x: number; y: number } | null {
+  // Played a moment ago and in the hand again: its effects start from where it came down (R-FX-PICKED-UP-01).
+  const down = el.classList.contains('dragsrc') ? landingSpotOf(el.dataset.uid) : null;
+  if (down) return { x: down.x, y: down.y };
   const transform = getComputedStyle(el).transform;
   if (transform === 'none' || transform === '') {
     const r = el.getBoundingClientRect();
@@ -6621,7 +6624,7 @@ export function Recruit() {
       for (const g of playedFlurryGrants(prevW, run.board)) {
         const b = bindingFor(g.cardId, 'flurryGiven');
         const giver = (): { x: number; y: number } | null => {
-          const r = document.querySelector(unitSelector(g.source))?.getBoundingClientRect();
+          const el = document.querySelector(unitSelector(g.source)), r = el && standingRect(el);
           return r && (r.width > 0 || r.height > 0) ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
         };
         if (b && launchKeywordBeam('W', giver, g.target, { def: b.def, gain: b.gain, launchAt: fallLeadMs(), later: shopTimeout })) { claimedW.add(g.target); pairs.push(`${g.source}|${g.target}`); }

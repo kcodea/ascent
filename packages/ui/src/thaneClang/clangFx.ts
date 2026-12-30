@@ -6,6 +6,7 @@
  * goes up, and the answer is the same whether or not anything can be drawn. The Shop asks one ally at a time (`askClang`);
  * an ally asked for before the blow joins the swing already under way.
  */
+import { offSpot } from '../landingSpot';
 import { pixiFx } from '../pixiFx';
 import { HOLY_GOLD } from '../felFire/fireMesh';
 import { FireStage, moveCard } from '../felFire/fireStage';
@@ -60,7 +61,9 @@ export function place(unit: Element): Placed | null {
   const el = unit.querySelector('.card') ?? unit;
   const m = typeof getComputedStyle === 'function' ? /^matrix\(([^,]+),([^,]+)/.exec(getComputedStyle(unit).transform) : null;
   const tilt = m ? Math.atan2(+m[2]!, +m[1]!) : 0, f = frameBox(el, levelBox(el, tilt));
-  return f && { el, ...cardCentre(f), w: f.w, tilt };
+  if (!f) return null;
+  const c = cardCentre(f), off = offSpot(unit);
+  return { el, x: c.x + off.x, y: c.y + off.y, w: f.w, tilt };
 }
 
 const STEP = 1000 / 120;

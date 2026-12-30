@@ -3,6 +3,7 @@
  * fight: the source's own bound `damage` effect (Fel Spikes' skewers, Gasket's burst), or Red Rake when it has none, and the fight's
  * damage number on every minion it hits. WHEN each part shows is `strikePlan.ts`; the callers own the clock and the Health.
  */
+import { standingRect } from '../landingSpot';
 import { echoNumberMs } from '../echoSkull/echoTiming';
 import { CardFollow } from '../cardFollow';
 import { bindingFor, bindingPlayedIds } from '../choreo/bindings';
@@ -27,7 +28,7 @@ const live = (uid: string): HTMLElement | null => document.querySelector<HTMLEle
 const bodyOf = (uid: string): HTMLElement | null => live(uid) ?? shopDestroyGhostOf(uid);
 function rectOf(uid: string, slot: LastSlot): RectLike | null {
   const el = live(uid) ?? null;
-  if (el) return el.getBoundingClientRect();
+  if (el) return standingRect(el);
   const s = slot(uid); // a ghost mid-pop is shrinking: its slot is where it stood
   if (s) { const h = s.w * 1.3; return { left: s.x - s.w / 2, top: s.y - h / 2, width: s.w, height: h }; }
   return shopDestroyGhostOf(uid)?.getBoundingClientRect() ?? null;

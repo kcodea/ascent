@@ -24516,4 +24516,33 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'After an update, pointing at Chamber in the "Updated to vX" window shows the Chamber card bright and whole, just right of the window.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/patchCards.test.tsx'], lastVerifiedAt: '2026-12-30' },
   },
+  {
+    id: 'R-SELL-SIGNAL-01',
+    title: 'A held minion glows gold exactly while letting go would sell it',
+    statement:
+      'While you hold one of your minions and letting go right now would sell it, gold light breathes on its own outline, in front of it and under its stats. It fades in as you cross the sell line and fades out when you come back. '
+      + 'It never shows when a release would not sell: over your own row, after time is up, on a stray press, or on the way back to the slot.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'lets great an effect that signals the unit will be sold upon being released. lets have it fade on and off. lets also increase the height a dragged minion can be when reordering the board, just a little bit' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (willSell), Card.tsx (sellSignal), styles.css (.sellsig)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-30 in the Shop. The gold colour and the breathing are the builder\x27s reading of the ask. The Versus room draws its own drag and has no signal yet.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/sellSignal.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-SELL-LINE-01',
+    title: 'One line divides reordering from selling, and the row reacts right up to it',
+    statement:
+      'A minion held from your row reorders anywhere below the sell line and sells anywhere above it. What the board shows while you hold it and what letting go does are read from the same line, so the row never stops reacting at a height where a release would still reorder.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'lets also increase the height a dragged minion can be when reordering the board, just a little bit' },
+      { kind: 'code', ref: 'packages/ui/src/dragDecision.ts (boardDropZone), dragFeel.ts (sellLift)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-30. Before, the row stopped reacting about 60 px above rest while a release still reordered up to about 170 px (at 1080p). The release point did not move.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/sellSignal.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
 ];

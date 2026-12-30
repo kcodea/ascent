@@ -58,7 +58,6 @@ const HINTS: Record<string, string> = {
   glyphX: 'Nudges the glyph sideways off the board midline it anchors to.',
   glyphY: 'Nudges the glyph up or down off that midline. The midline itself auto-aligns to the art divider at any aspect ratio.',
 
-  sellZoneY: 'Moves the drag-to-SELL boundary. This is not only cosmetic — it moves the actual drop hit-test as well as the gradient. Higher values lower the line, making the sell region bigger.',
   buyZoneY:  'Moves the drag-to-BUY boundary, hit-test included. Lower values raise the line, making the buy region bigger.',
 };
 

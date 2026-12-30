@@ -625,6 +625,7 @@ export const Card = memo(function Card({
   plated,
   onBoard,
   shopWarband,
+  sellSignal,
   autoRoll = true,
   own = true,
   mine,
@@ -734,6 +735,8 @@ export const Card = memo(function Card({
    *  the only board card the "Board tier medallions" setting dresses (R-TIER-BADGE-BOARD-02, owner 2026-12-02: "just in
    *  shop on the players warband when they play them"). Combat, the foe and the end screens keep the bare seat. */
   shopWarband?: boolean;
+  /** The held copy of a minion from your row: carries the gold "letting go sells" layer (R-SELL-SIGNAL-01). */
+  sellSignal?: boolean;
   /** Off switch for the intrinsic roll below (default on, so every existing `<Card>` is unaffected). Combat
    *  passes `false`: a combat badge's changes are either damage (instant by decision) or buffs (driven by the
    *  replay's own `effect` holds), so an intrinsic roll on top would double-drive damage. */
@@ -1519,6 +1522,9 @@ export const Card = memo(function Card({
             shell, under the badges), a faint glow and rising embers. Pre-rendered, pre-blurred SVG frames
             cross-faded by opacity; the shield variant follows Taunt's heater. See `RebirthCrown` + styles.css. */}
         {card.keywords.includes('RB') && <RebirthCrown shield={tauntShown} />}
+        {/* LETTING GO SELLS IT (R-SELL-SIGNAL-01): gold light on the frame's own outline, in front of the minion and under its
+            stats. Always mounted on the held copy, so it can fade both ways; `.dragcard.willsell` turns it on. */}
+        {sellSignal && (tauntShown || useStdFrame) && <div className="sellsig" aria-hidden="true"><div className="cglow sellglow"><span className="cglow-rim" /></div></div>}
         {/* Golden (tripled) marker — authored gilded badge PNG (was a CSS gold-circle + crown glyph); pairs with
             the gold arch frame so a tripled minion is instantly findable in a row. */}
         {card.golden && <span className="goldcrown" aria-hidden="true"><FadeImg className="goldcrown-img" src={GILDED_BADGE_SRC} alt="" aria-hidden="true" /></span>}

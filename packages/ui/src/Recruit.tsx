@@ -104,7 +104,7 @@ import { beginDragTrace, cancelDragTrace, endDragTrace, sampleDragTrace } from '
 import { SYM_KINDS } from './choreo/channels/float';
 import { cardViewEqual, stabilizeViewMap, stabilizeRefMap, stabilizeView } from './cardViewEqual';
 import { buildShopViews, type ShopViewCacheEntry } from './shopViewCache';
-import { deriveDragDecision, dragDecisionEqual, computeCastingSpell, handDragLines, handMinionCommits, handReleaseKind, NO_DRAG_DECISION, INSERT_FRAC, indexFromSlots, reorderIndexFromSlots, type DragGeo, type DragDecision } from './dragDecision';
+import { boardDropZone, deriveDragDecision, dragDecisionEqual, computeCastingSpell, handDragLines, handMinionCommits, handReleaseKind, NO_DRAG_DECISION, INSERT_FRAC, indexFromSlots, reorderIndexFromSlots, type DragGeo, type DragDecision } from './dragDecision';
 import { giverRect, landingSpotOf, leftAt, leftSpotOf, noteSoldSpot } from './landingSpot';
 import { LIVE_DRAG } from './liveDrag';
 import { dragStore, useDragSlice, type DragSnapshot, type DragState } from './dragStore';
@@ -5499,7 +5499,8 @@ export function Recruit() {
     // Dev Layout Lab "Buy/Sell zones": nudge the sell/buy boundaries (both the overlay + the drop hit-test).
     // getLayout() is a cheap singleton read (defaults → 0 in prod, so a no-op there). Read once per drag start.
     const zoneCfg = getLayout();
-    const wbTop = (document.querySelector('[data-zone="warband"]')?.getBoundingClientRect().top ?? 0) + toScreen(zoneCfg.sellZoneY ?? 0); // tuned offsets are layout px (stage.ts)
+    // THE sell line (R-SELL-LINE-01): above it letting go sells, below it the row reorders. The preview and the release both read this one number.
+    const wbTop = (document.querySelector('[data-zone="warband"]')?.getBoundingClientRect().top ?? 0) - toScreen(getDragFeel().sellLift); // tuned offsets are layout px (stage.ts)
     // The board's horizontal midline (background divider): the .app's vertical centre, since the board art is
     // cover-centred so its centre split maps there. Buying requires releasing a shop card BELOW this line.
     const appR = document.querySelector('.app')?.getBoundingClientRect();
@@ -5578,7 +5579,7 @@ export function Recruit() {
     prevWarbandGapRef.current = -1;
     prevShopGapRef.current = -1;
     prevHandGapRef.current = -1;
-    const inSellRegion = (y: number): boolean => drag.source === 'board' && !drag.view.spell && !timeUp && y < wbTop;
+    const boardMinion = drag.source === 'board' && !drag.view.spell;
     // ONE store write for the pickup — the drag, its zone geometry and the hand spacing land as a single snapshot
     // (the rows and the overlay see a consistent pickup, and React batches the one notification).
     dragStore.set({
@@ -5659,7 +5660,7 @@ export function Recruit() {
       if (castAimRef.current.casting && d0) {
         pixiFx.setAimLine({ x: d0.startX, y: d0.startY }, { x: e.clientX, y: e.clientY }, castAimRef.current.onTarget, getAimFxConfig(), castAimRef.current.defId);
       }
-      const zone = inSellRegion(e.clientY) ? 'tavern' : inBuyRegion(e.clientY) ? 'hand' : zoneAtCached(e.clientX, e.clientY);
+      const zone = boardMinion ? boardDropZone(e.clientY, wbTop, !timeUp, zoneAtCached(e.clientX, e.clientY)) : inBuyRegion(e.clientY) ? 'hand' : zoneAtCached(e.clientX, e.clientY);
       // VERSUS DUOS: over the teammate's portrait? (the cached rect; the pass's refusal reason when it would be refused)
       if (d0 && duosMateRectRef.current) {
         const over = overMateFrame(duosMateRectRef.current, e.clientX, e.clientY);
@@ -5783,7 +5784,7 @@ export function Recruit() {
       // hero) stay click-through and a card can land on the hand tucked behind them.
       // A board minion released anywhere above the warband sells (the whole upper screen); a shop card
       // released anywhere below the warband line buys (the whole lower screen).
-      const zone = inSellRegion(e.clientY) ? 'tavern' : inBuyRegion(e.clientY) ? 'hand' : zoneAt(e.clientX, e.clientY);
+      const zone = boardMinion ? boardDropZone(e.clientY, wbTop, !timeUp, zoneAt(e.clientX, e.clientY)) : inBuyRegion(e.clientY) ? 'hand' : zoneAt(e.clientX, e.clientY);
       // Snapshot the row's live positions BEFORE it reflows (and before body.dragging removal snaps their
       // transforms) so a hand-play / board-reorder / shop-reorder commit can FLIP each neighbour from where it
       // actually sits to its final slot — no jump when a fast "land it far over" release outran the throttled
@@ -12287,6 +12288,8 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
   // and the card slides sideways instead of pitching cleanly (see `.dragtilt` in styles.css).
   const dragTiltRef = useRef<HTMLDivElement>(null);
   const dragMotionRef = useRef({ rx: 0, ry: 0, ax: 0, ay: 0, vx: 0, vy: 0 }); // rx/ry = smoothed pos; ax/ay = anchor (grab→centre); vx/vy = smoothed travel (drives the dive)
+  // Letting go right now would sell it (R-SELL-SIGNAL-01): the same test as the release, a stray press included.
+  const willSell = !!drag && drag.source === 'board' && overZone === 'tavern' && !drag.view.spell && !timeUp && !drag.strayPress && !snapping;
   const reactDrivesDrag = snapping || magSlide; // these use a CSS transition, not the rAF lean
   const reactDrivesDragRef = useRef(reactDrivesDrag);
   reactDrivesDragRef.current = reactDrivesDrag;
@@ -12438,7 +12441,7 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
   return (
     <>
       {/* Sell zone — the whole screen above the warband lights up while dragging a board minion, and
-          releasing anywhere in it sells (handled by inSellRegion in the drop handler). */}
+          releasing anywhere in it sells (`boardDropZone`, in the drop handler). */}
       {drag?.active && !drag.ghost && drag.source === 'board' && !drag.view.spell && !timeUp && (
         <div className={`sellzone${overZone === 'tavern' ? ' on' : ''}`} style={{ height: toStage(sellTop) } as CSSProperties} aria-hidden="true" />
       )}
@@ -12459,7 +12462,7 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
       {drag?.active && !drag.ghost && !castingSpell && createPortal((
         <div
           ref={dragCardRef}
-          className={`dragcard${snapping ? ' snap' : ''}${wouldMagnetize ? ' electric' : ''}${magSlide ? ' magslide' : ''}${willCommit ? ' willplay' : ''} from${drag.source}${passOver && drag.source === 'hand' ? ` pass-${passOver}` : ''}`}
+          className={`dragcard${snapping ? ' snap' : ''}${wouldMagnetize ? ' electric' : ''}${magSlide ? ' magslide' : ''}${willCommit ? ' willplay' : ''}${willSell ? ' willsell' : ''} from${drag.source}${passOver && drag.source === 'hand' ? ` pass-${passOver}` : ''}`}
           style={{
             width: toStage(drag.w), // drag geometry is screen px -> stage (stage.ts)
             height: toStage(drag.h),
@@ -12489,7 +12492,7 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
             {/* Grab-shrink layer — eases the hover→held size change (hand drags only). Its own layer so the
                 one-shot scale can't fight the rAF's position/tilt writes above. See `.dragshrink` in styles.css. */}
             <div className="dragshrink">
-              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} onBoard={drag.source === 'board'} shopWarband={drag.source === 'board'} />
+              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} onBoard={drag.source === 'board'} shopWarband={drag.source === 'board'} sellSignal={drag.source === 'board'} />
             </div>
           </div>
         </div>

@@ -36,7 +36,8 @@ describe('drag feel — tuned values are shareable through main', () => {
     //   1. bump DRAG_DEFAULTS_VERSION in dragFeel.ts   (this is what clears everyone's stale local override)
     //   2. paste the new hash below
     // Skip step 1 and your teammates will pull your commit and still feel their own old drag.
-    const EXPECTED = { version: 15, fingerprint: '3cb7edced7ad' };
+    // 2026-12-30: `sellLift` was ADDED. A new key makes no older save wrong (it falls back to its default), so 15 stays.
+    const EXPECTED = { version: 15, fingerprint: '4eb722a85c83' };
     expect(
       { version: DRAG_DEFAULTS_VERSION, fingerprint: defaultsFingerprint() },
       'DEFAULTS changed — bump DRAG_DEFAULTS_VERSION and update the fingerprint below (see the comment)',

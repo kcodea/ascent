@@ -408,6 +408,7 @@ function copyHeld(drag: HTMLElement): HTMLElement {
   for (const n of [el, ...el.querySelectorAll('[data-uid]')]) n.removeAttribute('data-uid');
   el.setAttribute('data-copy', ''); // never the card in the hand of the player (LIVE_DRAG)
   el.setAttribute('aria-hidden', 'true');
+  el.classList.remove('willsell'); // sold now: the signal has said its piece (R-SELL-SIGNAL-01)
   const lift = el.querySelector<HTMLElement>('.dragshrink');
   if (lift) lift.style.animation = 'none'; // a copy would start the card's lift out of the hand again
   el.style.zIndex = '109'; // right under the effects canvas, so its light lies on it

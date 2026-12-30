@@ -4196,6 +4196,20 @@ body.modalup .app { z-index: auto; }
   --hg-bloom-filter: drop-shadow(0 0 3px rgba(40, 150, 255, 0.95)) drop-shadow(0 0 3px rgba(40, 150, 255, 0.95))
     drop-shadow(0 0 6px rgba(40, 150, 255, 0.9));
 }
+/* LETTING GO SELLS IT (owner 2026-12-30, R-SELL-SIGNAL-01): gold, the colour of the Gold a sale pays, on the held
+   minion's own outline and in front of it, fading in past the sell line and out again below it, breathing between.
+   Two layers so the two opacities never fight: `.sellsig` fades, `.sellglow` breathes. PERF: opacity only; the filter
+   is static and sits ON the breathing layer, so it is painted once. */
+.sellsig { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity 0.22s ease; }
+.dragcard.willsell .sellsig { opacity: 1; }
+.dragcard .card.compact .sellsig .cglow.sellglow {
+  opacity: 0.5; transition: none; transform: scale(1.03, 1.02);
+  filter: drop-shadow(0 0 2px #ffe9a8) drop-shadow(0 0 5px rgba(255, 190, 60, 0.95)) drop-shadow(0 0 12px rgba(255, 170, 40, 0.8));
+}
+.dragcard.willsell .card.compact .sellsig .cglow.sellglow { animation: sellbreathe 1.1s ease-in-out infinite alternate; }
+.sellglow .cglow-rim { background: radial-gradient(ellipse 50% 50% at 50% 50%, transparent 52%, rgba(255, 196, 70, 0.45) 78%, #ffdf8a 100%); filter: none; }
+@keyframes sellbreathe { from { opacity: 0.5; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dragcard.willsell .card.compact .sellsig .cglow.sellglow { animation: none; opacity: 0.9; } }
 /* Magnetic: an electric crackle while a Magnetic card hovers a friendly Mech (.electric, the floating drag
    card) and on the host Mech as it's welded (.electrify — drop + Combinator's End of Turn). PERF: a STATIC
    cyan halo on a ::before whose OPACITY breathes — compositor-only, zero per-frame paint. This was an animated

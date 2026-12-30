@@ -2210,7 +2210,7 @@ export const ORDERING_RULES: GameRule[] = [
     id: 'R-FX-BOARD-LOOKS-01',
     title: 'The board buttons, Gold, the clock and the pointer play the effects the owner picked, light and gone in about a second',
     statement:
-      'Upgrade the Shop: a clear bubble swells round the button while its arrow grows and glows, then it bursts into sparks. Refresh: the button gives and one smooth clear ripple rolls out over the table, never bending the cost, the numbers or any other UI. End Turn: light opens in the gem and one breath leaves its rim. '
+      'Upgrade the Shop: a clear bubble swells round the button while its arrow grows and glows, then it bursts into sparks. Refresh: the button gives while a soft bar of light sweeps across it, and glowing motes fly off its far end. It bends nothing behind it. End Turn: light opens in the gem and one breath leaves its rim. '
       + 'Freeze: a thin fast ring and cold mist cross the whole board and past its edges. Thaw: shards and mist leave each card. The last seconds: fire runs round the clock and closes on it. Gold fuse: a ring closes and pinches out. '
       + 'Gold gained: coins ride a gold mist off the minion that brought it. A sale, every one made by hand: the card turns to light and is gone, and its coins fly well past it. Smart Refresh: threads in the Refresh button\'s own colour run into each changed card. '
       + 'The table and the pointer give a soft puff and a small flash. None of them darkens the board, covers a card\'s Attack or Health, blocks a press or leaves anything behind. A button or card that moves for its effect is back exactly where it was. '
@@ -2222,13 +2222,16 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, Upgrade the Shop', quote: 'lets have the up arrow grow and glow with the bubble before bursting' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, Freeze the Shop', quote: 'this effect needs to be cast across the entire gameboard and beyond' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, playing Refresh in the test build', quote: 'just just have one smooth ripple instead of many. it also shouldnt ripple the UI effect like the cost of refreshing, etc' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat (the clear ripple on the no-target cast and on Refresh)', quote: 'i dont like its warping ripple effect. same with the shop refresh animation' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, picking from the Refresh ideas (A: light round the rim, C: glow and dust)', quote: 'lets combine a and C for shop refresh' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, after playing that one (its trail was "blinky")', quote: 'lets make B, light wash at 145% speed the new refresh animation. lets have the motes that burst out last a bit longer and travel a bit more' },
       { kind: 'fix-pr', ref: 'kcodea/ascent#3389' },
       { kind: 'code', ref: 'packages/ui/src/moveFx/* (looks: what each one is; moves: the picture; moveFx: the player); packages/ui/src/fx/playDef.ts (playBoardLook)' },
     ],
     currentBehaviour:
-      'From 2026-12-28 (claude/project-thread-g478zb). PARTIAL. The tests pin the list, the lengths, that whatever moves returns to rest, the order of the sale and of the Upgrade, when Smart Refresh swaps the cards, and that the buttons play these. '
+      'From 2026-12-28 (claude/project-thread-g478zb). PARTIAL. The tests pin the list, the lengths, that whatever moves returns to rest, the order of the sale and of the Upgrade, when Smart Refresh swaps the cards, and that the buttons play these. Refresh changed on 2026-12-29 (before, one clear ripple); its motes leave as the bar of light gets to the end, at 145% speed. '
       + 'The picture on screen and the speed are not pinned by a test. A browser that cannot bend what is behind an element, a phone and reduced motion get the effects without the clear ripples. A watched sale shows the coins without the card.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/looks.test.ts', 'packages/ui/src/helpfulRefreshFx.test.tsx', 'packages/ui/src/refreshCooldown.test.tsx'], lastVerifiedAt: '2026-12-28' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/looks.test.ts', 'packages/ui/src/helpfulRefreshFx.test.tsx', 'packages/ui/src/refreshCooldown.test.tsx'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-FX-POWER-LOOKS-01',
@@ -2253,7 +2256,7 @@ export const ORDERING_RULES: GameRule[] = [
     id: 'R-FX-SPELL-LOOKS-01',
     title: 'Spells and Rubies play the effects the owner picked: they leave the caster, land in front of the minion, and numbers rise as they land',
     statement:
-      'A minion\'s spell opens an arcane ring round it; an ordinary spell lands as a ring of light and motes on the minion it was aimed at, as big as that minion, and a spell with no target plays it at half that size where the card was let go; a spell or Ruby that bounces runs as a thread of light from the minion it left to the one it reaches. '
+      'A minion\'s spell opens an arcane ring round it; an ordinary spell lands as a small flash, sparks and a soft glow on the minion it was aimed at, and bends nothing behind it. A spell with no target and no effect of its own: the card shrinks where it was let go, turns to light and drifts off as mist and motes, and bends nothing behind it; a repeat of the cast plays the light alone. A cast that is refused, or still waits for a choice, shows nothing; a spell or Ruby that bounces runs as a thread of light from the minion it left to the one it reaches. '
       + 'The Great Pot sends ribbons in its brew\'s colours to each minion it buffs, and Runebind sends a thread that closes as a shell round its minion. Lasso throws a rope that settles round the Shop card, snaps tight, and the card dissolves in a flash without being pulled: it leaves the Shop when it is gone, never before. A Lasso cast from hand is thrown from the next open hand slot, wherever the card was let go; any other Lasso from the thing that cast it. '
       + 'Bloodbinder\'s Bleed is a ruby lance to each marked enemy, Paymaster Pimm throws coins, and an Ale fizzes on the Dwarf that made it. '
       + 'What crosses the board starts at its caster (where the spell was let go, for any other spell from hand) and ends on its target, and follows both while they move. What lands on a minion is drawn in front of it and gives it a small knock in the direction it came from; rings stay behind, so Attack and Health are always readable. '
@@ -2264,13 +2267,16 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-22 (the lasso beam)', quote: 'Make sure that the beam hits the target before the card is stolen from shop and granted to hand.' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat', quote: 'the spell cast effect needs to be 50% of its current size. the one on spells like refreshing texts and gold pouch' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat (the clear ripple on the no-target cast and on Refresh)', quote: 'i dont like its warping ripple effect. same with the shop refresh animation' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, picking from the cast ideas (D: the card turns to light); his own settings after it: size 145%, speed 130%', quote: 'i like D for spell cast but lets make it smaller' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, on aimed spells (C: Spark puff; his screenshot: size 155%, strength 70%, speed 130%)', quote: 'lets make C the new target spell effect instead of the bubble effect i dont currently like' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat (Lasso)', quote: 'lasso when casted with the mouse should always be casted from the next open hand slot. lets remove the card  pull movement from the effect and intead have it disolve in a flash' },
       { kind: 'code', ref: 'packages/ui/src/handSlot.ts (the open slot); packages/ui/src/moveFx/spellLooks.ts and spellMoves.ts (the effects, SPELL_HIT, LASSO_HIT); packages/ui/src/moveFx/moveFx.ts (the player); packages/ui/src/fx/playDef.ts and spellCastFx.ts (origin); packages/ui/src/lassoHolds.ts (LASSO_CONTACT_MS)' },
     ],
     currentBehaviour:
       'From 2026-12-28 (claude/project-thread-psoru7). PARTIAL. The tests pin the list of effects against the approved one, their lengths, what is drawn in front, that the numbers and the Lasso wait for the landing, and that the stolen card stands still and is held until it has dissolved (2026-12-29; before, the rope pulled it from 2026-12-28). '
-      + 'The picture on screen and the speed are not pinned by a test. The half size (`Look.bare`) is from 2026-12-29. A spell that buffs the whole Shop keeps its own mist and plays no ring.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/spellLooks.test.ts', 'packages/ui/src/handSlot.test.ts', 'packages/ui/src/lassoHolds.test.ts', 'packages/ui/src/lassoCascade.test.tsx'], lastVerifiedAt: '2026-12-29' },
+      + 'The picture on screen and the speed are not pinned by a test. The card turning to light (`spell-light`, `holdSpent`) is from 2026-12-29; before, a clear ripple at half size. A spell that buffs the whole Shop keeps its own mist and plays no ring.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/spellLooks.test.ts', 'packages/ui/src/moveFx/spentSpell.test.ts', 'packages/ui/src/refusedCast.test.ts', 'packages/ui/src/handSlot.test.ts', 'packages/ui/src/lassoHolds.test.ts', 'packages/ui/src/lassoCascade.test.tsx'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-FX-RUNE-LOOKS-01',
@@ -2403,5 +2409,42 @@ export const ORDERING_RULES: GameRule[] = [
       'From 2026-12-28 (claude/project-thread-df54kc). Only `coin-shout` has it: Paymaster Pimm\'s Shout, and the Golden Ruby, which plays the same coins. The light on the card itself ends as the card is picked up. '
       + 'Every other effect on a card still goes along with a drag.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/putLooks.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-FX-CHOICE-CAST-01',
+    title: 'A Choose One spell shows its cast when the choice casts it: on the picked option, or on the minion it is aimed at',
+    statement:
+      'Dropping a Choose One spell shows no cast effect, because it can still be cancelled. If the picked option needs no target, that option\'s card shrinks, turns to light and drifts off, and ends as small as any other spell card with no target; the other option just closes. '
+      + 'If it needs a target, the option closes and the effect of an aimed spell plays on the minion as it is picked. A pick that is refused and a cancel show nothing. The minions it buffs still show their own buff effect. A spell with a cast effect of its own keeps that.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat (asking for it on Apples)', quote: 'what would happen if we did this new non-target effect with a choose one spell like them apples?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29, project chat (and for the aimed ones), then, told how both would play: "lets try those options"', quote: 'and then used the general target spell effect with aiming spells like crest of th eclimb?' },
+      { kind: 'code', ref: 'packages/ui/src/choiceCast.ts (when it is cast); packages/ui/src/Recruit.tsx (the pick and the aim); packages/ui/src/moveFx/moveFx.ts (holdChosen); packages/ui/src/versus/spectate.ts' },
+    ],
+    currentBehaviour:
+      'From 2026-12-29 (claude/project-thread-8zlpj3); before, these spells had no cast effect. PARTIAL. The tests pin when the cast happens, and that nothing plays on the drop or a refused pick. The picture on screen is not pinned by a test. A spectator sees the light without the option\'s card. An option that buffs the whole Shop turns to light and the Shop\'s mist leaves from it; for a spectator only the mist plays.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choiceCast.test.ts', 'packages/ui/src/refusedCast.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-FX-SALE-GIVER-01',
+    title: 'A minion that buffs others when you Sell is shown as the giver',
+    statement:
+      'When a sale makes a minion on your board buff other minions, each of them is shown receiving it from that minion, with its own buff effect. '
+      + 'The effect for a minion that buffs itself plays only on a minion that raised its own stats. '
+      + 'Sailsey buffs herself along with your other Dwarves, so all of it is one Dwarf tribe effect and she plays no self-buff effect. With no other Dwarf there, she does.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code project thread, 2026-12-29', quote: 'it seems like the buff itself effect is going off when selling a unit with sailsey with other dwarves on the board' },
+      { kind: 'owner-chat', ref: 'Claude Code project thread, 2026-12-29', quote: 'it shoudl be the tribe buff animation, the shine one' },
+      { kind: 'code', ref: 'packages/ui/src/tribeBuff/tribeGift.ts sharesTribeGift' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (the minionSold watchers run inside captureBuffFx); packages/ui/src/Recruit.tsx (the self-buff cue skips every recorded target)' },
+    ],
+    contentIds: ['s6_dw3_salezarsails', 'dw3_hankpepe'],
+    currentBehaviour: 'Conforms since 2026-12-29. Before, sale watchers left no record of what they gave, so every Dwarf Sailsey or Hank Pepe raised played the self-buff effect. Other minions that buff their tribe and themselves still add the self-buff effect on themselves.',
+    example: 'You Sell a minion with Sailsey and three other Dwarves on the board. The Dwarf shine runs from Sailsey to the three, and none of the four plays the self-buff effect.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/saleGiverFx.test.ts', 'packages/ui/src/tribeBuff/saleShine.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
 ];

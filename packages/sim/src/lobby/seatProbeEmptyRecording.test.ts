@@ -12,6 +12,8 @@ vi.mock('../snapshot', async (importOriginal) => {
   return {
     ...real,
     autoplayRun: (...args: Parameters<typeof real.autoplayRun>) => (args[1] === 'warden' ? [] : real.autoplayRun(...args)),
+    // The same run, one action at a time: what a full recording is built from (R-PERF-SEAT-SLICES-01).
+    autoplaySteps: function* (...args: Parameters<typeof real.autoplaySteps>) { return args[1] === 'warden' ? [] : yield* real.autoplaySteps(...args); },
   };
 });
 

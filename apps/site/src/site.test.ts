@@ -228,16 +228,16 @@ describe('index.html', () => {
     }
   });
 
-  it('has a row of section links under the top scene, one per section, each pointing at a real section', () => {
+  it('has a row of section links under the top scene, one per section, each pointing at a real section, and the patch notes', () => {
     const nav = document.querySelector('main > nav[data-jump]')!;
     expect(nav.getAttribute('aria-label')).toBe('Sections of this page');
     expect(nav.nextElementSibling!.id).toBe('async');
     const hrefs = [...nav.querySelectorAll('a')].map((a) => a.getAttribute('href'));
-    expect(hrefs).toEqual(['#runeforge', '#ancients', '#tracking', '#earn', '#modes', '#top']);
+    expect(hrefs).toEqual(['#runeforge', '#ancients', '#tracking', '#earn', '#modes', '/patch-notes', '#top']);
     // Download goes back up to the main download button, and is never marked as the section in view.
     expect(nav.querySelector('a[href="#top"]')!.hasAttribute('data-jump-plain')).toBe(true);
     expect(document.querySelector('#top .download')).not.toBeNull();
-    for (const h of hrefs) expect(document.querySelector(h!), h!).not.toBeNull();
+    for (const h of hrefs) if (h!.startsWith('#')) expect(document.querySelector(h!), h!).not.toBeNull();
     for (const a of nav.querySelectorAll('a')) expect(a.textContent!.trim().length).toBeGreaterThan(3);
   });
 

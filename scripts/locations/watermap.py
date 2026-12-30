@@ -38,8 +38,12 @@ def falls(list_):
     return R, B
 
 
-def make(folder, streams, pools, excl, excl_falls):
+def make(folder, streams, pools, excl, excl_falls, covered=False):
     R, B = falls(streams)
+    if covered:                # a lake has no falls: blue is where a nearer piece stands in front of it (hero select's one flat picture is dry there). Run after layers.py
+        B = np.zeros_like(B)
+        for li in (2, 3):
+            B = np.maximum(B, np.asarray(Image.open(PUB + folder + f'/layer{li}.webp').split()[3].resize((GW * S, GH * S), Image.BOX), float) / 255)
     if excl_falls:
         R *= 1 - poly(excl_falls, .6)
     hole = np.maximum(poly(pools, 0) * 0, poly(excl, 0)) if excl else 0
@@ -197,7 +201,7 @@ make('emberforge', [
 ], [], [[(526, 116), (592, 116), (592, 144)], [(660, 294), (714, 294), (714, 318)]])
 
 # THE SUNKEN ARCHIVE (2026-12-22): the lake, less every stone in it and what stands on it (the boat, its post and rock are piece 2, which
-# reads this map too). No falls.
+# is dry). No falls; `covered`.
 make('sunkenarchive', [], [
     [(350, 484), (640, 483), (930, 484), (1020, 487), (1190, 482), (1310, 483), (1350, 479), (1450, 475), (1465, 468), (1560, 467), (1640, 471), (1735, 474), (1886, 474), (1886, 801), (460, 801), (460, 640), (350, 560)],
 ], [
@@ -211,4 +215,4 @@ make('sunkenarchive', [], [
     [(488, 712), (530, 693), (572, 695), (597, 714), (594, 734), (500, 740)], [(470, 757), (540, 740), (622, 746), (648, 780), (640, 801), (460, 801)],
     [(1376, 600), (1380, 532), (1415, 528), (1440, 548), (1500, 548), (1508, 518), (1630, 516), (1700, 548), (1716, 480), (1700, 436), (1780, 436), (1768, 600), (1762, 645), (1700, 692), (1550, 692), (1460, 667), (1396, 642)],
     [(1690, 580), (1775, 600), (1775, 554), (1872, 554), (1890, 640), (1890, 801), (1570, 801), (1586, 718), (1690, 692), (1740, 690), (1770, 650)], [(1735, 470), (1890, 440), (1890, 547), (1838, 539), (1758, 522), (1740, 505)],
-], [])
+], [], covered=True)

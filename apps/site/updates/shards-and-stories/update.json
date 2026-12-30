@@ -1,0 +1,969 @@
+{
+  "live": true,
+  "soon": "Coming in the next update. Numbers can still change before then.",
+  "order": 1,
+  "date": "Coming soon",
+  "name": "Shards & Stories",
+  "title": [
+    {
+      "text": "Shards",
+      "tone": "shard"
+    },
+    {
+      "text": "& Stories",
+      "tone": "story"
+    }
+  ],
+  "tag": "Coming soon",
+  "scene": "cascades",
+  "summary": "Two heroes walk into the Shop. Six more walk back in.",
+  "lede": "The Shard Weaver, The Storyteller, six returning heroes, a Runeforge that breaks through the board, minions who play in time, and a new night for the Undead.",
+  "share": "Two new heroes, six returning heroes, a Runeforge that breaks through the board, Orchestral minions and new Undead.",
+  "cast": [
+    {
+      "name": "The Shard Weaver",
+      "art": "/art/patch/hero-nexus.webp",
+      "to": "shard-weaver",
+      "wide": true
+    },
+    {
+      "name": "The Storyteller",
+      "art": "/art/patch/hero-tobin.webp",
+      "to": "storyteller",
+      "wide": true
+    },
+    {
+      "name": "Fibbsy",
+      "art": "/art/patch/hero-fibbsy.webp",
+      "to": "fibbsy"
+    },
+    {
+      "name": "Tiff",
+      "art": "/art/patch/hero-tiff.webp",
+      "to": "tiff"
+    },
+    {
+      "name": "Runesmith",
+      "art": "/art/patch/hero-runesmith.webp",
+      "to": "runesmith"
+    },
+    {
+      "name": "Guardian",
+      "art": "/art/patch/hero-runeguard.webp",
+      "to": "runeguard"
+    },
+    {
+      "name": "Harlan",
+      "art": "/art/patch/hero-harlan.webp",
+      "to": "harlan"
+    },
+    {
+      "name": "Odelle",
+      "art": "/art/patch/hero-odelle.webp",
+      "to": "odelle"
+    }
+  ],
+  "sections": [
+    {
+      "type": "spotlight",
+      "id": "shard-weaver",
+      "nav": "Shard Weaver",
+      "tone": "shard",
+      "flag": "New hero",
+      "kicker": "Put the pieces back with",
+      "title": "The Shard Weaver",
+      "art": "/art/patch/hero-nexus.webp",
+      "alt": "The Shard Weaver, seated, drawing six green shards towards her hands",
+      "quote": "Every shard remembers the whole. She is only putting it back.",
+      "text": [
+        "The first Shop of each turn holds a **Shard**, and a refresh can hold one too. Every Shard makes The Core stronger, and they are worth more at higher Shop Tiers."
+      ],
+      "floats": [
+        "/art/patch/shard-pulse.webp",
+        "/art/patch/shard-surge.webp",
+        "/art/patch/shard-giant.webp",
+        "/art/patch/shard-hungry.webp"
+      ],
+      "slip": {
+        "flag": "Starts with",
+        "title": "The Core",
+        "art": "/art/patch/core.webp",
+        "text": "**End of Turn:** gives Attack to the minions on its left and Health to the minions on its right."
+      },
+      "ancients": [
+        {
+          "ancient": "war",
+          "text": "The Core gains **Ward**. When a minion next to the Core attacks, the Core attacks too."
+        },
+        {
+          "ancient": "fortune",
+          "text": "**Shards** cost **0 Gold**."
+        }
+      ]
+    },
+    {
+      "type": "core",
+      "tone": "shard",
+      "kicker": "Keep scrolling to feed it",
+      "title": "Six Shards ==awaken== The Core",
+      "art": "/art/patch/core.webp",
+      "alt": "The Core, a green crystal bound in gold rings",
+      "steps": [
+        {
+          "art": "/art/patch/shard-stone.webp",
+          "name": "Stone Shard",
+          "text": "Makes The Core bigger."
+        },
+        {
+          "art": "/art/patch/shard-pulse.webp",
+          "name": "Pulse Shard",
+          "text": "The Core gives more each turn."
+        },
+        {
+          "art": "/art/patch/shard-ember.webp",
+          "name": "Ember Shard",
+          "text": "Gives The Core an Echo that buffs your minions."
+        },
+        {
+          "art": "/art/patch/shard-battle.webp",
+          "name": "Battle Shard",
+          "text": "Gives The Core a Rally that buffs your minions."
+        },
+        {
+          "art": "/art/patch/shard-surge.webp",
+          "name": "Surge Shard",
+          "text": "Worth more for every Shard you have bought."
+        },
+        {
+          "art": "/art/patch/shard-pulse.webp",
+          "name": "The 6th Shard",
+          "text": "The Core awakens. Choose 1 of 3 new powers."
+        }
+      ]
+    },
+    {
+      "type": "picker",
+      "key": "core",
+      "tone": "shard",
+      "kicker": "Three are offered, one is yours",
+      "title": "The eight Awakenings",
+      "lede": "X is what The Core gives right now.",
+      "items": [
+        {
+          "id": "tampered",
+          "name": "Tampered Core",
+          "text": "When you play a minion to the left, give your minions **+X/+X**. To the right: get a **Ruby**.",
+          "label": "Tampered",
+          "kicker": "Awakening",
+          "art": "/art/patch/core-tampered.webp"
+        },
+        {
+          "id": "mirror",
+          "name": "Mirror Core",
+          "text": "When an adjacent minion gains stats in the Shop, the one on the other side gains them too.",
+          "label": "Mirror",
+          "kicker": "Awakening",
+          "art": "/art/patch/core-mirror.webp"
+        },
+        {
+          "id": "twin",
+          "name": "Twin Core",
+          "text": "Each **Shard** you buy is added twice.",
+          "label": "Twin",
+          "kicker": "Awakening",
+          "art": "/art/patch/core-twin.webp"
+        },
+        {
+          "id": "resonant",
+          "name": "Resonant Core",
+          "text": "The minions next to the Core trigger their **Echoes** and **Rallies** an extra time.",
+          "label": "Resonant",
+          "kicker": "Awakening",
+          "art": "/art/patch/core-resonant.webp"
+        },
+        {
+          "id": "hungry",
+          "name": "Hungry Core",
+          "text": "When you sell **3** minions, the Core **Consumes** a random minion in the Shop.",
+          "label": "Hungry",
+          "kicker": "Awakening",
+          "art": "/art/patch/core-hungry.webp"
+        },
+        {
+          "id": "frothing",
+          "name": "Frothing Core",
+          "text": "Every **10 Gold** you spend, get a random **Dwarven Ale**. Casting an Ale triggers the Core's **End of Turn**.",
+          "label": "Frothing",
+          "kicker": "Awakening",
+          "art": "/art/patch/core-frothing.webp"
+        },
+        {
+          "id": "spellbound",
+          "name": "Spellbound Core",
+          "text": "Every **2** Shop spells you cast, give your minions **+X/+X**.",
+          "label": "Spellbound",
+          "kicker": "Awakening",
+          "art": "/art/patch/core-spellbound.webp"
+        },
+        {
+          "id": "giant",
+          "name": "Giant Core",
+          "text": "**Start of Combat:** give adjacent minions this minion's stats.",
+          "label": "Giant",
+          "kicker": "Awakening",
+          "art": "/art/patch/core-giant.webp"
+        }
+      ],
+      "drift": [
+        "/art/patch/core.webp"
+      ]
+    },
+    {
+      "type": "tiers",
+      "id": "shards",
+      "tone": "shard",
+      "kicker": "The higher your Shop, the bigger the piece",
+      "title": "What each Shard is ==worth==",
+      "lede": "A Shard keeps the number it had when you bought it.",
+      "label": "Shop Tier",
+      "start": 3,
+      "groups": [
+        {
+          "items": [
+            {
+              "id": "stone",
+              "name": "Stone Shard",
+              "cost": 1,
+              "text": "Give the Core **+{N}/+{N}**.",
+              "num": [
+                3,
+                4,
+                6,
+                8,
+                10,
+                14
+              ],
+              "art": "/art/patch/shard-stone.webp"
+            },
+            {
+              "id": "pulse",
+              "name": "Pulse Shard",
+              "cost": 1,
+              "text": "The Core gives **+{N}** more.",
+              "num": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+              ],
+              "art": "/art/patch/shard-pulse.webp"
+            },
+            {
+              "id": "ember",
+              "name": "Ember Shard",
+              "cost": 2,
+              "text": "Give the Core \"**Echo:** give your minions **+{N}/+{N}**\".",
+              "num": [
+                1,
+                2,
+                4,
+                6,
+                8,
+                10
+              ],
+              "art": "/art/patch/shard-ember.webp"
+            },
+            {
+              "id": "battle",
+              "name": "Battle Shard",
+              "cost": 2,
+              "text": "Give the Core \"**Rally:** give your minions **+{N}/+{N}**\".",
+              "num": [
+                2,
+                3,
+                5,
+                7,
+                9,
+                12
+              ],
+              "art": "/art/patch/shard-battle.webp"
+            },
+            {
+              "id": "surge",
+              "name": "Surge Shard",
+              "cost": 2,
+              "text": "Give the Core **+2/+2** for each Shard bought this game.",
+              "art": "/art/patch/shard-surge.webp"
+            }
+          ]
+        },
+        {
+          "title": "Added by their Awakening",
+          "note": "The Frothing, Spellbound, Twin and Resonant Shards do the same at every Tier.",
+          "items": [
+            {
+              "id": "mirror",
+              "name": "Mirror Shard",
+              "cost": 1,
+              "text": "Give the minions next to the Core **+{N}/+{N}**.",
+              "num": [
+                2,
+                2,
+                2,
+                4,
+                6,
+                8
+              ],
+              "art": "/art/patch/shard-mirror.webp"
+            },
+            {
+              "id": "hungry",
+              "name": "Hungry Shard",
+              "cost": 2,
+              "text": "Minions in the Shop have **+{N}/+{N}** this game.",
+              "num": [
+                2,
+                2,
+                2,
+                3,
+                4,
+                5
+              ],
+              "art": "/art/patch/shard-hungry.webp"
+            },
+            {
+              "id": "tampered",
+              "name": "Tampered Shard",
+              "cost": 2,
+              "text": "Your **Rubies** give **+{N}/+{N}** more this game.",
+              "num": [
+                1,
+                1,
+                1,
+                2,
+                2,
+                2
+              ],
+              "art": "/art/patch/shard-tampered.webp"
+            },
+            {
+              "id": "giant",
+              "name": "Giant Shard",
+              "cost": 2,
+              "text": "Give the Core **+{N}/+{N}**.",
+              "num": [
+                10,
+                10,
+                10,
+                15,
+                20,
+                25
+              ],
+              "art": "/art/patch/shard-giant.webp"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "spotlight",
+      "id": "storyteller",
+      "nav": "Storyteller",
+      "tone": "story",
+      "scene": "sunkenarchive",
+      "flag": "New hero",
+      "kicker": "Pull up a chair for",
+      "title": "The Storyteller",
+      "art": "/art/patch/hero-tobin.webp",
+      "alt": "The Storyteller, an old knight, as a dragon of fire rises from his book",
+      "quote": "He put down the sword and picked up the book. The book had other ideas.",
+      "text": [
+        "On turn 1, choose 1 of 3 adventures for Fable. Finish its goal and he Evolves into the legend at the end of it.",
+        "The goals and legends are rolled anew each game."
+      ],
+      "slip": {
+        "flag": "Starts with",
+        "title": "Fable",
+        "art": "/art/patch/fable.webp",
+        "text": "**End of Turn:** gain **+1/+1**. Finish an adventure to **Evolve** into a legend."
+      },
+      "ancients": [
+        {
+          "ancient": "war",
+          "text": "**Quest:** attack **13** times with your minions. **Reward:** **Discover** a Tier 7 minion and set its stats to **100/100**."
+        },
+        {
+          "ancient": "bonds",
+          "text": "**Quest:** play minions of **5** different types. **Reward:** your minions count as every type."
+        }
+      ]
+    },
+    {
+      "type": "picker",
+      "key": "legend",
+      "tone": "story",
+      "kicker": "One small minion",
+      "title": "==Twelve== ways his story can go",
+      "items": [
+        {
+          "id": "dragonslayer",
+          "name": "Dragonslayer",
+          "text": "Whenever you cast a Shop spell, this gains **+5/+5**. Improves every **4** casts.",
+          "label": "Dragon's Lair",
+          "kicker": "Dragon's Lair",
+          "art": "/art/patch/legend-dragonslayer.webp"
+        },
+        {
+          "id": "king",
+          "name": "King",
+          "text": "Get a plain copy of the first minion you play each turn.",
+          "label": "Lost Crown",
+          "kicker": "Lost Crown",
+          "art": "/art/patch/legend-king.webp"
+        },
+        {
+          "id": "undying",
+          "name": "Undying",
+          "text": "Your **Echoes** trigger an extra time.",
+          "label": "Haunted Crypt",
+          "kicker": "Haunted Crypt",
+          "art": "/art/patch/legend-undying.webp"
+        },
+        {
+          "id": "archmage",
+          "name": "Archmage",
+          "text": "**Avenge (3):** your Shop spells gain **+2/+2**.",
+          "label": "Wizard's Tower",
+          "kicker": "Wizard's Tower",
+          "art": "/art/patch/legend-archmage.webp"
+        },
+        {
+          "id": "merchantprince",
+          "name": "Merchant Prince",
+          "text": "**Start of Turn:** **Discover** a Tier **6** minion.",
+          "label": "Merchant Road",
+          "kicker": "Merchant Road",
+          "art": "/art/patch/legend-merchantprince.webp"
+        },
+        {
+          "id": "bard",
+          "name": "Bard",
+          "text": "**Start of Combat:** trigger your minions' **Shouts**.",
+          "label": "Singing Mountain",
+          "kicker": "Singing Mountain",
+          "art": "/art/patch/legend-bard.webp"
+        },
+        {
+          "id": "avenger",
+          "name": "Avenger",
+          "text": "**Avenge (5):** bring back your highest-Attack minion that died this combat. It attacks immediately.",
+          "label": "Fallen Banner",
+          "kicker": "Fallen Banner",
+          "art": "/art/patch/legend-avenger.webp"
+        },
+        {
+          "id": "inventor",
+          "name": "Inventor",
+          "text": "**Start of Turn:** **Discover** an **Equipment**. It is free this turn and can be used twice.",
+          "label": "Sunken Forge",
+          "kicker": "Sunken Forge",
+          "art": "/art/patch/legend-inventor.webp"
+        },
+        {
+          "id": "warlord",
+          "name": "Warlord",
+          "text": "When you summon a minion in combat, give it the stats of this minion.",
+          "label": "Lost Legion",
+          "kicker": "Lost Legion",
+          "art": "/art/patch/legend-warlord.webp"
+        },
+        {
+          "id": "gembaron",
+          "name": "Gem Baron",
+          "text": "Whenever you cast a spell, cast a **Ruby** on this.",
+          "label": "Glittering Mine",
+          "kicker": "Glittering Mine",
+          "art": "/art/patch/legend-gembaron.webp"
+        },
+        {
+          "id": "innkeeper",
+          "name": "Innkeeper",
+          "text": "Whenever you spend **4 Gold**, give your minions **+3/+4**.",
+          "label": "Rowdy Tavern",
+          "kicker": "Rowdy Tavern",
+          "art": "/art/patch/legend-innkeeper.webp"
+        },
+        {
+          "id": "worldeater",
+          "name": "World Eater",
+          "text": "When a minion **Consumes** a minion in the Shop, this minion gains the stats too.",
+          "label": "Bottomless Pit",
+          "kicker": "Bottomless Pit",
+          "art": "/art/patch/legend-worldeater.webp"
+        }
+      ],
+      "drift": [
+        "/art/patch/hero-tobin.webp"
+      ]
+    },
+    {
+      "id": "returning",
+      "nav": "Returning heroes",
+      "tone": "sky",
+      "scene": "outskirts",
+      "flag": "Returning heroes",
+      "kicker": "You know the faces",
+      "title": "Look who is ==back==",
+      "lede": "Six heroes return, each with six Ancients to choose from. Press a hero power to see it go.",
+      "type": "heroes",
+      "items": [
+        {
+          "id": "fibbsy",
+          "name": "Fibbsy",
+          "tone": "ruby",
+          "art": "/art/patch/hero-fibbsy.webp",
+          "quote": "Turns a single coin into a fistful of gems, twice over, every morning.",
+          "power": {
+            "name": "Ruby Wealth",
+            "text": "Get **2 Rubies** for **1 Gold**. Usable **twice** per turn.",
+            "art": "/art/patch/power-fibbsy.webp",
+            "cost": 1
+          },
+          "note": "Only when Kobolds are in the game.",
+          "moment": {
+            "kind": "deal",
+            "shape": "gem",
+            "pieces": [
+              {
+                "art": "/art/patch/ruby.webp",
+                "name": "Ruby"
+              },
+              {
+                "art": "/art/patch/ruby.webp",
+                "name": "Ruby"
+              }
+            ],
+            "caption": "Two Rubies. Press again for two more."
+          },
+          "ancients": [
+            {
+              "ancient": "fortune",
+              "text": "Ruby Wealth costs **0 Gold**."
+            },
+            {
+              "ancient": "bonds",
+              "text": "**Rubies** you cast on a minion also cast on a minion next to it."
+            }
+          ]
+        },
+        {
+          "id": "tiff",
+          "name": "Tiff",
+          "tone": "shard",
+          "art": "/art/patch/hero-tiff.webp",
+          "quote": "Every wyrm answers her whistle, and the tavern picks up the tab.",
+          "power": {
+            "name": "Dragon Tamer",
+            "text": "**Discover** a Dragon. Costs **5 Gold**, reduced by 1 when you buy a Dragon or a spell.",
+            "art": "/art/patch/power-tiff.webp",
+            "cost": 5
+          },
+          "note": "Only when Dragons are in the game.",
+          "moment": {
+            "kind": "deal",
+            "shape": "card",
+            "pieces": [
+              {
+                "art": "/art/patch/mini-d2_humphry.webp",
+                "name": "Humphry",
+                "sub": "3/5"
+              },
+              {
+                "art": "/art/patch/mini-d2_broodfire.webp",
+                "name": "Broodfire",
+                "sub": "2/4"
+              },
+              {
+                "art": "/art/patch/mini-d2_scalechanter.webp",
+                "name": "Earthbreaker",
+                "sub": "4/2"
+              }
+            ],
+            "caption": "Three Dragons answer. Keep one."
+          },
+          "ancients": [
+            {
+              "ancient": "war",
+              "text": "**Start of Combat:** give your Dragons **+3/+3** for each Dragon you have played this game."
+            },
+            {
+              "ancient": "time",
+              "text": "Dragon Tamer becomes passive. **Start of Turn:** **Discover** a Dragon from your Shop tier."
+            }
+          ]
+        },
+        {
+          "id": "runesmith",
+          "name": "Runesmith",
+          "tone": "soul",
+          "art": "/art/patch/hero-runesmith.webp",
+          "quote": "The forge fires once. Spend well, for its rune lasts the whole game.",
+          "power": {
+            "name": "Forgemaster",
+            "text": "On turn 5, visit the Runeforge.",
+            "art": "/art/patch/power-runesmith.webp"
+          },
+          "moment": {
+            "kind": "deal",
+            "shape": "rune",
+            "pieces": [
+              {
+                "art": "/art/patch/rune-aggressive.webp",
+                "name": "Aggressive"
+              },
+              {
+                "art": "/art/patch/rune-fated.webp",
+                "name": "Fated"
+              },
+              {
+                "art": "/art/patch/rune-recycler.webp",
+                "name": "Recycler"
+              },
+              {
+                "art": "/art/patch/rune-armored-hide.webp",
+                "name": "Armored Hide"
+              }
+            ],
+            "caption": "An extra visit, one turn before everyone else gets theirs."
+          },
+          "ancients": [
+            {
+              "ancient": "genesis",
+              "text": "When you get your **third** rune, **Discover** a **Gilded** minion."
+            },
+            {
+              "ancient": "war",
+              "text": "**Start of Combat:** give your minions **+4/+4** for each rune you own."
+            }
+          ]
+        },
+        {
+          "id": "runeguard",
+          "name": "Guardian",
+          "tone": "forge",
+          "art": "/art/patch/hero-runeguard.webp",
+          "quote": "Sworn to the forge. Its greater runes answer only to those who hold the line.",
+          "power": {
+            "name": "Runeguard",
+            "text": "On turn 8, visit the Epic Runeforge.",
+            "art": "/art/patch/power-runeguard.webp"
+          },
+          "moment": {
+            "kind": "deal",
+            "shape": "rune",
+            "pieces": [
+              {
+                "art": "/art/patch/rune-everything.webp",
+                "name": "Everything"
+              },
+              {
+                "art": "/art/patch/rune-wick.webp",
+                "name": "Wick"
+              },
+              {
+                "art": "/art/patch/rune-horned-up.webp",
+                "name": "Horned Up"
+              },
+              {
+                "art": "/art/patch/rune-s-tier-pot.webp",
+                "name": "S Tier Pot"
+              }
+            ],
+            "caption": "An extra Epic visit, one turn before everyone else gets theirs."
+          },
+          "ancients": [
+            {
+              "ancient": "genesis",
+              "text": "**Discover** a **Tier 7** minion. It unlocks when you buy an **Epic** rune."
+            },
+            {
+              "ancient": "fortune",
+              "text": "Each turn, buy **1** minion for **1 Gold** for each rune you own."
+            }
+          ]
+        },
+        {
+          "id": "harlan",
+          "name": "Harlan",
+          "tone": "orch",
+          "art": "/art/patch/hero-harlan.webp",
+          "quote": "He does not browse. He buys the shelf.",
+          "power": {
+            "name": "Buyout",
+            "text": "Take every card in the Shop, then refresh it. Costs **11 Gold**, reduced by 1 each turn.",
+            "art": "/art/patch/power-harlan.webp",
+            "cost": 11
+          },
+          "moment": {
+            "kind": "sweep",
+            "shape": "card",
+            "pieces": [
+              {
+                "art": "/art/patch/mini-dw_gangplank.webp",
+                "name": "Gangplank"
+              },
+              {
+                "art": "/art/patch/mini-b2_hawkus.webp",
+                "name": "Hawkus"
+              },
+              {
+                "art": "/art/patch/mini-dm_soulbroker.webp",
+                "name": "Soul Broker"
+              },
+              {
+                "art": "/art/patch/mini-dw3_pourman.webp",
+                "name": "Pourman"
+              },
+              {
+                "art": "/art/patch/mini-sprout.webp",
+                "name": "Sprout"
+              }
+            ],
+            "next": [
+              {
+                "art": "/art/patch/mini-b2_raven.webp",
+                "name": "Raven"
+              },
+              {
+                "art": "/art/patch/mini-s6_k_danny.webp",
+                "name": "Danny"
+              },
+              {
+                "art": "/art/patch/mini-d2_mirrorwing.webp",
+                "name": "Mirrorwing"
+              },
+              {
+                "art": "/art/patch/mini-u3_noggin.webp",
+                "name": "Noggin"
+              },
+              {
+                "art": "/art/patch/mini-manafont.webp",
+                "name": "Gold Font"
+              }
+            ],
+            "caption": "The whole Shop goes home with him. A new one rolls in."
+          },
+          "ancients": [
+            {
+              "ancient": "time",
+              "text": "**End of Turn:** take the **highest tier** minion in the Shop for free."
+            },
+            {
+              "ancient": "war",
+              "text": "When you use Buyout, give your minions **+2/+2** for each card you take."
+            }
+          ]
+        },
+        {
+          "id": "odelle",
+          "name": "Odelle",
+          "tone": "sky",
+          "art": "/art/patch/hero-odelle.webp",
+          "quote": "She curates the row. Nothing beside anything it merely repeats.",
+          "power": {
+            "name": "Exhibition",
+            "text": "Play a minion between two others of three different types: all three gain **+1/+1**. Improves **+1/+1** every 4 cards played.",
+            "art": "/art/patch/power-odelle.webp"
+          },
+          "moment": {
+            "kind": "trio",
+            "shape": "card",
+            "pieces": [
+              {
+                "art": "/art/patch/mini-b2_wolvie.webp",
+                "name": "Wolvie",
+                "sub": "Beast"
+              },
+              {
+                "art": "/art/patch/mini-dm_grobbus.webp",
+                "name": "Grobbus",
+                "sub": "Demon"
+              },
+              {
+                "art": "/art/patch/mini-k_blazer.webp",
+                "name": "Blazer",
+                "sub": "Kobold"
+              }
+            ],
+            "caption": "Three different types in a row. All three grow."
+          },
+          "ancients": [
+            {
+              "ancient": "bonds",
+              "text": "Exhibition hits **all** your minions."
+            },
+            {
+              "ancient": "genesis",
+              "text": "Your first Exhibition each turn also gets you a random minion of a type you **do not control**."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "cards",
+      "id": "orchestral",
+      "nav": "Orchestral",
+      "tone": "orch",
+      "kicker": "Take your seats for",
+      "title": "The Orchestral minions",
+      "lede": "When one of them improves your Orchestral minions, all of them give more for the rest of the game.",
+      "note": "2026-12-29-orchestral",
+      "names": {
+        "s6_n_phil": "Phil Harmonic"
+      }
+    },
+    {
+      "type": "forge",
+      "id": "runeforge",
+      "nav": "Runeforge",
+      "tone": "forge",
+      "scene": "emberforge",
+      "kicker": "Mind your board",
+      "title": "The Runeforge ==breaks through==",
+      "lede": "The board cracks open and the runes rise out of it. The rune you take flies to its slot, and the board puts itself back together.",
+      "clip": "runeforge-break",
+      "clipAlt": "The board cracks and falls away, four runes rise out of the fire, one is taken, and the board rebuilds",
+      "runesTitle": "Runes to look for",
+      "runes": [
+        {
+          "name": "Actioned Beasts",
+          "text": "When you play **5 Beasts**, get a random **Beast**.",
+          "art": "/art/patch/rune-actioned.webp"
+        },
+        {
+          "name": "Fated",
+          "text": "Whenever you cast a **Shop spell**, give a minion of each type **+2/+3**.",
+          "art": "/art/patch/rune-fated.webp"
+        },
+        {
+          "name": "Bounty Board",
+          "text": "When you complete a **Quest** or a minion **Evolves**, gain **3 Gold**.",
+          "art": "/art/patch/rune-bounty.webp"
+        },
+        {
+          "name": "Recycler",
+          "text": "Get a **Recycler**.",
+          "art": "/art/patch/rune-recycler.webp"
+        }
+      ]
+    },
+    {
+      "type": "roster",
+      "id": "undead",
+      "nav": "Undead",
+      "tone": "soul",
+      "scene": "underbelly",
+      "kicker": "Someone dug up",
+      "title": "New ==Undead==",
+      "lede": "Two minions rise in Season 1, and two go back to rest.",
+      "arriving": [
+        {
+          "name": "Rallying Wraith",
+          "meta": "Tier 3 Undead, 1/6",
+          "text": "**Rally:** give your **Undead Aura +2 Attack**.",
+          "art": "/art/patch/card-rallying-wraith.webp"
+        },
+        {
+          "name": "Haunted",
+          "meta": "Tier 6 Undead, 4/10",
+          "text": "**Avenge (3):** cast **Lantern of Souls**.",
+          "art": "/art/patch/card-haunted.webp"
+        }
+      ],
+      "leaving": [
+        {
+          "name": "Corporal Krane",
+          "meta": "Tier 6 Undead",
+          "art": "/art/patch/card-s6_u_krane.webp"
+        },
+        {
+          "name": "Deathsayer",
+          "meta": "Tier 3 Undead",
+          "art": "/art/patch/card-deathsayer.webp"
+        }
+      ]
+    },
+    {
+      "type": "changes",
+      "id": "balance",
+      "nav": "Balance",
+      "tone": "plain",
+      "kicker": "The Undead had a long night",
+      "title": "Balance changes",
+      "notes": [
+        "2026-12-28-undead-balance",
+        "2026-12-28-paragon-fatecarver",
+        "2026-12-26-devour-soul-destroys",
+        "2026-12-27-bounty-board-evolve",
+        "2026-12-27-everything-disperse"
+      ]
+    },
+    {
+      "type": "tiles",
+      "tone": "plain",
+      "kicker": "Look closer",
+      "title": "Over ==70== new effects",
+      "items": [
+        {
+          "art": "/art/patch/med-rebirth.webp",
+          "title": "Rebirth",
+          "text": "The minion burns down to a white ember, then two streams of white fire bring it back."
+        },
+        {
+          "art": "/art/patch/med-echo.webp",
+          "title": "Echo",
+          "text": "The dying card is pulled into the skull, which bursts into a ring of smoke."
+        },
+        {
+          "art": "/art/patch/med-avenge.webp",
+          "title": "Avenge",
+          "text": "The fallen minion's light runs into the fist, and the fist slams down."
+        },
+        {
+          "art": "/art/patch/med-spell.webp",
+          "title": "Spells and Ales",
+          "text": "Lasso, Front to Back and the Dwarven Ales have animations of their own."
+        },
+        {
+          "art": "/art/patch/med-power.webp",
+          "title": "Hero powers",
+          "text": "Gold mist rolls off the button, and a ribbon runs into the minion you pick."
+        },
+        {
+          "art": "/art/medallions/gold.webp",
+          "title": "Gold",
+          "text": "Sell a minion and coins leap out of your Gold counter."
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "tone": "plain",
+      "title": "Additional update notes",
+      "items": [
+        "Rune of Might now works with every spell, Rubies included.",
+        "Rune of Overflow now works in the Shop phase too, and no longer buffs minions in your hand after a fight.",
+        "Gilding a Quest minion keeps the progress of your best unfinished copy.",
+        "New Attack and Health medallions grow at 50, 150, 500, 2,000 and 5,000.",
+        "Damage your minions take in the Shop now shows its numbers, as it does in combat.",
+        "Patch Notes in the game show the old card and the new card side by side.",
+        "You can choose the location in God Mode.",
+        "Subject 1 now shows its real stats in a buffed Shop.",
+        "Fixed a crash in Duos when you switched to your teammate's board and back."
+      ]
+    }
+  ]
+}

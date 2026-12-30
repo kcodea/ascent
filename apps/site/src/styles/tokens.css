@@ -67,6 +67,24 @@
   --tier-ancient-2: #ff9bf0;
   --tier-ancient-3: #f4eeff;
 
+  /* Patch notes (updates/): one light and one ground per section tone, the ivory of the cut-out edges, and before / now */
+  --tone-shard: #63e673;
+  --tone-shard-ground: #081a14;
+  --tone-story: #ffc250;
+  --tone-story-ground: #1b110a;
+  --tone-orch: #c19bff;
+  --tone-orch-ground: #1a0c2c;
+  --tone-forge: #ff934a;
+  --tone-forge-ground: #1a0d08;
+  --tone-sky: #8fd0ff;
+  --tone-sky-ground: #0b1830;
+  --tone-ruby: #ff6570;
+  --tone-ruby-ground: #210a10;
+  --tone-soul: #4fe3d0;
+  --tone-soul-ground: #06191c;
+  --ivory: #fbeed2;
+  --now: #8ff0a4;
+
   /* Pure light and shade, only ever used through color-mix() */
   --white: #ffffff;
   --black: #000000;

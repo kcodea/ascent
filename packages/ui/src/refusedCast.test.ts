@@ -20,7 +20,8 @@ describe('a refused spell plays no cast effect', () => {
   it('every cast from hand asks whether it happened before it shows anything', () => {
     const src = readFileSync(new URL('./Recruit.tsx', import.meta.url), 'utf8');
     const casts = src.split("presentAction({ kind: 'cast'").slice(0, -1);
-    expect(casts.length).toBe(2);
-    for (const before of casts) expect(before.slice(-250)).toMatch(/if \(!cast\((targetUid)?\)\) return false;/);
+    expect(casts.length).toBe(4); // two drops, and the pick and the aim of a Choose One
+    expect(casts.filter((b) => /if \(!cast\((targetUid)?\)\) return false;/.test(b.slice(-250))).length).toBe(2);
+    expect(casts.filter((b) => /const cast = castByChoice\(before, useGame\.getState\(\)\.run\);[^;]*(;[^;]*)?;?\s*if \(cast\) $/.test(b.slice(-450))).length).toBe(2);
   });
 });

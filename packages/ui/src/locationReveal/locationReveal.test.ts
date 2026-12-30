@@ -20,6 +20,7 @@ import { RIPPLE_TIMING } from '../hero-select/heroRippleTiming';
 import { ceremonyAdvanceSchedule, HERO_CEREMONY_TIMING } from '../hero-select/heroCeremonyTiming';
 import { versusHeroClock, versusLocation, versusReveal } from './versusReveal';
 import { showOf, slideFor, stageHeight } from './revealGl';
+import * as SH from './revealShaders';
 import { lightCues, revealCues } from './revealSound';
 import { A, fitOf, HOLD, L, NAME, outroAt, POST, posterName, posterPose, posterRest, postDone, realOf, revealSeconds, simEnd, simOf, START, T0, washAt, washR, washReach } from './revealTimeline';
 
@@ -133,10 +134,10 @@ describe('the locations', () => {
     expect(runTribesForSeed(7, 'set5').every((t) => SETS.set5.tribes.includes(t))).toBe(true);
   });
 
-  // The camera slides the fallen slab (piece 3) up to 150 px across the hillside (piece 2), so what the slab hides of the hillside is on
+  // The camera slid the fallen slab (piece 3) up to 150 px across the hillside (piece 2), so what the slab hid of the hillside was on
   // screen for the whole rest. It was a pale patch the slab's shape, standing a slab's height over the real skyline (owner 2026-12-11:
   // "the cascades parallax effect is a 6/10, please review it and clean it up"; R-LOCATION-15).
-  it('what the fallen slab hides of the Cascades hillside is more hillside, and stops at the hill line', async () => {
+  it("the Cascades' fallen slab and its hillside are one piece, with no cloud in it and nothing over the hill line", async () => {
     const { data, info } = await sharp(join(PUBLIC, 'cascades', 'layer2.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const box = (x0: number, y0: number, x1: number, y1: number): [number, number, number, number] => {
       const sum = [0, 0, 0, 0];
@@ -147,23 +148,85 @@ describe('the locations', () => {
       }
       return [sum[0]! / n, sum[1]! / n, sum[2]! / n, sum[3]! / n];
     };
-    const [r, g, b, a] = box(0.53, 0.86, 0.6, 0.93); // well inside the slab's outline
-    expect(a, 'the hillside goes on behind the slab').toBeGreaterThan(0.97);
-    expect(g, 'and it is the violet dune, not pale cloud (it was 0.56)').toBeLessThan(0.36);
-    expect(Math.min(r, b) - g, 'violet: red and blue well over green').toBeGreaterThan(0.16);
-    expect(box(0.585, 0.772, 0.605, 0.785)[3], 'over the hill line, behind the slab, there is no hillside (it was 0.84)').toBeLessThan(0.05);
+    // Since 2026-12-29 the slab lies IN the hillside's piece (R-LOCATION-17), so nothing slides across the slope and nothing behind it can show.
+    const [r, g, bl, a] = box(0.53, 0.86, 0.6, 0.93); // well inside the slab's outline
+    expect(a, 'whole').toBeGreaterThan(0.97);
+    expect(Math.max(r, g, bl), 'the shaded stone and dune, not pale cloud (it was 0.56)').toBeLessThan(0.56);
+    expect(box(0.585, 0.735, 0.605, 0.745)[3], 'over the slab there is no hillside').toBeLessThan(0.05);
   });
 
   it('Season 1: The Sunken Archive and The Emberforge ship their layers, their own sounds and a parchment for each of their five tribes', () => {
-    for (const [loc, tribes, depth] of [[SUNKEN_ARCHIVE, ['beast', 'demon', 'dragon', 'kobold', 'undead'], 0.06], [EMBERFORGE, ['demon', 'dragon', 'dwarf', 'kobold', 'undead'], 0.04]] as const) {
+    for (const [loc, tribes, depth] of [[SUNKEN_ARCHIVE, ['beast', 'demon', 'dragon', 'kobold', 'undead'], 0.05], [EMBERFORGE, ['demon', 'dragon', 'dwarf', 'kobold', 'undead'], 0.05]] as const) {
       for (const f of ['flat', 'blur', 'data', 'water', 'layer0', 'layer1', 'layer2', 'layer3']) expect(existsSync(join(PUBLIC, loc.id, `${f}.webp`)), `${loc.id} ${f}`).toBe(true);
       for (const f of ['ride', 'ambience', 'vo']) expect(existsSync(join(PUBLIC, 'sfx', `${f}-${loc.id}.mp3`)), `${f}-${loc.id}`).toBe(true);
       expect(loc.posters).toEqual(tribes);
       for (const t of loc.posters) for (const f of ['poster', 'sheet']) expect(existsSync(join(PUBLIC, posterArt(loc, `${f}-${t}`).split('locations/')[1]!)), `${loc.id} ${f}-${t}`).toBe(true);
       expect(posterArt(loc, 'sheet-undead')).toBe(posterArt(LOCATIONS.underbelly, 'sheet-undead'));
-      expect(loc.row, 'rigid pieces over a ground that never bends, at the depth layers.py cut them for').toEqual({ depth, slope: 0 });
+      expect(loc.row, 'rigid pieces, at the depth layers.py cut them for').toEqual({ depth, slope: 0 });
       expect(loc.provisional, 'live with Season 1: the shipped game shows it').toBeFalsy();
     }
+  });
+
+  // R-LOCATION-17 (owner 2026-12-29: "we need to fix the sunken archive parallax effect. it looks TERRIBLE"): the lake was one flat backdrop at depth
+  // 0, so the rotunda, the boat, the reeds and the altar all slid across it, and the mooring rock was half erased.
+  it('what stands in the Sunken Archive lake has the depth of the water at its foot, and the lake comes toward you', async () => {
+    const { data, info } = await sharp(join(PUBLIC, 'sunkenarchive', 'data.webp')).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const depth = (x: number, y: number): number => (data[(Math.round(y * info.height) * info.width + Math.round(x * info.width)) * 3]! / 255) * 0.25;
+    const { row, lake, lights } = SUNKEN_ARCHIVE;
+    for (const [x, y] of [[0.4, 0.605], [0.55, 0.605], [0.7, 0.605]] as const) expect(depth(x, y), `the rotunda's steps at ${x}`).toBeCloseTo(row!.depth, 2);
+    expect(depth(0.34, 0.5), 'the gallery the rotunda is built onto moves with it').toBeCloseTo(row!.depth, 2);
+    expect(Math.abs(depth(0.82, 0.86) - lake!), 'the boat').toBeLessThan(0.02);
+    expect(Math.abs(depth(0.29, 0.81) - lake!), 'the reeds').toBeLessThan(0.03);
+    const down = [0.62, 0.7, 0.78, 0.86, 0.94].map((y) => depth(0.6, y));
+    for (let i = 1; i < down.length; i++) expect(down[i]!, 'nearer the frame, nearer you').toBeGreaterThan(down[i - 1]! + 0.02);
+    for (const [x, y, , d] of lights) if (d! < 0.2 && y! > 0.62) expect(Math.abs(depth(x!, y!) - d!), `the glint at ${x}, ${y} rides on the water`).toBeLessThan(0.01);
+  });
+
+  // R-LOCATION-17 (owner 2026-12-29: "Can you do the same review and fix on the other zones").
+  it('in the other locations too, what stands on the ground has its depth, and nothing upright bends', async () => {
+    const mapOf = async (id: string): Promise<(x: number, y: number) => number> => {
+      const { data, info } = await sharp(join(PUBLIC, id, 'data.webp')).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      return (x, y) => (data[(Math.round(y * info.height) * info.width + Math.round(x * info.width)) * 3]! / 255) * 0.25;
+    };
+    const forge = await mapOf('emberforge');
+    expect(EMBERFORGE.floor, 'the road bends by the depth map').toBeGreaterThan(EMBERFORGE.row!.depth);
+    const road = [0.7, 0.78, 0.86, 0.94].map((y) => forge(0.52, y));
+    for (let i = 1; i < road.length; i++) expect(road[i]!, 'the road comes toward you').toBeGreaterThan(road[i - 1]! + 0.02);
+    const gate = await mapOf('terys');
+    for (const [x, y] of [[0.44, 0.3], [0.59, 0.1], [0.72, 0.3], [0.59, 0.6]] as const) expect(gate(x, y), 'the gate and its stairs are one thing').toBeCloseTo(0.045, 2);
+    expect(gate(0.6, 0.94), 'the court comes toward you').toBeGreaterThan(0.09);
+    for (const y of [0.52, 0.65, 0.8]) expect(Math.abs(gate(0.835, y) - gate(0.835, 0.7)), 'the near pillar stands straight').toBeLessThan(0.006);
+    // each light rides on what it is painted on
+    for (const [d, loc] of [[gate, TERYS_GATE]] as const) for (const [x, y, , z] of loc.lights) expect(Math.abs(d(x!, y!) - z!), `${loc.id}'s light at ${x}, ${y}`).toBeLessThan(0.012);
+    const slab = async (n: number): Promise<number> => {
+      const im = sharp(join(PUBLIC, 'cascades', `layer${n}.webp`));
+      const { width, height } = await im.metadata();
+      const px = await im.extract({ left: Math.round(0.564 * width!), top: Math.round(0.84 * height!), width: 4, height: 4 }).extractChannel('alpha').raw().toBuffer();
+      return px[0]! / 255;
+    };
+    expect(await slab(3), 'the fallen slab is not a near piece').toBeLessThan(0.05);
+    expect(await slab(2), 'it lies in the hillside').toBeGreaterThan(0.95);
+  });
+
+  it('the Sunken Archive keeps the whole rock its boat is moored to', async () => {
+    const at = async (f: string): Promise<number[]> => {
+      const im = sharp(join(PUBLIC, 'sunkenarchive', `${f}.webp`)).removeAlpha();
+      const { width, height } = await im.metadata();
+      const s = await sharp(await im.extract({ left: Math.round(0.87 * width!), top: Math.round(0.92 * height!), width: Math.round(0.06 * width!), height: Math.round(0.06 * height!) }).png().toBuffer()).stats();
+      return s.channels.map((c) => c.mean);
+    };
+    const [ground, painting] = [await at('layer0'), await at('flat')];
+    ground.forEach((v, i) => expect(Math.abs(v - painting[i]!), 'stone, as painted (it was water)').toBeLessThan(12));
+  });
+
+  // R-LOCATION-18 (owner 2026-12-29: "there are also some water effects that are showing throught he blur while on the hero select screen").
+  it("hero select's blurred water is never drawn with the reveal's perspective ripples", () => {
+    const soft = SH.water.slice(SH.water.indexOf('float swell'));
+    expect(soft).toContain('vec3 wetSoft');
+    expect(soft.replace(/\/\*[\s\S]*?\*\//g, ''), 'surf squeezes to hairlines at the sides').not.toMatch(/surf\(/);
+    const place = readFileSync(join(__dirname, 'placeGl.ts'), 'utf8');
+    expect(place).toContain('rippleSoft(');
+    expect(place).not.toMatch(/ripple\(q/);
   });
 
   it('the Cascades ships the layers it was cut into, lands on its citadel, and every light is on the painting at a depth a piece has', () => {

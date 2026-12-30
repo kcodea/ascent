@@ -1,7 +1,7 @@
 import type { BoardMinion } from '@game/core';
 import { CARD_INDEX, type SetId } from '@game/content';
 import type { BoardSnapshot } from '../snapshot';
-import { autoplayRun, snapshotBoard } from '../snapshot';
+import { autoplaySteps, snapshotBoard } from '../snapshot';
 import { createRun, type RunState } from '../state';
 import { releaseAncients } from '../ancientsRelease';
 import { reduce } from '../reducer';
@@ -150,13 +150,58 @@ function recordingFor(seed: number, heroId?: string, setId?: SetId): BoardSnapsh
   const key = recordingKey(seed, heroId, setId);
   const hit = RECORDINGS.get(key);
   if (hit) return hit;
-  const snaps = autoplayRun(seed, heroId, undefined, Infinity, setId);
+  // Part built ahead of time (`buildRecording`): finish that one rather than start over.
+  buildRecording(seed, heroId, setId, () => true);
+  return RECORDINGS.get(key)!;
+}
+
+/** Recordings being built a slice at a time, by recording key, each with the boards it has captured so far. */
+const BUILDING = new Map<string, { steps: ReturnType<typeof autoplaySteps>; snaps: readonly BoardSnapshot[] }>();
+/** A part-built recording holds a live run, so only this many wait at once. One dropped starts over, with the same boards. */
+const BUILDING_CAP = 32;
+
+/**
+ * Build a recording for as long as `more()` says yes, and return whether it is finished. Called again, it carries on
+ * where it stopped. A full recording is 50 to 100 ms of actions, each a few ms at most, so the page can spread it over
+ * idle slices (R-PERF-SEAT-SLICES-01). At least one action runs per call. The result is `autoplayRun`'s, exactly.
+ */
+export function buildRecording(seed: number, heroId: string | undefined, setId: SetId | undefined, more: () => boolean): boolean {
+  const key = recordingKey(seed, heroId, setId);
+  if (RECORDINGS.has(key)) { BUILDING.delete(key); return true; } // built, or restored from a save meanwhile
+  let build = BUILDING.get(key);
+  if (!build) {
+    if (BUILDING.size >= BUILDING_CAP) BUILDING.delete(BUILDING.keys().next().value!);
+    BUILDING.set(key, (build = { steps: autoplaySteps(seed, heroId, undefined, Infinity, setId), snaps: [] }));
+  }
+  let r: ReturnType<typeof build.steps.next>;
+  try {
+    do { r = build.steps.next(); build.snaps = r.value; } while (!r.done && more());
+  } catch (e) {
+    BUILDING.delete(key); // a generator that threw is spent: the next ask starts over and reports the same error
+    throw e;
+  }
+  if (!r.done) return false;
+  BUILDING.delete(key);
   if (RECORDINGS.size >= RECORDING_CAP) {
     const oldest = RECORDINGS.keys().next().value;
     if (oldest !== undefined) RECORDINGS.delete(oldest);
   }
-  RECORDINGS.set(key, snaps);
-  return snaps;
+  RECORDINGS.set(key, r.value);
+  return true;
+}
+
+/**
+ * The recording as far as `round`, played no further than that (R-PERF-SHOP-OPEN-01). Boards come out in wave
+ * order, so once one for `round` or later exists every answer up to `round` is the finished recording's. The lobby rail
+ * asks for the first opponent's round-1 board while the Shop is being drawn, and the whole recording is many times
+ * the work. The rest is built in slices as before, from where this stopped.
+ */
+function recordingUpTo(seed: number, heroId: string | undefined, setId: SetId | undefined, round: number): readonly BoardSnapshot[] {
+  const key = recordingKey(seed, heroId, setId);
+  const soFar = (): readonly BoardSnapshot[] => RECORDINGS.get(key) ?? BUILDING.get(key)?.snaps ?? [];
+  const reached = (): boolean => RECORDINGS.has(key) || (soFar().at(-1)?.wave ?? 0) >= round;
+  if (!reached()) buildRecording(seed, heroId, setId, () => !reached());
+  return soFar();
 }
 
 /**
@@ -181,12 +226,10 @@ export function primeRecording(seed: number, heroId: string, snaps: readonly Boa
 
 /**
  * Does this seat's recording field at least one board? Answered from the memoized full recording when it already
- * exists, else from a one-board prefix autoplay (the prefix is identical to the full recording's first board).
+ * exists, else by playing it up to its first board. The seat's own build carries on from there, so nothing is played twice.
  */
 export function recordingFieldsBoard(seed: number, heroId?: string, setId?: SetId): boolean {
-  const hit = RECORDINGS.get(recordingKey(seed, heroId, setId));
-  if (hit) return hit.length > 0;
-  return autoplayRun(seed, heroId, undefined, 1, setId).length > 0;
+  return recordingUpTo(seed, heroId, setId, 1).length > 0;
 }
 
 /**
@@ -210,7 +253,13 @@ export function recordRun(seed: number, heroId?: string, label?: string, setId?:
     // the recording's own hero keeps the no-argument case (tests) behaving exactly as before.
     get heroId(): string { return heroId ?? rec().heroId; },
     get lastWave(): number { return rec().lastWave; },
-    prepare: (round) => rec().prepare(round),
+    prepare: (round) => {
+      // Only the opening Shop takes the short way. Every later round reads the whole recording, so a save always
+      // holds the boards of an opponent that has fought (R-LOBBY-SERVE-01; round 1's own settle finishes them too).
+      if (inner || round > 1) return rec().prepare(round);
+      const snaps = recordingUpTo(seed, heroId, setId, round);
+      return (snaps.at(-1)?.wave ?? 0) >= round ? recordedSeat(name, snaps).prepare(round) : rec().prepare(round);
+    },
     finalBoard: () => rec().finalBoard?.() ?? null,
     settle: () => {
       /* a recording cannot react — see `recordedSeat` */
@@ -325,6 +374,7 @@ export function hybridSeat(seed: number, heroId?: string, label?: string, policy
     // the live probe seated it anyway, so the seat fielded no board all game. The probe replays only up to the
     // first board (an exact prefix of the real recording) so it stays cheap. The live-bot check is kept so seat
     // selection doesn't change for heroes it already rejects (Disco Dan).
+    build: (more) => buildRecording(seed, heroId, setId, more),
     canFieldBoard: () => !!(live().prepare(1) ?? live().finalBoard?.()) && recordingFieldsBoard(seed, heroId, setId),
     settle: (o) => recorded.settle(o),
   };

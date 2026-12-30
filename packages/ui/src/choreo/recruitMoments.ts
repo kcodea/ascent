@@ -1,5 +1,6 @@
 import type { RunState } from '@game/sim';
 import type { CoinPay } from '../aleSigns/coinFx';
+import type { LookEnd } from '../moveFx/moveFx';
 
 /**
  * RECRUIT MOMENTS — the shop phase's answer to a combat `Moment`.
@@ -231,6 +232,8 @@ export interface RecruitMoment {
   casts?: number;
   /** spellCast only: the minion the player aimed it at. The point stays the release point; an effect that rides a card rides this one. */
   aim?: string;
+  /** spellCast with no target only: a copy of the card as it was let go, to turn to light (`holdSpent`). A watched cast has none. */
+  spent?: LookEnd;
   /** spellCast of a Golden Ale only: the Gold EACH cast pays (R-FX-GOLDEN-ALE-01). */
   coins?: CoinPay;
   /** `shopBuffAll` only: how much the run-wide shop channel rose. Carried for a future def that wants to

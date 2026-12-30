@@ -11,7 +11,7 @@ describe('deployPlan', () => {
   it('says why production was refused', () => {
     const p = deployPlan(['--production']) as { error: string };
     expect(p.error).toBe(
-      "Production deploys need Mike's explicit go for this deploy. Re-run with --owner-approved only after he has said so.",
+      "Production deploys need an owner's explicit go (Mike or Kevin) for this deploy. Re-run with --owner-approved only after one of them has said so.",
     );
   });
 

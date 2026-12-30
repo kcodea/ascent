@@ -35,6 +35,8 @@ import { recolorDef } from './recolorDef';
 import { holdStat, revealStat } from './statHold';
 import { rapidPlay } from './rapidPlay';
 import { PHONE_GPU } from '../phoneDiag';
+import { LIVE_DRAG } from '../liveDrag';
+import { whenLinksDrained } from './backgroundLink';
 import { FX_LEDGER_ON, fxNote, fxOutcome, fxRequest, rendererContextLost } from '../fxLedger';
 
 /**
@@ -127,6 +129,8 @@ export interface PlayDefOptions extends FxScaleAxes {
   until?: () => boolean;
   /** The giver, when its card is already gone: a copy of it (`LookEnd.still`). Only the board's own effects read it. */
   giver?: LookEnd;
+  /** The card it plays on, when that is already gone: a copy of it (`LookEnd.still`). Only the board's own effects read it. */
+  on?: LookEnd;
   /** Called EXACTLY once when the effect retires — whether it played out naturally or was cancelled — and
    *  after teardown has finished, so the callback sees a fully cleaned-up world. */
   onDone?: () => void;
@@ -364,7 +368,7 @@ export function liveSourcePoint(uid: string | null | undefined): { x: number; y:
   if (!read) return null;
   // The `.card[data-uid]` IS the element `unitSelector` matches, and `.dragsrc` rides that same class list
   // while this card is the drag origin (Card.tsx). Its slot copy is parked/dimmed then, so follow the clone.
-  const src = read.el.classList.contains('dragsrc') ? unitFrameRead('.dragcard .card', frame) : read;
+  const src = read.el.classList.contains('dragsrc') ? unitFrameRead(`${LIVE_DRAG} .card`, frame) : read;
   const r = src?.rect;
   if (!r || !(r.width > 0) || !(r.height > 0)) return null;
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -531,7 +535,7 @@ function settlePrewarmWaiters(): void {
 export function whenFxPrewarmed(): Promise<void> {
   return new Promise<void>((resolve) => {
     const check = (): void => {
-      if (pixiFx.rendererFor('over') && prewarmsRunning === 0) resolve();
+      if (pixiFx.rendererFor('over') && prewarmsRunning === 0) void whenLinksDrained().then(resolve);
       else prewarmWaiters.push(check);
     };
     void ensureDefsReady().then(() => {
@@ -681,7 +685,7 @@ function playBoardLook(id: LookId, anchors: FxAnchors, opts: PlayDefOptions): ((
   const tribe = look.tribe ? tribeColour((on?.matches('.card') ? on : on?.querySelector('.card'))?.getAttribute('data-tribe') ?? undefined) : undefined;
   const key = opts.dedupeKey === undefined ? null : `${id}|${opts.dedupeKey}`;
   const cancel = playLook(id, {
-    to: [{ x: at.x, y: at.y, card: on }], from: from && opts.giver ? opts.giver : from, ...gear, ...(opts.until ? { until: opts.until } : {}),
+    to: [opts.on ?? { x: at.x, y: at.y, card: on }], from: from && opts.giver ? opts.giver : from, ...gear, ...(opts.until ? { until: opts.until } : {}),
     speed, scale: opts.scale, intensity: opts.intensity, hidden: opts.hidden, front: opts.slot === 'over', wait: (opts.wait ?? 0) + (look.stagger ?? 0) * (opts.index ?? 0),
     onEnd: () => { if (key) keyedLooks.delete(key); opts.onDone?.(); },
     ...(opts.colour ?? opts.lookColour ? { colour: opts.colour ?? opts.lookColour } : tribe ? { colour: tribe } : opts.recolor?.[0] !== undefined ? { colour: nearestColour(opts.recolor[0]) } : {}),

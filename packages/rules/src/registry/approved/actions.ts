@@ -245,7 +245,7 @@ export const ACTIONS_RULES: GameRule[] = [
     statement:
       'For as long as the Refresh cooldown (R-REFRESH-COOLDOWN-01) is running, the Refresh button shows no glow of any '
       + 'kind, including the glow it normally gains under the pointer or a parked touch. The missing glow is the signal '
-      + 'that the button cannot be pressed for the moment. The glow returns the instant the cooldown ends, and a press '
+      + 'that the button cannot be pressed for the moment. The glow starts to return the instant the cooldown ends, coming up softly, and a press '
       + 'that was dropped never extends the glow-less time.',
     domain: 'actions',
     status: 'approved',
@@ -253,7 +253,7 @@ export const ACTIONS_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09 (refresh cooldown)', quote: 'currently there is a glow around it, i want this to be removed whenever the shop refresh cooldown is active, signalling that it cant be clicked for the moment. this includes the hover glow' },
       { kind: 'code', ref: 'packages/ui/src/RefreshButton.tsx cooling state + .cooling class; packages/ui/src/styles.css .rfbwrap.cooling .rfb-glow' },
     ],
-    currentBehaviour: 'Conforms (2026-12-09) for the glow layer the game draws (.rfb-glow, the hover halo). PARTIAL in one respect: any glow painted into the crystal art file itself is part of the picture and stays; the art is not swapped or dimmed during the cooldown.',
+    currentBehaviour: 'Conforms (2026-12-09) for the glow layer the game draws (.rfb-glow, the hover halo). PARTIAL in one respect: any glow painted into the crystal art file itself is part of the picture and stays; the art is not swapped or dimmed during the cooldown. Since 2026-12-29 the returning glow fades in over a quarter second (snapping back read as a blink).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/refreshCooldown.test.tsx'], lastVerifiedAt: '2026-12-09' },
   },
   {

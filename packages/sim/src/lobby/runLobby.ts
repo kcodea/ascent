@@ -368,6 +368,18 @@ export function warmLobbySeat(lobby: RunLobby, index: number): void {
 }
 
 /**
+ * `warmLobbySeat` in slices (R-PERF-SEAT-SLICES-01): work while `more()` says yes, return true once the seat is ready.
+ * Only a generated recording is cut up (it is the one 50 to 100 ms build); every other driver is cheap and is warmed
+ * whole. A round that needs a half-built seat finishes it on the spot, with the same boards.
+ */
+export function warmLobbySeatStep(lobby: RunLobby, index: number, more: () => boolean): boolean {
+  const seat = lobby.seats[index];
+  if (seat && seat.kind !== 'player' && seat.alive && driverFor(seat, lobby.setId)?.build?.(more) === false) return false;
+  warmLobbySeat(lobby, index);
+  return true;
+}
+
+/**
  * A LIVE-GAME WATCHER'S RECORDINGS (owner 2026-10-16: "spectators should get as close to 1:1 experience as a player",
  * R-SPECTATE-SEATS-01). A watcher's own opponent pool was sampled for the WATCHER's rank, so it rarely holds the
  * recorded runs seated in the game being watched, and those seats fell back to generated stand-ins: a different next
@@ -1072,6 +1084,10 @@ export function settleRunLobbyRound(lobby: RunLobby, playerResult: CombatResult)
   const poolIds = poolFor(setIdOf({ setId: lobby.setId })).all.map((c) => c.id);
   const botSeat = lobby.seats.find((s) => s.botSeatDamageMult ?? s.botDamageMult);
   const seatDamageMult = botSeat?.botSeatDamageMult ?? botSeat?.botDamageMult ?? 1;
+
+  // A seat about to fight has its whole recording from here on, so the save that follows holds it (R-LOBBY-SERVE-01).
+  // Normally the opening Shop's idle slices finished it long ago and this does nothing.
+  for (const s of lobby.seats) if (s.alive && s.kind !== 'player') driverFor(s, lobby.setId)?.build?.(() => true);
 
   for (const [a, b] of pairs) {
     const playerSide = a.id === 's0' ? a : b.id === 's0' ? b : null;

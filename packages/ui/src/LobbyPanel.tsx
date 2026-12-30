@@ -691,13 +691,24 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
     if (!rv || railGuides || !layer) { flipPrev.current = new Map(); flipKey.current = ''; return; }
     const key = rowsKey;
     const animate = flipKey.current !== '' && flipKey.current !== key && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    flipKey.current = key;
+    // Nothing to glide (a table's first sight): only the places are noted, before the next paint, so opening the Shop does
+    // not pay for one more full layout inside its own commit (R-PERF-SHOP-OPEN-01).
+    if (!animate) {
+      const raf = requestAnimationFrame(() => {
+        const at = new Map<string, DOMRect>();
+        layer.querySelectorAll<HTMLElement>('.lobbyseat[data-seat]').forEach((el) => { at.set(el.dataset.seat!, el.getBoundingClientRect()); });
+        flipPrev.current = at;
+      });
+      return () => cancelAnimationFrame(raf);
+    }
     const next = new Map<string, DOMRect>();
     layer.querySelectorAll<HTMLElement>('.lobbyseat[data-seat]').forEach((el) => {
       const id = el.dataset.seat!;
       const r = el.getBoundingClientRect();
       next.set(id, r);
       const p = flipPrev.current.get(id);
-      if (!animate || !p || r.width <= 0 || r.height <= 0) return;
+      if (!p || r.width <= 0 || r.height <= 0) return;
       if (Math.abs(p.left - r.left) < 1 && Math.abs(p.top - r.top) < 1 && Math.abs(p.width - r.width) < 1) return;
       const k = el.offsetWidth ? r.width / el.offsetWidth : 1;
       el.animate([
@@ -706,7 +717,6 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
       ], { duration: 340, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
     });
     flipPrev.current = next;
-    flipKey.current = key;
   }, [rv, railGuides, rowsKey, dock]);
   // The rail's height in seat rows (`--lby-n`).
   const railRows = rows.length;

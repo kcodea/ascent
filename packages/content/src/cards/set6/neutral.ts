@@ -46,7 +46,7 @@ export const SEASON1_NEUTRAL_FORKS: readonly CardDef[] = [
     text: 'Your **Rallies** and **Start of Combats** trigger an additional time.',
     goldenText: 'Your **Rallies** and **Start of Combats** trigger **2** additional times.',
   }),
-  // ORCHESTRAL (owner planner 2026-12-29, R-S6-ORCHESTRAL-01): Conductor, Symphony and Phil share ONE run-wide improvement
+  // ORCHESTRAL (owner planner 2026-12-29, R-S6-ORCHESTRAL-01): Conductor, Symphony and Phil Harmonic share ONE run-wide improvement
   // (`conductorBuff`). "Improve your Orchestral minions" raises what each of them gives by the amount printed on the card
   // that says it (`improve`), every time it triggers, in the Shop and in combat. Gilded doubles both halves.
   fork(base('n2_conductor'), {
@@ -152,9 +152,10 @@ export const SEASON1_NEUTRAL_NEW: readonly CardDef[] = [
     goldenText: '**Start of Combat:** gain **double** the stats of adjacent minions.',
   },
   {
-    // PHIL (planner n_my8t6tour2jhl, 2026-12-29).
+    // PHIL HARMONIC (planner n_my8t6tour2jhl, 2026-12-29; full name from Mike the same day, the id stays). The season's
+    // Beast is the one called just Phil (`s6_b_phil`).
     id: 's6_n_phil',
-    name: 'Phil',
+    name: 'Phil Harmonic',
     tribe: 'neutral',
     tier: 2,
     attack: 4,

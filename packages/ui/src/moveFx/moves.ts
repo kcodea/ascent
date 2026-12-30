@@ -12,6 +12,7 @@ import { along, at, few, FLY, grown, inOut, mote, PATH, RIB, ribbon, shape, z, t
 import { HAND_MOVES } from './handMoves';
 import { MIST, MIST_RING, SHARD } from './moveMesh';
 import { RUNE_MOVES } from './runeMoves';
+import { PILL_MOVES } from './pillMoves';
 import { POWER_MOVES } from './powerMoves';
 import { SPELL_MOVES } from './spellMoves';
 export * from './moveKit';
@@ -230,6 +231,7 @@ export const MOVES = {
   warm: { kind: 'light', ms: 600, d: { amt: 0.7, out: 160, al: 1 }, f(L, b, p) { const v = clamp(b / (p.ms! - p.out!)), a = p.amt! * p.al! * (0.15 + 0.85 * v * v) * (1 - clamp((b - p.ms! + p.out!) / p.out!)); if (a > L.a) { L.a = a; L.heat = 0.62 + 0.38 * v; } } },
   ...RUNE_MOVES,
   ...POWER_MOVES,
+  ...PILL_MOVES,
   ...SPELL_MOVES,
   ...GEAR_MOVES,
   ...HAND_MOVES,

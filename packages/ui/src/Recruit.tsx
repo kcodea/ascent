@@ -104,6 +104,7 @@ import { SYM_KINDS } from './choreo/channels/float';
 import { cardViewEqual, stabilizeViewMap, stabilizeRefMap, stabilizeView } from './cardViewEqual';
 import { buildShopViews, type ShopViewCacheEntry } from './shopViewCache';
 import { deriveDragDecision, dragDecisionEqual, computeCastingSpell, handDragLines, handMinionCommits, handReleaseKind, NO_DRAG_DECISION, INSERT_FRAC, indexFromSlots, reorderIndexFromSlots, type DragGeo, type DragDecision } from './dragDecision';
+import { LIVE_DRAG } from './liveDrag';
 import { dragStore, useDragSlice, type DragSnapshot, type DragState } from './dragStore';
 import { QuestCard } from './QuestCard';
 import { RuneforgeDialog } from './runeforgeEntrance/RuneforgeDialog';
@@ -263,10 +264,12 @@ import { HandMeter } from './HandMeter'; // the hand-room strip under the board 
 import { coreOf, handCap, shardPrice } from '@game/sim';
 import { Icon } from './Icon';
 import { sfx, resumeAudio, beginSkipTurboAudio, stopTurnCharge, turnTickLevel } from './sfx';
+import { useBuyoutRefresh } from './buyoutRefreshFx';
 import { useShopDeal } from './useShopDeal';
 import { useRefreshWarble } from './refreshWarble';
 import { warbles } from './refreshWarbleSwitch';
-import { holdSold, type LookEnd, playSold } from './moveFx/moveFx';
+import { castByChoice } from './choiceCast';
+import { holdChosen, holdSold, holdSpent, type LookEnd, playSold } from './moveFx/moveFx';
 import { isHelpfulDeal, useHelpfulRefreshFx } from './helpfulRefreshFx';
 import { presentAction, setActionPresenter, type PresentedAction } from './actionPresenter';
 import { observeCombatBoard, observeCombatMoments, observeTurnClock } from './announcer';
@@ -287,7 +290,7 @@ import { getAimFxConfig } from './aimFxConfig';
 import { getInfuseFxConfig } from './infuseFxConfig';
 import { playShardStream, SHARD } from './shardStream/shardFx';
 import { playPlateDissolve } from './plateDissolve';
-import { abandonFall, afterFall, armFall, endFallLight, fallLeadMs, isFalling, minionFrameRect, onTouchdown, restingRect, startFall, useFallHold, type HeldMinion } from './freeFall';
+import { abandonFall, afterFall, armFall, endFallLight, fallLeadMs, gripOf, isFalling, minionFrameRect, onTouchdown, restingRect, startFall, useFallHold, type HeldMinion } from './freeFall';
 import { releaseVelocity } from './freeFallMotion';
 import { mergeWhisperFade, planWhisperDissipate, WHISPER_DISSIPATE_MS, WHISPER_DISSIPATE_FX, type WhisperFadeItem } from './whisperDissipate';
 import { playPlateCoalesce } from './plateCoalesce';
@@ -345,7 +348,7 @@ import { lightEdge } from './shopStir/edgeLight';
 import { boardArt } from './shopStir/fightFx';
 import { eotStirsOf, holdStirs, holdStruck, ownsShopBuffFx, planStirs, stirsCover, type StirCueAt, type StirRecord } from './shopStir/stirShop';
 import { tribeHold } from './tribeBuff/tribeFx';
-import { tribeGift } from './tribeBuff/tribeGift';
+import { sharesTribeGift, tribeGift } from './tribeBuff/tribeGift';
 import { TRIBE_CARD_W, TRIBE_LATEST_MS, tribeHitAt } from './tribeBuff/tribeTiming';
 import { shopFuse } from './flashoverFuse/fuseFx';
 import { hasFuseGiver, shopFuseShare } from './flashoverFuse/fuseShare';
@@ -706,7 +709,7 @@ const NO_DROP_RECTS: { plate?: DOMRect | null; gold?: DOMRect | null; held?: Hel
 /** The held card as `armFall` wants it (freeFall.ts): one layout read, before the drag's body class comes off. */
 function heldMinionOf(sel: string, v: { vx: number; vy: number }): HeldMinion | null {
   const el = document.querySelector<HTMLElement>(sel);
-  return el ? { el, width: el.offsetWidth, frame: minionFrameRect(el), card: el.getBoundingClientRect(), plate: el.querySelector('.cardplate:not(.plate-interior), .plate-frame')?.getBoundingClientRect() ?? null, ...v } : null;
+  return el ? { el, width: el.offsetWidth, grip: gripOf(el), frame: minionFrameRect(el), card: el.getBoundingClientRect(), plate: el.querySelector('.cardplate:not(.plate-interior), .plate-frame')?.getBoundingClientRect() ?? null, ...v } : null;
 }
 
 type DragSource = 'shop' | 'hand' | 'board';
@@ -1757,10 +1760,11 @@ export function Recruit() {
   const screenId = screenIdOf(run);
   const swapped = useScreenSwapped(screenId);
   const dispatch = useGame((s) => s.dispatch);
-  // SHOP REFRESH DEAL (2026-12-02, useShopDeal.ts): only the Refresh button deals; every other shop change is instant.
+  // SHOP REFRESH DEAL (2026-12-02, useShopDeal.ts): only the Refresh button and Harlan's Buyout deal; every other shop change is instant.
   /** A dealt offer LANDED (useShopDeal's landing tick): its dust. Set below, beside `puffInShop`. */
   const dealLandRef = useRef<(uid: string) => void>(() => undefined);
   const { dealOrder, shopRowRef, finishDeal, dealRefresh } = useShopDeal(dealLandRef);
+  const buyoutMagic = useBuyoutRefresh(dealRefresh, shopRowRef); // Harlan's Buyout deals the new Shop in, as Refresh does
   // A teammate-view swap (Duos) is not a refresh: both runs count uids from the same start, so drop a running deal
   // before paint rather than let it land on their cards.
   useLayoutEffect(() => { finishDeal(); }, [screenId, finishDeal]);
@@ -5396,6 +5400,7 @@ export function Recruit() {
         if (hc?.lockedUntilTier && liveRun.tier < hc.lockedUntilTier) return;
         // Brackus's Summit pick: same guard on the GOLD meter (the reducer also rejects it, this stops the drag).
         if (hc?.lockedUntilGoldSpent && countedGoldSpent(liveRun) < hc.lockedUntilGoldSpent) return;
+        if (hc?.lockedUntilEpicRune) return; // Guardian × Ancient of Genesis
       }
       // When the timer's up you can still REORDER your board, but not play / buy / sell — so allow a board
       // drag through, block hand + shop drags.
@@ -5739,7 +5744,7 @@ export function Recruit() {
           // The pass (R-DUOS-PASS-05, owner 2026-10-26): the card dissolves where it is and streams into the portrait.
           // It starts EXACTLY on the floating drag card: its centre, its visual size (layout size times its lift zoom)
           // and its plate. One layout read, at the release.
-          const dc = document.querySelector<HTMLElement>('.dragcard');
+          const dc = document.querySelector<HTMLElement>(LIVE_DRAG);
           const dr = dc?.getBoundingClientRect();
           const zoom = parseFloat(dc?.style.zoom || '1') || 1;
           const from = dc && dr && dr.width > 0
@@ -5807,7 +5812,7 @@ export function Recruit() {
       // synchronously inside this handler (~31 ms on a heavy board). Nothing between here and the old read moves
       // the drag card, so it is the same box; the restyle now lands in the next frame's own style pass.
       const placeBox = (handMinionDrop || boardReorderDrop || shopReorderDrop) && flipZoneSel
-        ? document.querySelector<HTMLElement>('.dragcard')?.getBoundingClientRect()
+        ? document.querySelector<HTMLElement>(LIVE_DRAG)?.getBoundingClientRect()
         : undefined;
       // ...AND THE TWO RECTS THE DROP'S OWN PRESENTATION READS (R-PERF-APM-03): the played card's plate (its dissolve)
       // and the Gold pill (a sale's coins). `applyDrop` used to read them AFTER the class came off below, which forced
@@ -5816,10 +5821,12 @@ export function Recruit() {
       // snapshot above already paid for.
       dropRectsRef.current = {
         // Any hand minion, not only one released over the warband zone: a play needs the play line, not the zone.
-        plate: d.source === 'hand' && !d.view.spell && !d.view.ruby ? document.querySelector<HTMLElement>('.dragcard .cardplate')?.getBoundingClientRect() ?? null : undefined,
+        plate: d.source === 'hand' && !d.view.spell && !d.view.ruby ? document.querySelector<HTMLElement>(`${LIVE_DRAG} .cardplate`)?.getBoundingClientRect() ?? null : undefined,
         gold: sellDrop ? document.querySelector<HTMLElement>('.goldpill')?.getBoundingClientRect() ?? null : undefined,
         sold: sellDrop ? holdSold() : null,
-        held: handMinionDrop ? heldMinionOf('.dragcard .card', releaseVelocity(pointerTrailRef.current, performance.now())) : null,
+        // A spell let go over the table with no effect of its own: its card turns to light if it is cast (R-FX-SPELL-LOOKS-01).
+        spent: d.source === 'hand' && d.view.spell && e.clientY < spellFloorRef.current && bindingFor(d.view.cardId, 'spellCast')?.def === 'spell-sparks' ? holdSpent({ x: e.clientX, y: e.clientY }) : null,
+        held: handMinionDrop ? heldMinionOf(`${LIVE_DRAG} .card`, releaseVelocity(pointerTrailRef.current, performance.now())) : null,
       };
       document.body.classList.remove('dragging'); // cursor reverts on release
       hideDragCursorVeil();
@@ -6208,7 +6215,13 @@ export function Recruit() {
     const pick = (e: PointerEvent): void => perfMonitor.measure('input:pointerdown', () => {
       if (e.button !== 0 || timeUp) return;
       const target = minionAt(e.clientX, e.clientY);
-      if (target) { dispatch({ type: 'battlecryTarget', targetUid: target.uid }); return; }
+      if (target) {
+        const before = useGame.getState().run;
+        dispatch({ type: 'battlecryTarget', targetUid: target.uid });
+        const cast = castByChoice(before, useGame.getState().run); // a Choose One spell is cast here, not when it was dropped (R-FX-CHOICE-CAST-01)
+        if (cast) presentAction({ kind: 'cast', ...cast, at: { x: e.clientX, y: e.clientY }, targetUid: target.uid });
+        return;
+      }
       // CLICK AWAY = CANCEL (owner rulings 2026-08-28 and 2026-11-03, R-TARGET-CANCEL-01): nothing has been played, so
       // the card simply returns to hand untouched. A tap on empty space is this same pointerdown. Only a committed aim
       // from an older save ignores the click: its body is on the board, so there is nothing clean to back out to.
@@ -6493,7 +6506,7 @@ export function Recruit() {
     if (burstable.length > 0 && canPlayDefs()) {
       for (const uid of burstable) {
         const cardId = runRef.current.board.find((c) => c.uid === uid)?.cardId;
-        if (!cardId) continue;
+        if (!cardId || sharesTribeGift(uid, cardId, run.recruitBuffFx)) continue; // Sailsey: her own gain is in her tribe effect
         runRecruitMomentCues(selfBuffMoment(uid, cardId), {
           cardIdOf: (u) => runRef.current.board.find((c) => c.uid === u)?.cardId ?? null,
           measure: (u) => {
@@ -10209,7 +10222,7 @@ export function Recruit() {
     gave.forEach((g, i) => { slam(at, g.uids.filter((u) => held.has(u)).map(shopKey), { delayMs: i > 0 ? recastLandMs(i, true) : 0 }); });
     return true;
   };
-  const fireSpellCastFx = (cardId: string, pt: { x: number; y: number }, card?: Parameters<typeof spellCasts>[2], fromHand = false, aim?: string): void => {
+  const fireSpellCastFx = (cardId: string, pt: { x: number; y: number }, card?: Parameters<typeof spellCasts>[2], fromHand = false, aim?: string, chosen?: { spent?: LookEnd | null }): void => {
     fireAleWatchers(cardId);
     if (cardId === QUICK_STUDY && canSpellEdge()) return; // the card itself burns (R-FX-QUICK-STUDY-01)
     if (cardId === LANTERN_ID && canLantern()) return; // …and this one folds into its own flame (R-FX-LANTERN-SOULS-01)
@@ -10227,7 +10240,8 @@ export function Recruit() {
     // A HERO POWER's grant the cast set off (`fromHeroPower`, Hunch × Bonds) is not the cast's own: it plays its tendril.
     const spellHits = st.recruitBuffFx.filter((e) => e.kind === 'spell' && !e.sourceRuneId && !e.castByUid && !e.fromHeroPower && !e.fromRune && !e.overflow?.rune);
     const targets = Array.from(new Set(spellHits.map((e) => e.targetUid)));
-    if (targets.length > 0) spellCastOwnedRef.current = { seq: st.recruitFxSeq, uids: new Set(targets) };
+    // A picked option turns to light in the middle of the screen: its buffs keep their own effect on the minions.
+    if (targets.length > 0 && !chosen) spellCastOwnedRef.current = { seq: st.recruitFxSeq, uids: new Set(targets) };
     // `count` is how many BUFFS landed on that body this action, not just that it was hit — a multicast spell
     // buffs the same minion once per resolution, so the count IS the cast count for a `buffedOn` def (owner
     // 2026-09-01). The ale volley ignores counts and fires once per distinct uid, exactly as before.
@@ -10300,7 +10314,8 @@ export function Recruit() {
       if (held) holdGold(st.embers, gold * casts);
       coins = { gold, held };
     }
-    runRecruitMomentCues({ ...spellCastMoment(cardId, pt, recipients, casts, coins), ...(aim ? { aim } : {}) }, ctx);
+    const spent = chosen ? chosen.spent : fromHand ? dropRectsRef.current.spent : null;
+    runRecruitMomentCues({ ...spellCastMoment(cardId, pt, recipients, casts, coins), ...(aim ? { aim } : spent ? { spent } : {}) }, ctx);
     // (Edward Keg-hands' echo volley lived here until 2026-11-14: he made Ales cast extra times, so the deduped fan-out
     // was re-fired from his card per extra cast. He now multiplies an Ale's numbers on ONE cast (R-EDWARD-01), so there
     // is no repeat to show; his own On Watcher pulse still plays, `fireAleWatchers`.)
@@ -10355,7 +10370,7 @@ export function Recruit() {
     });
   };
   // A helpful Refresh (Smart Refreshes) lands in sparks instead of dust: the dust would fill the Shop's particle budget and thin them.
-  dealLandRef.current = (uid: string): void => { if (!isHelpfulDeal(run.helpfulRefresh)) puffInShop(uid, getShopDealConfig().landDust); };
+  dealLandRef.current = (uid: string): void => { if (!isHelpfulDeal(run.helpfulRefresh) && !buyoutMagic.current) puffInShop(uid, getShopDealConfig().landDust); };
 
   // Dispatch a `play` and, if it summoned token(s) (new board minions other than the played card), hold
   // their mount-pop ~0.2s so the trigger pulse reads first and the token appears right after. Runs
@@ -10391,7 +10406,7 @@ export function Recruit() {
      dust, not counted as an arrival), a spell's cast FX or sparks, a reposition's dust, a sale's Gold float and coins. */
   /** The rects the player's own drop read before the drag's body class came off (see `onUp`). `undefined` = not read
    *  for this drop (the consumer measures for itself); `null` = read, and the element was not there. */
-  const dropRectsRef = useRef<{ plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null; sold?: LookEnd | null }>(NO_DROP_RECTS);
+  const dropRectsRef = useRef<{ plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null; sold?: LookEnd | null; spent?: LookEnd | null }>(NO_DROP_RECTS);
   const presentRef = useRef<(a: PresentedAction) => void>(() => undefined);
   presentRef.current = (a: PresentedAction): void => {
     switch (a.kind) {
@@ -10433,7 +10448,7 @@ export function Recruit() {
         handCastRef.current = { cardId: a.cardId, at: a.at, when: performance.now() };
         if (a.cardId === 'displacement' && canSpellEdge()) return; // the portals are its cast (R-FX-SWAP-PORTAL-01)
         // A spell with no effect of its own that buffs the Shop: the mist leaving the pointer IS its cast (R-SHOP-STIR-01).
-        if (!spellCastFxFor(a.cardId) && !a.asksFirst && useGame.getState().run.shopStirFx?.some((r) => r.kind === 'spell' && !r.sourceUid && !r.runeId && r.cardId === a.cardId)) return;
+        if (!a.chosen?.spent && !spellCastFxFor(a.cardId) && !a.asksFirst && useGame.getState().run.shopStirFx?.some((r) => r.kind === 'spell' && !r.sourceUid && !r.runeId && r.cardId === a.cardId)) return;
         if (castBook(a.cardId, a.card)) return; // the book is its cast (R-FX-FRONT-TO-BACK-01)
         if (a.cardId === ALE_ID && castFist(a.at, (useGame.getState().run.aleRecruitFx ?? []).filter((r) => r.source.kind === 'hand'))) return; // …and the fist (R-FX-REINFORCING-ALE-01)
         if (a.targetUid) {
@@ -10443,7 +10458,7 @@ export function Recruit() {
         } else {
           // A Choose One that is about to open its prompt casts nothing yet: firing the cast FX here would flash a
           // spell that has not resolved (and would fire again on the real cast).
-          if (!a.asksFirst) fireSpellCastFx(a.cardId, a.at, a.card, true); // authored def if bound; else the generic spark
+          if (!a.asksFirst) fireSpellCastFx(a.cardId, a.at, a.card, true, undefined, a.chosen); // authored def if bound; else the generic spark
         }
         return;
       }
@@ -10629,7 +10644,7 @@ export function Recruit() {
       const to = prevWarbandGapRef.current >= 0 ? prevWarbandGapRef.current : warbandIndexAt(cx);
       // The plate is measured on the LIVE drag card (`applyDrop` runs before `setDrag(null)`, so it is still mounted).
       // (read with the drop's row snapshot, before the drag's body class came off: `dropRectsRef`, R-PERF-APM-03)
-      const plate = dropRectsRef.current.plate !== undefined ? dropRectsRef.current.plate : document.querySelector<HTMLElement>('.dragcard .cardplate')?.getBoundingClientRect() ?? null;
+      const plate = dropRectsRef.current.plate !== undefined ? dropRectsRef.current.plate : document.querySelector<HTMLElement>(`${LIVE_DRAG} .cardplate`)?.getBoundingClientRect() ?? null;
       noteDuosRelease(d, x, y, false);
       if (dropRectsRef.current.held) armFall(d.uid, dropRectsRef.current.held); // BEFORE the play: its sounds and effects wait for the landing
       playWithSummonDelay({ type: 'play', uid: d.uid, toIndex: to });
@@ -10667,7 +10682,7 @@ export function Recruit() {
   }, [replay.done, inCombat]);
   const onFreeze = useCallback((): void => dispatch({ type: 'freeze' }), [dispatch]);
   // The roll goes through `dealRefresh`: it snapshots the old offers, rolls, and deals the new ones right to left.
-  const onRefresh = useCallback((): void => dealRefresh(() => dispatch({ type: 'roll' })), [dispatch, dealRefresh]);
+  const onRefresh = useCallback((): void => { buyoutMagic.current = false; dealRefresh(() => dispatch({ type: 'roll' })); }, [dispatch, dealRefresh, buyoutMagic]);
   const onUpgrade = useCallback((): void => dispatch({ type: 'upgrade' }), [dispatch]);
   // The held-open consumed slots as a Set — memoized so an unchanged `heldConsume` keeps the row's prop stable.
   const heldUids = useMemo(() => {
@@ -11757,7 +11772,7 @@ const HandRow = memo(function HandRow({
             // still LOOKING playable (owner 2026-07-24). It now wears the same greyed padlock treatment as
             // Disco Dan's tier lock and Brackus's gold lock.
             const waveLocked = !!m.lockedUntilWave && wave < m.lockedUntilWave;
-            const locked = tierLocked || goldLocked || waveLocked;
+            const locked = tierLocked || goldLocked || waveLocked || !!m.lockedUntilEpicRune;
             const lockLabel = tierLocked
               ? `Tier ${m.lockedUntilTier}`
               : goldLocked
@@ -11765,7 +11780,9 @@ const HandRow = memo(function HandRow({
                 : waveLocked
                   // Turns left (Soren x Genesis locks a copy for 3 turns): the last locked turn reads "Next turn".
                   ? m.lockedUntilWave! - wave > 1 ? `${m.lockedUntilWave! - wave} turns` : 'Next turn'
-                  : undefined;
+                  : m.lockedUntilEpicRune
+                    ? 'Epic rune' // Guardian × Ancient of Genesis
+                    : undefined;
             return (
               <Card
                 key={m.uid}
@@ -12599,7 +12616,14 @@ const ChooseOneOverlay = memo(function ChooseOneOverlay({ overlaysHeld, run, spe
                             measure: (u) => { const el = document.querySelector<HTMLElement>(`[data-uid="${u}"]`); return el ? restingCenterOf(el) : null; },
                           });
                         }
+                        // A SPELL's option turns to light when picking it casts the spell (R-FX-CHOICE-CAST-01); one that still needs an aim only closes.
+                        const option = document.querySelector(`.disc-slot[data-ping="${CSS.escape(chooseKey(c.id, i) ?? '')}"] .card`);
+                        const before = useGame.getState().run;
                         dispatch({ type: 'chooseOne', index: i });
+                        const cast = castByChoice(before, useGame.getState().run);
+                        // The dialog is still on screen until this handler ends, so the copy is taken only when it is needed.
+                        const spent = cast && bindingFor(c.id, 'spellCast')?.def === 'spell-sparks' ? holdChosen(option) : null;
+                        if (cast) presentAction({ kind: 'cast', ...cast, at: spent ? { x: spent.x, y: spent.y } : { x: window.innerWidth / 2, y: window.innerHeight / 2 }, chosen: { spent } });
                       }}
                     />
                     <OfferSheen />

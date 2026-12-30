@@ -19335,7 +19335,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: "owner-chat", ref: "Owner, 2026-11-25", quote: "Be very precise with our movement cuts. I see some sloppy cuts there." },
       { kind: "code", ref: "scripts/locations/layers.py (cascades_specs: the hill line behind the slab, `reach`, `pull`, `clone`; `mirror`; the `move-*` proofs); apps/web/public/locations/cascades/layer0..2.webp, data.webp; docs/locations.md; .claude/skills/ascent-locations/method.md" },
     ],
-    currentBehaviour: "Fixed 2026-12-11 for the Cascades, a developer-only location. Before: the hillside behind the slab was pale cloud and stood a slab's height over the hill line, so a pale patch the slab's shape showed beside the slab from the landing to the end of the reveal. Checked on the real renderer drawn at fixed times and on an offline copy of its layer maths at five camera positions. Not changed: the reveal's camera, the shader, any other location, and the mirrored strip at the frame's foot in the first third of a second after the landing (every location has it; the shards cover most of it).",
+    currentBehaviour: "Fixed 2026-12-11 for the Cascades, a developer-only location. Before: the hillside behind the slab was pale cloud and stood a slab's height over the hill line, so a pale patch the slab's shape showed beside the slab from the landing to the end of the reveal. Checked on the real renderer drawn at fixed times and on an offline copy of its layer maths at five camera positions. Since 2026-12-29 the slab lies in the hillside's own piece (R-LOCATION-17), so it no longer slides over it at all. Not changed on 2026-12-11: the reveal's camera, the shader, any other location, and the mirrored strip at the frame's foot in the first third of a second after the landing (every location has it; the shards cover most of it).",
     enforcement: { kind: "scenario", refs: ["packages/ui/src/locationReveal/locationReveal.test.ts"], lastVerifiedAt: "2026-12-11" },
   },
   {
@@ -23068,7 +23068,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'The Ancient awakening stays light enough for a phone',
     statement:
       'On a phone the Ancient awakening is the short version: the screen darkens, the hero power explodes, and the three Ancients on offer come straight after. '
-      + 'The six sliding panels, the glyphs, embers and gathering motes are for a PC only, and a phone loads nothing for them, pictures or sounds. '
+      + 'The full awakening (the rune rings, the dark gate, the six Ancients, the older sliding panels) is for a PC only, and a phone loads nothing for them, pictures or sounds. '
       + 'A big one-off moment must never hold so much memory that the phone closes the game. The PC version is unchanged.',
     domain: 'foundation',
     status: 'approved',
@@ -23792,11 +23792,11 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'A minion played from the hand hangs, then free falls onto the board, and everything it does waits for it to land',
     statement:
       'When a minion is played from the hand, its card plate burns off where it was let go while the bare minion hangs, then the '
-      + 'minion free falls into its slot and lands flat. It keeps some of the speed of the hand, and nothing pulls it before it '
+      + 'minion free falls into its slot and lands flat. It keeps some of the speed of the hand toward its slot, and nothing pulls it before it '
       + 'is let go. The play counts at the moment of release; what the player sees and hears of it (landing dust, sounds, '
       + 'Shout, buffs, summons, destroys, Discover) starts when it touches down. While it is in the air it cannot be hovered or picked up, and it can '
-      + 'be the moment it lands. It never holds the player up: other cards can be played while it falls, and under rapid input the drop is '
-      + 'shorter, with no hang and no plate effect. A fall that is cut short lands at once and loses nothing. Minions moved on '
+      + 'be the moment it lands. It never holds the player up: other cards can be played while it falls. Every drop '
+      + 'is the same full one, however quickly cards are played. A flick is never a big drop: the card falls from the same height as one held first and from where it was let go, never carried further from its slot, and one let go far off is never snapped down in a jump. It falls in front of every other minion on the board. A fall that is cut short lands at once and loses nothing. Minions moved on '
       + 'the board, spells, Rubies and Magnetic merges do not fall.',
     domain: 'foundation',
     status: 'approved',
@@ -23806,13 +23806,17 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-23 (free fall session, the final settings)', quote: 'these settings are amazing. lets build into the game' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-23 (free fall session, tuned again in the game: hang 180, fall 120, height 4%, tilt 29, pull 135%)', quote: 'here are the free fall values. lets open a pr' },
       { kind: 'owner-chat', ref: 'Kevin, 2026-12-23 (turned off for now)', quote: 'okay let\'s revert the animation' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat, to try again in the test build with the signed-off numbers)', quote: 'make sure it has exactly the settings i had saved for it' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (card drop thread)', quote: 'something is janky when i flick the cards from hand. i cant recreate it in the artifact. i can send a video if helpful. but the cards suddenly drop from really far away' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (card drop thread)', quote: 'were you able to diagnose the big flicks? we need this removed completely' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat, with the final settings: hang 70, fall 60, throw 55%, slot pull 165%, the rest unchanged)', quote: 'here are the drop speed values' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat)', quote: 'can we remove the "fast drop" functionality for now? just toggle it off?' },
       { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, coalesceDrift.ts; packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:
-      'Turned off from 2026-12-23 on the owner\'s word, and to be judged again later. For now a minion slides into its slot in '
-      + 'about 0.12 s and everything it does starts at once. The statement above holds whenever the drop is switched back on '
-      + '(FREE_FALL_ON in freeFall.ts).',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-23' },
+      'Conforms from 2026-12-29, with the numbers he sent that day. Turned off between those dates: a minion slid into its '
+      + 'slot in about 0.12 s and everything it did started at once (FREE_FALL_ON in freeFall.ts is the switch). The shorter drop for quick plays is built but switched off for now (FAST_DROP_ON, same file). Under reduced motion it still slides.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-CI-NIGHTLY-01',
@@ -24221,6 +24225,208 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'Ten changes are merged and the tenth breaks a test. Shipping the newest that passed releases the other nine and names the tenth as left out.',
     currentBehaviour: 'Conforms in code from 2026-12-28 (npm run ship -- --green, or --commit <id>); no real ship has used it yet.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts', 'apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-28' },
+  },
+  {
+    id: 'R-DRAG-LIVE-01',
+    title: 'What a drop does starts from the card just let go, never from a copy of an earlier one',
+    statement:
+      'When a card is let go, its fall, slide and effects start from where that card is. An effect may leave a copy of an earlier card on '
+      + 'screen (a sold minion turning to light, a passed card in flight); such a copy is never taken for the card in the hand of the player.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (card drop thread)', quote: 'the cards suddenly drop from really far away' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat, with a clip of it)', quote: 'it wasnt just from flicking hard, it would just randomly glitch it seemed' },
+      { kind: 'code', ref: 'packages/ui/src/liveDrag.ts (LIVE_DRAG); packages/ui/src/moveFx/moveFx.ts (holdSold); PR 3415' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-29. Before, a minion played within about a second of a sale fell from where the other one was sold, because the '
+      + 'sold copy was found first.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/liveDrag.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-PERF-FX-LINK-01',
+    title: 'Preparing an effect at boot never makes the page wait for the graphics driver',
+    statement:
+      'On desktop an effect that is warmed up ahead of its first play has its GPU program built in the background. The page asks for the result '
+      + 'only once the driver says it is ready, so a warm-up never holds up a frame, on the boot splash or on the title after it. Programs the '
+      + 'browser already has in its cache are sent in larger groups, so waiting politely never makes a later launch slower. An effect '
+      + 'that plays before its program is ready builds it on the spot. Where the browser cannot build in the background, and on phones, the '
+      + 'warm-up builds it directly.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, performance pass request, 2026-12-29', quote: 'open a new thread for a performance pass / code review of the entire game' },
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md, memory fps-bar-160)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/ui/src/fx/backgroundLink.ts; packages/ui/src/fx/shaderPool.ts (linkShader); packages/ui/src/fx/playDef.ts (whenFxPrewarmed waits for the queue)' },
+    ],
+    example: 'From v0.2.38 to 2026-12-29 the effects went from 33 different programs at boot to 102, and about 97 of the 234 builds landed after the title appeared.',
+    currentBehaviour: 'Conforms from 2026-12-29 for every program warmed through linkShader. PARTIAL: the few filters Pixi warms by drawing them once still build directly. Measured on an RTX 4080 SUPER in Chrome (2 runs each): first-launch splash 29.1 s before, 19.8 s after; worst title frame 167 ms before, 8 ms after. That build made a second launch about 1 s slower (18.7 s, 17.8 s before); the larger groups for cached programs answer that and are not yet measured on a real card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/backgroundLink.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-PERF-SEAT-SLICES-01',
+    title: 'Generated opponents are built a few milliseconds at a time',
+    statement:
+      'A generated opponent\'s recording is built in short slices during the opening Shop, never as one block. How it is cut never changes a '
+      + 'board: the recording is the same, action for action, as one built in a single go. The opening Shop may '
+      + 'show an opponent who is only part built. A round that is fought finishes every opponent first, so a save always holds their boards.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, performance pass request, 2026-12-29', quote: 'open a new thread for a performance pass / code review of the entire game' },
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md, memory fps-bar-160)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/sim/src/snapshot.ts (autoplaySteps); packages/sim/src/lobby/seats.ts (buildRecording); packages/sim/src/lobby/runLobby.ts (warmLobbySeatStep); packages/ui/src/store.ts (warmLobbyDrivers)' },
+    ],
+    example: 'Seven generated opponents used to be seven blocks of 50 to 90 ms in the first Shop, 12 or more dropped frames each at 240 Hz.',
+    currentBehaviour: 'Conforms from 2026-12-29. One action is never split, so a slice can run past its 1.5 ms budget: on a cloud machine the middle slice was 3.3 ms, 99 in 100 were under 12 ms and the longest was 24 ms.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/seatSlices.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-PERF-CHECK-ALIVE-01',
+    title: 'A speed check plays whole games, and fails when its bot gets stuck',
+    statement:
+      'The headless speed checks time real play from the first round to the last. When the bot that plays them meets a choice it cannot answer, '
+      + 'the check fails and names the hero, the seed and the round. It never goes on timing refused actions.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, performance pass request, 2026-12-29', quote: 'open a new thread for a performance pass / code review of the entire game' },
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md, memory fps-bar-160)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/tools/src/perfBot.ts (nextAction, assertMoved, playRun); packages/tools/src/perf.ts; packages/tools/src/perf-late-game.ts' },
+    ],
+    example: 'npm run perf stood in front of the Runeforge on turn 6 with every hero, and perf:late in front of the Ancient awakening on round 9, both reporting "within budget".',
+    currentBehaviour: 'Conforms from 2026-12-29 for npm run perf and npm run perf:late.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/perfBot.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-PERF-SHOP-OPEN-01',
+    title: 'Opening the Shop does only the work that frame needs',
+    statement:
+      'When a game opens its first Shop, that moment pays only for the screen the player is about to see. The first opponent is played as '
+      + 'far as round 1, never through their whole game, and their boards are the ones their finished recording holds. Nothing '
+      + 'reads the page\'s layout inside the commit unless the first picture needs it: a position that only a later animation uses, or that a '
+      + 'corner button sits on, is read just before the next paint. A sound the Shop cannot need yet is prepared on idle time.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, performance pass request, 2026-12-29', quote: 'open a new thread for a performance pass / code review of the entire game' },
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md, memory fps-bar-160)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/seats.ts (recordingUpTo, recordRun.prepare, recordingFieldsBoard); packages/ui/src/LobbyPanel.tsx (the reflow\'s first read); packages/ui/src/friends/dock/bottomLeft.ts (useBottomLeftAnchor); packages/ui/src/sfx.ts (warmWipeGate)' },
+    ],
+    example: 'Drawing the lobby rail for the first time used to play the first opponent\'s whole recorded game, only to name them as your next fight.',
+    currentBehaviour: 'PARTIAL from 2026-12-29. The enforced part is the opponent: seating a table and naming the first opponent builds no whole recording, and every early board equals the finished recording\'s. The layout reads and the sound have no test of their own. Seating generated opponents still checks each one inside the hero pick.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/seatSlices.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-ANCIENT-AWAKENING-01',
+    title: 'The Calling of the Ancients is one scene, from the hero power to the choice',
+    statement:
+      'On a PC, three wispy rings of silk-like light lock round the hero power, with no hard or runic lines, the ring flies open over the Shop, and inside it the six Ancients stand dark, lit only from behind. '
+      + 'Their eyes light in pairs, the light comes up, and the three on offer grow to fill the screen under a white "Choose an Ancient" with a tight dark shadow and no outline. '
+      + 'During the choice the Ancients ripple only a little; the one the player points at gets a stronger light behind it, and the others turn darker and less colourful. '
+      + 'Every sound lands on what it belongs to. No effect shows the edge of its box, and no line between two panels is jagged. '
+      + 'A computer that cannot draw it gets the older six panels, and the choice always comes.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code project thread 2026-12-28 (the rune gate)', quote: 'can we do the rune gate effect, but it opens to the backlit sillouettes of the ancients' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the rings: same spin and timing, a softer look)', quote: 'arent such hard lines and runic? and instead a bit more whispy and aura esque' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (picking from smoke, tendrils, silk, aura and runes)', quote: 'i like silk!' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the title)', quote: 'remove the stroke and put a dark and tight drop shadow behind the choose an ancient text.' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the choice, after trying it)', quote: 'can we reduce the ripple effect on the ancients during the pick phase? and can we have the ancient that is not being highlighted darkened and less saturated, and the one that is highlighted have its backlight increased?' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-28 (box edges)', quote: 'i can see hard lines on the edge of various effects, like boxes' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2026-12-29 (the line between panels)', quote: 'the only issue im having visually is this really jagged line that forms between the wipe and choice section' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/awakening/ (show.ts, awakeningSound.ts, awakeningStage.ts); AncientGate.tsx; AncientOffer.tsx (thrones)' },
+    ],
+    currentBehaviour:
+      'Conforms in code from 2026-12-29. The sounds are the owner\'s own mix, clip for clip. '
+      + 'PARTIAL: the soft edges of the glows were checked by eye on filmed frames, not by a test. Phones and reduced motion keep their short versions (R-ANCIENT-PHONE-MEMORY-01).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/ancientAwakening.test.tsx'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-ANCIENT-FIRST-DRAW-01',
+    title: 'Nothing in the Ancient scenes holds a frame the first time it is drawn',
+    statement:
+      'The Ancient plate and the choice of an Ancient never freeze the game the first time a browser shows them. '
+      + 'The light round the hero power when the Ancient is one point away, the thin line under each Ancient\'s name, the two flashes of a pick and the six names are finished pictures, loaded ahead of time, and the light at the feet of the one pointed at belongs to the scene\'s own canvas. None of them is a blend the browser has to build on the spot.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/plateArt.ts, ancientPlate.css, ancients.css; scripts/ancient-light-art.py. Traced on the owner\'s PC 2026-12-29: the first draw of each gradient held the graphics card for about 160 ms' },
+    ],
+    currentBehaviour:
+      'Conforms in code from 2026-12-29. PARTIAL: the test holds the pictures in place, but the frame times themselves can only be measured on a real graphics card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/AncientPlate.test.tsx'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-ANCIENT-TARGET-01',
+    title: 'What the mouse is on is the Ancient it lights, describes and picks',
+    statement:
+      'While choosing an Ancient, the picture, the name and words, the light and the click under the pointer all belong to the same Ancient, whatever order the game offers them in, '
+      + 'and each one answers to exactly the panel the player sees, slanted edges included.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code project thread 2026-12-29 (trying the new choice)', quote: 'the select was all weird with the ancients. i couldnt accurately target each ancient with my mouse' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/awakening/show.ts (castOrder); AncientOffer.tsx (Reveal); awakeningStage.ts; ancients.css (.anc-offer.thrones .anc-card::after)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-29. The order is held by a test; the slanted edges were checked in a browser at four window sizes, not by a test.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/ancientAwakening.test.tsx'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-LOCATION-17',
+    title: 'What stands in a location moves with the ground at its foot',
+    statement:
+      "In a location's parallax, everything that stands on something has the depth of what it stands on, where it touches it: a boat moves with the water under its hull, steps with the "
+      + 'waterline they go down to, a building with the wall it is joined to. Anything upright has one depth from its foot to its top, so it never leans or bends; only ground and water ease from one depth to another. A floor or a lake that runs toward the viewer comes nearer as it does; it is never one flat backdrop that '
+      + 'things slide across. Nothing in the painting is lost at rest.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29', quote: 'we need to fix the sunken archive parallax effect. it looks TERRIBLE' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29', quote: 'Amazing thank you for the parallax fix. Can you do the same review and fix on the other zones' },
+      { kind: 'code', ref: 'scripts/locations/layers.py (sunken_specs, lakebed, forgebed, grotto, courtyard, settle, between); packages/ui/src/locationReveal/locations.ts (LocationDef.lake, LocationDef.floor); revealShaders.ts fsScene (LK, PLN); apps/web/public/locations/' },
+    ],
+    currentBehaviour:
+      'Fixed 2026-12-29 for The Sunken Archive. Before: its lake was flat at depth 0 while the rotunda, boat, reeds and altar moved at 0.06 to 0.25, the rotunda slid against its own gallery, and the '
+      + 'rock at the bottom right was cut off in a straight line. The altar (0.25) stands on water at about 0.23. The other locations were reviewed the same day and fixed: The Emberforge (road and lava were flat under the crucible and pillar), '
+      + 'The Underbelly (its tower, dock legs and stone bridge bent), Cascades (the fallen slab slid over its hillside), the Scrapyard (crates by the path leaned) and Terys Gate (no depth at all). '
+      + 'The Outskirts and the Rune Barriers needed no change.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/locationReveal/locationReveal.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-LOCATION-18',
+    title: "Nothing behind hero select's blur is sharper than the blur",
+    statement: "Hero select's background is out of focus as a whole. Water, light and every other movement in it is as soft as the picture: no fine line, streak or hard edge shows through, and water never draws over what stands in front of it.",
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-29 (screenshot of The Sunken Archive)', quote: 'there are also some water effects that are showing throught he blur while on the hero select screen' },
+      { kind: 'code', ref: 'packages/ui/src/locationReveal/revealShaders.ts (swell, rippleSoft, wetSoft); placeGl.ts; scripts/locations/watermap.py (`covered`)' },
+    ],
+    currentBehaviour:
+      "Fixed 2026-12-29 in every location's hero select. Before: the blurred water used the reveal's perspective ripples, which squeeze to hairlines at the far left and right of a wide lake. Water is kept off "
+      + 'nearer pieces only where the map says so (The Sunken Archive); the motes keep their own small soft edge.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/locationReveal/locationReveal.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-ANCIENT-SHARP-01',
+    title: 'The Calling of the Ancients is as sharp as the screen it is played on',
+    statement:
+      'The Calling is drawn with every pixel the screen has, up to 4K, and never drawn small and stretched. The paintings of the six Ancients hold enough detail for a 4K screen, '
+      + 'and each computer loads them only as large as its own screen shows them. A computer that cannot keep up may draw fewer pixels, never fewer frames.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code project thread 2026-12-29 (sharper Ancients)', quote: 'how possible is it to get new images of the ancients in higher resolution through higgsfield?' },
+      { kind: 'owner-chat', ref: 'Mike, same project 2026-12-29 (full-size drawing, and all three layers of all six)', quote: 'just do them all' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/awakening/sharpness.ts (canvasScale, sheetScale), awakeningStage.ts, shaders.ts (blur levels follow the sheet size); packages/ui/src/art/ancients/panels/' },
+    ],
+    currentBehaviour:
+      'Conforms in code from 2026-12-29 (before that the canvas stopped at 1920 x 1200 pixels). PARTIAL: the tests hold the sizes; the frame rate at 1440p and 4K can only be measured on a real graphics card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/awakening/sharpness.test.ts', 'packages/ui/src/artMaxSize.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-CI-WORKTREE-01',

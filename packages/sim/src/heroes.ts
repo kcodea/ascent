@@ -130,7 +130,7 @@ export interface HeroDef {
    *  The owner's "archive" rulings all land here (Fi + Coran 2026-08-28, Void 2026-09-16, and the 2026-09-24
    *  batch: Aevor, Cindara, Devourer, Emissary, Fibbsy, Harlan, Odelle, Tiff, Underdweller, Runesmith,
    *  Guardian, Foreman Flint, Gorun, Jensen, Membrance, Pete, Rayse, Sable, Yirin). Restore a hero by deleting
-   *  its flag. Several of those have since been restored (Rayse among them): the live `wip: true` flags are the
+   *  its flag. Several of those have since been restored (Rayse, and Fibbsy, Harlan, Odelle and Tiff on 2026-12-29): the live `wip: true` flags are the
    *  truth, never this list. */
   wip?: boolean;
   /** PRACTICE-ONLY: playable, but withheld from PLAY mode — the Ascent picker and generated rival seats.
@@ -490,7 +490,6 @@ export const HEROES: HeroDef[] = [
   },
   {
     id: 'tiff',
-    wip: true, // ARCHIVED 2026-09-24 (owner: "Archive these heroes ... they should only show in scene builder"). See `HeroDef.wip`.
     tribes: ['dragon'], // Dragon Tamer Discovers a Dragon — no pool without them (owner 2026-09-10: "Tiff for Dragons")
     name: 'Tiff',
     blurb: 'Every wyrm answers her whistle, and the tavern picks up the tab.',
@@ -867,7 +866,6 @@ export const HEROES: HeroDef[] = [
   },
   {
     id: 'odelle',
-    wip: true, // ARCHIVED 2026-09-24 (owner: "Archive these heroes ... they should only show in scene builder"). See `HeroDef.wip`.
     name: 'Odelle',
     blurb: 'She curates the row. Nothing beside anything it merely repeats.',
     resolve: 30,
@@ -881,7 +879,6 @@ export const HEROES: HeroDef[] = [
   },
   {
     id: 'harlan',
-    wip: true, // ARCHIVED 2026-09-24 (owner: "Archive these heroes ... they should only show in scene builder"). See `HeroDef.wip`.
     name: 'Harlan',
     blurb: 'He does not browse. He buys the shelf.',
     resolve: 30,
@@ -983,7 +980,7 @@ export const HEROES: HeroDef[] = [
   },
   {
     id: 'fibbsy',
-    wip: true, // ARCHIVED 2026-09-24 (owner: "Archive these heroes ... they should only show in scene builder"). See `HeroDef.wip`.
+    tribes: ['kobold'], // Ruby Wealth: Rubies are the Kobolds' line (owner 2026-12-29: "tribe specific heroes ... only ... in locations with those tribes active")
     name: 'Fibbsy',
     blurb: 'Turns a single coin into a fistful of gems, twice over, every morning.',
     resolve: 30,

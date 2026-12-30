@@ -3,9 +3,10 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cutTable, mend, fall, type Pose } from './pieces';
-import { nothingToDraw, rowsAway, takenPose, turnBy, wordsAlpha, type SceneState } from './scene';
+import { nothingToDraw, outOfFocus, rowsAway, takenPose, turnBy, wordsAlpha, type SceneState } from './scene';
+import { FC } from './shaders';
 import { breakSupported, forgeStage } from './stage';
-import { BOARD_BACK_MS, MINIONS_BACK_MS, OPEN_END, PICK_END, READY_MS, realOf, warp } from './timing';
+import { BOARD_BACK_MS, MINIONS_BACK_MS, OPEN_END, PEEK_MS, PICK_END, READY_MS, RETURN_MS, realOf, warp } from './timing';
 
 const state = (o: Partial<SceneState>): SceneState => ({ epic: false, T: 0, o: 1e6, r: 1e9, p: -1, k: 0, kb: false, ka: 1e9, sel: 0, h: [], m: [0, 0], now: [], old: [], px: [], py: 0, slot: [0, 0], slotR: 27, cam: [0, 0, 1], ...o });
 const pose = (): Pose => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, b: 0, v: 0, since: 0, p: table[0]! });
@@ -82,6 +83,40 @@ describe('the breaking Runeforge (R-RUNEFORGE-BREAK-01)', () => {
   });
   it('a re-rolled rune shows its new face only past the middle of its turn', () => {
     for (let i = 0; i < 5; i++) { const at = turnBy(i) - 55 * i; expect(at).toBeGreaterThan(180); expect(at).toBeLessThan(220); }
+  });
+  it('Inspect the board and Back to the runes are quick', () => {
+    expect(PEEK_MS).toBeLessThanOrEqual(500);
+    expect(RETURN_MS).toBeLessThanOrEqual(600);
+  });
+  it('the scenery and the hand blur behind the runes, once, and never the board', () => {
+    expect([outOfFocus(state({ o: 0 }), false), outOfFocus(state({ o: 900 }), false), outOfFocus(state({}), false)]).toEqual([false, true, true]);
+    expect([outOfFocus(state({ k: 0.1 }), true), outOfFocus(state({ k: 1 }), false), outOfFocus(state({ k: 0.9, kb: true }), false)]).toEqual([false, false, true]);
+    expect([outOfFocus(state({ p: 100 }), false), outOfFocus(state({ p: 1200 }), false)]).toEqual([true, false]);
+    const css = readFileSync(join(__dirname, 'runeforgeBreak.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const blurs = css.split('}').filter((r) => /filter: blur/.test(r)).map((r) => r.split('{')[0]!.trim());
+    expect(blurs).toEqual(['.rfb-soft > .boardbg-tex', 'body.rfb-blur .row.hand']);
+    expect(css).not.toContain('backdrop-filter');
+  });
+  it('the card light stops at the price coin, and the runes are drawn at the pixels of the screen itself', () => {
+    expect(FC).toContain('coin.z*size.x');
+    const src = readFileSync(join(__dirname, 'stage.ts'), 'utf8');
+    expect(src).toMatch(/MAX_OUT = 2160/);
+    expect(src).toMatch(/this\.G!\.size\(.*PHONE_SCENE \? 0 : 4, .*ch\);/);
+  });
+  it('the pills are placed off the clock bar itself, each held by its inner end', () => {
+    const src = readFileSync(join(__dirname, 'stage.ts'), 'utf8'), css = readFileSync(join(__dirname, 'runeforgeBreak.css'), 'utf8');
+    expect(src).toContain("put(root, 'reroll', [bl - PILL_GAP, bm]); put(toggle, 'look', [br + PILL_GAP, bm]);");
+    expect(css).toMatch(/\.forge-actions \{[^}]*translate\(-100%, -50%\)/);
+    expect(css).toMatch(/\.rfb-toggle \{ left[^}]*translate\(0, -50%\)/);
+    expect(css).toContain('body.rfb-open .tvbwrap .tvb-cost { opacity: 0 !important; }');
+  });
+  it('the notch in the rim sits under the Freeze gem', async () => {
+    const { default: sharp } = await import('sharp');
+    const { data, info } = await sharp(join(__dirname, '../../../../apps/web/public/runeforge/edge.webp')).raw().toBuffer({ resolveWithObject: true });
+    // edge.webp covers 1184 scene units from x 216, y 104; the gem's middle is at scene x 808.7 at every window size
+    const k = info.width / 1184, y = Math.round((195 - 104) * k), dark: number[] = [];
+    for (let x = Math.round((740 - 216) * k); x < (880 - 216) * k; x++) if (data[(y * info.width + x) * info.channels]! < 128) dark.push(x / k + 216);
+    expect(Math.abs((dark[0]! + dark[dark.length - 1]!) / 2 - 808.5)).toBeLessThan(1);
   });
   it('without WebGL 2 the plain forge stays, and nothing is held', async () => {
     expect(breakSupported()).toBe(false);

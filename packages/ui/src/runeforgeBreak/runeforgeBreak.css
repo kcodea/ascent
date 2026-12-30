@@ -13,6 +13,21 @@ body.rfbreak .goldpill { z-index: 160; }
 .zone.rfb-cut { clip-path: var(--rfb-clip); pointer-events: none; }
 .zone.rfb-out { visibility: hidden; }
 
+/* the scenery and your hand go a little out of focus behind it; the board, its fittings, the heroes and their numbers stay sharp. The
+   scenery's blur sits on a plain child of the fading layer, so it is painted once (stage.ts, soften). */
+.rfb-soft { position: absolute; inset: 0; z-index: -1; opacity: 0; will-change: opacity; transition: opacity 0.28s ease; pointer-events: none; }
+.rfb-soft > .boardbg-tex { filter: blur(calc((var(--bd-blur, 0px) + 5px) * var(--scale))); }
+body.rfb-blur .rfb-soft { opacity: 1; }
+body.rfbreak .row.hand { transition: filter 0.28s ease; }
+body.rfb-blur .row.hand { filter: blur(calc(5px * var(--scale))); }
+html[data-phone-gpu] body.rfb-blur .row.hand { filter: none; opacity: 0.4; }
+
+/* the Tier up price hangs over the hole's edge, where the light would cut it in half */
+.tvbwrap .tvb-cost { transition: opacity 0.12s ease-out; }
+body.rfb-open .tvbwrap .tvb-cost { opacity: 0 !important; }
+/* on a phone the bigger Re-roll pill lies over the Tier label too (the pips still show the tier) */
+html[data-touch-small] body.rfb-open .tvbwrap .tvb-tierpill { opacity: 0 !important; }
+
 /* `!important`: this one layout replaces the plain panel's, whose desktop, touch and phone rules are each placed by hand. */
 .forge-ov.rfb { background: none !important; scale: none !important; transform: none !important; animation: none !important; }
 .forge-ov.rfb::before, .forge-ov.rfb .forge-panel::before { display: none !important; }
@@ -43,9 +58,9 @@ body.rfbreak .goldpill { z-index: 160; }
 .forge-ov.rfb .forge-banner::after { right: auto; left: calc(100% + 18px * var(--rfb-k)); transform: scaleX(-1); }
 .forge-ov.rfb .rf-subtitle { font-size: calc(14px * var(--rfb-k)) !important; letter-spacing: 0.2em; color: #e6dbf2; text-shadow: 0 1px 5px rgba(8, 5, 14, 0.95); white-space: nowrap; }
 
-/* the pills, either side of the clock; finger sized on a phone */
-.forge-ov.rfb .forge-actions { position: absolute; left: var(--rfb-reroll-x); top: var(--rfb-reroll-y); margin: 0 !important; transform: translate(-50%, -50%); }
-.disc-toggle.rfb-toggle { left: var(--rfb-look-x, 50%) !important; top: var(--rfb-look-y, 7%) !important; translate: none !important; scale: none !important; transform: translate(-50%, -50%) !important; animation: none; }
+/* the pills, either side of the clock, each held by the end next to it; finger sized on a phone */
+.forge-ov.rfb .forge-actions { position: absolute; left: var(--rfb-reroll-x); top: var(--rfb-reroll-y); margin: 0 !important; transform: translate(-100%, -50%); }
+.disc-toggle.rfb-toggle { left: var(--rfb-look-x, 61%) !important; top: var(--rfb-look-y, 7%) !important; translate: none !important; scale: none !important; transform: translate(0, -50%) !important; animation: none; }
 .forge-ov.rfb .forge-reroll, .disc-toggle.rfb-toggle {
   --_p: calc(var(--rfb-k, 1.2) * var(--rfb-pill, 1)); zoom: 1 !important; font-size: calc(18px * var(--_p)) !important; padding: calc(9px * var(--_p)) calc(24px * var(--_p)) !important; border-radius: 99px; white-space: nowrap;
 }

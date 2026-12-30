@@ -18,8 +18,8 @@ const TIMING: Record<Phase, readonly Stretch[]> = {
     { from: 760, to: 1700, ms: 1690 }, // the board rebuilds
     { from: 1700, to: 2480, ms: 1180 }, // it settles and the minions return
   ],
-  hide: [{ from: 0, to: 820, ms: 1350 }], // the board closes for a peek
-  show: [{ from: 0, to: 820, ms: 1590 }], // and opens again
+  hide: [{ from: 0, to: 820, ms: 480 }], // the board closes for a peek (owner 2026-12-30: 1350 was "way too slow")
+  show: [{ from: 0, to: 820, ms: 560 }], // and opens again (was 1590)
   reroll: [{ from: 0, to: 720, ms: 1010 }],
 };
 /** Real ms to scene ms. Past the last stretch the clock runs 1:1. */
@@ -44,6 +44,10 @@ export const PICK_END = 2480;
 export const REROLL_END = 720;
 export const PEEK_MS = realOf('hide', 820);
 export const RETURN_MS = realOf('show', 820);
+/** The last glow of a closed board goes at this many times the scene's own speed. */
+export const PEEK_TAIL = 2;
+/** The peek's two clips are longer than the motion now: each fades out over this long once the board has stopped. */
+export const PEEK_FADE_MS = 320;
 /** A press counts from here: the runes are up, the last of the cooling still plays. */
 export const READY_MS = realOf('open', OPEN_END) - 250;
 export const REROLL_READY_MS = realOf('reroll', REROLL_END) - 200;

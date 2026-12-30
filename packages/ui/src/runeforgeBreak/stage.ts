@@ -5,9 +5,9 @@ import { rectToStage, stageHost, toStage } from '../stage';
 import { artOf, paintCard } from './cardPaint';
 import { BreakGL } from './gl';
 import { clamp } from './math';
-import { BreakScene, nothingToDraw, rowSlide, rowsAway, turnBy, wordsAlpha, type SceneState } from './scene';
+import { BreakScene, nothingToDraw, outOfFocus, rowSlide, rowsAway, turnBy, wordsAlpha, type SceneState } from './scene';
 import { H, W } from './shaders';
-import { BOARD_BACK_MS, MINIONS_BACK_MS, OPEN_END, PEEK_MS, PICK_END, READY_MS, REROLL_READY_MS, RETURN_MS, realOf, warp } from './timing';
+import { BOARD_BACK_MS, MINIONS_BACK_MS, OPEN_END, PEEK_FADE_MS, PEEK_MS, PEEK_TAIL, PICK_END, READY_MS, REROLL_READY_MS, RETURN_MS, realOf, warp } from './timing';
 
 /**
  * THE BREAKING RUNEFORGE, ON THE LIVE BOARD. Owns the canvas, the clocks and the few live elements that move with the scene (the two
@@ -21,6 +21,10 @@ export type BreakPhase = 'idle' | 'opening' | 'choosing' | 'picking';
 /** `target`: where the rune's new badge is on screen, once the buy has put it there. `onSlam`: the mote has hit it. */
 export interface PickInfo { target: () => { x: number; y: number } | null; onSlam: () => void }
 const ROWS: readonly number[] = PHONE_SCENE ? [640, 540, 450] : [1440, 1260, 1080, 900, 720];
+/** Most rows of real pixels the canvas has. */
+const MAX_OUT = 2160;
+/** Picture px a card is painted with for each real pixel it covers: enough to stay sharp leaning, floating and under the pointer. */
+const CARD_OVER = 1.6;
 /** Longest one heavy frame may take before the canvas gets fewer rows, and before the machine gets the plain forge (ms). */
 const STEP_MS = 3.2, SLOW_MS = 14;
 /** The most a pick moves on in one frame (ms at full speed). */
@@ -32,9 +36,13 @@ const GAIN = 0.85;
 /** Where the board's picture (3840 x 2143) lies in the scene (1600 x 900). */
 const ART = { x: -258.34, y: -137.51, w: 2116.68 };
 /** Scene places the page's own pieces are laid out on. */
-const SPOT = { cards: [805, 392], cardW: 214, pitch: 236, title: [806, 684], reroll: [584, 64], look: [1031, 64] } as const;
-/** ...and on a phone, whose pills are bigger and whose cards stand a little higher, clear of the Gold. */
-const SMALL_SPOT = { cards: [805, 384], reroll: [520, 66], look: [1095, 66] } as const;
+const SPOT = { cards: [805, 392], cardW: 214, pitch: 236, title: [806, 684] } as const;
+/** ...and on a phone, whose cards stand a little higher, clear of the Gold. */
+const SMALL_SPOT = { cards: [805, 384] } as const;
+/** The clock's bar, when the page has none to measure: left, right, middle. */
+const CLOCK = [627, 973, 68] as const;
+/** Room between the bar and a pill (scene px): the pill's gold stud stands 9 out of its end. */
+const PILL_GAP = 20;
 const SLOT_R = 0.3525;
 
 let failed = false;
@@ -147,7 +155,9 @@ class Stage {
   private rowsCap = 1080;
   private fit(rows: number): void {
     const w = window.innerWidth, h = window.innerHeight, r = Math.min(rows, Math.round(h * Math.min(window.devicePixelRatio || 1, 2)));
-    this.G!.size(Math.max(2, Math.round((w / h) * r)), Math.max(2, r), PHONE_SCENE ? 0 : 4);
+    // the canvas itself is always the screen's own pixels, so the words on the runes stay sharp however few rows the scene can afford
+    const ch = Math.max(2, r, Math.min(MAX_OUT, Math.round(h * Math.min(window.devicePixelRatio || 1, 2))));
+    this.G!.size(Math.max(2, Math.round((w / h) * r)), Math.max(2, r), PHONE_SCENE ? 0 : 4, Math.max(2, Math.round((w / h) * ch)), ch);
   }
 
   /** Measure the live board: where the scene lies on it, where the cards, the pills and the slot are. */
@@ -171,7 +181,10 @@ class Stage {
       const toggle = document.querySelector<HTMLElement>('.rfb-toggle');
       for (const e of [root, toggle]) e?.style.setProperty('--rfb-k', toStage(k).toFixed(4));
       const small = document.documentElement.hasAttribute('data-touch-small'), spot = small ? { ...SPOT, ...SMALL_SPOT } : SPOT;
-      put(root, 'cards', spot.cards); put(root, 'title', SPOT.title); put(root, 'reroll', spot.reroll); put(toggle, 'look', spot.look);
+      put(root, 'cards', spot.cards); put(root, 'title', SPOT.title);
+      // each pill stands clear of its end of the clock's bar, wherever the page has it: the inner end is the fixed one
+      const bar = document.querySelector('.statcell.time')?.getBoundingClientRect(), [bl, br, bm] = bar?.width ? [(bar.left - x) / k, (bar.right - x) / k, (bar.top + bar.height / 2 - y) / k] : CLOCK;
+      put(root, 'reroll', [bl - PILL_GAP, bm]); put(toggle, 'look', [br + PILL_GAP, bm]);
       if (row && card?.offsetWidth) {
         const cw = card.offsetWidth, ch = card.offsetHeight;
         // on a phone the cards grow past the hole: their words must read
@@ -251,7 +264,7 @@ class Stage {
     void this.prepare().then((ok) => {
       window.clearTimeout(late);
       if (!ok || epoch !== this.epoch || this.phase === 'idle' || !this.canvas) return;
-      stageHost().appendChild(this.canvas);
+      stageHost().appendChild(this.canvas); this.soften();
       this.fit(this.rowsCap); this.measure(); this.repaint(offer);
       window.addEventListener('resize', this.onResize);
       if (!o.seen) this.sound('open');
@@ -306,7 +319,7 @@ class Stage {
       void artOf(el).catch(() => null).then((a) => { this.waiting = false; if (epoch !== this.epoch || this.arts.has(id)) { a?.close(); return; } if (a !== undefined) this.arts.set(id, a); });
       return;
     }
-    const k = this.map.k, box = el.getBoundingClientRect(), res = Math.min(2.5, ((box.width / (el.offsetWidth || 1)) * G.canvas.height * 1.15) / window.innerHeight);
+    const k = this.map.k, box = el.getBoundingClientRect(), res = Math.min(3, ((box.width / (el.offsetWidth || 1)) * G.canvas.height * CARD_OVER) / window.innerHeight);
     const out = paintCard(el, id, 1 / k, res, !el.classList.contains('cantafford'), pic);
     if (!out) return;
     this.toPaint.shift();
@@ -367,7 +380,9 @@ class Stage {
   private end(fade = false): void {
     this.epoch++; window.clearTimeout(this.dropT); cancelAnimationFrame(this.raf); this.raf = 0;
     window.removeEventListener('resize', this.onResize);
-    this.slide(0); this.lift(false); this.rows = []; this.rowsAt = 0; this.unturned.clear(); this.cover(false); this.say(false); window.clearTimeout(this.lateT); this.hush(180);
+    this.slide(0); this.lift(false); this.rows = []; this.rowsAt = 0; this.unturned.clear(); this.cover(false); this.clear(false); this.blur(false); this.say(false);
+    { const soft = this.soft; this.soft = null; if (soft) window.setTimeout(() => soft.remove(), 320); }
+    window.clearTimeout(this.lateT); this.hush(180);
     document.body.classList.remove('rfbreak'); document.body.style.transform = ''; document.body.style.willChange = '';
     const cv = this.canvas, gl = this.G?.gl;
     this.canvas = null; this.G = null; this.scene = null; this.loading = null; this.pickInfo = null; this.root = null; this.heard = null; this.toPaint = []; this.upload = []; this.waiting = false; this.dir = 0;
@@ -380,6 +395,20 @@ class Stage {
   private cover(on: boolean): void {
     if (on && !this.shield) { this.shield = document.createElement('div'); this.shield.className = 'rfb-shield'; stageHost().appendChild(this.shield); }
     else if (!on) { this.shield?.remove(); this.shield = null; }
+  }
+  private cleared = false;
+  /** While the hole is open, what hangs over its edge and has no use now (the Tier up price) fades out: the light would cut it in half. */
+  private clear(on: boolean): void { if (on !== this.cleared) { this.cleared = on; document.body.classList.toggle('rfb-open', on); } }
+  private blurred = false;
+  private soft: HTMLElement | null = null;
+  private blur(on: boolean): void { if (on !== this.blurred) { this.blurred = on; document.body.classList.toggle('rfb-blur', on); } }
+  /** A second copy of the backdrop, already blurred, that only fades in and out over the sharp one: the blur is painted once, never a frame. */
+  private soften(): void {
+    if (this.soft?.isConnected) return;
+    const tex = document.querySelector<HTMLElement>('.boardbg:not(.boardbg--combat) > .boardbg-tex');
+    if (!tex) return;
+    this.soft = document.createElement('div'); this.soft.className = 'rfb-soft'; this.soft.setAttribute('aria-hidden', 'true');
+    this.soft.appendChild(tex.cloneNode(false)); tex.after(this.soft);
   }
   private up = false;
   private say(on: boolean, up = false): void {
@@ -424,10 +453,11 @@ class Stage {
     if (this.dir) {
       real.k = clamp(real.k + (this.dir * dt) / (this.dir > 0 ? PEEK_MS : RETURN_MS));
       s.kb = this.dir < 0; s.ka = 1e9;
+      if (this.dir > 0 ? real.k >= 1 : real.k <= 0) { window.clearTimeout(this.lateT); this.hush(PEEK_FADE_MS); }
       if (real.k >= 1 && this.dir > 0) { this.dir = 0; s.ka = 0; s.kb = false; this.cover(false); }
       if (real.k <= 0 && this.dir < 0) { this.dir = 0; s.kb = false; }
       s.k = real.k;
-    } else if (s.k >= 1) s.ka += dt;
+    } else if (s.k >= 1) s.ka += dt * PEEK_TAIL;
     const e = 1 - Math.exp(-dt * 0.014), live = this.ready();
     for (let i = 0; i < s.h.length; i++) s.h[i] = s.h[i]! + ((live && this.hover === i ? 1 : 0) - s.h[i]!) * e;
     s.m[0] += (this.mouse[0] - s.m[0]) * e; s.m[1] += (this.mouse[1] - s.m[1]) * e;
@@ -439,6 +469,7 @@ class Stage {
     if (this.busy && real.p >= BOARD_BACK_MS) this.cover(false);
     if (this.busy && real.p >= MINIONS_BACK_MS) { this.busy = false; this.tell('picking'); }
     const none = nothingToDraw(s);
+    this.clear(rowsAway(s) > 0); this.blur(outOfFocus(s, this.dir === 1));
     this.lift(!none);
     this.slide(rowsAway(s));
     this.canvas!.style.visibility = none ? 'hidden' : '';

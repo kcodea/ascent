@@ -110,7 +110,8 @@ jobs:
           retention-days: 7
 
   ios:
-    runs-on: macos-latest
+    # The same machine as mobile-release.yml, so what is tested here is what is uploaded there.
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -134,3 +135,25 @@ jobs:
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
       - name: App size
         run: du -sh apps/mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app | tee -a "$GITHUB_STEP_SUMMARY"
+      # An app built with a new SDK can compile and still be stopped by iOS the moment it opens (the iOS 27 SDK does this
+      # to an app without the scene life cycle). So open it, and look: it must still be running after 20 seconds.
+      - name: Open the app in an iPhone simulator
+        run: |
+          set -euo pipefail
+          mkdir -p ios-out
+          udid="$(xcrun simctl list devices available --json | jq -r '[.devices | to_entries[] | select(.key | test("iOS-27")) | .value[] | select(.name | startswith("iPhone 1"))][0].udid // empty')"
+          [ -n "$udid" ] || { echo "no iOS 27 iPhone simulator on this machine"; xcrun simctl list devices available; exit 1; }
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" apps/mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+          pid="$(xcrun simctl launch "$udid" com.kcodea.ascent | awk '{print $NF}')"
+          sleep 20
+          xcrun simctl io "$udid" screenshot ios-out/launch.png
+          kill -0 "$pid" || { echo "the app closed within 20 seconds of opening"; exit 1; }
+          echo "The app opened and stayed open (iOS 27 simulator)." | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shell-ios-launch
+          path: ios-out
+          if-no-files-found: ignore
+          retention-days: 7

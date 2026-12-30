@@ -24501,4 +24501,22 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'After an update, pointing at Chamber in the "Updated to vX" window shows the Chamber card bright and whole, just right of the window.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/patchCards.test.tsx'], lastVerifiedAt: '2026-12-30' },
   },
+  {
+    id: 'R-MOBILE-SDK-01',
+    title: 'The iPhone app is built with an iOS SDK Apple still accepts, on a machine named for it',
+    statement:
+      'The iPhone app is built and tested on a build machine chosen by its Xcode version, never on whatever the default machine carries that day. '
+      + 'A release stops before it builds, signs or uploads anything when the iOS SDK is older than the one Apple requires. '
+      + 'A change to the app is also opened in a simulator of that iOS version and must stay open, because a new SDK can compile an app that iOS then closes at launch.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude project thread, 2026-12-30, about Apple\'s notice that uploads need the iOS 27 SDK from April 2027 (ITMS-90725, build 29)', quote: 'i think we should start on this now' },
+      { kind: 'code', ref: '.github/workflows/mobile-release.yml and .github/workflows/mobile.yml (the ios jobs); docs/mobile-release.md (The Xcode version)' },
+    ],
+    currentBehaviour:
+      'Since 2026-12-30 both phone workflows run their iOS job on GitHub\'s `xcode-27` machine; before that `macos-latest` gave Xcode 26 and the iOS 26.5 SDK. '
+      + 'PARTIAL: the pull request run proves the unsigned build and the launch; signing and the TestFlight upload with Xcode 27 are proven only by a release run.',
+    enforcement: { kind: 'scenario', refs: ['apps/mobile/release.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
 ];

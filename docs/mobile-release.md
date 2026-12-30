@@ -27,6 +27,16 @@ promotes it from there.
 
 A pull request that touches the apps runs both builds unsigned, with no secrets, to catch a broken release build.
 
+## The Xcode version (iPhone)
+
+Apple decides which iOS SDK an upload must be built with. From April 2027 that is the **iOS 27 SDK (Xcode 27)**, so both
+phone workflows run on GitHub's `xcode-27` machine, and `mobile-release` stops at its first check if the SDK is older
+(R-MOBILE-SDK-01). `macos-latest` is not used: it still carries Xcode 26. Capacitor 9 asks for Xcode 27 as well.
+
+When Apple's next warning comes (usually once a year): change the label in `mobile-release.yml` and `mobile.yml`, the
+number in the "Toolchain" check, and `release.test.ts`. The pull request then builds the app unsigned and opens it in a
+simulator. Builds already uploaded are not affected.
+
 ## One-time setup: the nine secrets
 
 Repository > Settings > Secrets and variables > Actions > New repository secret. **Mike does these**: they are the

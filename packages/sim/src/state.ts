@@ -10,7 +10,7 @@ import type { DisplayTally } from './displayTally';
 import type { CoreState, BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestDef, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
 import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, duosPoolFor, poolFor, type SetId } from '@game/content';
 import { CONFIG, HENCHMEN_ARCHIVED, activeRift, riftBonusArmor, type RiftId } from './config';
-import { DEFAULT_HERO_ID, getHero, powerDiscoverPool, type PowerLatch } from './heroes';
+import { DEFAULT_HERO_ID, SUMMIT_LOCK_GOLD, getHero, powerDiscoverPool, type PowerLatch } from './heroes';
 import { generateQuestOffer, questOfferPlan } from './quests';
 import { openStoryOffer, type StoryState } from './story';
 import { newCore, type NexusState } from './nexusCore';
@@ -1894,9 +1894,13 @@ export interface RunState {
    *  through `upgradeCostOf` (never off `upgradeCost` directly) and cleared by the upgrade that uses it, so a
    *  banked discount survives rerolls and turn rollovers but is only ever spent once. */
   aceTierDiscount?: number;
-  /** Croupier Ayse (Lucky Seat): Enchanted cards BOUGHT toward the prize (resets at 3). `enchanted` on a Shop
+  /** Croupier Ayse (Lucky Seat): Enchanted cards BOUGHT toward the prize (resets at `LUCKY_SEAT_NEED`). `enchanted` on a Shop
    *  offer is the mark itself — purely cosmetic on the card, and the only thing that feeds this counter. */
   ciaEnchantedBought?: number;
+  /** Merrin (Pocket Magic, owner 2026-12-29): friendly deaths toward the next charge (0-9), across fights and Shop. */
+  pocketDeaths?: number;
+  /** Merrin: banked Pocket Magic charges, each one more use, kept until used. */
+  pocketCharges?: number;
   /** Harlan (Buyout): the wave his price was last re-based on — the cost falls 1 per turn since. Absent = the
    *  run start, so the discount accrues from turn 1 exactly like Hunch's. */
   harlanResetWave?: number;
@@ -3035,7 +3039,7 @@ export interface RunState {
    *  than folded into it: every other recurrence is unbounded, and giving them all a counter would mean
    *  touching every read. Each entry ticks down at End of Turn and drops out at 0. */
   questRecurringLimited?: { effect: NonNullable<RunState['questRecurringEndOfTurn']>[number]; turnsLeft: number }[];
-  questRecurringEndOfTurn?: ('triggerLeftmostShout' | 'grantRandomShout' | 'grantRandomAttachments' | 'buffMechsPerAttachment' | 'runeSpending' | 'runeAction' | 'triggerLeftmostEcho' | 'weldMoneyBotsEdgeMechs' | 'undeadPlayedAtk' | 'attachClingDrones' | 'recastFirstSpell' | 'grantAles' | 'grantAles3' | 'quickStudy' | 'copyFirstSpell' | 'grantRuby' | 'grantRuby2' | 'demonEatsRightmostShop' | 'grantFacetwright' | 'lassoing' | 'runeLapidary' | 'runeCrucibleChoir' | 'runeEldersVoice' | 'runeFiveBanners' | 'runeStrangeCaravan' | 'runeAncestralRoar' | 'ancientTimeWard' | 'ancientXeroxPairs' | 'ancientTradesUpgrade' | 'ancientRobinMaxGold' | 'ancientGorrEotCopy' | 'ancientAyseTime' | 'ancientDarahEotCopy' | 'ancientDrakkoEotShout' | 'ancientRayseEotRise' | 'ancientBatchBEot' | 'ancientPass2Eot' | 'runePiggyBank')[];
+  questRecurringEndOfTurn?: ('triggerLeftmostShout' | 'grantRandomShout' | 'grantRandomAttachments' | 'buffMechsPerAttachment' | 'runeSpending' | 'runeAction' | 'triggerLeftmostEcho' | 'weldMoneyBotsEdgeMechs' | 'undeadPlayedAtk' | 'attachClingDrones' | 'recastFirstSpell' | 'grantAles' | 'grantAles3' | 'quickStudy' | 'copyFirstSpell' | 'grantRuby' | 'grantRuby2' | 'demonEatsRightmostShop' | 'grantFacetwright' | 'lassoing' | 'runeLapidary' | 'runeCrucibleChoir' | 'runeEldersVoice' | 'runeFiveBanners' | 'runeStrangeCaravan' | 'runeAncestralRoar' | 'ancientTimeWard' | 'ancientXeroxPairs' | 'ancientTradesUpgrade' | 'ancientRobinMaxGold' | 'ancientGorrEotCopy' | 'ancientAyseTime' | 'ancientDarahEotCopy' | 'ancientDrakkoEotShout' | 'ancientRayseEotRise' | 'ancientBatchBEot' | 'ancientPass2Eot' | 'ancientPeteElevate' | 'runePiggyBank')[];
   /** Bane's Existence: when set, your Banes' after-Battlecry Fodder/Imp buff ALSO grants all your Demons this
    *  much run-wide (a persistent tribe aura). Absent = Bane only buffs Fodder/Imps as printed. */
   baneBuffsDemons?: { attack: number; health: number };
@@ -3760,11 +3764,11 @@ export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: 
     // curve, so the turn-2 refill pays him exactly what every other hero gets.
     state.embers = 0;
   }
-  // Brackus's Summit: one Tier 7 Discover at run start, locked in hand until 70 Gold has been spent this
+  // Brackus's Summit: one Tier 7 Discover at run start, locked in hand until 65 Gold has been spent this
   // run. `exactTier: 7` is a FIXED-tier Discover, so it is honoured with no rift active — that back door is
   // the whole point of the card (Tier 7 is otherwise unreachable outside a rift).
   if (heroId === 'brackus') {
-    queueDiscover(state, { kind: 'minion', tier: 7, exactTier: 7, lockGold: 70 });
+    queueDiscover(state, { kind: 'minion', tier: 7, exactTier: 7, lockGold: SUMMIT_LOCK_GOLD });
   }
   return state;
 }

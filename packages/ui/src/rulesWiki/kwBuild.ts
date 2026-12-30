@@ -203,7 +203,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     id: 'check-my-auras',
     topic: 'keywords',
     q: 'Where can I see my Auras and other run bonuses?',
-    a: "**Click your hero portrait** (bottom left). It opens your Buffs panel, listing your Auras plus things like Ruby power, Clue power and Spell power. The little arrow on the portrait only shows up once you have something to list.",
+    a: "**Click your hero portrait** (bottom left). It opens your Buffs panel, listing your Auras plus things like Ruby power, Clue power, Spell power and how many times your Orchestral minions have improved. The little arrow on the portrait only shows up once you have something to list.",
     aliases: ['buffs panel', 'run buffs', 'aura list', 'where are my buffs'],
     seeAlso: ['aura', 'ruby-power'],
   },

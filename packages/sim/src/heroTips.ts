@@ -61,7 +61,7 @@ export const HERO_TIPS: Readonly<Record<string, HeroTip>> = {
   gambler: { difficulty: 'Easy', tip: 'Always roll on turn 1. If you roll a 1, do not roll on turn 2. Otherwise, roll whenever you can.' },
   xerox: { difficulty: 'Medium', tip: 'Holding out to copy a huge carry minion is great. Sometimes it’s worth it to copy just for a triple of a strong engine as well.' },
   frank: { difficulty: 'Easy', tip: 'Use clearance every turn.' },
-  pete: { difficulty: 'Easy', tip: 'Track every third refresh and enter it with enough Gold to capitalize on the upgraded right-most offer.' },
+  pete: { difficulty: 'Easy', tip: 'Track every second Refresh and enter it with enough Gold to capitalize on the 2 upgraded right-most minions.' },
   flint: { difficulty: 'Easy', tip: 'Cycle Dwarves aggressively. You can play any comp, but Dwarves generate early tempo and economy for you.' },
   vale: { difficulty: 'Hard', tip: 'Lean menagerie early for tempo. Commit if you find strong menagerie scaling.' },
   quillen: { difficulty: 'Hard', tip: 'Archive types deliberately to find pieces for your comp.' },

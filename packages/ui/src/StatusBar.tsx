@@ -17,8 +17,8 @@ import { ANCIENTS, dragonTamerCostOf, heroPowerCostOf, INDY_GILD_RECHARGE_GOLD, 
 import { countedGoldSpent, rosslerActiveFace, rosslerPowerArtKey, ROSSLER_FACE_NAME, ROSSLER_HANDSOME } from '@game/sim';
 import { rosslerBadges } from './rossler/rosslerBadges'; // Rossler's live "N left" pill + Avenge tally
 import { ancientArchiveNeed, passariaHasTarget, gratitudeView } from '@game/sim'; // Quillen × Ancients (Genesis: fills at 2)
-import { ancientCounters, type AncientCounter, ancientContrabandEvery, ancientCoinNeed, heroPowerTurnCountdown, runeTurnCountdown, type TurnCountdown } from '@game/sim'; // Pete / Juggler × Ancients (the live cadence)
-import { ancientLuckySeatNeed, ancientCommissionSecond } from '@game/sim'; // Ayse × Bonds (needs 2), Cassen × Time (two slots)
+import { ancientCounters, type AncientCounter, CONTRABANANA_EVERY, ancientCoinNeed, heroPowerTurnCountdown, runeTurnCountdown, type TurnCountdown } from '@game/sim'; // Pete / Juggler × Ancients (the live cadence)
+import { LUCKY_SEAT_NEED, POCKET_CHARGE_DEATHS, ancientCommissionSecond, pocketCharges, pocketChargeView, pocketUsesBadge } from '@game/sim'; // Ayse, Merrin's charges, Cassen × Time (two slots)
 import { ancientVanguardSpellId, heroGrantOf, shopLocked, henchmanOffer, ancientDiceLockTurns, ancientCopyCharges, ancientCopyChargeReady, ancientClearanceStacks, ancientClearanceUsesBadge, ancientInvestmentTally, ancientSwapCharges, ancientSwapUsesBadge } from '@game/sim';
 import { useEotAmplified } from './choreographer/equipmentFx';
 import { equipmentHasLegalAim, equipmentWillAmplify, equipmentCostOf, equipmentPrintedCost, equipmentPool, equipmentState, equipmentText, equipmentUsesLeft, selectedEquipment, selectedEquipmentDef } from '@game/sim';
@@ -159,13 +159,13 @@ export function heroPowerTallyOf(
     // are not text: they draw as pips off `heroPowerCountdownOf` below (R-TEXT-TURN-PIPS-01).
     case 'dynamiteDig': return `Tier ${run.tier}`; // Jenkins
     case 'fourPeat': return `${Math.min(3, run.gorrBuys?.length ?? 0)}/3`; // Gorr
-    case 'contraband': { const every = ancientContrabandEvery(run); return every <= 1 ? null : `${(run.refreshCount ?? 0) % every}/${every}`; } // Pete (Ancient of Time: every Shop, no count)
+    case 'contraband': return `${(run.refreshCount ?? 0) % CONTRABANANA_EVERY}/${CONTRABANANA_EVERY}`; // Pete
     case 'archive': return `${(run.archivedTribes?.length ?? 0)}/${ancientArchiveNeed(run)}`; // Quillen
     case 'investment': { // Bram — an Ancient pairing may reshape it (Death: deaths toward 16, live; Time: no bank)
       const ancient = run.ancientsEnabled ? ancientInvestmentTally(run, run.fxFriendlyDeathPreview ?? 0) : undefined;
       return ancient !== undefined ? ancient : `${run.bramInvested ?? 0}/4`;
     }
-    case 'luckySeat': return `${run.ciaEnchantedBought ?? 0}/${ancientLuckySeatNeed(run)}`; // Cia (Ancient of Bonds: 2)
+    case 'luckySeat': return `${run.ciaEnchantedBought ?? 0}/${LUCKY_SEAT_NEED}`; // Ayse
     case 'exhibition': return `${(run.cardsPlayedTotal ?? 0) % 4}/4`; // Odelle
     case 'allIn': return withinUses ? `${allInPayoutOf(run)}g` : null; // Rascal
     case 'soulbind': return `${Math.max(0, 3 - uses)} left`; // Sable
@@ -185,8 +185,8 @@ export function heroPowerTallyOf(
     case 'rubyWealth': return `${Math.max(0, (power.usesPerTurn ?? 0) - (run.heroUsesThisTurn ?? 0))} left`;
     // Nadja × Ancient of Fortune: Goldspring twice a turn (the pairing's `usesPerTurn` override) — uses left this turn.
     case 'gainMaxMana': return power.usesPerTurn ? `${Math.max(0, power.usesPerTurn - (run.heroUsesThisTurn ?? 0))} left` : null;
-    // Merrin × Ancient of Fortune: Pocket Magic twice a turn (the same override) — uses left this turn.
-    case 'pocketMagic': return power.usesPerTurn ? `${Math.max(0, power.usesPerTurn - (run.heroUsesThisTurn ?? 0))} left` : null;
+    // Merrin — friendly deaths toward the next charge, live through a fight. Uses left are the red count (2 or more).
+    case 'pocketMagic': return `${pocketChargeView(run, run.fxFriendlyDeathPreview ?? 0).deaths}/${POCKET_CHARGE_DEATHS}`;
     // Priestess × Ancient of Time (Duos, R-ANCPRIESTESS-05): Passaria twice a turn (the same override) — uses left this turn.
     case 'passaria': return power.usesPerTurn ? `${Math.max(0, power.usesPerTurn - (run.heroUsesThisTurn ?? 0))} left` : null;
     default: return null;
@@ -843,7 +843,7 @@ export function StatusBar() {
     withinUses &&
     // ANCIENT OF WAR × Frantic Frank: a banked Clearance stack re-arms a spent Clearance (the reducer's `stackUse`).
     // ANCIENT OF GENESIS × Xerox: a banked Copy Machine charge re-arms the spent once-per-game use (the reducer's `chargeUse`).
-    (power.oncePerGame ? !run.heroPowerSpent || (power.kind === 'copyMachine' && ancientCopyChargeReady(run)) : run.heroReady || (power.kind === 'clearance' && ancientClearanceStacks(run) > 0) || (power.kind === 'displace' && ancientSwapCharges(run) > 0)) &&
+    (power.oncePerGame ? !run.heroPowerSpent || (power.kind === 'copyMachine' && ancientCopyChargeReady(run)) : run.heroReady || (power.kind === 'clearance' && ancientClearanceStacks(run) > 0) || (power.kind === 'displace' && ancientSwapCharges(run) > 0) || (power.kind === 'pocketMagic' && pocketCharges(run) > 0)) &&
     // ONE price, checked once. A shrinking power (Dragon Tamer / Dynamite Dig / Hunch / Buyout) used to be
     // gated by its DISCOUNTED cost *and* its printed base cost, so between the two you could see the real,
     // payable price on the coin while the button read as unaffordable — and the art dimmed to 10% (the
@@ -875,10 +875,14 @@ export function StatusBar() {
   // FRANK × ANCIENT OF WAR (owner 2026-09-30): the Clearance uses available right now (the turn's own + banked stacks +
   // stacks gained so far in the fight on screen), shown as a RED count at the top centre of the power while it is 2+.
   // DARAH × ANCIENT OF WAR: banked Swap charges read through the same red uses count and "N uses left" line.
+  const ownPowerUses = power.usesPerTurn ? Math.max(0, power.usesPerTurn - (run.heroUsesThisTurn ?? 0)) : run.heroReady ? 1 : 0;
   const clearanceUses = power.kind === 'clearance' && run.ancientsEnabled ? ancientClearanceUsesBadge(run, clearanceStacks ?? 0)
-    : power.kind === 'displace' && run.ancientsEnabled ? ancientSwapUsesBadge(run, combatSwapCharges ?? 0) : null;
+    : power.kind === 'displace' && run.ancientsEnabled ? ancientSwapUsesBadge(run, combatSwapCharges ?? 0)
+    // MERRIN (owner 2026-12-29): Pocket Magic's own uses this turn plus the banked charges.
+    : power.kind === 'pocketMagic' ? pocketUsesBadge(run, ownPowerUses, combatFriendlyDeaths ?? 0) : null;
   const clearanceStackCount = power.kind === 'clearance' && run.ancientsEnabled ? ancientClearanceStacks(run)
-    : power.kind === 'displace' && run.ancientsEnabled ? ancientSwapCharges(run) : 0;
+    : power.kind === 'displace' && run.ancientsEnabled ? ancientSwapCharges(run)
+    : power.kind === 'pocketMagic' ? pocketCharges(run) : 0;
   // A TURN countdown draws as pips instead of the text pill (R-TEXT-TURN-PIPS-01): the power's own, or a granted rune's
   // turn cadence. A granted quest's tracker is never a turn count, so it keeps the slot as text.
   const powerCountdown: TurnCountdown | null = (grantQuest && grantQuestDef) ? null
@@ -984,7 +988,7 @@ export function StatusBar() {
                               ? `${power.name} · ${(run.heroPowerUses ?? 0) >= power.maxUses ? 'spent' : usesPerGame(power.maxUses)}`
                               // FRANK × WAR: with banked stacks it is no longer once per turn, so say how many uses remain.
                               : clearanceStackCount > 0
-                                ? `${power.name} · ${(run.heroReady ? 1 : 0) + clearanceStackCount} ${(run.heroReady ? 1 : 0) + clearanceStackCount === 1 ? 'use' : 'uses'} left`
+                                ? `${power.name} · ${ownPowerUses + clearanceStackCount} ${ownPowerUses + clearanceStackCount === 1 ? 'use' : 'uses'} left`
                                 : `${power.name} · ${run.heroReady ? 'once per turn' : 'used'}`;
   // The live status line (current magnitude + countdown) shown ON HOVER, with the leading "Name · " stripped
   // (the name is the tip's header). Reuses the same live computations the old always-visible line did.
@@ -1494,7 +1498,7 @@ export function StatusBar() {
           const tally2 = heroPowerTallyOf(p2, run, { spent: !!run.heroPowerSpent2, uses: uses2, combatEnemyDeaths, diceLock: diceLock2 });
           const countdown2 = heroPowerCountdownOf(p2, run, { spent: !!run.heroPowerSpent2, diceLock: diceLock2 });
           const center2 = heroPowerCenterOf(p2, run, combatEnemyDeaths);
-          const ready2 = !passive2 && !spent2 && !clockLocked && (run.heroReady2 ?? true) && run.wave >= (p2.unlockWave ?? 1)
+          const ready2 = !passive2 && !spent2 && !clockLocked && ((run.heroReady2 ?? true) || (p2.kind === 'pocketMagic' && pocketCharges(run) > 0)) && run.wave >= (p2.unlockWave ?? 1)
             && (!liveCost2 || run.embers >= liveCost2) && diceLock2 === 0
             && !(p2.kind === 'commission' && commissionLocked);
           const armed2 = heroArmed && heroArmedSlot === 1;

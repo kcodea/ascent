@@ -105,15 +105,15 @@ describe('Membrance × FORTUNE: "Memory minions cost 2 Gold."', () => {
   });
 });
 
-describe('Membrance × WAR: "Memory minions are exact copies, but cost 6 gold."', () => {
-  it('the offers carry the opponent\'s stats and keywords, cost 6 Gold, and buy in exactly', () => {
+describe('Membrance × WAR: "Memory minions are exact copies, but cost 4 Gold." (owner 2026-12-29, was 6)', () => {
+  it('the offers carry the opponent\'s stats and keywords, cost 4 Gold, and buy in exactly', () => {
     let s = memory(afterFight('war'));
-    expect(heroPowerText(s)).toBe("Refresh the Shop with **exact** copies of your last opponent's board. They cost **6 Gold**.");
+    expect(heroPowerText(s)).toBe("Refresh the Shop with **exact** copies of your last opponent's board. They cost **4 Gold**.");
     const [, o] = minionOffers(s);
-    expect(offerBuyPrice(s, o!).cost).toBe(6);
+    expect(offerBuyPrice(s, o!).cost).toBe(4);
     const gold = s.embers;
     s = buyUid(s, o!.uid);
-    expect(s.embers).toBe(gold - 6);
+    expect(s.embers).toBe(gold - 4);
     const got = s.hand.find((c) => c.cardId === N(1))!;
     expect(got).toMatchObject({ attack: 7, health: 9, golden: false });
     expect(got.keywords).toContain('DS');

@@ -108,19 +108,19 @@ describe('start-of-run stagers', () => {
     expect(createRun(7, 'rohan').hand.some((c) => c.cardId === 'n2_reflector')).toBe(true);
   });
 
-  it('Brackus (summitLock): a Tier-7 Discover at run start, the pick locked until 70 Gold spent', () => {
+  it('Brackus (summitLock): a Tier-7 Discover at run start, the pick locked until 65 Gold spent', () => {
     const s0 = createRun(7, 'brackus');
     expect(s0.discover, 'the Summit Discover is open').toBeTruthy();
     for (const id of s0.discover!) expect(CARD_INDEX[id]!.tier, `${id} is Tier 7`).toBe(7);
-    expect(s0.discoverLockGold).toBe(70);
+    expect(s0.discoverLockGold).toBe(65);
     const s1 = reduce(s0, { type: 'discover', index: 0 } as Act);
     const pick = s1.hand[s1.hand.length - 1]!;
-    expect(pick.lockedUntilGoldSpent, 'the pick carries the lock').toBe(70);
+    expect(pick.lockedUntilGoldSpent, 'the pick carries the lock').toBe(65);
     // The lock GUARD, on a fizzle-proof body carrying the same stamp (a targeted-Shout pick would fizzle an
-    // empty board and mask the verdict): refused before 70 Gold spent, played once the run has spent it.
-    const held: RunState = { ...s1, embers: 20, board: [], hand: [m('h1', 'pup', { lockedUntilGoldSpent: 70 } as never)] };
+    // empty board and mask the verdict): refused before 65 Gold spent, played once the run has spent it.
+    const held: RunState = { ...s1, embers: 20, board: [], hand: [m('h1', 'pup', { lockedUntilGoldSpent: 65 } as never)] };
     expect(reduce(held, { type: 'play', uid: 'h1', toIndex: 0 } as Act)).toBe(held);
-    const spent: RunState = { ...held, goldSpent: 70 };
+    const spent: RunState = { ...held, goldSpent: 65 };
     expect(reduce(spent, { type: 'play', uid: 'h1', toIndex: 0 } as Act).board.some((c) => c.cardId === 'pup')).toBe(true);
   });
 
@@ -281,26 +281,24 @@ describe('count-threshold stagers', () => {
     expect(withBank.bonusEmbersNextTurn ?? 0, 'the bank is spent, not recurring').toBe(0);
   });
 
-  it('Pete (contraband): every 3rd refresh promotes the right-most offer a tier above the shop', () => {
+  it('Pete (contraband): every 2nd refresh promotes the 2 right-most offers a tier above the shop', () => {
     let s = at('pete', { embers: 30, tier: 2, refreshCount: 0 });
     s = reduce(s, { type: 'roll' } as Act);
+    expect(s.shop.some((o) => o.contraband), 'nothing on refresh 1').toBe(false);
     s = reduce(s, { type: 'roll' } as Act);
-    expect(s.shop.some((o) => o.contraband), 'nothing on refreshes 1–2').toBe(false);
-    s = reduce(s, { type: 'roll' } as Act);
-    expect(s.refreshCount).toBe(3);
-    const promoted = s.shop.find((o) => o.contraband);
-    expect(promoted, 'the 3rd refresh promotes an offer').toBeTruthy();
-    expect(CARD_INDEX[promoted!.cardId]!.tier, 'from the tier above the shop').toBe(3);
+    expect(s.refreshCount).toBe(2);
+    const promoted = s.shop.filter((o) => o.contraband);
+    expect(promoted.map((o) => CARD_INDEX[o.cardId]!.tier), 'two offers from the tier above the shop').toEqual([3, 3]);
   });
 
   it('Pete: refresh progress carries across the turn boundary', () => {
-    let s = at('pete', { embers: 30, tier: 2, refreshCount: 2 });
+    let s = at('pete', { embers: 30, tier: 2, refreshCount: 1 });
     s = nextTurn(s);
     s = reduce({ ...s, embers: 30 }, { type: 'roll' } as Act);
-    expect(s.shop.some((o) => o.contraband), 'roll 3 still pays after a wave advance').toBe(true);
+    expect(s.shop.some((o) => o.contraband), 'roll 2 still pays after a wave advance').toBe(true);
   });
 
-  it('Ayse (luckySeat): shops seat Enchanted cards, and the 3rd Enchanted buy pays the queued suit', () => {
+  it('Ayse (luckySeat): shops seat Enchanted cards, and the 2nd Enchanted buy pays the queued suit', () => {
     // The passive half: an opening shop comes up Enchanted within a reasonable seed sweep — and only for Ayse.
     let sawEnchant = false;
     for (let seed = 1; seed <= 300 && !sawEnchant; seed++) {
@@ -309,9 +307,9 @@ describe('count-threshold stagers', () => {
     }
     expect(sawEnchant, 'an Enchanted opening shop within 300 seeds').toBe(true);
     expect(createRun(1, 'indy').shop.some((o) => o.enchanted)).toBe(false);
-    // The threshold half: 2 banked + an Enchanted buy = the payout (Clubs: 3 Gold) and a reset + new suit.
+    // The threshold half: 1 banked + an Enchanted buy = the payout (Clubs: 3 Gold) and a reset + new suit.
     const s = at('cia', {
-      embers: 10, tier: 3, hand: [], board: [], ciaEnchantedBought: 2, ciaSuit: 'clubs',
+      embers: 10, tier: 3, hand: [], board: [], ciaEnchantedBought: 1, ciaSuit: 'clubs',
       shop: [{ uid: 'sx', cardId: 'stray', enchanted: true }],
     });
     const after = reduce(s, { type: 'buy', uid: 'sx' } as Act);

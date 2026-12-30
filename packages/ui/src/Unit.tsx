@@ -14,6 +14,7 @@ import { isSpeedTimedAnim, liveCombatSpeed } from './floatConfig';
 import { withDeathTally, type UnitFrame } from './useCombatReplay';
 import { questEvolveSource } from './questFx/questFxConfig';
 import { awaitEvolveSwap, evolveAddedKeywords } from './questFx/evolveHold';
+import { INDY_MINION_ID, ancientIndyEvery } from '@game/sim'; // Pete × Genesis
 
 /* Floats (damage numbers, keyword glyphs) used to render HERE, as siblings of the `<Card>`. They now live in
    a board-level overlay in `Recruit.tsx` (`.floatanchor`) so their z-index is globally comparable and the
@@ -250,7 +251,7 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
         tier7Access: foe ? false : hasTier7Access(run),
         zooSummons: foe ? undefined : zooSummons, // Beardsley + Rune of the Zoo: the next summon's live grant
 
-        runeFlags: foe ? undefined : { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, walkThePlank: !!run.questFlags?.runeWalkThePlank, goodBoy: !!run.questFlags?.runeGoodBoy, earthquaking: !!run.questFlags?.runeEarthquaking, symphony: !!run.questFlags?.runeSymphony, insatiability: run.questFlags?.runeInsatiability ? run.flagCopies?.runeInsatiability ?? 1 : 0, grevlinInc: !!run.questFlags?.runeGrevlinInc, bankedSpellPower: { attack: (run.spellBonus?.attack ?? 0) + bankPreviewA, health: (run.spellBonus?.health ?? 0) + bankPreviewH } },
+        runeFlags: foe ? undefined : { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, walkThePlank: !!run.questFlags?.runeWalkThePlank, goodBoy: !!run.questFlags?.runeGoodBoy, earthquaking: !!run.questFlags?.runeEarthquaking, symphony: !!run.questFlags?.runeSymphony, insatiability: run.questFlags?.runeInsatiability ? run.flagCopies?.runeInsatiability ?? 1 : 0, grevlinInc: !!run.questFlags?.runeGrevlinInc, indyEvery: ancientIndyEvery(run, INDY_MINION_ID, 5), bankedSpellPower: { attack: (run.spellBonus?.attack ?? 0) + bankPreviewA, health: (run.spellBonus?.health ?? 0) + bankPreviewH } },
         // Set 3 Spirits: the shared Reveler value + Spirits played this turn, frozen for the fight (Kindled Sprite's
         // Rally, Nurturer, the Revelers, Luminary). Player-side only, like the other run-scoped scalers.
         revelerX: foe ? enemyScalers?.revelerX : run.revelerX, revelerExtra: foe ? undefined : run.revelerExtra /* Rune of the Traveling Festival (player side; a foe Reveler is never sold mid-fight) */, spiritsPlayed: foe ? enemyScalers?.spiritsPlayed : spiritsPlayedThisTurn(run),

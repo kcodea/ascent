@@ -11,7 +11,9 @@ import {
 import { destroyMinionInShop, makeContext, spellCasts } from './recruit';
 import { runSpells } from './spellPool';
 
-const BASE = 'Get a random Shop spell.';
+/** The live base text (its own charge count, owner 2026-12-29). */
+const CHARGE = 'Every **10** friendly deaths, gain a charge (**10** more to go, **0** banked).';
+const BASE = `Get a random Shop spell. ${CHARGE}`;
 /** Three minions of three different types and one that shares a type (so "one of each type" skips it). */
 const TYPED = ['beatboxer', 'dw_edward', 'gnash'];
 
@@ -92,7 +94,7 @@ describe('Merrin × FORTUNE: "Pocket Magic is free and can be used twice each tu
   it('two free uses a turn, then it is spent; the text counts them down', () => {
     let s = picked('fortune');
     expect(activePowers(s)[0]).toMatchObject({ cost: 0, usesPerTurn: 2 });
-    expect(heroPowerText(s)).toBe(`${BASE} It is free. Use it **twice** each turn (**2** left this turn).`);
+    expect(heroPowerText(s)).toBe(`${BASE} Pocket Magic is free. Use it **twice** each turn (**2** left this turn).`);
     const gold = s.embers;
     s = reduce(s, { type: 'heroPower' });
     expect(heroPowerText(s)).toContain('(**1** left this turn)');
@@ -114,7 +116,7 @@ describe('Merrin × FORTUNE: "Pocket Magic is free and can be used twice each tu
 describe('Merrin × WAR: "Spells you get from Pocket Magic cast again an additional time."', () => {
   it('the spell Pocket Magic makes is stamped to cast twice; a spell from elsewhere is not', () => {
     let s = picked('war', { hand: [card('own', 'sparkplug')] });
-    expect(heroPowerText(s)).toBe(`${BASE} That spell casts **twice**.`);
+    expect(heroPowerText(s)).toBe(`${BASE} Its spells cast **twice**.`);
     s = reduce(s, { type: 'heroPower' });
     const made = s.hand.find((c) => c.uid !== 'own')!;
     expect(made.castMult).toBe(2);
@@ -137,7 +139,7 @@ describe('Merrin × WAR: "Spells you get from Pocket Magic cast again an additio
 describe('Merrin × GENESIS: "Pocket Magic Discovers the spell instead."', () => {
   it('Pocket Magic opens a Discover of Shop spells; the pick lands in hand', () => {
     let s = picked('genesis');
-    expect(heroPowerText(s)).toBe('**Discover** a Shop spell.');
+    expect(heroPowerText(s)).toBe(`**Discover** a Shop spell. ${CHARGE}`);
     const gold = s.embers;
     s = reduce(s, { type: 'heroPower' });
     expect(s.embers).toBe(gold - 1);
@@ -158,7 +160,7 @@ describe('Merrin × GENESIS: "Pocket Magic Discovers the spell instead."', () =>
 describe('Merrin × TIME: "Pocket Magic recharges after every 3 spells you cast."', () => {
   it('the 3rd spell cast recharges a spent Pocket Magic, and the count runs on', () => {
     let s = picked('time', { hand: [gift('g1'), gift('g2'), gift('g3'), gift('g4')] });
-    expect(heroPowerText(s)).toBe(`${BASE} It recharges after every **3** spells you cast (**3** more to go).`);
+    expect(heroPowerText(s)).toBe(`${BASE} Pocket Magic recharges after every **3** spells you cast (**3** more to go).`);
     s = reduce(s, { type: 'heroPower' });
     expect(s.heroReady).toBe(false);
     s = cast(cast(s, 'g1'), 'g2');

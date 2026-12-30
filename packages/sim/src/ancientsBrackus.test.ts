@@ -1,6 +1,6 @@
 /**
  * ANCIENTS × BRACKUS (owner pairings 2026-10-06). Summit (passive): "At the start of the game, Discover a Tier 7 minion.
- * It is locked until you spend 70 Gold." Every pairing in the phase(s) it fires in.
+ * It is locked until you spend 65 Gold." Every pairing in the phase(s) it fires in.
  */
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
@@ -11,7 +11,7 @@ import {
 } from './index';
 import { destroyMinionInShop, handCardLocked, isTribe, makeContext } from './recruit';
 
-const BASE = 'At the start of the game, **Discover** a **Tier 7** minion. It is locked until you spend **70 Gold**.';
+const BASE = 'At the start of the game, **Discover** a **Tier 7** minion. It is locked until you spend **65 Gold**.';
 const plain = (c: (typeof CARD_INDEX)[string]) => !!c && !c.spell && !c.ruby && !c.token && c.effects.length === 0 && c.keywords.length === 0 && !c.universalTribe;
 const NEUTRALS = Object.values(CARD_INDEX).filter((c) => plain(c) && c.tribe === 'neutral' && !c.tribe2 && !c.henchman && c.tier < 7).map((c) => c.id);
 const N = (i: number) => NEUTRALS[i % NEUTRALS.length]!;
@@ -62,7 +62,7 @@ describe('Brackus × every Ancient has a written pairing', () => {
   it('without Ancients, Summit still opens its locked Tier 7 Discover and the power text is the base', () => {
     const s = createRun(7, 'brackus');
     expect(s.discover?.length).toBeGreaterThan(0);
-    expect(s.discoverLockGold).toBe(70);
+    expect(s.discoverLockGold).toBe(65);
     expect(heroPowerText(s)).toBe(BASE);
     expect(s.ancients).toBeUndefined();
   });
@@ -179,34 +179,34 @@ describe('Brackus × WAR (ancient pass 1, owner 2026-11-16): "summon a copy, and
 });
 
 describe('Brackus × GENESIS: "Add 40 gold to Summit. When it triggers, it grants or makes your Tier 7 Gilded."', () => {
-  it('a locked Summit pick: the lock grows to 110, and the pick becomes Gilded the moment it unlocks', () => {
-    let s = picked('genesis', { wave: 3, hand: [card('s', T7, { lockedUntilGoldSpent: 70 })] });
-    expect(inHand(s, 's').lockedUntilGoldSpent).toBe(110);
-    expect(heroPowerText(s)).toBe('At the start of the game, **Discover** a **Tier 7** minion. It is locked until you spend **110 Gold**. When it unlocks, it becomes **Gilded** (**110** Gold to go).');
+  it('a locked Summit pick: the lock grows to 105, and the pick becomes Gilded the moment it unlocks', () => {
+    let s = picked('genesis', { wave: 3, hand: [card('s', T7, { lockedUntilGoldSpent: 65 })] });
+    expect(inHand(s, 's').lockedUntilGoldSpent).toBe(105);
+    expect(heroPowerText(s)).toBe('At the start of the game, **Discover** a **Tier 7** minion. It is locked until you spend **105 Gold**. When it unlocks, it becomes **Gilded** (**105** Gold to go).');
     s = spend(s, 100, 'x1');
     expect(handCardLocked(s, inHand(s, 's'))).toBe(true);
     expect(inHand(s, 's').golden).toBe(false);
-    expect(heroPowerText(s)).toContain('(**10** Gold to go)');
-    s = spend(s, 10, 'x2');
+    expect(heroPowerText(s)).toContain('(**5** Gold to go)');
+    s = spend(s, 5, 'x2');
     expect(handCardLocked(s, inHand(s, 's'))).toBe(false);
     expect(inHand(s, 's')).toMatchObject({ golden: true, attack: 14, health: 14 });
     expect(heroPowerText(s)).toContain('Your Tier 7 is **Gilded**.');
   });
   it('already unlocked (owner: "after 30 more gold"): the Tier 7 becomes Gilded 30 Gold after the pick', () => {
-    let s = picked('genesis', { wave: 6, goldSpent: 80, board: [card('s', T7, { lockedUntilGoldSpent: 70 })] });
-    expect(at(s, 's').lockedUntilGoldSpent).toBe(70);
-    expect(heroPowerText(s)).toBe('At the start of the game, **Discover** a **Tier 7** minion. It is locked until you spend **70 Gold**. Your Tier 7 becomes **Gilded** after you spend **30** more Gold.');
+    let s = picked('genesis', { wave: 6, goldSpent: 80, board: [card('s', T7, { lockedUntilGoldSpent: 65 })] });
+    expect(at(s, 's').lockedUntilGoldSpent).toBe(65);
+    expect(heroPowerText(s)).toBe('At the start of the game, **Discover** a **Tier 7** minion. It is locked until you spend **65 Gold**. Your Tier 7 becomes **Gilded** after you spend **30** more Gold.');
     s = spend(s, 29, 'x1');
     expect(at(s, 's').golden).toBe(false);
     s = spend(s, 1, 'x2');
     expect(at(s, 's')).toMatchObject({ golden: true, attack: 14, health: 14 });
   });
   it('the Summit pick is gone: another Tier 7 is Gilded; holding none, a Gilded copy of the pick is granted', () => {
-    let s = picked('genesis', { wave: 6, goldSpent: 80, board: [card('s', T7, { lockedUntilGoldSpent: 70 }), card('b', T7B)] });
+    let s = picked('genesis', { wave: 6, goldSpent: 80, board: [card('s', T7, { lockedUntilGoldSpent: 65 }), card('b', T7B)] });
     s = reduce(s, { type: 'sell', uid: 's' });
     s = spend(s, 30);
     expect(at(s, 'b').golden).toBe(true);
-    let t = picked('genesis', { wave: 6, goldSpent: 80, board: [card('s', T7, { lockedUntilGoldSpent: 70 })] });
+    let t = picked('genesis', { wave: 6, goldSpent: 80, board: [card('s', T7, { lockedUntilGoldSpent: 65 })] });
     t = reduce(t, { type: 'sell', uid: 's' });
     t = spend(t, 30);
     const granted = t.hand.find((c) => c.cardId === T7);
@@ -293,9 +293,9 @@ describe('Brackus × save / restore and determinism', () => {
     let s = spend(picked('fortune', { wave: 3 }), 30);
     s = JSON.parse(JSON.stringify(s)) as RunState;
     expect(heroPowerText(s)).toContain('(**20** Gold to go)');
-    let g = picked('genesis', { wave: 3, hand: [card('s', T7, { lockedUntilGoldSpent: 70 })] });
+    let g = picked('genesis', { wave: 3, hand: [card('s', T7, { lockedUntilGoldSpent: 65 })] });
     g = JSON.parse(JSON.stringify(g)) as RunState;
-    g = spend(g, 110);
+    g = spend(g, 105);
     expect(inHand(g, 's').golden).toBe(true);
   });
   it('every pairing replays identically from the same state', () => {

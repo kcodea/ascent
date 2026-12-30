@@ -1,18 +1,18 @@
 /**
- * ANCIENTS × PETE (owner pairings 2026-11-10). Contrabanana (passive): "Every third refresh, the right-most Shop minion is
- * from the tier above your Shop tier." A Contrabanana minion is that offer (`ShopCard.banana`, Ancients runs only).
+ * ANCIENTS × PETE (owner pairings 2026-11-10). Contrabanana (passive): "Every 2 Refreshes, your 2 right-most Shop minions are
+ * from the tier above your Shop tier." (owner balance 2026-12-29, was every 3 and 1) A Contrabanana minion is that offer (`ShopCard.banana`, Ancients runs only).
  */
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
 import {
-  ANCIENT_IDS, ANCIENT_REFRESH_AVENGE_FLAG, ancientAvengeCountdown, ancientCombatMods, ancientContrabandEvery, ancientOfferText, createRun, enableAncients,
-  heroPowerArmed, heroPowerText, poolOf, reduce, type AncientId, type BoardCard, type RunState, type ShopCard,
+  ANCIENT_IDS, ANCIENT_REFRESH_AVENGE_FLAG, ancientAvengeCountdown, ancientCombatMods, ancientOfferText, createRun, enableAncients,
+  heroPowerText, poolOf, reduce, type AncientId, type BoardCard, type RunState, type ShopCard,
 } from './index';
 import { defIsTribe, destroyMinionInShop, dominantBoardTribe, makeContext } from './recruit';
 
-const BASE = 'Every third refresh, the right-most Shop minion is from the tier above your Shop tier.';
+const BASE = 'Every **2** Refreshes, your **2** right-most Shop minions are from the tier above your Shop tier.';
 const N = (i: number) => ['beatboxer', 'dw_edward', 'attachmentconductor', 'sandbag'][i % 4]!;
-const KEYS = ['T', 'DS', 'R', 'W', 'CR', 'V', 'ST', 'EG'];
+const KEYS = ['T', 'DS', 'R', 'W', 'CR', 'V', 'EG'];
 
 const card = (uid: string, cardId: string, extra: Partial<BoardCard> = {}): BoardCard => {
   const d = CARD_INDEX[cardId]!;
@@ -30,8 +30,8 @@ const picked = (id: AncientId, over: Partial<RunState> = {}): RunState => {
 const at = (s: RunState, uid: string): BoardCard => s.board.find((c) => c.uid === uid)!;
 const bananas = (s: RunState): ShopCard[] => s.shop.filter((o) => o.banana);
 const minionOffers = (s: RunState): ShopCard[] => s.shop.filter((o) => { const d = CARD_INDEX[o.cardId]; return !!d && !d.spell && !d.ruby && !o.starform; });
-/** One Refresh away from a Contrabanana (the 3rd refresh; under Time, every Refresh). */
-const primed = (s: RunState): RunState => ({ ...s, refreshCount: ancientContrabandEvery(s) - 1 });
+/** One Refresh away from a Contrabanana (the 2nd Refresh). */
+const primed = (s: RunState): RunState => ({ ...s, refreshCount: 1 });
 
 describe('Pete × every Ancient has a written pairing', () => {
   it('all six are written, with no em dash and none of the banned words', () => {
@@ -46,8 +46,7 @@ describe('Pete × every Ancient has a written pairing', () => {
     expect(plain.shop.some((o) => o.contraband)).toBe(true);
     expect(plain.shop.some((o) => o.banana)).toBe(false);
     const anc = reduce(primed(picked('fortune')), { type: 'roll' });
-    expect(bananas(anc).length).toBe(1);
-    expect(CARD_INDEX[bananas(anc)[0]!.cardId]!.tier).toBe(3);
+    expect(bananas(anc).map((o) => CARD_INDEX[o.cardId]!.tier)).toEqual([3, 3]);
   });
 });
 
@@ -75,7 +74,7 @@ describe('Pete × DEATH: "Avenge (3): gain a free Refresh."', () => {
 describe('Pete × FORTUNE: "Buying a Contrabanana minion gives a free Refresh."', () => {
   it('buying the Contrabanana minion banks a free Refresh; another minion does not', () => {
     let s = reduce(primed(picked('fortune')), { type: 'roll' });
-    expect(heroPowerText(s)).toBe(`${BASE} Buying that minion gives a free Refresh. Free Refreshes banked: **0**.`);
+    expect(heroPowerText(s)).toBe(`${BASE} Buying one of those minions gives a free Refresh. Free Refreshes banked: **0**.`);
     const banana = bananas(s)[0]!;
     const other = minionOffers(s).find((o) => !o.banana)!;
     const t = reduce(s, { type: 'buy', uid: other.uid });
@@ -98,10 +97,12 @@ describe('Pete × WAR: "Contrabanana minions gain a random keyword."', () => {
     for (let seed = 1; seed <= 10; seed++) {
       let s = reduce({ ...primed(picked('war')), rngCursor: seed * 7919 }, { type: 'roll' });
       const banana = bananas(s)[0]!;
-      const printed = CARD_INDEX[banana.cardId]!.keywords;
-      expect(banana.keywords?.length).toBe(1);
-      expect(KEYS).toContain(banana.keywords![0]);
-      expect(printed).not.toContain(banana.keywords![0]);
+      expect(bananas(s).length).toBe(2);
+      for (const b of bananas(s)) {
+        expect(b.keywords?.length).toBe(1);
+        expect(KEYS, 'never Stealth (owner 2026-12-29)').toContain(b.keywords![0]);
+        expect(CARD_INDEX[b.cardId]!.keywords).not.toContain(b.keywords![0]);
+      }
       s = reduce(s, { type: 'buy', uid: banana.uid });
       expect(s.hand[0]!.keywords).toContain(banana.keywords![0]);
     }
@@ -112,47 +113,74 @@ describe('Pete × WAR: "Contrabanana minions gain a random keyword."', () => {
   });
 });
 
-describe('Pete × GENESIS: "Contrabanana upgrades your 2 right-most Shop minions."', () => {
-  it('the two right-most minion offers are both from the tier above', () => {
-    const s0 = primed(picked('genesis'));
-    expect(heroPowerText(s0)).toBe('Every third Refresh, your **2** right-most Shop minions are from the tier above your Shop tier (**1** more to go).');
-    const s = reduce(s0, { type: 'roll' });
-    const row = minionOffers(s);
-    expect(bananas(s).length).toBe(2);
-    expect(row.slice(-2).every((o) => o.banana && CARD_INDEX[o.cardId]!.tier === 3)).toBe(true);
-    expect(row.slice(0, -2).every((o) => !o.banana)).toBe(true);
-  });
-});
-
-describe('Pete × TIME: "The two right-most Shop minions are from above your Shop Tier." (owner 2026-11-16)', () => {
-  const fight = (s: RunState): RunState => reduce(reduce({ ...s, board: [card('b', 'sandbag', { health: 999 })], servedBoards: { [s.wave]: { v: 1, wave: s.wave, heroId: 'indy', resolve: 30, tier: 7, triples: 0, tribes: [], threat: 'glass', power: 1, minions: [{ cardId: 'sandbag', attack: 0, health: 1, keywords: [] }], seed: 1, origin: 'self' } } }, { type: 'faceOmen' }), { type: 'resolveCombat' });
-  it('EVERY Refresh upgrades the 2 right-most minion offers (no countdown)', () => {
-    let s: RunState = { ...picked('time'), refreshCount: 0 };
-    expect(ancientOfferText('pete', 'time')).toBe('Your **2** right-most Shop minions are from the tier above your Shop tier.');
-    expect(heroPowerText(s)).toBe('Your **2** right-most Shop minions are from the tier above your Shop tier, every Refresh and every new Shop.');
-    expect(heroPowerArmed(s), 'every Refresh is a Contrabanana').toBe(true);
-    for (let r = 0; r < 3; r++) {
+describe('Pete, base: every 2 Refreshes, the 2 right-most Shop minions (owner 2026-12-29)', () => {
+  it('nothing on the 1st Refresh, the two right-most on the 2nd and 4th', () => {
+    let s: RunState = { ...picked('fortune'), refreshCount: 0 };
+    for (const n of [0, 2, 0, 2]) {
       s = reduce(s, { type: 'roll' });
       const row = minionOffers(s);
-      expect(bananas(s).length).toBe(2);
-      expect(row.slice(-2).every((o) => o.banana && CARD_INDEX[o.cardId]!.tier === s.tier + 1)).toBe(true);
+      expect(bananas(s).length).toBe(n);
+      expect(row.slice(-2).every((o) => (n ? !!o.banana && CARD_INDEX[o.cardId]!.tier === s.tier + 1 : !o.banana))).toBe(true);
       expect(row.slice(0, -2).every((o) => !o.banana)).toBe(true);
     }
   });
-  it('the turn-start Shop is upgraded too (a fresh roll), but not on a plain Pete', () => {
-    const next = fight(picked('time'));
-    expect(next.phase).toBe('recruit');
-    expect(bananas(next).length).toBe(2);
-    expect(minionOffers(next).slice(-2).every((o) => CARD_INDEX[o.cardId]!.tier === next.tier + 1)).toBe(true);
-    const plain = fight(picked('fortune'));
-    expect(bananas(plain).length).toBe(0);
+});
+
+describe('Pete × GENESIS (owner 2026-12-29): "get an Indy, your Indy\'s only require 4 refreshes."', () => {
+  const INDY = 'n3_indy';
+  const monkeys = (s: RunState): number => s.shop.filter((o) => o.cardId === 'n3_goldenmonkey').length;
+  it('the pick hands over one Indy, and the power says so', () => {
+    const s = picked('genesis');
+    expect(ancientOfferText('pete', 'genesis')).toBe('Get an **Indy**. Your Indys need only **4** Refreshes.');
+    expect(heroPowerText(s)).toBe(`${BASE} You got an **Indy** when this awakened. Your Indys need only **4** Refreshes.`);
+    expect([...s.hand, ...s.board].filter((c) => c.cardId === INDY).length).toBe(1);
   });
-  it('a plain Pete still needs three', () => {
-    let s: RunState = { ...picked('fortune'), refreshCount: 0 };
-    s = reduce(reduce(s, { type: 'roll' }), { type: 'roll' });
-    expect(bananas(s).length).toBe(0);
-    s = reduce(s, { type: 'roll' });
-    expect(bananas(s).length).toBe(1);
+  it('an Indy pays on the 4th Refresh with Genesis and on the 5th without', () => {
+    const pays = (id: AncientId): number => {
+      let s: RunState = { ...picked(id, { board: [card('i', INDY)] }), hand: [] };
+      for (let n = 1; n <= 6; n++) { s = reduce(s, { type: 'roll' }); if (monkeys(s) > 0) return n; }
+      return 0;
+    };
+    expect(pays('genesis')).toBe(4);
+    expect(pays('fortune')).toBe(5);
+  });
+  it('the 4th Refresh is a Contrabanana too: the Monkey and both upgraded minions share the row', () => {
+    let s: RunState = { ...picked('genesis', { board: [card('i', INDY)] }), hand: [], refreshCount: 0 };
+    for (let n = 1; n <= 4; n++) s = reduce(s, { type: 'roll' });
+    expect([monkeys(s), bananas(s).length]).toEqual([1, 2]);
+  });
+  it('an Indy already 4 of 5 there at the pick pays on the very next Refresh, never skips past it', () => {
+    const s = picked('genesis', { board: [card('i', INDY, { eotTick: 4 })] });
+    expect(at(s, 'i').eotTick).toBe(3);
+    expect(monkeys(reduce(s, { type: 'roll' }))).toBeGreaterThan(0);
+  });
+});
+
+describe('Pete × TIME (owner 2026-12-29): "end of turn: upgrade frozen units in the shop by 1 shop tier. (remains frozen)"', () => {
+  const fight = (s: RunState): RunState => reduce(reduce({ ...s, board: [card('b', 'sandbag', { health: 999 })], servedBoards: { [s.wave]: { v: 1, wave: s.wave, heroId: 'indy', resolve: 30, tier: 7, triples: 0, tribes: [], threat: 'glass', power: 1, minions: [{ cardId: 'sandbag', attack: 0, health: 1, keywords: [] }], seed: 1, origin: 'self' } } }, { type: 'faceOmen' }), { type: 'resolveCombat' });
+  const of = (tier: number): string => poolOf(base()).buyable.find((c) => !c.spell && !c.ruby && c.tier === tier && !c.token)!.id;
+  const spellId = poolOf(base()).buyable.find((c) => c.spell)?.id ?? 'sparkplug';
+  const row = (s: RunState, ids: string[]): RunState => ({ ...s, tier: 3, shop: ids.map((cardId, i) => ({ uid: `o${i}`, cardId })) as ShopCard[] });
+  it('every minion in a frozen Shop goes up one tier, in place, and the Shop carries over frozen into the next turn', () => {
+    expect(ancientOfferText('pete', 'time')).toBe('**End of Turn:** upgrade each minion in a frozen Shop to a random minion **1** tier higher. The Shop stays frozen.');
+    const s0 = { ...row(picked('time'), [of(1), of(2), of(3), of(4)]), frozen: true };
+    const s = fight(s0);
+    expect(s.phase).toBe('recruit');
+    expect(minionOffers(s).slice(0, 4).map((o) => CARD_INDEX[o.cardId]!.tier)).toEqual([2, 3, 4, 5]);
+  });
+  it('the Shop is still frozen right after the upgrade; a spell and a top-tier minion stay as they were', () => {
+    const s0 = { ...row(picked('time'), [of(6), spellId, of(1)]), frozen: true };
+    const s = reduce({ ...s0, board: [card('b', 'sandbag', { health: 999 })] }, { type: 'faceOmen' });
+    expect(s.frozen).toBe(true);
+    expect(s.shop.slice(0, 2).map((o) => o.cardId)).toEqual([of(6), spellId]);
+    expect(CARD_INDEX[s.shop[2]!.cardId]!.tier).toBe(2);
+  });
+  it('a Shop that is not frozen is left alone, and so is a frozen one under another Ancient', () => {
+    const ids = [of(1), of(2)];
+    const thawed = reduce({ ...row(picked('time'), ids), frozen: false }, { type: 'faceOmen' });
+    expect(thawed.shop.map((o) => o.cardId)).toEqual(ids);
+    const other = reduce({ ...row(picked('war'), ids), frozen: true }, { type: 'faceOmen' });
+    expect(other.shop.map((o) => o.cardId)).toEqual(ids);
   });
 });
 
@@ -165,16 +193,18 @@ describe('Pete × BONDS: "Contrabanana minions are of your most common type."', 
     for (let seed = 1; seed <= 10; seed++) {
       const s0 = { ...primed(picked('bonds', { board: [card('a', body), card('b', body)] })), rngCursor: seed * 7919 };
       expect(dominantBoardTribe(s0)).toBe(tribe);
-      expect(heroPowerText(s0)).toBe(`${BASE} It is of your most common type (**${tribe.charAt(0).toUpperCase()}${tribe.slice(1)}**).`);
+      expect(heroPowerText(s0)).toBe(`${BASE} They are of your most common type (**${tribe.charAt(0).toUpperCase()}${tribe.slice(1)}**).`);
       const s = reduce(s0, { type: 'roll' });
-      const banana = bananas(s)[0]!;
-      expect(CARD_INDEX[banana.cardId]!.tier).toBe(3);
-      expect(defIsTribe(CARD_INDEX[banana.cardId], tribe, s)).toBe(true);
+      expect(bananas(s).length).toBe(2);
+      for (const banana of bananas(s)) {
+        expect(CARD_INDEX[banana.cardId]!.tier).toBe(3);
+        expect(defIsTribe(CARD_INDEX[banana.cardId], tribe, s)).toBe(true);
+      }
     }
   });
   it('an empty board (no type) is the ordinary Contrabanana', () => {
     const s = reduce(primed(picked('bonds')), { type: 'roll' });
-    expect(bananas(s).length).toBe(1);
+    expect(bananas(s).length).toBe(2);
   });
 });
 

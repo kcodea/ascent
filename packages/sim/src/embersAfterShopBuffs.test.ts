@@ -85,7 +85,7 @@ describe('Rune of the Embers doubles the FINAL Health, after every other shop bu
 
   it("Pete's contraband replaces the right-most AFTER the refresh: the replacement is the one doubled", () => {
     // The old order doubled the old right-most, then Pete swapped it out, so the doubling was simply lost.
-    const s = reduce(embersRun({ heroId: 'pete', refreshCount: 2 } as Partial<RunState>), { type: 'roll' });
+    const s = reduce(embersRun({ heroId: 'pete', refreshCount: 1 } as Partial<RunState>), { type: 'roll' });
     const o = rightmost(s);
     expect(o.contraband, 'the contraband path ran').toBe(true);
     expectDoubledFinal(s);

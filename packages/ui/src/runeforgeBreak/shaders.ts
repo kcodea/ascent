@@ -11,6 +11,8 @@ const HEAD = `#version 300 es
 precision highp float;`;
 const AT = 'gl_Position=vec4(s.x*vw.x+vw.z,-s.y*vw.y+vw.w,0.,1.);';
 
+/** Four looks a pixel at the card's picture: words stay sharp and still while the card leans and floats. */
+const T4 = 'vec4 T4(vec2 t){vec2 x=dFdx(t),y=dFdy(t),a=x*.5,b=y*.5;return .25*(textureGrad(tex,t+x*.125+y*.375,a,b)+textureGrad(tex,t-x*.125-y*.375,a,b)+textureGrad(tex,t+x*.375-y*.125,a,b)+textureGrad(tex,t-x*.375+y*.125,a,b));}';
 /** A rune card in 3D. `mg` = how much of its picture lies outside the card (the coin overhangs). */
 export const VC = `#version 300 es
 in vec2 a;uniform vec3 pos,rot;uniform vec2 size,mg;uniform vec4 vw;out vec2 uv;out vec3 nn;
@@ -18,10 +20,12 @@ void main(){vec2 b=a*(1.+2.*mg);uv=b+.5;vec3 p=vec3(b*size,0.);float cz=cos(rot.
 mat3 M=mat3(cz,sz,0.,-sz,cz,0.,0.,0.,1.)*mat3(1.,0.,0.,0.,cx,sx,0.,-sx,cx)*mat3(cy,0.,-sy,0.,1.,0.,sy,0.,cy);
 p=M*p+pos;nn=M*vec3(0.,0.,1.);float w=(${CD}.-p.z)/${CD}.;vec2 s=p.xy-vec2(${W / 2}.,${H / 2}.);gl_Position=vec4(s.x*vw.x+vw.z*w,-s.y*vw.y+vw.w*w,0.,w);}`;
 export const FC = `${HEAD}
-in vec2 uv;in vec3 nn;out vec4 o;uniform sampler2D tex,nz;uniform vec2 size,mg;uniform float dim,alpha,flash,rim,sheen,mask,rcy;uniform vec3 rimc,frc;uniform vec4 frt;
+in vec2 uv;in vec3 nn;out vec4 o;uniform sampler2D tex,nz;uniform vec2 size,mg;uniform float dim,alpha,flash,rim,sheen,mask,rcy;uniform vec3 rimc,frc,coin;uniform vec4 frt;
+${T4}
 void main(){vec2 q=uv;vec2 px=(.5-abs(uv-.5))*size;float ed=min(px.x,px.y);if(ed<0.)ed=30.;/* the coin, off the card's own edge */
+if(coin.z>0.){float cr=coin.z*size.x;ed=mix(ed,30.,smoothstep(cr+.9,cr-.4,length((uv-coin.xy)*size)));}/* ...and on it: the card's edge light runs behind the coin, never across it */
 float n1=texture(nz,uv*vec2(.55,.55*size.y/size.x)+.13).r,n2=texture(nz,uv*vec2(1.9,1.9*size.y/size.x)+.221).g;
-vec4 c=texture(tex,(q+mg)/(1.+2.*mg));float a=c.a;if(a>.001)c.rgb/=a;if(mask>.5){float r=length(uv-.5)*2.;a*=smoothstep(1.,.93,r);}
+vec4 c=T4((q+mg)/(1.+2.*mg));float a=c.a;if(a>.001)c.rgb/=a;if(mask>.5){float r=length(uv-.5)*2.;a*=smoothstep(1.,.93,r);}
 float g=dot(c.rgb,vec3(.33,.5,.17));vec3 col=c.rgb*dim;
 if(sheen>-1.&&sheen<2.){float s=(q.x+q.y*.35-sheen*1.5)*5.;col+=vec3(1.,.95,.82)*exp(-s*s)*(.10+g*.95);}
 if(rim>0.)col+=rimc*rim*(exp(-ed*.24)+exp(-ed*.05)*.16)*(.7+.6*n2);
@@ -94,5 +98,11 @@ in vec2 uv;out vec4 o;uniform sampler2D t;uniform vec2 px;void main(){vec3 s=vec
 export const FBl = `${HEAD}
 in vec2 uv;out vec4 o;uniform sampler2D t;uniform vec2 px;void main(){vec3 s=texture(t,uv).rgb*.227;s+=(texture(t,uv+px*1.385).rgb+texture(t,uv-px*1.385).rgb)*.316;s+=(texture(t,uv+px*3.23).rgb+texture(t,uv-px*3.23).rgb)*.0703;o=vec4(s,1.);}`;
 /** Light added up, brought back into range, alpha kept. */
+const FIN = 'uniform sampler2D t,b1,b2;vec4 fin(vec2 uv,vec3 more){vec4 q=texture(t,uv);vec3 c=max(q.rgb+more,0.)+texture(b1,uv).rgb*.34+texture(b2,uv).rgb*.30;float m=max(c.r,max(c.g,c.b));if(m>.8){float t=.8+.2*(1.-exp(-(m-.8)/.5));c=mix(c*t/m,vec3(t),vec3(1.,1.,smoothstep(1.1,4.4,m))*smoothstep(1.,4.2,m)*.8);}float dt=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);c+=(dt-.5)/200.*step(.5,q.a);return vec4(c,clamp(q.a,0.,1.));}';
 export const FCo = `${HEAD}
-in vec2 uv;out vec4 o;uniform sampler2D t,b1,b2;uniform float fade;void main(){vec4 q=texture(t,uv);vec3 c=q.rgb+texture(b1,uv).rgb*.34+texture(b2,uv).rgb*.30;float m=max(c.r,max(c.g,c.b));if(m>.8){float t=.8+.2*(1.-exp(-(m-.8)/.5));c=mix(c*t/m,vec3(t),vec3(1.,1.,smoothstep(1.1,4.4,m))*smoothstep(1.,4.2,m)*.8);}float dt=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);c+=(dt-.5)/200.*step(.5,q.a);o=vec4(c,clamp(q.a,0.,1.))*fade;}`;
+in vec2 uv;out vec4 o;uniform float fade;${FIN}void main(){o=fin(uv,vec3(0.))*fade;}`;
+/** The fine detail of a card that a scene drawn at fewer rows lost, put back at the screen's own pixels: what the card looks like here,
+ *  less what it looks like through one of the scene's bigger pixels (`soft` of these across). Light and shade stay the scene's. */
+export const FD = `${HEAD}
+in vec2 uv;out vec4 o;uniform sampler2D tex;uniform vec2 mg,px;uniform float soft,k;${T4}${FIN}
+void main(){vec2 u=(uv+mg)/(1.+2.*mg);vec4 a=T4(u),b=textureGrad(tex,u,dFdx(u)*soft,dFdy(u)*soft);o=fin(gl_FragCoord.xy*px,(a.rgb-b.rgb)*k);}`;

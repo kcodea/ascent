@@ -24518,17 +24518,19 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-SELL-SIGNAL-01',
-    title: 'A held minion glows gold exactly while letting go would sell it',
+    title: 'A held minion\x27s frame is lit from behind exactly while letting go would sell it',
     statement:
-      'While you hold one of your minions and letting go right now would sell it, gold light breathes on its own outline, in front of it and under its stats. It fades in as you cross the sell line and fades out when you come back. '
+      'While you hold one of your minions and letting go right now would sell it, a white hot edge with a gold glow around it shows right around its frame. It lies behind the frame and covers none of the minion. It comes on fast as you cross the sell line, pulses, and fades out when you come back. '
       + 'It never shows when a release would not sell: over your own row, after time is up, on a stray press, or on the way back to the slot.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'lets great an effect that signals the unit will be sold upon being released. lets have it fade on and off. lets also increase the height a dragged minion can be when reordering the board, just a little bit' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (thread, after trying a first look in front of the frame)', quote: 'can we make the glow just the edge right around the frames? ... lets have it fade in faster too.' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (thread, a minute later)', quote: 'i want it to live behind the  minion frames ... so theres just a white hot edge and then a nice glow around it' },
       { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (willSell), Card.tsx (sellSignal), styles.css (.sellsig)' },
     ],
-    currentBehaviour: 'Conforms since 2026-12-30 in the Shop. The gold colour and the breathing are the builder\x27s reading of the ask. The Versus room draws its own drag and has no signal yet.',
+    currentBehaviour: 'Conforms since 2026-12-30 in the Shop. The gold colour and the pulse are the builder\x27s reading of the ask. The Versus room draws its own drag and has no signal yet.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/sellSignal.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {

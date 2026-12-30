@@ -35,8 +35,9 @@ describe('the sell signal (R-SELL-SIGNAL-01)', () => {
   });
   it('fades both ways and only ever animates opacity', () => {
     expect(css).toMatch(/\.sellsig \{[^}]*opacity: 0; transition: opacity/);
-    expect(css).toContain('.dragcard.willsell .sellsig { opacity: 1; }');
-    expect(css).toContain('@keyframes sellbreathe { from { opacity: 0.5; } to { opacity: 1; } }');
+    expect(css).toMatch(/\.sellsig \{[^}]*z-index: 0;/); // behind the frame, like the hover glow
+    expect(css).toContain('.dragcard.willsell .sellsig { opacity: 1; ');
+    expect(css).toContain('@keyframes sellpulse { from { opacity: 1; } to { opacity: var(--sg-low); } }');
   });
   it('does not stay on the copy a sale plays on', () => {
     expect(read('moveFx/moveFx.ts')).toContain("el.classList.remove('willsell')");

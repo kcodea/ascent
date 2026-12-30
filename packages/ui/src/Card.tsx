@@ -1128,6 +1128,9 @@ export const Card = memo(function Card({
   // the existing hover-glow layers (`.cglow` / `.plateglow`), so it sits behind the opaque art and can never wash over
   // the card, and costs no particles. Styles: "(BOTH) MARKER" in styles.css.
   const bothGlow = !!card.chooseBothKey;
+  /* LETTING GO SELLS IT (R-SELL-SIGNAL-01): a white hot edge and a gold glow right around the frame. Always mounted on the held copy, so it can
+     fade both ways; `.dragcard.willsell` turns it on. Behind the frame like the hover glow, so only the edge shows. */
+  const sellEdge = sellSignal ? <div className="sellsig" aria-hidden="true"><div className="cglow sellglow"><span className="cglow-rim" /></div></div> : null;
   const bothFrameGlow = bothGlow ? <div className="cglow bothglow" aria-hidden="true"><span className="cglow-rim" /></div> : null;
   return (
     <div
@@ -1435,7 +1438,7 @@ export const Card = memo(function Card({
             {/* hover glow (see styles.css ".cglow"): a pure-teal SILHOUETTE of the frame seated behind the art
                 (z0) — a masked child (the bright rim) inside a parent that casts the soft bloom. Not a frame-PNG
                 copy, so it's always teal and W/H-scalable with no gold/silver frame ever showing. */}
-            {bothFrameGlow}<div className="cglow" aria-hidden="true"><span className="cglow-rim" /></div>
+            {sellEdge}{bothFrameGlow}<div className="cglow" aria-hidden="true"><span className="cglow-rim" /></div>
             <img decoding="sync"
               className={`tframe tframe-img${frameFade.cls}`}
               src={tauntFrameSrc}
@@ -1466,7 +1469,7 @@ export const Card = memo(function Card({
             {/* hover glow (see styles.css ".cglow"): a pure-teal SILHOUETTE of the frame seated behind the art
                 (z0) — a masked child (the bright rim) inside a parent that casts the soft bloom. Not a frame-PNG
                 copy, so it's always teal and W/H-scalable with no gold/silver frame ever showing. */}
-            {bothFrameGlow}<div className="cglow" aria-hidden="true"><span className="cglow-rim" /></div>
+            {sellEdge}{bothFrameGlow}<div className="cglow" aria-hidden="true"><span className="cglow-rim" /></div>
             <img decoding="sync"
               className={`cframe cframe-img${frameFade.cls}`}
               src={stdFrameSrc}
@@ -1522,9 +1525,6 @@ export const Card = memo(function Card({
             shell, under the badges), a faint glow and rising embers. Pre-rendered, pre-blurred SVG frames
             cross-faded by opacity; the shield variant follows Taunt's heater. See `RebirthCrown` + styles.css. */}
         {card.keywords.includes('RB') && <RebirthCrown shield={tauntShown} />}
-        {/* LETTING GO SELLS IT (R-SELL-SIGNAL-01): gold light on the frame's own outline, in front of the minion and under its
-            stats. Always mounted on the held copy, so it can fade both ways; `.dragcard.willsell` turns it on. */}
-        {sellSignal && (tauntShown || useStdFrame) && <div className="sellsig" aria-hidden="true"><div className="cglow sellglow"><span className="cglow-rim" /></div></div>}
         {/* Golden (tripled) marker — authored gilded badge PNG (was a CSS gold-circle + crown glyph); pairs with
             the gold arch frame so a tripled minion is instantly findable in a row. */}
         {card.golden && <span className="goldcrown" aria-hidden="true"><FadeImg className="goldcrown-img" src={GILDED_BADGE_SRC} alt="" aria-hidden="true" /></span>}

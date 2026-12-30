@@ -22100,8 +22100,10 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms as of 2026-12-09 (fix/ship-notes-no-repeats). Before, the ship took every note dated on or after the day before the previous '
       + 'release: v0.2.31 listed 11 items, 6 of them already in v0.2.30 (its page was corrected by hand). The ship now reads the note files git '
       + 'reports as added between the previous release tag and the shipped commit; rebuilt that way, the v0.2.31 notes match the corrected page '
-      + 'exactly. Not covered: a note file edited after it shipped is not listed again, and the in-game Updated panel still goes by date.',
-    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-09' },
+      + 'exactly. Not covered: a note file edited after it shipped is not listed again, and the in-game Updated panel still goes by date. '
+      + 'From 2026-12-29 the notes also build when a note has before/after cards: that second list of files stopped the v0.2.45 ship before '
+      + 'publishing, and the test missed it because it did not run the bundle in plain Node. It does now.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-PACK-ART-02',

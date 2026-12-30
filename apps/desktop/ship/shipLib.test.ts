@@ -363,6 +363,11 @@ describe('R-SHIP-NOTES-01: the release notes are built from the game\x27s own pa
       writeFileSync(entry, `export { PATCH_NOTES } from '${u}/patchNotes';\nexport { notesSince } from '${u}/updateNotes';\n`);
       const out = path.join(tmp, 'notes.mjs');
       await esbuild.build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'silent', plugins: [patchNoteGlobPlugin({ readdirSync, readFileSync, path })] });
+      // Run it in plain Node, as the ship does: vitest's own import() quietly fills in import.meta.glob, which is how a
+      // second glob call passed here and then stopped the v0.2.45 ship at its last step.
+      expect(readFileSync(out, 'utf8')).not.toMatch(/import\.meta\.glob\(/);
+      const noteCount = execFileSync(process.execPath, ['--input-type=module', '-e', `const m = await import(${JSON.stringify(pathToFileURL(out).href)}); console.log(m.PATCH_NOTES.length)`], { encoding: 'utf8' });
+      expect(Number(noteCount)).toBeGreaterThan(0);
       const mod = await import(pathToFileURL(out).href);
       const files = readdirSync(path.join(ui, 'patch-notes')).filter((f) => f.endsWith('.ts'));
       expect(files.length).toBeGreaterThan(0);

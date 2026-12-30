@@ -2229,6 +2229,9 @@ Ranked Duos party).
   (after the fight), Away, Disconnected. The Versus hover card adds the hero's name. Slices never grow past the max slice
   height, so a 1v1 or a small group is a short stack under the round slice. The rail sits under the board's HUD, so their tooltips draw over it, and only the
   slices take the pointer (R-RAIL-DOCKED-CLICKTHROUGH-01). Presentation only.
+- **Tribe flags** (owner ask 2026-12-30, R-TRIBE-FLAGS-01): one small banner for each tribe of the game hangs in the top right
+  corner, above Refresh and the round. Hover names the tribe, a press opens the quick Compendium on it. They leave in combat with
+  the player list. Not in the Tutorial or on phones. Presentation only.
 - **Shop keys** (owner ask 2026-12-16, R-SHOP-KEYS-01): **R** refreshes the Shop and **T** upgrades it, both rebindable in
   Settings. A key press is a press of that button: same cost and cooldown, and nothing when the button cannot be clicked.
 - **Guides** (owner ask 2026-10-09; moved 2026-10-31, R-GUIDES-CORNER-01: "the guides button likely needs a new home

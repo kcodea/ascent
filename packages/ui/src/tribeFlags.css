@@ -1,0 +1,23 @@
+/* ── THE TRIBE FLAGS (R-TRIBE-FLAGS-01) ── One small banner for each tribe of the game, in the empty corner above Refresh and the
+   round. The art is one flat picture per tribe (public/tribe-flags), so nothing is composed or repainted here: transform only. */
+.tribeflags { position: absolute; z-index: 59; top: calc(4 * var(--u)); right: calc(28 * var(--u)); display: flex; gap: calc(6 * var(--u)); pointer-events: none;
+  transition: transform 420ms cubic-bezier(0.4, 0, 0.2, 1), opacity 320ms ease-out; }
+/* Combat: the opponent's hero takes this corner. They go under the same curtain as the rail, up and out, and come back the same way. */
+.app.staged .tribeflags { transform: translateY(-140%); opacity: 0; }
+.app.staged .tribeflag::before { pointer-events: none; }
+/* The box is click-through; `::before` takes the pointer through the painted shape only (R-HIT-SHAPE-01; `::after` is the name bubble).
+   Traced: node scripts/trace-hit-shape.mjs apps/web/public/tribe-flags/beast.webp --grow 4 --tol 0.6 */
+.tribeflag { position: relative; flex: none; width: calc(49 * var(--u)); aspect-ratio: 210 / 354; padding: 0; border: 0; background: none; pointer-events: none; outline: none; }
+.tribeflag::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: auto;
+  clip-path: polygon(97.1% 46%, 96.2% 83.9%, 94.8% 85.5%, 87.1% 87.6%, 55.5% 94.3%, 53% 100%, 49.8% 100%, 46.6% 100%, 44.1% 94.3%, 12.4% 87.6%, 4.8% 85.5%, 3.3% 83.9%, 2.6% 46%, 3.3% 8%, 0.1% 2.3%, 5.5% 0.5%, 13.3% 1.7%, 41.9% 1.4%, 49.8% 0%, 55.1% 0.9%, 60.3% 1.5%, 86.2% 1.7%, 94% 0.5%, 99.4% 2.3%, 96.2% 8%); }
+body.dragging .tribeflag::before { pointer-events: none; }
+.tribeflag-drop { display: block; height: 100%; animation: tribeflag-in 620ms calc(var(--i) * 85ms) cubic-bezier(0.2, 1.35, 0.4, 1) backwards; }
+.tribeflag-art { display: block; width: 100%; height: 100%; transform-origin: 50% 0; transition: scale 0.14s ease-out; animation: tribeflag-sway 4.6s calc(var(--i) * -1.3s) ease-in-out infinite alternate; }
+/* The hit shape never moves: only the picture grows, from its rod. */
+.tribeflag:is(:hover, :focus-visible, .tt-on) .tribeflag-art { scale: 1.1; }
+.app.staged .tribeflag-art { animation-play-state: paused; }
+@keyframes tribeflag-in { from { transform: translateY(-140%) scaleY(0.4); } }
+@keyframes tribeflag-sway { from { transform: rotate(-1.7deg); } to { transform: rotate(1.7deg); } }
+@media (prefers-reduced-motion: reduce) { .tribeflags { transition: none; } .tribeflag-drop, .tribeflag-art { animation: none; } }
+/* A phone's own layout moves the board up under this corner, and the flags would be too small to read or press there. */
+html[data-phone-layout] .tribeflags { display: none; }

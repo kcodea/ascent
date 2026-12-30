@@ -155,6 +155,7 @@ import { clearSwaps, playSwap } from './swapPortal/portalFx';
 import { clearSpellEdges } from './spellEdge/spellEdgeFx';
 import { HudBar } from './HudBar';
 import { LobbyPanel } from './LobbyPanel';
+import { TribeFlags } from './TribeFlags';
 import { useStableLobby } from './stableLobby';
 import { GauntletFoe } from './gauntlet/GauntletFoe';
 import { TRIBE_ICON } from './gauntlet/tribeIcon';
@@ -10902,6 +10903,9 @@ export function Recruit() {
       {run.lobby && !run.godMode && (run.mode === 'gauntlet'
         ? <GauntletFoe />
         : <LobbyPanel lobby={stableLobby ?? run.lobby} />)}
+      {/* THE TRIBE FLAGS (R-TRIBE-FLAGS-01): the tribes of this game, above Refresh and the round. Mounted once the Shop is on
+          screen, so they are seen dropping in. Not in the Tutorial, whose steps point at the board. */}
+      {run.lobby && run.mode !== 'tutorial' && !heroSelecting && !introPlaying && <TribeFlags />}
       {/* GOD MODE panel: shop phase only — gone for the fight (owner: "the panel should not be visible during the
           fight phase") and while End of Turn plays out (the same interaction lock as the shop / board); also kept off
           hero select, the Good Luck intro and the full-screen pages (title, Compendium, …), which it would float over. */}

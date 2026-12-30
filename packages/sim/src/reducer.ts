@@ -22,7 +22,7 @@ import { ancientAllInPassive, ancientAfterAllIn, ancientDiceRollsTwo, ancientAft
 import { ancientAfterBuyout, ancientBuyoutRefresh, runExhibition } from './ancients'; // Harlan, Odelle
 import { takeOfferToHand } from './recruit';
 import { ancientRubyAdjacent, ancientRubyWealthGets, ancientTamerSpec } from './ancients'; // Fibbsy, Tiff
-import { ancientMarkSoulkeeperDiscover, ancientAfterDiscoverTaken, ancientOnCardsGained, ancientOnMemoryOffers, ancientFourPeatPassive, ancientMimicManual, lastCombatDeaths } from './ancients'; // Underdweller, Membrance, Mimic
+import { ancientMarkSoulkeeperDiscover, ancientAfterDiscoverTaken, ancientOnCardsGained, ancientTripleTwin, ancientNoteTriple, ancientOnMemoryOffers, ancientFourPeatPassive, ancientMimicManual, lastCombatDeaths } from './ancients'; // Underdweller, Membrance, Mimic
 import { ancientOnGoldSpent, ancientOnCardPlayed } from './ancients'; // Brackus
 import { buildDiscoverPick } from './discoverPick'; // the one Discover pick body (shared with the offer preview)
 import { ancientCrownDueNow, ancientCrownBuyTimes, ancientMidasTripleToo, ancientTierDiscount, ancientSetlistPrice, ancientTripleRewardTag, ancientOnDiscoverTaken, ancientArchiveNeed, ancientOnArchive, ancientArchiveDiscovers, ancientMarkArchiveDiscover, ancientGildedEchoGraft } from './ancients'; // Midas / Keshi / Quillen / Disco Dan
@@ -5189,7 +5189,11 @@ function checkTriples(s: RunState): void {
       }
     }
     if (!tripleId) return;
-    combineIntoGolden(s, tripleId, pullCopies(s, tripleId, gildCopiesNeeded(s, tripleId)));
+    const twin = ancientTripleTwin(s, tripleId); // Underdweller × Bonds: read before the copies leave the board
+    const onBoard = new Set(s.board.map((c) => c.uid));
+    const combined = pullCopies(s, tripleId, gildCopiesNeeded(s, tripleId));
+    const golden = combineIntoGolden(s, tripleId, combined);
+    if (golden) ancientNoteTriple(s, tripleId, golden, combined.filter((c) => !onBoard.has(c.uid)).map((c) => c.uid), twin);
   }
 }
 
@@ -5223,10 +5227,10 @@ function pullCopies(s: RunState, cardId: string, count: number): BoardCard[] {
  * Combine the pulled `combined` copies of `tripleId` into one golden copy pushed to the hand — the shared
  * core of a natural triple (3 copies) and Gildmaster's Golden Gild (2 copies). Carries every per-instance
  * accrual through the combine. No-op on an empty set. The triple's Discover isn't granted here — it comes
- * from a spell when the golden is played.
+ * from a spell when the golden is played. Returns the golden's uid.
  */
-function combineIntoGolden(s: RunState, tripleId: string, combined: BoardCard[]): void {
-  if (combined.length === 0) return;
+function combineIntoGolden(s: RunState, tripleId: string, combined: BoardCard[]): string | undefined {
+  if (combined.length === 0) return undefined;
   const def = CARD_INDEX[tripleId]!;
   const { attack: goldenAttack, health: goldenHealth, buffs: goldenBuffs } = goldenStatsFromCopies(def, combined, cardBuff(s, def.id), defIsTribe(def, 'undead', s) ? s.undeadBuyAtk ?? 0 : 0);
   // A host that RECEIVED attachments gains the 'M' keyword (owner ruling — it counts as an Attachment for the
@@ -5371,6 +5375,7 @@ function combineIntoGolden(s: RunState, tripleId: string, combined: BoardCard[])
   stampXeroxBond(s);
   s.triplesMade++; // run-wide tally — surfaced as opponent intel in board snapshots
   noteGilded(s); // a triple is a minion becoming Gilded (the Ancient of Bonds' count)
+  return goldenCard.uid;
 }
 
 /**

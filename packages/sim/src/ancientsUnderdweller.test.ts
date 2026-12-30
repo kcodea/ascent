@@ -199,6 +199,42 @@ describe('Underdweller × BONDS: "When you get a copy of a minion you control, g
     expect(s.hand.find((c) => c.cardId === N(1))!.attack).toBe(CARD_INDEX[N(1)]!.attack + 8);
     expect(at(s, 'b').attack).toBe(1 + 8);
   });
+  // R-ANCUNDER-07 (player report 2026-12-30: "I tripled a minion but it didn't give me the +8/+8 buff on it").
+  const D = CARD_INDEX[N(0)]!;
+  const golden = (s: RunState): BoardCard => [...s.hand, ...s.board].find((c) => c.cardId === N(0) && c.golden)!;
+  it('a bought copy that completes a triple still counts: the Gilded minion keeps both gains, and the power improves', () => {
+    const s = buy(picked('bonds', { board: [card('a', N(0))], hand: [card('h', N(0))] }), N(0));
+    expect(golden(s)).toMatchObject({ attack: D.attack * 2 + 16, health: D.health * 2 + 16 });
+    expect(s.ancients!.underBondsGain).toBe(16);
+    expect(s.ancients!.underBondsTriples).toBeUndefined();
+  });
+  it('from the first copy: +8/+8 on two, then +16/+16 on two more, all on the Gilded minion', () => {
+    const s = buy(buy(picked('bonds', { board: [card('a', N(0))] }), N(0)), N(0), 'p');
+    expect(golden(s)).toMatchObject({ attack: D.attack * 2 + 48, health: D.health * 2 + 48 });
+    expect(s.ancients!.underBondsGain).toBe(24);
+  });
+  it('a Soulkeeper pick that completes a triple counts too', () => {
+    let s = fight(picked('bonds', { board: [card('a', N(0), { attack: 90, health: 90 }), card('b', N(0), { attack: 90, health: 90 })] }), [{ cardId: N(0), attack: 0, health: 1 }]);
+    s = take(s, N(0));
+    expect(golden(s)).toMatchObject({ attack: D.attack * 2 + (90 - D.attack) * 2 + 16, health: D.health * 2 + (90 - D.health) * 2 + 16 });
+    expect(s.ancients!.underBondsGain).toBe(16);
+  });
+  it('no copy on the board: a triple made in hand gives nothing', () => {
+    const s = buy(picked('bonds', { board: [card('b', N(1))], hand: [card('h', N(0)), card('i', N(0))] }), N(0));
+    expect(golden(s)).toMatchObject({ attack: D.attack * 2, health: D.health * 2 });
+    expect(s.ancients!.underBondsGain).toBe(8);
+  });
+  it('the left-most match is a Gilded minion that stays on the board: it takes its half, the new Gilded one the other', () => {
+    const s = buy(picked('bonds', { board: [card('g', N(0), { golden: true, attack: 50, health: 50 }), card('a', N(0))], hand: [card('h', N(0))] }), N(0));
+    expect(at(s, 'g')).toMatchObject({ attack: 58, health: 58 });
+    expect(s.hand.find((c) => c.golden)).toMatchObject({ attack: D.attack * 2 + 8, health: D.health * 2 + 8 });
+    expect(s.ancients!.underBondsGain).toBe(16);
+  });
+  it('a Gild at two copies (Twin Gilding) counts the same way', () => {
+    const s = buy({ ...picked('bonds', { board: [card('a', N(0))] }), runeTwinGilding: true }, N(0));
+    expect(golden(s)).toMatchObject({ attack: D.attack * 2 + 16, health: D.health * 2 + 16 });
+    expect(s.ancients!.underBondsGain).toBe(16);
+  });
 });
 
 describe('Underdweller × save / restore and determinism', () => {

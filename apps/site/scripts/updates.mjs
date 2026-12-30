@@ -32,7 +32,7 @@ export function updatesFor({ drafts }) {
 /* -- Small parts -------------------------------------------------------------------------------------------------- */
 
 const img = (src, size, { alt = '', cls = '', eager = false, attrs = '' } = {}) =>
-  `<img${cls ? ` class="${cls}"` : ''}${attrs ? ` ${attrs}` : ''} src="${src}" alt="${escapeHtml(alt)}" width="${size[0]}" height="${size[1]}"${eager ? '' : ' loading="lazy"'} />`;
+  `<img${cls ? ` class="${cls}"` : ''}${attrs ? ` ${attrs}` : ''} src="${src}" alt="${escapeHtml(alt)}" width="${size[0]}" height="${size[1]}"${eager ? '' : ' loading="lazy" decoding="async"'} />`;
 const SQ = [512, 512];
 
 /** How an element moves against the page. shift: how far it lags (or, below 0, leads) the scroll, in screen heights.
@@ -40,10 +40,11 @@ const SQ = [512, 512];
  *  scroll part where the browser can; src/scroll.ts runs it everywhere else, and the mouse part. */
 const move = (shift, depth = 0, zoom = 1) => `data-shift="${shift}" data-depth="${depth}" style="--shift:${shift};--zoom:${zoom}"`;
 
-/** A location's four painted layers, far to near. */
+/** A location's four painted layers, far to near. A phone gets the strip of each that it shows: a whole one is 8 MB of
+ *  memory, and a page of them made iPhones reload it. */
 const LAYERS = [[0.46, 8, 1.02], [0.3, 18, 1.06], [0.1, 32, 1.14], [-0.16, 54, 1.3]];
 const scenery = (place, eager = false) =>
-  `<div class="scene__art scene__art--${place}" aria-hidden="true">${LAYERS.map((m, i) => img(`/art/patch/${place}-${i}.webp`, [2200, 933], { eager, cls: `layer layer--${i}`, attrs: move(...m) })).join('')}</div>`;
+  `<div class="scene__art scene__art--${place}" aria-hidden="true">${LAYERS.map((m, i) => `<picture><source media="(max-width: 480px)" srcset="/art/patch/${place}-${i}-phone.webp" />${img(`/art/patch/${place}-${i}.webp`, [2200, 933], { eager, cls: `layer layer--${i}`, attrs: move(...m) })}</picture>`).join('')}</div>`;
 
 const heading = (s) => `<header class="head" data-reveal>${s.flag ? `<p class="flag">${escapeHtml(s.flag)}</p>` : ''}${s.kicker ? `<p class="head__kicker">${escapeHtml(s.kicker)}</p>` : ''}<h2>${rich(s.title)}</h2>${s.lede ? `<p class="head__lede">${rich(s.lede)}</p>` : ''}</header>`;
 const open = (s, cls, attrs = '') => `<section${s.id ? ` id="${s.id}"` : ''} class="sec tone-${s.tone} ${cls}"${attrs ? ` ${attrs}` : ''}>`;
@@ -108,7 +109,7 @@ const SECTIONS = {
   /** A hero or any one big thing: the painting breaking out of its frame, a slip for what comes with it, loose art drifting. */
   spotlight: (s) => `${band(s)}${open(s, `spot${s.scene ? ' spot--scene' : ''}`, 'data-scene')}
 <div class="spot__title" data-reveal>${s.flag ? `<p class="flag">${escapeHtml(s.flag)}</p>` : ''}<p class="spot__kicker">${escapeHtml(s.kicker)}</p><h2>${rich(s.title)}</h2></div>
-<div class="spot__art"><div class="spot__window">${img(s.art, SQ, { alt: s.alt, attrs: move(0.07, 0, 1.06) })}</div></div>
+<div class="spot__art"><div class="spot__window">${img(s.art, SQ, { alt: s.alt, attrs: move(0.03, 0, 1.04) })}</div></div>
 ${(s.floats ?? []).map((src, i) => img(src, [240, 240], { cls: `float float--${i}`, attrs: move([0.45, -0.3, -0.6, 0.3][i % 4], [10, 34, 60, 18][i % 4], [1, 1.15, 1.4, 1][i % 4]) })).join('')}
 <div class="spot__text" data-reveal>${s.quote ? `<p class="spot__quote">${escapeHtml(s.quote)}</p>` : ''}${s.text.map((t) => `<p>${rich(t)}</p>`).join('')}</div>
 ${s.slip ? `<aside class="slip"><p class="flag flag--small">${escapeHtml(s.slip.flag)}</p>${img(s.slip.art, SQ)}<div><h3>${escapeHtml(s.slip.title)}</h3><p>${rich(s.slip.text)}</p></div></aside>` : ''}
@@ -135,7 +136,7 @@ ${hint('Point at one to see what it does.', 'Tap one to see what it does.')}
   heroes: (s) => `${band(s)}${open(s, 'heroes sec--scene')}${heading(s)}</section>
 ${s.items.map((h, i) => `${open(h, `hero${i % 2 ? ' hero--flip' : ''}`, 'data-scene')}
 <div class="sky" aria-hidden="true">${img(h.power.art, [640, 640], { attrs: move(0.3, 20, 1.2) })}</div>
-<div class="hero__art"><div class="hero__window">${img(h.art, SQ, { alt: h.name, attrs: move(0.08, 0, 1.08) })}</div></div>
+<div class="hero__art"><div class="hero__window">${img(h.art, SQ, { alt: h.name, attrs: move(0.04, 0, 1.06) })}</div></div>
 <div class="hero__body"><h2>${escapeHtml(h.name)}</h2><p class="hero__quote">${escapeHtml(h.quote)}</p>
 <div class="moment moment--${h.moment.kind}" data-moment>
 <div class="power"><button type="button" class="power__btn" data-cast aria-label="Play ${escapeHtml(h.power.name)}">${img(h.power.art, [640, 640])}</button>${h.power.cost ? `<span class="power__cost" aria-hidden="true">${h.power.cost}</span>` : ''}<div><h3>${escapeHtml(h.power.name)}</h3><p>${rich(h.power.text)}</p>${h.note ? `<p class="power__note">${escapeHtml(h.note)}</p>` : ''}</div></div>
@@ -157,7 +158,7 @@ ${s.groups.map((g) => `${g.title ? `<h3 class="tiers__title">${escapeHtml(g.titl
 
   /** Whole cards side by side, from one balance note. */
   cards: (s) => `${open(s, 'cards', 'data-scene')}${heading(s)}
-<ul class="cards__row" role="list">${cardsOf(s.note).map(({ now, was }, i) => `<li class="player" ${move([0.1, -0.08, 0.05, -0.12][i % 4])}><div class="player__in" data-tilt>${img(`/art/patch/card-${now.id}.webp`, [400, 400])}${was ? '' : '<p class="flag flag--small">New</p>'}<h3>${escapeHtml(now.n)}</h3><p class="player__meta">${kindOf(now)}, ${now.a}/${now.h}</p><p>${rich(now.x.replace(/^\*\*Orchestral\.\*\* /, ''))}</p></div></li>`).join('\n')}</ul>
+<ul class="cards__row" role="list">${cardsOf(s.note).map(({ now, was }, i) => `<li class="player" ${move([0.1, -0.08, 0.05, -0.12][i % 4])}><div class="player__in" data-tilt>${img(`/art/patch/card-${now.id}.webp`, [400, 400])}${was ? '' : '<p class="flag flag--small">New</p>'}<h3>${escapeHtml(s.names?.[now.id] ?? now.n)}</h3><p class="player__meta">${kindOf(now)}, ${now.a}/${now.h}</p><p>${rich(now.x.replace(/^\*\*Orchestral\.\*\* /, ''))}</p></div></li>`).join('\n')}</ul>
 </section>`,
 
   /** Minions that join and minions that leave. */
@@ -166,10 +167,11 @@ ${s.groups.map((g) => `${g.title ? `<h3 class="tiers__title">${escapeHtml(g.titl
 <div class="roster__out"><h3>Leaving Season 1</h3><ul role="list">${s.leaving.map((c) => `<li data-reveal>${img(c.art, [400, 400])}<div><h4>${escapeHtml(c.name)}</h4><p>${escapeHtml(c.meta)}</p></div></li>`).join('')}</ul></div>
 </section>`,
 
-  /** The board split open, with runes rising out of the shaft. */
+  /** A recording of the real Runeforge (`clip` is its name in `public/captures`), then the update's runes in full. */
   forge: (s) => `${band(s)}${open(s, 'forge sec--scene', 'data-scene')}${heading(s)}
-<div class="forge__shaft">${img('/art/patch/shaft.webp', [1560, 680], { cls: 'forge__hole' })}
-<ul class="forge__runes" role="list">${s.runes.map((r, i) => `<li ${move([0.16, 0.26, 0.2, 0.3][i % 4])}><button type="button" class="riser" data-toggle aria-expanded="false">${img(r.art, [300, 300])}<span class="riser__name">${escapeHtml(r.name)}</span><span class="riser__text">${rich(r.text)}</span></button></li>`).join('\n')}</ul></div>
+<figure class="forge__clip" data-capture="${s.clip}" data-phone-clip><img data-poster src="/captures/${s.clip}.jpg" alt="${escapeHtml(s.clipAlt)}" width="1600" height="900" loading="lazy" /></figure>
+<h3 class="forge__lead">${escapeHtml(s.runesTitle)}</h3>
+<ul class="forge__runes" role="list">${s.runes.map((r) => `<li data-reveal>${img(r.art, [300, 300])}<div><h4>${escapeHtml(r.name)}</h4><p>${rich(r.text)}</p></div></li>`).join('\n')}</ul>
 </section>`,
 
   /** Balance: every card the named notes changed, before and after. */
@@ -185,7 +187,8 @@ export const SECTION_TYPES = Object.keys(SECTIONS);
 
 /* -- Pages -------------------------------------------------------------------------------------------------------- */
 
-const shell = ({ title, description, path, live, body, nav = '' }) => `<!doctype html>
+/** `picture` is the update whose card a pasted link shows: `public/share/<slug>.jpg`, made by `share-card.mjs`. */
+const shell = ({ title, description, path, live, body, picture, nav = '' }) => `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -198,7 +201,10 @@ const shell = ({ title, description, path, live, body, nav = '' }) => `<!doctype
     <meta property="og:site_name" content="ASCENT" />
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
-    <meta property="og:image" content="${ORIGIN}/share.jpg?v=2" />
+    <meta property="og:image" content="${ORIGIN}/share/${picture.slug}.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${escapeHtml(`${picture.name}: ${picture.cast.map((c) => c.name).join(', ')}`)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0d1220" />
     <link rel="icon" type="image/png" href="/icon-192.png" />
@@ -245,11 +251,11 @@ ${u.sections.map((s) => {
   }).join('\n')}
     </main>`;
   const nav = `<ul class="bar__links" role="list">${u.sections.filter((s) => s.nav).map((s) => `<li><a href="#${s.id}">${escapeHtml(s.nav)}</a></li>`).join('')}</ul>`;
-  return shell({ title: `${u.name} | ASCENT patch notes`, description: u.share, path: `/patch-notes/${u.slug}`, live: u.live, body, nav });
+  return shell({ title: `${u.name} | ASCENT patch notes`, description: u.share, path: `/patch-notes/${u.slug}`, live: u.live, body, picture: u, nav });
 }
 
 export function renderIndex(updates) {
   const body = `    <main class="shelf"><h1>Patch notes</h1><p>Every major update to ASCENT. The full list of changes is in the game, under Patch Notes.</p>
       <ul role="list">${updates.map((u, i) => `<li><a class="shelf__item" href="/patch-notes/${u.slug}" data-scene>${scenery(u.scene, i === 0)}<span class="shelf__text">${lockup(u, 'h2')}<span class="shelf__date">${escapeHtml(u.date)}</span><span>${escapeHtml(u.summary)}</span></span></a></li>`).join('')}</ul></main>`;
-  return shell({ title: 'Patch notes | ASCENT', description: 'Every major update to ASCENT, a free card-based auto-battler.', path: '/patch-notes', live: updates.some((u) => u.live), body });
+  return shell({ title: 'Patch notes | ASCENT', description: 'Every major update to ASCENT, a free card-based auto-battler.', path: '/patch-notes', live: updates.some((u) => u.live), body, picture: updates[0] });
 }

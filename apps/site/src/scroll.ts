@@ -46,6 +46,14 @@ export function initScroll(doc: Document, opts: { reducedMotion: boolean; finePo
       .filter((l) => l.closest('[data-scene]') === el)
       .map((l) => ({ el: l, shift: Number(l.dataset.shift) || 0, depth: opts.finePointer ? Number(l.dataset.depth) || 0 : 0 })),
   }));
+  // Every moving piece is a layer the graphics chip holds on to, and the whole page of them at once is more than a phone
+  // gives a tab. So a scene more than a screen away stands still and its painting is let go.
+  if (typeof IntersectionObserver !== 'undefined') {
+    const near = new IntersectionObserver((entries) => {
+      for (const e of entries) e.target.classList.toggle('is-far', !e.isIntersecting);
+    }, { rootMargin: '75% 0px' });
+    for (const s of scenes) near.observe(s.el);
+  }
   let vh = win.innerHeight;
   let vw = win.innerWidth;
   let want = win.scrollY;

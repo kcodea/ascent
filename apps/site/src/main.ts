@@ -6,26 +6,10 @@ import { initCaptures } from './captures';
 import { initJump } from './jump';
 import { initModes } from './modes';
 import { initPacks } from './packs';
+import { whenVisible } from './observe';
 import { initParallax } from './parallax';
 import { applyPlatform, detectPlatform } from './platform';
 import { initReels } from './reel';
-
-/** Calls onVisible once, the first time el is within 200px of the viewport (at once if there is no observer). */
-function observe(el: Element, onVisible: () => void): void {
-  if (typeof IntersectionObserver === 'undefined') {
-    onVisible();
-    return;
-  }
-  const io = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      io.unobserve(el);
-      onVisible();
-    },
-    { rootMargin: '200px' },
-  );
-  io.observe(el);
-}
 
 /** Reports whether el is on screen, now and on every change (always on screen if there is no observer). */
 function watch(el: Element, onChange: (visible: boolean) => void): void {
@@ -54,7 +38,7 @@ function trackAway(el: Element, onChange: (gone: boolean) => void): void {
 document.addEventListener('DOMContentLoaded', () => {
   applyPlatform(document, detectPlatform(navigator.userAgent, navigator.maxTouchPoints));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  initCaptures(document, { reducedMotion, observe });
+  initCaptures(document, { reducedMotion, observe: whenVisible('200px') });
   initAncients(document);
   initRunes(document);
   initPacks(document, { reducedMotion });

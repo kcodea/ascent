@@ -1,5 +1,5 @@
 import { foldPrefix, type PrefixFoldSpec } from './choreo/prefixFold';
-import { gatherRunBuffs, type BoardSnapshot, type BuffRow } from '@game/sim';
+import { gatherRunBuffs, orchestralBuffRow, type BoardSnapshot, type BuffRow } from '@game/sim';
 import { ANCIENT_ATTACK_TICK_FLAG, type CombatEvent } from '@game/core';
 
 export { gatherRunBuffs };
@@ -21,6 +21,8 @@ export interface CombatBuffDelta {
   rubyAttack: number;
   rubyHealth: number;
   gold: number;
+  /** The player's Orchestral improves so far this fight (`improve` events carrying `orchestral`). */
+  orchestral: number;
   /** Per-row run-aura gains landed so far this fight, keyed by the Buffs-panel row ('imp' / 'fodder' /
    *  'undead' / 'beast' / 'attachment'). Carried on `tribeAura` events (with amounts), so the rows tick up
    *  live in combat instead of only at settle. */
@@ -37,7 +39,7 @@ export function combatBuffDelta(events: readonly CombatEvent[], upto: number): C
 
 /** `combatBuffDelta` as a continuable fold (`choreo/prefixFold.ts`): the replay hook steps it beat by beat. */
 export const COMBAT_BUFF_FOLD: PrefixFoldSpec<CombatBuffDelta, CombatBuffDelta> = {
-  init: () => ({ spellAttack: 0, spellHealth: 0, rubyAttack: 0, rubyHealth: 0, gold: 0, auras: {} }),
+  init: () => ({ spellAttack: 0, spellHealth: 0, rubyAttack: 0, rubyHealth: 0, gold: 0, orchestral: 0, auras: {} }),
   step: (d, e) => {
     if (e.type === 'sc') {
       const m = SPELL_POWER_RE.exec(e.text);
@@ -56,6 +58,8 @@ export const COMBAT_BUFF_FOLD: PrefixFoldSpec<CombatBuffDelta, CombatBuffDelta> 
       }
     } else if (e.type === 'maxGold' && e.side === 'player') {
       d.gold += e.amount;
+    } else if (e.type === 'improve' && e.side !== 'enemy') {
+      d.orchestral += e.orchestral ?? 0;
     } else if (e.type === 'tribeAura' && e.side === 'player' && e.aura) {
       const a = (d.auras[e.aura] ??= { attack: 0, health: 0 });
       a.attack += e.attack ?? 0;
@@ -66,7 +70,7 @@ export const COMBAT_BUFF_FOLD: PrefixFoldSpec<CombatBuffDelta, CombatBuffDelta> 
   read: (d) => {
     const auras: CombatBuffDelta['auras'] = {};
     for (const k in d.auras) { const a = d.auras[k]!; auras[k] = { attack: a.attack, health: a.health }; }
-    return { spellAttack: d.spellAttack, spellHealth: d.spellHealth, rubyAttack: d.rubyAttack, rubyHealth: d.rubyHealth, gold: d.gold, auras };
+    return { spellAttack: d.spellAttack, spellHealth: d.spellHealth, rubyAttack: d.rubyAttack, rubyHealth: d.rubyHealth, gold: d.gold, orchestral: d.orchestral, auras };
   },
 };
 
@@ -147,6 +151,8 @@ export function gatherSnapshotBuffs(snap: BoardSnapshot | undefined): BuffRow[] 
   };
   pair('spell', 'Spell power', snap.spellPower?.attack ?? 0, snap.spellPower?.health ?? 0);
   pair('ruby', 'Ruby power', snap.rubyBonus?.attack ?? 0, snap.rubyBonus?.health ?? 0);
+  const orch = orchestralBuffRow(snap.orchestralImproves ?? 0);
+  if (orch) rows.push(orch);
   pair('undead', 'Undead Aura', (snap.undeadBuyAtk ?? 0) + (snap.undeadAura?.attack ?? 0), snap.undeadAura?.health ?? 0);
   pair('fodder', 'Fodder Aura', snap.cardBuffs?.fred?.attack ?? 0, snap.cardBuffs?.fred?.health ?? 0);
   pair('imp', 'Imp Aura', snap.impAura?.attack ?? 0, snap.impAura?.health ?? 0);

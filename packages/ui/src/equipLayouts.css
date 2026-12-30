@@ -90,6 +90,34 @@ body.dragging .statusbar .eqnew .eqt { pointer-events: none; }
 .eqp-next > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 @media (prefers-reduced-motion: reduce) { .eqt, .eqpop-row, .eq-at > .herotip { transition: none; animation: none; } }
 
+/* ── ON THE MINION (EquipWorn.tsx) ── pieces inside the minion's own card, sized from the card's width. */
+.eqw { position: absolute; left: 0; right: 0; z-index: 8; height: 0; display: flex; justify-content: center; gap: calc(var(--ccw) * 0.04); pointer-events: none; --d: calc(var(--ccw) * 0.36); }
+.eqw-one { position: relative; flex: none; display: grid; justify-items: center; height: 0; }
+.eqw .eqt { position: relative; left: auto; top: auto; margin: 0; width: var(--d); height: var(--d); transform: none; }
+.eqw .eqt.ready:hover, .eqw .eqt.armed, .eqw .eqt.ready.tt-on { transform: scale(1.12); }
+.eqw .eqt.ready:active { transform: scale(1.03); }
+.eqw .eqt-cost { left: calc(-7 * var(--u)); }
+.eqw.wornTop { top: calc(var(--ccw) * -0.31); }
+.eqw.wornCharm { top: calc(100% + var(--ccw) * 0.13); --d: calc(var(--ccw) * 0.33); }
+.eqw-cord { width: calc(3 * var(--u)); height: calc(var(--ccw) * 0.08); margin-bottom: calc(-3 * var(--u)); background: linear-gradient(180deg, var(--ui-edge-hi), var(--ui-edge-deep)); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); }
+.eqw.wornTag { top: calc(100% + var(--ccw) * 0.03); --d: calc(var(--ccw) * 0.27); flex-direction: column; justify-content: flex-start; align-items: center; }
+.wornTag .eqw-one { display: flex; align-items: center; height: auto; box-sizing: border-box; width: calc(var(--ccw) * 1.04); padding: calc(3 * var(--u)); border-radius: 999px; background: var(--pill-plate); border: 1px solid var(--pill-hair); box-shadow: 0 calc(3 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.45); }
+.wornTag.on .eqw-one { border-color: var(--pill-edge); }
+.eqw-name { flex: 1; min-width: 0; padding: 0 calc(8 * var(--u)) 0 calc(6 * var(--u)); text-align: center; font-family: var(--pill-font), sans-serif; font-weight: 800; font-size: calc(var(--ccw) * 0.105); line-height: 1.05; color: var(--pill-text); }
+.wornTag:not(.on) .eqw-name { color: var(--ui-muted); }
+/* The whole plate is the button. */
+.wornTag .eqt::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: calc(var(--ccw) * 1.02); border-radius: 999px; }
+.wornTag .eqt.ready:hover, .wornTag .eqt.armed { transform: none; }
+.eqw.wornPress { inset: 0; height: auto; z-index: auto; --d: calc(var(--ccw) * 0.27); }
+.wornPress .eqw-one { z-index: 8; margin-top: calc(var(--ccw) * -0.27); }
+.eqw-glow { position: absolute; inset: calc(var(--ccw) * -0.31) calc(var(--ccw) * -0.17); z-index: -1; opacity: 0; background: radial-gradient(closest-side, var(--ui-edge-hi) 78%, var(--pill-gold) 84%, transparent 100%); } /* behind every card in the row */
+.wornPress.on .eqw-glow { opacity: 0.85; }
+.wornPress.aim .eqw-glow { opacity: 1; animation: eqtbreathe 0.8s ease-in-out infinite; }
+.equipslot.eqworn .eqw-anchor { pointer-events: none; }
+.eqw-at { position: fixed; z-index: 72; width: 0; height: 0; pointer-events: none; }
+.eqw-at > .herotip { left: 0; right: auto; bottom: auto; top: 0; opacity: 1; transform: translateY(-50%); animation: eqfade 90ms ease-out both; }
+.eqw-at.flip > .herotip { left: auto; right: 0; }
+
 /* The test bar (EquipLayoutSwitch.tsx), dev builds only. */
 .eqtest { position: fixed; z-index: 95; left: 420px; top: 10px; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px; background: var(--pill-plate); border: 1px solid var(--pill-edge); font: 700 14px/1 var(--pill-font); color: var(--ui-muted); }
 .eqtest > b:not(:first-child) { margin-left: 10px; }

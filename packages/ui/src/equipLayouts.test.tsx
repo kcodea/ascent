@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * THE FOUR EQUIPMENT TEST LAYOUTS (Casey 2026-12-30: "try some new concepts for me to test"). Driven through the real store
+ * THE EQUIPMENT TEST LAYOUTS (Casey 2026-12-30: "try some new concepts for me to test"). Driven through the real store
  * and reducer: whichever layout is on, using an Equipment picks it, and only it, and the effects' anchor
  * (`.equipslot .heropowerbtn`) is there exactly once.
  */
@@ -12,6 +12,7 @@ import { useGame } from './store';
 import { mount, type Mounted } from './renderedText.mount';
 import { nextReady, socketSeat } from './EquipLayouts';
 import { equipCarry } from './equipCarry';
+import { wornPieces } from './EquipWorn';
 import { equipItems } from './equipItems';
 import { setEquipLayout } from './equipLayoutConfig';
 
@@ -171,4 +172,63 @@ describe('Pick up', () => {
     expect(nextReady(items, 'summons')!.id).toBe('bloodpot');
     expect(nextReady(items, 'bloodpot', -1)!.id).toBe('summons');
   });
+});
+
+describe.each(['wornTop', 'wornCharm', 'wornTag', 'wornPress'] as const)('on the minion: %s', (layout) => {
+  const on = (uid: string, id: string): HTMLElement | null => document.querySelector(`.card[data-uid="${uid}"] [data-equip="${id}"]`);
+  const holdBoth = (): RunState => {
+    const run = holding(['titan_hammer', 'summons']);
+    run.equipment!.available[1]!.sourceUids = ['b'];
+    return run;
+  };
+  beforeEach(() => { act(() => { setEquipLayout(layout); }); });
+
+  it('sits on the minion that gives it, and a press there uses that one', () => {
+    card('a'); card('b');
+    show(holdBoth());
+    expect(on('a', 'titan_hammer')).not.toBeNull();
+    expect(on('b', 'summons')).not.toBeNull();
+    expect(on('a', 'summons')).toBeNull();
+    expect(anchors()).toHaveLength(1);
+    fire(on('b', 'summons')!, 'pointerdown', 5, 5);
+    fire(on('b', 'summons')!, 'pointerup', 5, 5);
+    expect(uses('summons')).toBe(0);
+    fire(on('a', 'titan_hammer')!, 'pointerdown', 5, 5);
+    fire(on('a', 'titan_hammer')!, 'pointerup', 5, 5);
+    expect(st().equipArmed).toBe(true);
+    expect(equipCarry.quiet).toBe(true);
+    expect(uses('titan_hammer')).toBe(1);
+  });
+
+  it('waits at the old seat when no minion on the board gives it', () => {
+    const run = holdBoth();
+    run.equipment!.available[1]!.sourceUids = ['sold'];
+    card('a');
+    show(run);
+    expect(item('summons')).not.toBeNull();
+    fire(item('summons')!, 'pointerdown');
+    fire(window, 'pointerup');
+    expect(uses('summons')).toBe(0);
+  });
+});
+
+it('Glowing minion: a click on the minion uses it, a drag does not', () => {
+  act(() => { setEquipLayout('wornPress'); });
+  const el = card('a');
+  show(holding(['summons']));
+  fire(el, 'pointerdown', 5, 5);
+  fire(el, 'pointerup', 90, 5);
+  expect(uses('summons')).toBe(1);
+  fire(el, 'pointerdown', 5, 5);
+  fire(el, 'pointerup', 5, 5);
+  expect(uses('summons')).toBe(0);
+});
+
+it('two copies share one count: the last goes dark first, and extra charges show on it', () => {
+  const [it0] = equipItems(holding(['summons']), false);
+  const of = (n: number): number[] => wornPieces([{ ...it0!, from: ['a', 'b'], uses: n }]).map((p) => p.it.uses);
+  expect(of(0)).toEqual([0, 0]);
+  expect(of(1)).toEqual([1, 0]);
+  expect(of(2)).toEqual([1, 1]);
+  expect(of(4)).toEqual([1, 3]);
 });

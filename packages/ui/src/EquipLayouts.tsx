@@ -15,7 +15,7 @@ import { createPortal } from 'react-dom';
 import { EquipTip } from './EquipTip';
 import { equipCarry } from './equipCarry';
 import { fireEquipment, fireEquipmentOn, type EquipItem } from './equipItems';
-import type { EqLayout } from './equipLayoutConfig';
+import { isWorn, type EqLayout } from './equipLayoutConfig';
 import { getEquipSlotConfig } from './equipSlotConfig';
 import { escapeHasOwner } from './GameMenu';
 import { PING_EQUIP } from './pings/pingKeys';
@@ -23,13 +23,14 @@ import { sfx } from './sfx';
 import { rectToStage, stageHost, xToStage, yToStage } from './stage';
 import { useGame } from './store';
 import { renameTerms } from './terms';
+import { EquipWorn } from './EquipWorn';
 import './equipLayouts.css';
 
-interface Props { items: EquipItem[]; selectedId: string; armed: boolean; live: boolean; children?: ReactNode }
+export interface Props { items: EquipItem[]; selectedId: string; armed: boolean; live: boolean; children?: ReactNode }
 
 const say = (it: EquipItem): string => `${it.name}: ${renameTerms(it.rule).replace(/\*\*/g, '')} ${it.cost} Gold.`;
 
-const Tip = ({ it }: { it: EquipItem }): JSX.Element => (
+export const Tip = ({ it }: { it: EquipItem }): JSX.Element => (
   <EquipTip name={it.name} gilded={it.gilded} rule={it.rule} next={it.next} uses={it.uses} shared={it.shared} amplified={it.amplified} tooDear={it.tooDear} />
 );
 
@@ -38,7 +39,7 @@ const Art = ({ it }: { it: EquipItem }): JSX.Element => (it.art
   : <span className="hpb-glyph">⚒</span>);
 
 /** One Equipment as one button: its picture, its cost, and a number only when it holds more than one charge. */
-function Token({ it, anchor, armed, live, k, style, onUse, onHover }: {
+export function Token({ it, anchor, armed, live, k, style, onUse, onHover }: {
   it: EquipItem; anchor: boolean; armed: boolean; live: boolean; k?: number; style?: CSSProperties;
   onUse?: () => void; onHover: (id: string | null) => void;
 }): JSX.Element {
@@ -129,8 +130,8 @@ function Belt({ items, selectedId, armed, live, children }: Props): JSX.Element 
 
 // ── MINION FIRST ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const MINIONS = '[data-zone="warband"] .row .card[data-uid], [data-zone="tavern"] .row .card[data-uid]';
-const CLICK_PX = 7;
+export const MINIONS = '[data-zone="warband"] .row .card[data-uid], [data-zone="tavern"] .row .card[data-uid]';
+export const CLICK_PX = 7;
 
 function MinionFirst({ items, selectedId, armed, live, children }: Props): JSX.Element {
   const [hover, setHover] = useState<string | null>(null);
@@ -371,5 +372,6 @@ export function EquipLayoutView({ layout, ...p }: Props & { layout: EqLayout }):
   if (layout === 'belt') return <Belt {...p} />;
   if (layout === 'minion') return <MinionFirst {...p} />;
   if (layout === 'pickup') return <PickUp {...p} />;
+  if (isWorn(layout)) return <EquipWorn look={layout} {...p} />;
   return null;
 }

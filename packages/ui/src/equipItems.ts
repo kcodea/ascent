@@ -20,6 +20,8 @@ export interface EquipItem {
   cost: number; discounted: boolean; uses: number; shared: number; amplified: boolean; ready: boolean; tooDear: boolean;
   /** It wants a minion. Otherwise it fires as soon as it is used. */
   aimed: boolean;
+  /** The board minions that give it. Empty for a rune's Equipment, and once its minion has left the board. */
+  from: readonly string[];
   /** May it be used on this minion right now? */
   on: (uid: string) => boolean;
 }
@@ -44,6 +46,7 @@ export function equipItems(run: RunState, clockLocked: boolean, eotAmplified?: R
       cost, discounted: cost < equipmentPrintedCost(run, def), uses, shared: Math.min(shared, uses), amplified,
       ready,
       tooDear: cost > 0 && run.embers < cost, aimed: def.targetMode !== 'none',
+      from: g.sourceUids.filter((uid) => run.board.some((c) => c.uid === uid)),
       on: (uid) => ready && def.targetMode !== 'none' && equipmentAimLegal(asPicked, uid),
     }];
   });

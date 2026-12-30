@@ -1,12 +1,12 @@
 /**
- * TEST CONTROLS for the Equipment layouts (dev and bench builds only): swap Slot / Tool hand / Ring, and hand yourself 1, 3 or 7
+ * TEST CONTROLS for the Equipment layouts (dev and bench builds only): swap the layouts, and hand yourself 1, 3 or 7
  * Equipment with fresh charges and full Gold. The Equipment is written straight into the run, so it is for looking and feeling,
  * not for a real game.
  */
 import { createPortal } from 'react-dom';
 import { CARD_INDEX } from '@game/content';
 import type { BoardCard, RunState } from '@game/sim';
-import { EQ_LAYOUTS, EQ_LAYOUT_LABELS, setEquipLayout, useEquipLayout } from './equipLayoutConfig';
+import { EQ_LAYOUTS, EQ_LAYOUT_LABELS, isWorn, setEquipLayout, useEquipLayout } from './equipLayoutConfig';
 import { stageHost } from './stage';
 import { useGame } from './store';
 
@@ -43,7 +43,9 @@ function Bar(): JSX.Element {
   return createPortal(
     <div className="eqtest" role="group" aria-label="Equipment test controls">
       <b>Equipment</b>
-      {EQ_LAYOUTS.map((l) => <button key={l} type="button" aria-pressed={l === on} onClick={() => setEquipLayout(l)}>{EQ_LAYOUT_LABELS[l]}</button>)}
+      {EQ_LAYOUTS.filter((l) => !isWorn(l)).map((l) => <button key={l} type="button" aria-pressed={l === on} onClick={() => setEquipLayout(l)}>{EQ_LAYOUT_LABELS[l]}</button>)}
+      <b>On the minion</b>
+      {EQ_LAYOUTS.filter(isWorn).map((l) => <button key={l} type="button" aria-pressed={l === on} onClick={() => setEquipLayout(l)}>{EQ_LAYOUT_LABELS[l]}</button>)}
       <b>Give me</b>
       {[1, 3, 7].map((n) => <button key={n} type="button" onClick={() => give(n)}>{n}</button>)}
     </div>,

@@ -62,6 +62,7 @@ import { clearBreaths } from './dragonBreath/breathFx';
 import { BREATH } from './dragonBreath/breathDraw';
 import { SPELL_HIT } from './moveFx/spellLooks';
 import { clearSeeds } from './growthSeeds/seedFx';
+import { clearLobs } from './oonaLob/lobFx';
 import { SEED, isGrowth } from './growthSeeds/seedDraw';
 import { clearStars } from './riftStars/starFx';
 import { clearEdges, soulEdge, soulEdges } from './soulEdge/edgeFx';
@@ -3078,6 +3079,7 @@ export function useCombatReplay(
     clearGrins(); // …and the Imps' grins
     clearBreaths(); // …and Dragonflame's breath
     clearSeeds(); // …and Growth's seeds
+    clearLobs(); // …and King Oona's bananas
     clearStars(); // …and Waking Rift's stars
     clearAvenges(); // …and every Avenge's fist (R-FX-AVENGE-FIST-01)
     clearEdges(); // …and the Undead Aura's blades

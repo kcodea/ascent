@@ -133,6 +133,7 @@ const EXTRA_ART: string[] = Object.entries({
   ...(import.meta.glob('./storyScroll/art/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // the Storyteller's adventure scrolls (storyScroll/StoryScrolls.tsx)
   ...(import.meta.glob('./coreShard/gems/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // the Shards that fly to the Core (coreShard/coreShardFx.ts)
   ...(import.meta.glob('./jensenGift/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Jensen & Fi's dynamite (jensenGift/dynamiteArt.ts)
+  ...(import.meta.glob(['./oonaLob/art/*.webp', '!./oonaLob/art/tumble*.webp'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // King Oona's banana (oonaLob/lobArt.ts)
   ...(import.meta.glob('./heroAttack/paint/art/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>), // Banana Cannon's cannon and bananas (heroAttack/paint/paintArt.ts)
 }).map(([key, url]) => phoneAssetUrl(key, url)); // the phone copy where there is one: the app ships no original of those
 

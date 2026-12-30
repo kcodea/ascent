@@ -71,7 +71,7 @@ export function lightPictures(imgs: Iterable<HTMLImageElement>, colour: Colour):
 
 const outlines = new Map<string, Texture>();
 /** A card's outline in flat white, without its numbers. One per frame shape, kept. */
-function outlineOf(card: Element): Texture | null {
+export function outlineOf(card: Element): Texture | null {
   const key = `${frameSrc(card)}|${card.querySelectorAll('.badge.atk, .badge.hp').length}`, had = outlines.get(key);
   if (had) return had;
   const c = paintCard(card, true, undefined, frameShape(card)), g = c?.getContext('2d');

@@ -32,7 +32,7 @@ import { sourceBuffDefFor } from '../choreo/bindings';
 import { groupBuffCasts } from '../choreo/channels/buffCast';
 import type { Moment } from '../choreo/compile';
 import { FireBuf } from '../felFire/fireMesh';
-import { heldFor, releaseStat, releaseStat } from '../fx/statHold';
+import { heldFor, releaseStat } from '../fx/statHold';
 import { TRIBE_ART } from './tribeDraw';
 import { askTribe, clearTribeBuffs, FULL, lightGiver, MAX_OVER, MAX_PICTURES, MOST, type TribeEnd, tribeBuffsLive, tribeHold, tribeHoldOwn, tribeReach } from './tribeFx';
 import type { Node, Row } from './tribeKit';

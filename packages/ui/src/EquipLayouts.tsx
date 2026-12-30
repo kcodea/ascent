@@ -40,8 +40,10 @@ const Art = ({ it }: { it: EquipItem }): JSX.Element => (it.art
   : <span className="hpb-glyph">⚒</span>);
 
 /** One Equipment as one button: its picture, its cost, and a number only when it holds more than one charge. */
-export function Token({ it, anchor, armed, live, k, style, onUse, onHover }: {
+export function Token({ it, anchor, armed, live, k, style, on = 'press', onUse, onHover }: {
   it: EquipItem; anchor: boolean; armed: boolean; live: boolean; k?: number; style?: CSSProperties;
+  /** What uses it: the press itself, a whole click, or nothing here (`none`: EquipWorn.tsx tells a click from a drag). */
+  on?: 'press' | 'click' | 'none';
   onUse?: () => void; onHover: (id: string | null) => void;
 }): JSX.Element {
   const state = armed ? 'armed' : it.ready ? 'ready' : it.uses === 0 ? 'spent' : 'waiting';
@@ -52,7 +54,8 @@ export function Token({ it, anchor, armed, live, k, style, onUse, onHover }: {
       type="button" className={`eqt ${state}${it.amplified && it.uses > 0 ? ' amp' : ''}`} style={style} data-equip={it.id}
       aria-label={say(it)} aria-disabled={!it.ready}
       onPointerEnter={() => onHover(it.id)} onPointerLeave={() => onHover(null)}
-      onPointerDown={(e) => { if (e.button !== 0) return; e.stopPropagation(); use(); }}
+      onPointerDown={(e) => { if (e.button !== 0) return; e.stopPropagation(); if (on === 'press') use(); }}
+      onClick={(e) => { if (on === 'click' && e.detail !== 0) use(); }}
       onKeyDown={(e) => { if (e.key === 'Enter') use(); }}
     >
       <span className="eqt-light" aria-hidden="true" />

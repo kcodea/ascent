@@ -135,6 +135,7 @@ body.dragging .statusbar .eqnew .eqt { pointer-events: none; }
 .wornEmblem .eqt .eqt-cost { --coin-d: 25; left: 50%; top: auto; bottom: calc(-15 * var(--u)); margin-left: calc(-12.5 * var(--u)); border-width: calc(2 * var(--u)); }
 .wornEmblem .eqt .eqt-cost .costn { font-size: calc(var(--coin-d) * 0.62 * var(--u)); }
 .wornEmblem .eqt-uses { right: calc(-10 * var(--u)); bottom: calc(-9 * var(--u)); }
+.dragcard .eqw .eqt { pointer-events: none; }
 :is(.eqworn, .eqdrawers) .eqw-anchor { pointer-events: none; }
 .eqw-at { position: fixed; z-index: 72; width: 0; height: 0; pointer-events: none; }
 .eqw-at > .herotip { left: 0; right: auto; bottom: auto; top: 0; opacity: 1; transform: translateY(-50%); animation: eqfade 90ms ease-out both; }

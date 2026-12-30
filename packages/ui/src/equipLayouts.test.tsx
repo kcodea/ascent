@@ -36,6 +36,7 @@ const fire = (el: EventTarget, type: string, x = 0, y = 0): void => { act(() => 
 const item = (id: string): HTMLElement | null => ui.container.querySelector<HTMLElement>(`[data-equip="${id}"]`);
 const anchors = (): Element[] => [...ui.container.querySelectorAll('.equipslot .hpwrap .heropowerbtn')];
 const st = () => useGame.getState();
+const settle = async (): Promise<void> => { await act(async () => { await new Promise((r) => { setTimeout(r); }); }); };
 
 beforeEach(() => { ui = mount(<div />); });
 afterEach(() => { ui.unmount(); act(() => { setEquipLayout('slot'); }); });
@@ -184,7 +185,7 @@ describe.each(['wornTop', 'wornCharm', 'wornTag', 'wornPress', 'wornEmblem'] as 
   };
   beforeEach(() => { act(() => { setEquipLayout(layout); }); });
 
-  it('sits on the minion that gives it, and a press there uses that one', () => {
+  it('sits on the minion that gives it, and a press there uses that one', async () => {
     card('a'); card('b');
     show(holdBoth());
     expect(on('a', 'titan_hammer')).not.toBeNull();
@@ -193,9 +194,11 @@ describe.each(['wornTop', 'wornCharm', 'wornTag', 'wornPress', 'wornEmblem'] as 
     expect(anchors()).toHaveLength(1);
     fire(on('b', 'summons')!, 'pointerdown', 5, 5);
     fire(on('b', 'summons')!, 'pointerup', 5, 5);
+    await settle();
     expect(uses('summons')).toBe(0);
     fire(on('a', 'titan_hammer')!, 'pointerdown', 5, 5);
     fire(on('a', 'titan_hammer')!, 'pointerup', 5, 5);
+    await settle();
     expect(st().equipArmed).toBe(true);
     expect(equipCarry.quiet).toBe(true);
     expect(uses('titan_hammer')).toBe(1);
@@ -207,21 +210,43 @@ describe.each(['wornTop', 'wornCharm', 'wornTag', 'wornPress', 'wornEmblem'] as 
     card('a');
     show(run);
     expect(item('summons')).not.toBeNull();
-    fire(item('summons')!, 'pointerdown');
-    fire(window, 'pointerup');
+    act(() => { item('summons')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); });
+    expect(uses('summons')).toBe(0);
+  });
+
+  it('nothing happens until the release, and a press that moves is the minion being dragged', async () => {
+    const el = card('b');
+    card('a');
+    show(holdBoth());
+    const pressed = vi.fn();
+    el.addEventListener('pointerdown', (e) => { if (e.target === el) pressed(); });
+    const piece = on('b', 'summons')!;
+    fire(piece, 'pointerdown', 5, 5);
+    expect(pressed, 'the card gets the press, so its own drag can start').toHaveBeenCalledTimes(1);
+    expect(uses('summons')).toBe(1);
+    fire(window, 'pointermove', 60, 5);
+    fire(window, 'pointermove', 5, 5);
+    fire(window, 'pointerup', 5, 5);
+    await settle();
+    expect(uses('summons'), 'moved away and came back: still a drag').toBe(1);
+    fire(piece, 'pointerdown', 5, 5);
+    fire(window, 'pointerup', 6, 5);
+    await settle();
     expect(uses('summons')).toBe(0);
   });
 });
 
-it('Glowing minion: a click on the minion uses it, a drag does not', () => {
+it('Glowing minion: a click on the minion uses it, a drag does not', async () => {
   act(() => { setEquipLayout('wornPress'); });
   const el = card('a');
   show(holding(['summons']));
   fire(el, 'pointerdown', 5, 5);
   fire(el, 'pointerup', 90, 5);
+    await settle();
   expect(uses('summons')).toBe(1);
   fire(el, 'pointerdown', 5, 5);
   fire(el, 'pointerup', 5, 5);
+    await settle();
   expect(uses('summons')).toBe(0);
 });
 

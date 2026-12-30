@@ -14,6 +14,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { useDragSlice } from './dragStore';
 import { equipCarry } from './equipCarry';
 import { fireEquipment, type EquipItem } from './equipItems';
 import type { EqLayout } from './equipLayoutConfig';
@@ -41,6 +42,9 @@ export function EquipWorn({ look, items, selectedId, armed, live, children }: Pr
   const [from, setFrom] = useState<string | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef<HTMLSpanElement>(null);
+  /** The minion in the hand: its floating copy wears the piece too. */
+  const heldUid = useDragSlice((d) => (d.drag?.active && d.drag.source === 'board' ? d.drag.uid : null));
+  const [heldHost, setHeldHost] = useState<HTMLElement | null>(null);
   const pieces = wornPieces(items);
   const loose = items.filter((it) => it.from.length === 0);
   const piecesRef = useRef(pieces);
@@ -50,6 +54,8 @@ export function EquipWorn({ look, items, selectedId, armed, live, children }: Pr
   useLayoutEffect(() => {
     const next = new Map<string, HTMLElement>();
     for (const { uid } of pieces) { const el = boardCard(uid); if (el) next.set(uid, el); }
+    const held = heldUid === null ? null : document.querySelector<HTMLElement>('.dragcard .card');
+    if (held !== heldHost) setHeldHost(held);
     if (next.size !== hosts.size || [...next].some(([uid, el]) => hosts.get(uid) !== el)) setHosts(next);
   });
   // The effects' anchor goes over the pressed piece: once per pick, never per frame.
@@ -74,55 +80,75 @@ export function EquipWorn({ look, items, selectedId, armed, live, children }: Pr
 
   useEffect(() => { equipCarry.quiet = armed; return () => { equipCarry.quiet = false; }; }, [armed]);
 
-  // Glowing minion: a click (never a drag) on the minion uses what it gives.
+  // A CLICK USES IT, A DRAG MOVES THE MINION (Casey: "only activate on release from a click. If you down press and move mouse it
+  // should default to a drag"). The piece hands its press on to the card under it, so the board's own drag starts as if the
+  // minion had been pressed; the release uses the Equipment only if the pointer never went further than a hand's wobble.
   useEffect(() => {
-    if (look !== 'wornPress' || !live) return;
-    let start: { x: number; y: number; p: Piece } | null = null;
+    let start: { x: number; y: number; p: Piece | undefined; slop: number } | null = null;
+    let relaying = false;
     const down = (e: PointerEvent): void => {
+      if (relaying) return;
       start = null;
       const g = useGame.getState();
       if (e.button !== 0 || g.equipArmed || g.heroArmed || g.run.pendingTarget) return;
-      const uid = (e.target as HTMLElement).closest?.<HTMLElement>(MINIONS)?.dataset.uid;
-      const mine = piecesRef.current.filter((p) => p.uid === uid);
-      const p = mine.find((q) => q.it.id === (e.target as HTMLElement).closest?.<HTMLElement>('.eqt')?.dataset.equip) ?? mine.find((q) => q.it.ready);
-      if (p?.it.ready) start = { x: e.clientX, y: e.clientY, p };
+      const t = e.target as HTMLElement;
+      const host = t.closest?.<HTMLElement>(MINIONS);
+      const id = t.closest?.<HTMLElement>('.eqt')?.dataset.equip;
+      if (!host || (!id && look !== 'wornPress')) return;
+      const mine = piecesRef.current.filter((q) => q.uid === host.dataset.uid);
+      const p = mine.find((q) => q.it.id === id) ?? mine.find((q) => q.it.ready);
+      start = { x: e.clientX, y: e.clientY, p: live && p?.it.ready ? p : undefined, slop: e.pointerType === 'touch' ? 12 : CLICK_PX };
+      if (!id) return; // the card itself was pressed, and already has the event
+      relaying = true;
+      host.dispatchEvent(new (window.PointerEvent ?? MouseEvent)('pointerdown', {
+        bubbles: true, cancelable: true, button: 0, buttons: 1, clientX: e.clientX, clientY: e.clientY,
+        pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary,
+      }));
+      relaying = false;
     };
-    const up = (e: PointerEvent): void => {
-      const s = start;
-      start = null;
-      if (s && Math.hypot(e.clientX - s.x, e.clientY - s.y) <= CLICK_PX) use(s.p);
+    const move = (e: PointerEvent): void => {
+      if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > start.slop) { start = null; setHover(null); }
     };
+    const up = (e: PointerEvent): void => { move(e); const p = start?.p; start = null; if (p) window.setTimeout(() => { use(p); }); }; // after the drag's own release, which would disarm it
+    const drop = (): void => { start = null; };
     window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointermove', move, { passive: true });
     window.addEventListener('pointerup', up);
-    return () => { window.removeEventListener('pointerdown', down, true); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointercancel', drop);
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', drop);
+    };
   }, [look, live, use]);
 
   const byCard = new Map<string, Piece[]>();
   for (const p of pieces) byCard.set(p.uid, [...(byCard.get(p.uid) ?? []), p]);
   const isArmed = (p: Piece): boolean => armed && p.it.id === selectedId && (from === p.key || p.it.from.length < 2);
+  const wear = (mine: Piece[], host: HTMLElement): JSX.Element => (
+    <span className={`eqw ${look}${mine.some((p) => p.it.ready) ? ' on' : ''}${mine.some(isArmed) ? ' aim' : ''}`}>
+      {look === 'wornPress' && <span className="eqw-glow" aria-hidden="true" />}
+      {mine.map((p) => (
+        <span className="eqw-one" key={p.key}>
+          {look === 'wornCharm' && <span className="eqw-cord" aria-hidden="true" />}
+          <Token it={p.it} anchor={false} armed={isArmed(p)} live={live} on="none" onUse={() => use(p)} onHover={(id) => over(p.it, id ? host : null)} />
+          {look === 'wornTag' && <span className="eqw-name" aria-hidden="true">{p.it.name}</span>}
+        </span>
+      ))}
+    </span>
+  );
   return (
     <div className={`heropanel equipslot entering eqnew eqworn${armed ? ' armed' : ''}`}>
       <div className="eq-box" ref={boxRef}>
         {loose.map((it, i) => (
-          <Token key={it.id} it={it} anchor={false} armed={armed && it.id === selectedId} live={live} onHover={(id) => over(it, id ? boxRef.current!.querySelector(`[data-equip="${it.id}"]`) : null)} style={{ '--x': (i % 2 - (Math.min(2, loose.length) - 1) / 2) * 74, '--y': 20 - Math.floor(i / 2) * 74, '--d': 66 } as CSSProperties} />
+          <Token key={it.id} it={it} anchor={false} armed={armed && it.id === selectedId} live={live} on="click" onHover={(id) => over(it, id ? boxRef.current!.querySelector(`[data-equip="${it.id}"]`) : null)} style={{ '--x': (i % 2 - (Math.min(2, loose.length) - 1) / 2) * 74, '--y': 20 - Math.floor(i / 2) * 74, '--d': 66 } as CSSProperties} />
         ))}
         <span className="hpwrap eqw-anchor" ref={anchorRef} data-ping={PING_EQUIP} aria-hidden="true"><span className="heropowerbtn" data-spec="equipment"><span className="hpb-art" /></span></span>
       </div>
       {children}
-      {[...byCard].map(([uid, mine]) => {
-        const host = hosts.get(uid);
-        return host ? createPortal(
-          <span className={`eqw ${look}${mine.some((p) => p.it.ready) ? ' on' : ''}${mine.some(isArmed) ? ' aim' : ''}`}>
-            {look === 'wornPress' && <span className="eqw-glow" aria-hidden="true" />}
-            {mine.map((p) => (
-              <span className="eqw-one" key={p.key}>
-                {look === 'wornCharm' && <span className="eqw-cord" aria-hidden="true" />}
-                <Token it={p.it} anchor={false} armed={isArmed(p)} live={live && look !== 'wornPress'} onUse={() => use(p)} onHover={(id) => over(p.it, id ? host : null)} />
-                {look === 'wornTag' && <span className="eqw-name" aria-hidden="true">{p.it.name}</span>}
-              </span>
-            ))}
-          </span>, host, uid) : null;
-      })}
+      {[...byCard].map(([uid, mine]) => (hosts.get(uid) ? createPortal(wear(mine, hosts.get(uid)!), hosts.get(uid)!, uid) : null))}
+      {heldHost && heldUid !== null && byCard.has(heldUid) && createPortal(wear(byCard.get(heldUid)!, heldHost), heldHost, 'held')}
       {hover && !armed && createPortal(
         <div className={`eqw-at${hover.flip ? ' flip' : ''}`} style={{ left: hover.left, top: hover.top }}><Tip it={hover.it} /></div>, stageHost())}
     </div>

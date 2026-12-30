@@ -40,6 +40,8 @@ const EXEMPT_BUNDLED: Record<string, string> = {
   'shopStir/along-map.webp': 'the Shop edge light\'s maps: edgeLight.ts loads and uploads all three itself at boot (warmEdgeLight)',
   'shopStir/edge-map.webp': 'the same',
   'shopStir/felt.webp': 'the same',
+  'oonaLob/art/tumble.webp': 'King Oona\'s turning banana: lobArt.ts loads it itself at boot (warmLob), the full sheet on a desktop and only the half size one on a phone; until it is there her older banana plays',
+  'oonaLob/art/tumble-lite.webp': 'the same',
 };
 
 /** Public images no source names. They ship but nothing can mount them; a new one here means art went dead or the

@@ -1801,7 +1801,7 @@ export function myVersusHeroFrame(): HeroSelectFrame | null {
   if (!myHeroSelectOnScreen()) return null;
   return heroSelectFrame({
     offer: g.heroChoices, picked: useOwnHeroPick.getState().heroId, reroll: g.heroReroll,
-    canReroll: versusRerollCandidates(st).length > 0, mode: 'versus',
+    canReroll: versusRerollCandidates(st).length > 0, mode: 'versus', setId: st.match?.set_id,
   });
 }
 const heroFrames = createDeferredWriter<{ matchId: string }>(({ matchId }) => {

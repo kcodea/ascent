@@ -20,7 +20,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
-import { createLobbyRun, createVersusRun, HEROES, type RunState } from '@game/sim';
+import { createLobbyRun, createVersusRun, HEROES, liveSetFor, type RunState } from '@game/sim';
 import { fakeLiveObject } from '../live/liveFakeObject';
 import { mount, type Mounted } from '../renderedText.mount';
 
@@ -199,6 +199,29 @@ describe('the screen: the real Hero Select, read only', () => {
   });
 });
 
+describe('the place: a watched Hero Select stands at the player\'s location (R-LOCATION-19)', () => {
+  const ground = (): string | null => document.querySelector<HTMLElement>('.hs-location')?.style.backgroundImage ?? null;
+  const watch = (p: Partial<import('./spectatorView').HeroSelectFrame>): void => {
+    ui = mount(<HeroSelect watch={{ frame: frameOf(p), fx: false, clock: 'none' }} />);
+  };
+
+  it('a ranked game: the location of the set the player sent', () => {
+    watch({ mode: 'lobby', setId: 'set3' });
+    expect(ground()).toContain('/underbelly/');
+  });
+
+  it('a Versus match: the same, with no match row needed', () => {
+    watch({ mode: 'versus', setId: 'set2' });
+    expect(ground()).toContain('/outskirts/');
+  });
+
+  it('a set nobody knows is dropped, and an older player\'s frame (no set) keeps the plain backdrop', () => {
+    for (const setId of ['nowhere', 'toString', 7]) expect(frameOf({ setId } as never)).not.toHaveProperty('setId');
+    watch({ mode: 'lobby' });
+    expect(ground()).toBeNull();
+  });
+});
+
 describe('Live Games: a ranked Hero Select is listed and watched (R-SPECTATE-HEROSELECT-01)', () => {
   /** The game's object, with a watcher recording what the player sends. */
   function objectWithStands(id: string) {
@@ -219,7 +242,7 @@ describe('Live Games: a ranked Hero Select is listed and watched (R-SPECTATE-HER
   it('lists the game from Hero Select, sends and stores the screen while watched, and the pick flows into the same game', async () => {
     const net = objectWithStands('rank-1');
     const off = pubMod.installLivePublisher();
-    useGame.setState({ heroChoices: [...OFFER], pendingMode: 'lobby', rankedEntry: { runId: 'rank-1', seed: 77, heroChoices: [...OFFER], at: 'now' }, showTitle: false, replaying: false });
+    useGame.setState({ heroChoices: [...OFFER], pendingMode: 'lobby', pendingSeed: 77, pendingTrial: undefined, rankedEntry: { runId: 'rank-1', seed: 77, heroChoices: [...OFFER], at: 'now' }, showTitle: false, replaying: false });
     await flush();
     expect(pubMod.liveState()?.gameId).toBe('rank-1');
     expect(net.obj.ops('listing').at(-1)!.args).toMatchObject({ phase: 'hero', round: 1, hero: OFFER[0] });
@@ -228,7 +251,7 @@ describe('Live Games: a ranked Hero Select is listed and watched (R-SPECTATE-HER
     await vi.advanceTimersByTimeAsync(400);
     const hero = net.sent.filter((s) => s.event === 'spectate' && s.payload.kind === 'hero');
     expect(hero).toHaveLength(1);
-    expect(hero[0]!.payload).toMatchObject({ m: 'rank-1', hero: { offer: OFFER, picked: null, mode: 'lobby' } });
+    expect(hero[0]!.payload).toMatchObject({ m: 'rank-1', hero: { offer: OFFER, picked: null, mode: 'lobby', setId: liveSetFor(77) } }); // and where it is played (R-LOCATION-19)
     expect(net.obj.key).toEqual(hero[0]!.payload); // stored for late joiners
     // the pick shows live
     act(() => setOwnHeroPick(OFFER[1]!));

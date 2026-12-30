@@ -24452,4 +24452,21 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'cleanup, but the next `npm run task` clears it once it is finished.',
     enforcement: { kind: 'scenario', refs: ['packages/tools/src/worktreePrune.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
+  {
+    id: 'R-LOCATION-19',
+    title: 'A watched hero select stands at the location of the game being watched',
+    statement:
+      'Whoever watches a player pick a hero sees the location of that game behind the heroes, blurred and alive, exactly as the player does. This holds in every mode that can be '
+      + 'watched, a ranked game from Live Games included. The flight to the location is not played for a watcher. The words on that screen never sit under the watcher\'s own plate.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2026-12-30 (screenshot of a watched ranked hero select)', quote: 'spectators dont see the fly in animation, which is fine, but they also see the generic backdrop and not the location' },
+      { kind: 'code', ref: 'packages/ui/src/versus/spectatorView.ts (HeroSelectFrame.setId); packages/ui/src/live/livePublisher.ts (myHeroFrame); packages/ui/src/versus/versusStore.ts (myVersusHeroFrame); packages/ui/src/HeroSelect.tsx (location); packages/ui/src/hero-select/heroShowcase.css (.hswatch .hs-eyebrow)' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-30. The player\'s game sends its set with the hero select it shares. Before, a Versus watcher read the match\'s own set and a watcher of a ranked game had nothing to read, so they '
+      + 'saw the menu backdrop. Both people need this build: a player on an older one sends no set, and a ranked game of theirs keeps the plain backdrop. The words beside the plate are checked by picture, not by a test.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectateHeroSelect.test.tsx'], lastVerifiedAt: '2026-12-30' },
+  },
 ];

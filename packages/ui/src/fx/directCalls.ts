@@ -72,7 +72,7 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'death-dissolve': ['Recruit.tsx', 'useCombatReplay.ts'],
   // Bloodpot's USE def, called literally only by the tuner's test fire — the real play resolves it from the
   // Equipment's own `useFxId` (see the dynamic-site note below).
-  'equipment-spark': ['EquipFxTuner.tsx', 'Recruit.tsx', 'StatusBar.tsx'],
+  'equipment-spark': ['EquipFxTuner.tsx', 'Recruit.tsx', 'StatusBar.tsx', 'equipItems.ts'],
   // The slot running out of uses. Fired from StatusBar because the allowance is what it is about, and the
   // slot is where the allowance is shown — there is no board unit to hang it on.
   'equipment-used-up': ['StatusBar.tsx'],

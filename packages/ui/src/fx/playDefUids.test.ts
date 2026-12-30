@@ -46,6 +46,7 @@ const UNIT_LESS: { file: string; id: string; why: string }[] = [
   { file: 'Recruit.tsx', id: 'self-buff-burst', why: 'the End-of-Turn economy burst (R-EOT-ECON-01): fires at the HUD control whose number moved (Tier stone, Refresh crystal, Gold pill), never at a unit' },
   { file: 'EndTurnButton.tsx', id: 'skip-sparks', why: 'the Skip click burst (R-SKIP-DIAMOND-01): fires at the End Turn diamond, HUD chrome, never at a unit' },
   { file: 'StatusBar.tsx', id: 'equipment-spark', why: 'the press on the Equipment slot button (R-FX-POWER-LOOKS-01), which is HUD chrome and has no unit uid' },
+  { file: 'equipItems.ts', id: 'equipment-spark', why: 'the same press spark from the Tool hand and the Ring: it plays on the picked Equipment (HUD chrome), no unit uid' },
   { file: 'StatusBar.tsx', id: 'equipment-used-up', why: "the Equipment slot ran EMPTY — anchored on the slot button, which is HUD chrome and has no unit uid. The subject is the allowance, not a body on the board" },
   { file: 'EquipFxTuner.tsx', id: 'equipment-spark', why: "the tuner's TEST fire — screen coords with no run and no unit; the real call in Recruit.tsx carries the source uid" },
   { file: 'EquipFxTuner.tsx', id: '<dynamic>', why: "the tuner's TEST fire for the USE effect — the SELECTED Equipment's own def, slot to a stand-in point, no run and no unit; the real call carries the target uid" },

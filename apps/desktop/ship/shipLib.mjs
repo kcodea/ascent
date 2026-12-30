@@ -402,10 +402,17 @@ export function staticPatchNoteGlob(src, files) {
   return `${imports}\n${src.replace(PATCH_NOTE_GLOB_CALL, obj)}`;
 }
 
+/** The file in packages/ui/src that collects each note's before/after cards (JSON). The release notes print no cards. */
+export const PATCH_CARDS_GLOB_FILE = 'patchCards.ts';
+const PATCH_CARDS_GLOB_CALL = /import\.meta\.glob<[^>]*>\('\.\/patch-notes\/cards\/\*\.json', \{ eager: true, import: 'default' \}\)/;
+
+/** That file's source with its glob call answering "no cards"; null when the call is not there. */
+export const withoutPatchCards = (src) => (PATCH_CARDS_GLOB_CALL.test(src) ? src.replace(PATCH_CARDS_GLOB_CALL, '{}') : null);
+
 /**
- * esbuild does not know import.meta.glob: this plugin swaps the one call for static imports of the same files, so the
- * release notes match the game exactly. It fails the build when the bundle never met the call (the call moved or
- * changed), instead of writing release notes with the new notes missing.
+ * esbuild does not know import.meta.glob: this plugin swaps the notes' call for static imports of the same files, so the
+ * release notes match the game exactly, and empties the cards' call. It fails the build when a call moved or changed,
+ * instead of writing release notes with the new notes missing or a bundle that only breaks when it is run.
  */
 export function patchNoteGlobPlugin({ readdirSync, readFileSync, path }) {
   return {
@@ -418,6 +425,11 @@ export function patchNoteGlobPlugin({ readdirSync, readFileSync, path }) {
         const contents = staticPatchNoteGlob(readFileSync(args.path, 'utf8'), files);
         if (contents === null) throw new Error(`${PATCH_NOTE_GLOB_FILE}: the patch-notes glob call changed; update shipLib.mjs`);
         swapped = true;
+        return { contents, loader: 'ts' };
+      });
+      b.onLoad({ filter: /[\\/]patchCards\.ts$/ }, (args) => {
+        const contents = withoutPatchCards(readFileSync(args.path, 'utf8'));
+        if (contents === null) throw new Error(`${PATCH_CARDS_GLOB_FILE}: the cards glob call changed; update shipLib.mjs`);
         return { contents, loader: 'ts' };
       });
       b.onEnd(() => {

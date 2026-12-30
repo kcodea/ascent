@@ -4200,10 +4200,11 @@ body.modalup .app { z-index: auto; }
    around that ("just a white hot edge and then a nice glow around it", "behind the minion frames"), on past the sell line
    and off below it, pulsing between. Behind the frame, so nothing covers the art or the metal. Two layers so the two opacities never fight: `.sellsig` fades, `.sellglow` pulses.
    PERF: opacity only; the filter is static and sits ON the pulsing layer, so it is painted once.
-   --sg-line is the edge's width as a fraction of the card's width. Tuned on the "Sell glow tuner" page. */
+   --sg-line is the edge's width as a fraction of the card's width. Mike's values, 2026-12-30 ("i like these"),
+   from the "Sell glow tuner" page. */
 .sellsig {
-  --sg-line: 0.08; --sg-col: #fffdf2; --sg-in: 70ms; --sg-out: 140ms; --sg-pulse: 900ms; --sg-low: 0.6;
-  --sg-bloom: drop-shadow(0 0 3.9px #ffb52e) drop-shadow(0 0 11px #ffb52e) drop-shadow(0 0 11px rgba(255, 181, 46, 0.6));
+  --sg-line: 0.025; --sg-col: #fffdf2; --sg-in: 80ms; --sg-out: 140ms; --sg-pulse: 800ms; --sg-low: 0.85;
+  --sg-bloom: drop-shadow(0 0 1.4px #ffce47) drop-shadow(0 0 4px #ffce47) drop-shadow(0 0 4px #ffce47);
   position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity var(--sg-out) ease-out;
 }
 .dragcard.willsell .sellsig { opacity: 1; transition-duration: var(--sg-in); }

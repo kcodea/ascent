@@ -24530,7 +24530,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (thread, a minute later)', quote: 'i want it to live behind the  minion frames ... so theres just a white hot edge and then a nice glow around it' },
       { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (willSell), Card.tsx (sellSignal), styles.css (.sellsig)' },
     ],
-    currentBehaviour: 'Conforms since 2026-12-30 in the Shop. The gold colour and the pulse are the builder\x27s reading of the ask. The Versus room draws its own drag and has no signal yet.',
+    currentBehaviour: 'Conforms since 2026-12-30 in the Shop. Its colours, width, fades and pulse are the values Mike sent back from the tuning page ("i like these"). The Versus room draws its own drag and has no signal yet.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/sellSignal.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {

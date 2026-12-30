@@ -25,6 +25,8 @@ html[data-phone-gpu] body.rfb-blur .row.hand { filter: none; opacity: 0.4; }
 /* the Tier up price hangs over the hole's edge, where the light would cut it in half */
 .tvbwrap .tvb-cost { transition: opacity 0.12s ease-out; }
 body.rfb-open .tvbwrap .tvb-cost { opacity: 0 !important; }
+/* on a phone the bigger Re-roll pill lies over the Tier label too (the pips still show the tier) */
+html[data-touch-small] body.rfb-open .tvbwrap .tvb-tierpill { opacity: 0 !important; }
 
 /* `!important`: this one layout replaces the plain panel's, whose desktop, touch and phone rules are each placed by hand. */
 .forge-ov.rfb { background: none !important; scale: none !important; transform: none !important; animation: none !important; }

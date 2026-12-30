@@ -291,7 +291,7 @@ import { getAimFxConfig } from './aimFxConfig';
 import { getInfuseFxConfig } from './infuseFxConfig';
 import { playShardStream, SHARD } from './shardStream/shardFx';
 import { playPlateDissolve } from './plateDissolve';
-import { abandonFall, afterFall, armFall, endFallLight, fallLeadMs, gripOf, isFalling, minionFrameRect, onTouchdown, restingRect, startFall, useFallHold, type HeldMinion } from './freeFall';
+import { abandonFall, afterFall, armFall, fallLeadMs, grabbed, gripOf, isFalling, isGrabLocked, minionFrameRect, onTouchdown, restingRect, startFall, useFallHold, type HeldMinion } from './freeFall';
 import { releaseVelocity } from './freeFallMotion';
 import { mergeWhisperFade, planWhisperDissipate, WHISPER_DISSIPATE_MS, WHISPER_DISSIPATE_FX, type WhisperFadeItem } from './whisperDissipate';
 import { playPlateCoalesce } from './plateCoalesce';
@@ -419,6 +419,7 @@ import { buffSourceDelayMs, buffSourceRanks, oneBitePerTarget, playBuffSourceWat
 import { cascade, scheduleLands, waves as asWaves } from './fx/land';
 import { heldFor, holdOrigin, holdStat, releaseAllStats, releaseStat, replaceHold, scheduleFor } from './fx/statHold';
 import { cancelShopFx, shopFxLater } from './fx/shopFxQueue';
+import { clearShopTimeout, shopTimeout } from './fx/shopHurry';
 import { runeCastTrailLeadMs } from './fx/runeCastFlourish';
 import { goneToken } from './moveFx/goneToken';
 import { TRAIL_HIT } from './moveFx/runeLooks';
@@ -3296,7 +3297,7 @@ export function Recruit() {
   // hero Discover, hero-quest offer or any other opening offer waits for the lobby reveal AND the Good Luck words (the
   // reveal keeps that store active while it plays). The same signal holds the shop clock (`introPlaying` below).
   const introHold = useGoodLuckIntroActive();
-  // …and for the minion whose play opened them to land (R-PLAY-FREE-FALL-01).
+  // …and for the on-play moment of the minion whose play opened them (R-PLAY-FREE-FALL-01).
   const fallHold = useFallHold(!!run.discover || !!run.chooseOne);
   // …and for the board to rebuild after a rune is taken (R-RUNEFORGE-BREAK-01): what the rune opens comes up over the minions.
   const forgeBusy = useForgeBusy();
@@ -3566,7 +3567,7 @@ export function Recruit() {
     const lead = Math.min(ms, Math.max(0, -cfg.echoDelayMs));
     const timers: number[] = [];
     if (lead > 0 && cfg.echoEnabled) {
-      timers.push(window.setTimeout(() => {
+      timers.push(shopTimeout(() => {
         const el = findEl(pendingDeathUid);
         if (!el) return; // gone early (an interrupting action settled the death) — the cue effect covers it
         const r = el.getBoundingClientRect();
@@ -3575,9 +3576,9 @@ export function Recruit() {
         pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale, null, 1, { card: () => findEl(pendingDeathUid) ?? shopDestroyGhostOf(pendingDeathUid) });
       }, ms - lead));
     }
-    if (ms <= 0) { dispatch({ type: 'resolveShopDeath' }); return () => timers.forEach(window.clearTimeout); }
-    timers.push(window.setTimeout(() => dispatch({ type: 'resolveShopDeath' }), ms));
-    return () => timers.forEach(window.clearTimeout);
+    if (ms <= 0) { dispatch({ type: 'resolveShopDeath' }); return () => timers.forEach(clearShopTimeout); }
+    timers.push(shopTimeout(() => dispatch({ type: 'resolveShopDeath' }), ms));
+    return () => timers.forEach(clearShopTimeout);
   }, [pendingDeathUid, dispatch, findEl, versusPaused]);
 
   /**
@@ -3736,12 +3737,15 @@ export function Recruit() {
           // `playDef` hands back a retire fn — called on cleanup so a route change mid-burst leaves nothing.
           if (stop) retire.push(stop);
         };
-        if (delay > 0) timers.push(window.setTimeout(fire, delay)); else fire();
+        if (delay > 0) timers.push(shopTimeout(fire, delay)); else fire();
       };
       if (cfg.sourceOn) spark(from, base + cfg.sourceDelayMs, true);
       if (cfg.slotOn) spark(slot, base + cfg.slotDelayMs, false);
       // The clang is scheduled on the AUDIO clock (see `sfx.equipClang`), so it cannot drift from the visual.
-      if (cfg.sfxOn && (!isRe || cfg.reequipSparkOn)) sfx.equipClang(base + cfg.sfxDelayMs + EQUIP_CLICK_MS); // on the click
+      if (cfg.sfxOn && (!isRe || cfg.reequipSparkOn)) { // on the click
+        const clang = (): void => sfx.equipClang(base - lead + cfg.sfxDelayMs + EQUIP_CLICK_MS);
+        if (lead > 0) timers.push(shopTimeout(clang, lead)); else clang();
+      }
       // The CSS ring is the floor: a re-equip's quiet mark, and an equip's wherever the spark cannot be drawn.
       const drawn = canPlayDefs() && (!isRe || cfg.reequipSparkOn === 1);
       for (const [at, on] of [[from, cfg.sourceOn], [slot, cfg.slotOn]] as const) {
@@ -3758,7 +3762,7 @@ export function Recruit() {
     const sweep = window.setTimeout(() => { for (const f of retire.splice(0)) f(); }, 1600 + lead);
     return () => {
       window.clearTimeout(sweep);
-      for (const t of timers) window.clearTimeout(t);
+      for (const t of timers) clearShopTimeout(t);
       for (const f of retire.splice(0)) f();
     };
   }, [run.equipFxSeq, run.equipFx, findEl]);
@@ -5390,8 +5394,8 @@ export function Recruit() {
       const el = e.currentTarget as HTMLElement;
       const uid = el.dataset.uid;
       if (!uid) return;
-      if (isFalling(uid)) return; // in the air: not selectable until the frame it lands (R-PLAY-FREE-FALL-01)
-      endFallLight(uid);
+      if (isGrabLocked(uid)) return; // just dropped: not selectable until its grab moment (R-PLAY-FREE-FALL-01)
+      grabbed(uid);
       const zone = el.closest('[data-zone]')?.getAttribute('data-zone');
       const source: DragSource = zone === 'warband' ? 'board' : zone === 'hand' ? 'hand' : 'shop';
       // Pressing a shop card mid-deal snaps the deal to its end, so the card under the pointer is at rest and takeable.
@@ -6618,7 +6622,7 @@ export function Recruit() {
           const r = document.querySelector(unitSelector(g.source))?.getBoundingClientRect();
           return r && (r.width > 0 || r.height > 0) ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
         };
-        if (b && launchKeywordBeam('W', giver, g.target, { def: b.def, gain: b.gain, launchAt: fallLeadMs() })) { claimedW.add(g.target); pairs.push(`${g.source}|${g.target}`); }
+        if (b && launchKeywordBeam('W', giver, g.target, { def: b.def, gain: b.gain, launchAt: fallLeadMs(), later: shopTimeout })) { claimedW.add(g.target); pairs.push(`${g.source}|${g.target}`); }
       }
       if (pairs.length > 0) {
         const cur = riseBeamOwnedRef.current.seq === run.recruitFxSeq ? [...riseBeamOwnedRef.current.pairs] : [];
@@ -7374,7 +7378,7 @@ export function Recruit() {
   const drakkoLeftRef = useSwapRef<readonly ShopBeatCue[]>([], swapped);
   /** Land everything still held, now. */
   const flushDrakkoBeats = useCallback((): void => {
-    drakkoTimersRef.current.forEach(window.clearTimeout);
+    drakkoTimersRef.current.forEach(clearShopTimeout);
     drakkoTimersRef.current = [];
     const left = drakkoLeftRef.current;
     drakkoLeftRef.current = [];
@@ -7410,7 +7414,7 @@ export function Recruit() {
     // One timer for each moment, so a number is let go in the same breath as the effect that carries it.
     const at = new Map<number, ShopBeatCue[]>();
     for (const c of plan.cues) (at.get(c.at) ?? at.set(c.at, []).get(c.at)!).push(c);
-    drakkoTimersRef.current = [...at].map(([ms, cues]) => window.setTimeout(() => {
+    drakkoTimersRef.current = [...at].map(([ms, cues]) => shopTimeout(() => {
       drakkoLeftRef.current = drakkoLeftRef.current.filter((x) => !cues.includes(x));
       // The horn this repeat sounds takes its numbers over, in the one frame that lets them go (R-CAPTAIN-HORN-01).
       const horned = cues.filter((c) => c.kind === 'gain' && c.carried);
@@ -7425,7 +7429,7 @@ export function Recruit() {
     flushDrakkoBeats();
     clearSecondBeats();
   }, [run]);
-  useEffect(() => () => { drakkoTimersRef.current.forEach(window.clearTimeout); drakkoTimersRef.current = []; drakkoLeftRef.current = []; clearSecondBeats(); }, [screenId]);
+  useEffect(() => () => { drakkoTimersRef.current.forEach(clearShopTimeout); drakkoTimersRef.current = []; drakkoLeftRef.current = []; clearSecondBeats(); }, [screenId]);
   // A Discover a repeat queued: his heart beats while that offer comes up. It never holds the offer back: the menu stays up from one
   // pick to the next (R-DISCOVER-STAYS-01).
   useEffect(() => {
@@ -7442,7 +7446,7 @@ export function Recruit() {
   const echoBodyRef = useRef(new Map<string, { slot: { cx: number; cy: number; w: number } | null; picture: HTMLCanvasElement | null }>());
   /** Land everything still held, now. */
   const flushShopEchoes = useCallback((): void => {
-    echoTimersRef.current.forEach(window.clearTimeout);
+    echoTimersRef.current.forEach(clearShopTimeout);
     echoTimersRef.current = [];
     const left = echoLeftRef.current;
     echoLeftRef.current = [];
@@ -7460,7 +7464,7 @@ export function Recruit() {
       bodies.set(c.repeat.targetUid, { slot: at ? { cx: at.x, cy: at.y, w: at.w } : null, picture: el && cardReady(el) ? paintCard(el) : null });
     }
     echoLeftRef.current = echoAct.plan.cues;
-    echoTimersRef.current = echoAct.plan.cues.map((c) => window.setTimeout(() => {
+    echoTimersRef.current = echoAct.plan.cues.map((c) => shopTimeout(() => {
       echoLeftRef.current = echoLeftRef.current.filter((x) => x !== c);
       if (c.kind === 'gain' && c.carried) { // the horn about to sound takes the number over (R-CAPTAIN-HORN-01)
         bringToHorn(c.uid, { attack: c.attack, health: c.health }, HORN.hit);
@@ -7481,7 +7485,7 @@ export function Recruit() {
     flushShopEchoes();
     clearEchoAgain();
   }, [run]);
-  useEffect(() => () => { echoTimersRef.current.forEach(window.clearTimeout); echoTimersRef.current = []; echoLeftRef.current = []; clearEchoAgain(); }, [screenId]);
+  useEffect(() => () => { echoTimersRef.current.forEach(clearShopTimeout); echoTimersRef.current = []; echoLeftRef.current = []; clearEchoAgain(); }, [screenId]);
 
   /* A BUFF ON THE SHOP'S MINIONS (R-SHOP-STIR-01): purple mist from the pointer (a spell), the rune's badge, or just above the minion that gives
      it, round each Shop minion that gets it. Each number goes up as the mist lands on that minion. */
@@ -7819,7 +7823,7 @@ export function Recruit() {
     );
     // Only when a card actually takes the medallion pulse (R-PERF-APM-03): the unconditional write handed React a NEW
     // Set on every played Shout, bound burst or not, which is one whole extra `Recruit` render per play.
-    // Its Shout is heard and seen when it LANDS (R-PLAY-FREE-FALL-01).
+    // Its Shout is heard and seen at its on-play moment, `playMs` after it was let go (R-PLAY-FREE-FALL-01).
     const announce = (): void => {
     if (pulseFallback.length > 0) setBattlecryUids((s) => new Set([...s, ...pulseFallback]));
     // ...except when the card that just landed is the one that raised RUBY strength in this same action: the Ruby
@@ -7876,7 +7880,7 @@ export function Recruit() {
       }, 760));
     }
     };
-    afterFall(announce);
+    afterFall(announce, true);
   }, [run.board, inCombat]);
 
   // `minionPlayed` cue — fire the by-card "played from hand" binding (e.g. Void Panther → its growl). A minion
@@ -8165,7 +8169,7 @@ export function Recruit() {
     const cancel = (): void => {
       liveEatsRef.current.delete(cancel);
       cancelAnimationFrame(raf);
-      window.clearTimeout(delayTimer);
+      clearShopTimeout(delayTimer);
       window.clearTimeout(dropTimer);
       stopPlay?.();
       drop();
@@ -8235,7 +8239,7 @@ export function Recruit() {
         stopPlay = () => { for (const stop of stops) stop(); };
         dropTimer = window.setTimeout(() => { drop(); dropTimer = window.setTimeout(() => liveEatsRef.current.delete(cancel), SHARD.end - SHARD.slotFree + 100); }, SHARD.slotFree);
       };
-      if (startDelayMs > 0) delayTimer = window.setTimeout(start, startDelayMs);
+      if (startDelayMs > 0) delayTimer = shopTimeout(start, startDelayMs);
       else raf = requestAnimationFrame(start);
     };
     liveEatsRef.current.add(cancel);
@@ -10376,7 +10380,7 @@ export function Recruit() {
     requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(`[data-zone="warband"] .row.warband .card[data-uid="${uid}"]`);
       const c = el && restingCenterOf(el);
-      if (!el || !c) return;
+      if (!el || !c || el.matches('.dragsrc, [data-falling]')) return; // picked up again before it landed: nothing hit the table
       // The authored `landing-dust` def: sized to this card (`scale`, from the layout width so a mid-slide
       // transform can't shrink it) and +50% denser here than the combat-summon poof (`intensity`).
       playDef('landing-dust', { source: c, target: c },
@@ -11981,9 +11985,9 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
           if (starts === undefined || (ahead.returns && !body)) continue;
           const lands = landsAfter + lateBy(died);
           body?.setAttribute('data-risewait', '');
-          if (body) window.setTimeout(() => body.removeAttribute('data-risewait'), lands + 60); // …whatever else happens
+          if (body) shopTimeout(() => body.removeAttribute('data-risewait'), lands + 60); // …whatever else happens
           const breaks = Math.min(lands - 60, starts + (rapid ? 0 : SHOP_DESTROY_FX.struckMs));
-          window.setTimeout(() => {
+          shopTimeout(() => {
             const ghost = shopDestroyGhostOf(died);
             if (!ahead.returns && (ghost?.querySelector('.rebirthcard') || ghost?.matches('.rebirthcard'))) { burnRebirth(died, ghost, { returns: false }); return; } // a Rebirth with no room
             // One that cannot return goes at twice the pace: what took its place is there in a third of a second.
@@ -11998,9 +12002,9 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
           if (starts === undefined || !body) continue;
           const lands = Math.max(0, cfg.deathDelayMs + REBIRTH_REFORM_MS) + lateBy(died), breaks = Math.min(lands - 60, starts + (rapid ? 0 : SHOP_DESTROY_FX.struckMs)), gathers = Math.max(breaks, lands - REBIRTH.gather);
           body.setAttribute('data-risewait', '');
-          window.setTimeout(() => body.removeAttribute('data-risewait'), lands + 60);
-          window.setTimeout(() => { burnRebirth(died, shopDestroyGhostOf(died), { returns: true, to: body }); }, breaks);
-          window.setTimeout(() => gatherRebirth(died, lands - gathers, findEl(risen)), gathers);
+          shopTimeout(() => body.removeAttribute('data-risewait'), lands + 60);
+          shopTimeout(() => { burnRebirth(died, shopDestroyGhostOf(died), { returns: true, to: body }); }, breaks);
+          shopTimeout(() => gatherRebirth(died, lands - gathers, findEl(risen)), gathers);
         }
       }
     }
@@ -12033,7 +12037,7 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
       if (fx.kind === 'death' && !cfg.deathEnabled) continue;
       const delay = (fx.kind === 'echo' ? cfg.echoDelayMs : fx.kind === 'rise' ? cfg.deathDelayMs + (fx.rebirth ? REBIRTH_REFORM_MS : RISE_REFORM_MS) : cfg.deathDelayMs) + (fx.kind === 'death' ? ghostDelay.get(fx.uid) ?? 0 : fx.kind === 'echo' ? lateBy(fx.uid) : lateBy(fellAs(fx.uid)));
       if (fx.kind === 'echo') (isGrim(fx.cardId) ? noteEchoSkull : noteEchoBurst)(fx.uid, Math.max(0, delay)); // his mask rises out of it (and what overflowed leaps after it)
-      if (delay > 0) window.setTimeout(fire, delay); else fire();
+      if (delay > 0) shopTimeout(fire, delay); else fire();
     }
   }, [shopFxSeq, shopDeathFx, findEl, strikes]);
 

@@ -3,10 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { FREE_FALL, REF_W, fallLandMs, fallMotion, releaseVelocity, sampleTimes, type FallInput } from './freeFallMotion';
-import { abandonFall, armFall, fallLeadMs, freeFallOn, isFalling, onTouchdown, resetFallsForTests, setFastDrop, setFreeFallOn, startFall, type HeldMinion } from './freeFall';
+import { FREE_FALL, REF_W, fallLandMs, fallMotion, releaseVelocity, resetFallConfig, sampleTimes, setFallValue, type FallInput } from './freeFallMotion';
+import { abandonFall, afterFall, armFall, fallLeadMs, freeFallOn, grabbed, isFalling, isGrabLocked, onPlayed, onTouchdown, resetFallsForTests, setFastDrop, setFreeFallOn, startFall, type HeldMinion } from './freeFall';
 import { noteShopAction, resetShopActionPressure } from './fx/actionPressure';
-import { shopDestroyBeatRemainingMs } from './fx/shopDestroyFx';
+import { shopDestroyBeatRemainingMs, startShopDestroyBeat } from './fx/shopDestroyFx';
+import { clearShopTimeout, shopTimeout } from './fx/shopHurry';
+import { holdStat, releaseStat, scheduleFor } from './fx/statHold';
 
 /** R-PLAY-FREE-FALL-01: a minion played from the hand hangs, then free falls; what it does waits for it to land. */
 const src = (f: string): string => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), f), 'utf8').replace(/\r\n/g, '\n');
@@ -15,7 +17,7 @@ const LAND = FREE_FALL.hangMs + FREE_FALL.fallMs;
 
 describe('the motion', () => {
   it('plays the settings the owner signed off on', () => {
-    expect(FREE_FALL).toMatchObject({ hangMs: 70, fallMs: 60, height: 0.04, tilt: 29, tiltStart: 0.2, sideLift: 12, shadow: 121, throw: 0.55, pull: 1.65, brakePast: 10, brake: 0.9, press: 0.03, pressMs: 110, rapidMs: 60, speed: 1 });
+    expect(FREE_FALL).toMatchObject({ hangMs: 40, fallMs: 40, height: 0.04, tilt: 29, tiltStart: 0.2, sideLift: 12, shadow: 121, throw: 0.55, pull: 1.65, brakePast: 10, brake: 0.9, press: 0.03, pressMs: 110, rapidMs: 60, playMs: 40, grabMs: 40, speed: 1 });
   });
   it('starts exactly where it was let go, and lands flat, at board size, on its slot', () => {
     for (const o of [{}, { x: 500, y: 120, vx: 2, vy: -3 }, { x: -700, rapid: true }]) {
@@ -68,7 +70,7 @@ describe('the motion', () => {
     expect(flick(0).scale).toBeCloseTo(1.39 * grip, 6); // no jump at the release
     for (const t of sampleTimes(LAND)) {
       expect(flick(t).scale).toBeLessThanOrEqual(1.39 * grip + 1e-6);
-      if (t >= 60) expect(flick(t).scale).toBeCloseTo(slow(t).scale, 6);
+      if (t >= FREE_FALL.hangMs) expect(flick(t).scale).toBeCloseTo(slow(t).scale, 6);
     }
     expect(flick(FREE_FALL.hangMs).ease).toBeCloseTo(1 / grip, 6);
     expect(fallMotion(drop({ scale: 1.39 * grip, grip, rapid: true }))(fallLandMs(true, 200)).scale).toBeCloseTo(1, 6);
@@ -94,7 +96,7 @@ describe('the switch', () => {
   });
   it('falls in front of every neighbour, one lifted for its medallion or a triple hint too', () => {
     const css = src('styles.css'), z = (re: RegExp): number => Number(re.exec(css)![1]);
-    const falling = z(/\.card\[data-falling\] \{[^}]*z-index: (\d+)/), layer = z(/\.fall-layer \{[^}]*z-index: (\d+)/);
+    const falling = z(/\.card\[data-falling\] \{ z-index: (\d+)/), layer = z(/\.fall-layer \{[^}]*z-index: (\d+)/);
     const highest = z(/> \.card\[data-bz\] \{ z-index: calc\((\d+) \+/) + 6; // seven minions: `badgeLevels` never needs more than six steps
     expect(layer).toBeGreaterThan(highest);
     expect(falling).toBeGreaterThan(layer);
@@ -135,16 +137,16 @@ describe('the landing', () => {
     onTouchdown('a', () => ran.push('dust'));
     expect(card.hasAttribute('data-falling')).toBe(true);
     expect(isFalling('a')).toBe(true);
-    expect(fallLeadMs()).toBeCloseTo(LAND, 0);
-    expect(shopDestroyBeatRemainingMs()).toBeCloseTo(LAND, 0);
+    expect(fallLeadMs()).toBeCloseTo(FREE_FALL.playMs, 0);
+    expect(shopDestroyBeatRemainingMs()).toBeCloseTo(FREE_FALL.playMs, 0);
     expect(ran).toEqual([]);
     ends[0]!();
     expect(ran).toEqual(['sound', 'dust']);
     expect(card.hasAttribute('data-falling')).toBe(false);
     expect(card.parentElement!.hasAttribute('data-fallrow')).toBe(false);
     expect(isFalling('a')).toBe(false);
-    expect(fallLeadMs()).toBe(0);
     vi.advanceTimersByTime(2000);
+    expect(fallLeadMs()).toBe(0);
     expect(ran).toHaveLength(2); // the backstop never lands it twice
     expect(document.querySelector('.fall-layer')).toBeNull();
   });
@@ -159,17 +161,95 @@ describe('the landing', () => {
     onTouchdown('c', () => ran.push('c')); // nothing falling: now
     expect(ran).toEqual(['a', 'b', 'c']);
   });
+  it.each([[40, 'before'], [600, 'after']] as const)('starts what the play sets off %s ms after release, apart from the landing', (ms, when) => {
+    setFallValue('playMs', ms);
+    const card = board(), ran: string[] = [];
+    armFall('a', held); startFall('a', card);
+    onTouchdown('a', () => ran.push('thump')); onPlayed('a', () => ran.push('shout'));
+    afterFall(() => ran.push('burst'));
+    expect(fallLeadMs()).toBeCloseTo(ms, 0);
+    vi.advanceTimersByTime(ms - 1);
+    if (when === 'after') ends[0]!();
+    expect(ran).toEqual(when === 'after' ? ['thump'] : []);
+    vi.advanceTimersByTime(2);
+    expect(ran).toEqual(when === 'after' ? ['thump', 'shout', 'burst'] : ['shout', 'burst']);
+    ends[0]!();
+    expect(ran.filter((x) => x === 'thump')).toHaveLength(1);
+    onPlayed('a', () => ran.push('late')); // its moment is past: now
+    expect(ran.at(-1)).toBe('late');
+    resetFallConfig();
+  });
+  it.each([[40, true], [600, false]] as const)('can be picked up again %s ms after release, apart from the landing', (ms, inTheAir) => {
+    setFallValue('grabMs', ms);
+    const card = board();
+    armFall('a', held);
+    expect(isGrabLocked('a')).toBe(true);
+    startFall('a', card);
+    vi.advanceTimersByTime(ms - 1);
+    if (!inTheAir) ends[0]!();
+    expect(isGrabLocked('a')).toBe(true); expect(card.hasAttribute('data-nograb')).toBe(true);
+    vi.advanceTimersByTime(2);
+    expect(isGrabLocked('a')).toBe(false); expect(card.hasAttribute('data-nograb')).toBe(false);
+    expect(isFalling('a')).toBe(inTheAir);
+    resetFallConfig();
+  });
+  it('picked up early, it sets off at once everything its play still had to show, in the same order and spacing', () => {
+    setFallValue('playMs', 900);
+    const card = board(), ran: string[] = [], before = shopTimeout(() => ran.push('older'), 1000);
+    vi.advanceTimersByTime(5);
+    armFall('a', held); noteShopAction('play'); startFall('a', card);
+    onTouchdown('a', () => ran.push('thump')); onPlayed('a', () => ran.push('shout'));
+    const lead = fallLeadMs();
+    afterFall(() => ran.push('burst'));
+    shopTimeout(() => ran.push('second'), lead + 200);
+    const gone = shopTimeout(() => ran.push('cancelled'), lead + 210);
+    holdStat('b', { attack: 2 }, { origin: 'cue', startAt: lead + 100 });
+    startShopDestroyBeat(lead + 300);
+    vi.advanceTimersByTime(60);
+    grabbed('a');
+    expect(ran).toEqual(['thump', 'shout']);
+    expect([isFalling('a'), fallLeadMs()]).toEqual([false, 0]);
+    expect(scheduleFor('b')!.startAt - 60).toBeCloseTo(100, 0);
+    expect(shopDestroyBeatRemainingMs()).toBeCloseTo(300, 0);
+    vi.advanceTimersByTime(1);
+    expect(ran).toEqual(['thump', 'shout', 'burst']);
+    clearShopTimeout(gone);
+    vi.advanceTimersByTime(197);
+    expect(ran).toHaveLength(3);
+    vi.advanceTimersByTime(20);
+    expect(ran.at(-1)).toBe('second'); // and an earlier action's own steps keep their time
+    ends[0]!(); grabbed('a');
+    expect(ran).toHaveLength(4);
+    clearShopTimeout(before); releaseStat('b'); resetFallConfig();
+  });
+  it('leaves the effects of whatever was done after it alone', () => {
+    setFallValue('playMs', 900);
+    const card = board(), ran: string[] = [];
+    armFall('a', held); noteShopAction('play'); startFall('a', card);
+    noteShopAction('buy');
+    shopTimeout(() => ran.push('later action'), 400);
+    grabbed('a');
+    vi.advanceTimersByTime(300);
+    expect(ran).toEqual([]);
+    vi.advanceTimersByTime(101);
+    expect(ran).toEqual(['later action']);
+    resetFallConfig();
+  });
+  it('ships with the effects and the grab both in the air, before the landing', () => {
+    expect(FREE_FALL.playMs).toBeLessThan(LAND);
+    expect(FREE_FALL.grabMs).toBeLessThan(LAND);
+  });
   it('has the fast drop switched off: a quick play hangs and falls like any other', () => {
     for (let i = 0; i < 4; i++) noteShopAction('play');
     armFall('a', held);
-    expect(fallLeadMs()).toBeCloseTo(LAND, 0);
+    expect(fallLeadMs()).toBeCloseTo(FREE_FALL.playMs, 0);
   });
   it('with the fast drop on, is short under rapid input, and then nothing waits for it', () => {
     setFastDrop(true);
     for (let i = 0; i < 4; i++) noteShopAction('play');
     armFall('a', held);
     expect(fallLeadMs()).toBe(0);
-    expect(fallLandMs(true)).toBeLessThan(LAND / 2);
+    expect(fallLandMs(true)).toBeLessThan(LAND);
   });
   it('does not fall under reduced motion', () => {
     const mm = window.matchMedia;
@@ -190,13 +270,15 @@ describe('the wiring', () => {
   it('never shows the minion in its slot for a frame before the fall starts', () => {
     expect(src('./freeFall.ts')).toContain("card.animate(body, { duration: landMs, fill: 'backwards' })");
   });
-  it('a falling card takes no pointer and cannot be picked up', () => {
-    expect(css).toMatch(/\.card\[data-falling\] \{ pointer-events: none !important;/);
-    expect(recruit).toContain('if (isFalling(uid)) return;');
+  it('a card just dropped takes no pointer and cannot be picked up until its grab moment', () => {
+    expect(css).toMatch(/\.card\[data-nograb\] \{ pointer-events: none !important; \}/);
+    expect(recruit).toContain('if (isGrabLocked(uid)) return;');
+    expect(recruit).toContain('      grabbed(uid);\n');
   });
-  it('its sounds, dust and Shout wait for the landing', () => {
+  it('its sounds and dust wait for the landing, its Shout for the on-play moment', () => {
     expect(src('./store.ts')).toContain('onTouchdown(action.uid, sounds);');
+    expect(src('./store.ts')).toContain('if (card) onPlayed(action.uid, () => {');
     expect(recruit).toContain('if (isFalling(a.uid)) { onTouchdown(a.uid, () => puffOnBoard(a.uid)); return; }');
-    expect(recruit).toContain('afterFall(announce);');
+    expect(recruit).toContain('afterFall(announce, true);');
   });
 });

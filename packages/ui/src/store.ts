@@ -121,7 +121,7 @@ export interface CombatQuestDelta {
   /** Every friendly death so far this fight, Rise / Rebirth deaths included (the simulator's Avenge ticks), live. */
   avengeDeaths?: number;
 }
-import { onTouchdown } from './freeFall';
+import { onPlayed, onTouchdown } from './freeFall';
 import { sfx } from './sfx';
 import { ancientMeterOverride } from './ancients/ancientsConfig';
 import { releaseAllStats } from './fx/statHold';
@@ -323,16 +323,6 @@ export function actionSfx(action: Action, prev: RunState, next: RunState): void 
       // Layer the card's own unique voiceline/SFX (if it has one) over the general landing/cast sound.
       if (card) {
         sfx.cardVoice(card.cardId);
-        // A minion whose Battlecry (an onPlay effect) fires as it's played → its effect-proc SFX
-        // (cards/<id>.effect.mp3), layered over the landing. Spells get their own cast sound, not this.
-        const def = CARD_INDEX[card.cardId];
-        if (def && !def.spell && def.effects.some((e) => e.on === 'onPlay')) sfx.cardEffect(card.cardId);
-        // A Battlecry that summons a token (e.g. Alleycat → Stray) → play the summon cue (general SFX +
-        // the token's own clip). Read the card's onPlay effects for a tokenId.
-        for (const eff of CARD_INDEX[card.cardId]?.effects ?? []) {
-          const tokenId = eff.on === 'onPlay' ? eff.params?.tokenId : undefined;
-          if (typeof tokenId === 'string') sfx.summon(tokenId);
-        }
       }
       // A minion that arrives WITH Taunt (innate or self-granted on play) — fire the bulwark "thunk" as the
       // silver shield deploys behind it. (The board-wide grant check below skips it: it's new to the board.)
@@ -345,6 +335,19 @@ export function actionSfx(action: Action, prev: RunState, next: RunState): void 
       };
       // A minion sounds when it LANDS (R-PLAY-FREE-FALL-01): at once, unless the player just let it go and it is still falling.
       onTouchdown(action.uid, sounds);
+      // What its Shout does sounds with the Shout, at the on-play moment.
+      if (card) onPlayed(action.uid, () => {
+        // A minion whose Battlecry (an onPlay effect) fires as it's played → its effect-proc SFX
+        // (cards/<id>.effect.mp3), layered over the landing. Spells get their own cast sound, not this.
+        const def = CARD_INDEX[card.cardId];
+        if (def && !def.spell && def.effects.some((e) => e.on === 'onPlay')) sfx.cardEffect(card.cardId);
+        // A Battlecry that summons a token (e.g. Alleycat → Stray) → play the summon cue (general SFX +
+        // the token's own clip). Read the card's onPlay effects for a tokenId.
+        for (const eff of CARD_INDEX[card.cardId]?.effects ?? []) {
+          const tokenId = eff.on === 'onPlay' ? eff.params?.tokenId : undefined;
+          if (typeof tokenId === 'string') sfx.summon(tokenId);
+        }
+      });
       break;
     }
     case 'sell': sfx.sell(); break;

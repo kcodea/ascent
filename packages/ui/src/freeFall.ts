@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { shopActionEpoch, shopInputRapid } from './fx/actionPressure';
 import { shopFxLater } from './fx/shopFxQueue';
+import { hurryShop } from './fx/shopHurry';
 import { playCoalesceDrift, warmCoalesceDrift } from './coalesceDrift';
 import { fallLandMs, fallMotion, getFallConfig, poseTransform, REF_W, sampleTimes } from './freeFallMotion';
 import { rectToStage, toStage } from './stage';
@@ -15,10 +16,14 @@ import { prefersReducedMotion } from './heroAttack/easing';
  *   release     `armFall`: the plate burns off (`coalesceDrift.ts`) while the bare minion hangs
  *   the commit  `startFall` (RowFlip, once the card is laid out in its slot): one baked transform animation on the real
  *               board card, one on its shadow, one on the light that rides it. Nothing runs per frame but the dust.
- *   touchdown   everything queued with `onTouchdown` runs on that frame: the landing dust, the thump, the voice. What
- *               the play set off (a Shout's burst, buffs, summons, offers) waits for it through `fallLeadMs`.
+ *   touchdown   everything queued with `onTouchdown` runs on that frame: the landing dust, the thump, the voice
+ *   on-play     `playMs` after release (its own clock, tuned apart from the landing): what the play set off, a Shout's burst,
+ *               buffs, summons and offers, waits for it through `fallLeadMs`, `afterFall`, `onPlayed` and `useFallHold`
  *
- * It cannot be hovered or picked up while it falls, and can the moment it lands (`data-falling`, styles.css).
+ *   grab        `grabMs` after release (its own clock too): until then it cannot be hovered or picked up (`data-nograb`,
+ *               styles.css). It can come before the landing: a minion picked up in the air is simply in the hand again.
+ *               The grab itself sets off whatever its play is still waiting to do (`grabbed`).
+ *
  * Every path ends in a landing: a play whose card never reaches the board, a cancelled animation and a missed commit
  * all land at once or on the backstop, so no sound, effect or offer can be lost with it.
  */
@@ -44,8 +49,6 @@ export interface HeldMinion {
 interface Fall {
   held: HeldMinion;
   rapid: boolean;
-  landsAt: number;
-  epoch: number;
   waiting: (() => void)[];
   shell: HTMLElement | null;
   backstop: number;
@@ -53,6 +56,11 @@ interface Fall {
 
 /** Released and not down yet, by uid. */
 const falls = new Map<string, Fall>();
+/** WHAT A PLAY SETS OFF, by uid: when it starts, and what waits for it. Outlives the fall when it starts after the landing. */
+interface OnPlay { at: number; since: number; epoch: number; rapid: boolean; waiting: (() => void)[]; again: (() => void)[]; timer: number }
+const plays = new Map<string, OnPlay>();
+/** Just dropped and not to be picked up yet, by uid: the timer that lets go of it. */
+const locks = new Map<string, number>();
 /** The light still on a minion after it landed, by uid (`endFallLight`). */
 const lights = new Map<string, () => void>();
 const watchers = new Set<() => void>();
@@ -105,13 +113,19 @@ export function armFall(uid: string, held: HeldMinion): boolean {
   if (!fallOn) return false;
   if (typeof document === 'undefined' || typeof Element.prototype.animate !== 'function' || prefersReducedMotion() || held.frame.width <= 0) return false;
   land(uid);
+  setOff(uid);
   const rapid = fastDropOn && shopInputRapid();
   const landsIn = fallLandMs(rapid) / getFallConfig().speed;
   falls.set(uid, {
-    held, rapid, landsAt: now() + landsIn, epoch: shopActionEpoch(), waiting: [],
+    held, rapid, waiting: [],
     shell: !rapid && held.plate && held.el ? plateShell(held.el) : null,
     backstop: window.setTimeout(() => land(uid), landsIn + 400),
   });
+  const play: OnPlay = { at: 0, since: now(), epoch: shopActionEpoch(), rapid, waiting: [], again: [], timer: 0 };
+  plays.set(uid, play);
+  if (import.meta.env?.DEV) lastPlay = play;
+  startPlayClock(uid);
+  startGrabClock(uid);
   tell();
   return true;
 }
@@ -125,25 +139,69 @@ export function onTouchdown(uid: string, fn: () => void): void {
   if (f) f.waiting.push(fn); else fn();
 }
 
+/** (Re)start a play's clock: its effects start `playMs` from now, or with the landing in a fast drop. */
+function startPlayClock(uid: string): void {
+  const p = plays.get(uid);
+  if (!p) return;
+  const F = getFallConfig(), ms = (p.rapid ? fallLandMs(true) : F.playMs) / F.speed;
+  window.clearTimeout(p.timer);
+  p.at = now() + ms;
+  p.timer = window.setTimeout(() => setOff(uid), ms);
+}
+
+/** (Re)start the wait before it can be picked up again: `grabMs` from now, or the landing in a fast drop. */
+function startGrabClock(uid: string, card?: HTMLElement): void {
+  const F = getFallConfig(), ms = (falls.get(uid)?.rapid ? fallLandMs(true) : F.grabMs) / F.speed;
+  window.clearTimeout(locks.get(uid));
+  if (ms <= 0) { letGrab(uid); return; }
+  card?.setAttribute('data-nograb', '');
+  locks.set(uid, window.setTimeout(() => letGrab(uid, card), ms));
+}
+function letGrab(uid: string, card?: HTMLElement): void {
+  window.clearTimeout(locks.get(uid));
+  locks.delete(uid);
+  card?.removeAttribute('data-nograb');
+}
+/** Was it dropped too recently to be picked up again? */
+export function isGrabLocked(uid: string): boolean { return locks.has(uid); }
+
+/** Its moment has come: everything waiting on it runs, in the order it asked. */
+function setOff(uid: string): void {
+  const p = plays.get(uid);
+  if (!p) return;
+  plays.delete(uid);
+  window.clearTimeout(p.timer);
+  runAll(p.waiting);
+  tell();
+}
+
+/** Run `fn` when what `uid`'s play sets off starts: at once when it was not just dropped. */
+export function onPlayed(uid: string, fn: () => void): void {
+  const p = plays.get(uid);
+  if (p) p.waiting.push(fn); else fn();
+}
+
 /**
- * How long THIS action's effects wait for the minion that caused them to land (0 = nothing is falling, or something else
- * was done since). In a fast drop (FAST_DROP_ON) nothing waits: everything lands at once.
+ * How long THIS action's effects still wait for the minion that caused them (`playMs` from its release; 0 = nothing was just
+ * dropped, or something else was done since). In a fast drop (FAST_DROP_ON) nothing waits.
  */
 export function fallLeadMs(): number {
   let ms = 0;
-  for (const f of falls.values()) if (!f.rapid && shopActionEpoch() <= f.epoch + 1) ms = Math.max(ms, f.landsAt - now());
+  for (const p of plays.values()) if (!p.rapid && shopActionEpoch() <= p.epoch + 1) ms = Math.max(ms, p.at - now());
   return ms;
 }
 
-/** Present part of this action once its minion has landed (at once when none is falling). */
-export function afterFall(fn: () => void): void {
+/** Present part of this action once its minion's on-play moment comes (at once when none was just dropped). `again`: the DEV
+ *  tuner's "Drop it again" shows it again. */
+export function afterFall(fn: () => void, again = false): void {
+  if (again && import.meta.env?.DEV) lastPlay?.again.push(fn);
   const ms = fallLeadMs();
   if (ms > 0) shopFxLater(fn, ms); else fn();
 }
 
-/** Hold an overlay while a minion falls. Re-renders its caller only when `wanted` and the answer changes. */
+/** Hold an overlay until the on-play moment of the minion that opened it. Re-renders its caller only when `wanted` and the answer changes. */
 export function useFallHold(wanted: boolean): boolean {
-  return useSyncExternalStore((w) => { watchers.add(w); return () => { watchers.delete(w); }; }, () => wanted && falls.size > 0, () => false);
+  return useSyncExternalStore((w) => { watchers.add(w); return () => { watchers.delete(w); }; }, () => wanted && plays.size > 0, () => false);
 }
 
 /** Down. Everything waiting on it runs, in the order it asked; one that throws never stops the next. */
@@ -153,27 +211,44 @@ function land(uid: string): void {
   falls.delete(uid);
   window.clearTimeout(f.backstop);
   if (import.meta.env?.DEV) last = { uid, fall: f };
-  for (const fn of f.waiting) { try { fn(); } catch (e) { console.warn('[free fall] a landing cue failed', e); } }
+  runAll(f.waiting);
   tell();
+}
+function runAll(fns: (() => void)[]): void {
+  for (const fn of fns) { try { fn(); } catch (e) { console.warn('[free fall] a landing cue failed', e); } }
 }
 
 /** The last drop, kept in a DEV build only (`replayLastFall`). */
 let last: { uid: string; fall: Fall } | null = null;
+let lastPlay: OnPlay | null = null;
 
-/** DEV tuner: the last drop again, from the same spot with the same throw, its landing dust and sounds included. */
+/** DEV tuner: the last drop again, from the same spot with the same throw, its landing dust, its sounds and its Shout included. */
 export function replayLastFall(): boolean {
   const card = last && document.querySelector<HTMLElement>(`[data-zone="warband"] .row .card[data-uid="${last.uid}"]`);
   if (!last || !card || falls.size > 0) return false;
   const { uid, fall } = last, landsIn = fallLandMs(fall.rapid) / getFallConfig().speed;
-  falls.set(uid, { ...fall, landsAt: now() + landsIn, epoch: -1, shell: fall.shell?.cloneNode(true) as HTMLElement ?? null, backstop: window.setTimeout(() => land(uid), landsIn + 400) });
+  falls.set(uid, { ...fall, shell: fall.shell?.cloneNode(true) as HTMLElement ?? null, backstop: window.setTimeout(() => land(uid), landsIn + 400) });
+  if (lastPlay) { plays.set(uid, { ...lastPlay, epoch: -1, waiting: [...lastPlay.waiting, ...lastPlay.again], timer: 0 }); startPlayClock(uid); }
   return startFall(uid, card);
 }
 
 /** The play's card never reached the board (it was merged or destroyed in the same action): land it at once. */
-export function abandonFall(uid: string): void { land(uid); }
+export function abandonFall(uid: string): void { land(uid); setOff(uid); letGrab(uid); }
 
-/** Put out the light still on a minion that has landed: it was picked up again, and light travels with its minion. */
-export function endFallLight(uid: string): void { lights.get(uid)?.(); }
+/** Put out the light still on a minion: light travels with its minion. */
+function endFallLight(uid: string): void { lights.get(uid)?.(); }
+
+/**
+ * It was picked up again. Whatever its play has not shown yet goes off NOW (owner 2026-12-30: "the effects should go off the
+ * moment it is grabbed"): its landing sounds if it was still in the air, and its on-play effects, however long they had left.
+ */
+export function grabbed(uid: string): void {
+  endFallLight(uid);
+  land(uid);
+  const p = plays.get(uid), left = p ? p.at - now() : 0;
+  setOff(uid);
+  if (p && !p.rapid) hurryShop(left, p.epoch + 1, p.since);
+}
 
 /** A soft oval: static paint, only ever moved, scaled and faded. */
 const SHADOW = 'radial-gradient(closest-side, rgba(18,10,6,1) 34%, rgba(18,10,6,.9) 45%, rgba(18,10,6,.5) 58%, rgba(18,10,6,.14) 70%, transparent 82%)';
@@ -196,7 +271,7 @@ export function startFall(uid: string, card: HTMLElement): boolean {
   // The fall is its entrance: the mount pop ends here, or it would fade in over the first frames (see `buySlide.ts`).
   for (const a of card.getAnimations()) if (/^(cardpop|handpop)/.test((a as { animationName?: string }).animationName ?? '')) a.finish();
   const seat = rectToStage(card.getBoundingClientRect()), seatFrame = rectToStage(minionFrameRect(card));
-  if (!row || seat.width <= 0) { land(uid); return true; }
+  if (!row || seat.width <= 0) { abandonFall(uid); return true; }
   const rowBox = rectToStage(row.getBoundingClientRect());
   const heldFrame = rectToStage(f.held.frame), W = seat.width, scale = heldFrame.width / seatFrame.width;
   const mid = (r: ScreenRect): { x: number; y: number } => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -260,7 +335,9 @@ export function startFall(uid: string, card: HTMLElement): boolean {
   row.appendChild(layer);
   row.setAttribute('data-fallrow', '');
   card.setAttribute('data-falling', '');
-  f.landsAt = now() + landMs / rate;
+  // From here the drop is seen, so its effects and its grab count from here too.
+  startPlayClock(uid);
+  startGrabClock(uid, card);
 
   let down = false, timer = 0;
   const putOut = (): void => {
@@ -302,5 +379,7 @@ if (FREE_FALL_ON && typeof window !== 'undefined') {
 /** Forget every fall without landing it (tests). */
 export function resetFallsForTests(): void {
   for (const f of falls.values()) window.clearTimeout(f.backstop);
-  falls.clear(); lights.clear();
+  for (const p of plays.values()) window.clearTimeout(p.timer);
+  for (const t of locks.values()) window.clearTimeout(t);
+  falls.clear(); lights.clear(); plays.clear(); locks.clear();
 }

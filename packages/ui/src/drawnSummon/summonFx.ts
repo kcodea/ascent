@@ -16,6 +16,8 @@ import { atHome, type Home, offFrom } from '../cardCarry';
 import { CardFollow } from '../cardFollow';
 import { noteMove } from '../cardMoves';
 import { FireLayer } from '../felFire/fireMesh';
+import { shopActionEpoch } from '../fx/actionPressure';
+import { onShopHurry } from '../fx/shopHurry';
 import { LITE_ART } from '../phoneArt';
 import { pixiFx } from '../pixiFx';
 import { paintCard } from '../shardStream/cardCut';
@@ -76,11 +78,12 @@ const light = (): CardLightMesh => { const l = lights.pop() ?? new CardLightMesh
 
 interface Scene {
   uid: string; unit: Element; card: HTMLElement; cls: string; follow: CardFollow; home: Home; rel: number; sets: readonly [number, number]; i: number;
-  t: number; speed: number; pose: Animation | null; light: CardLightMesh | null; lent: Texture | null; end: () => void;
+  t: number; at: number; epoch: number; speed: number; pose: Animation | null; light: CardLightMesh | null; lent: Texture | null; end: () => void;
 }
 const live = new Map<string, Scene>();
 /** Is this minion's arrival drawn here right now? The landing dust stands down for it. */
 export const isSummonDrawn = (uid: string): boolean => live.has(uid);
+onShopHurry((ms, mine) => { for (const s of live.values()) if (s.t < 0 && mine(s.epoch, s.at)) s.t = Math.min(0, s.t + ms * s.speed); });
 export const summonsLive = (): number => live.size;
 /** How long the last of `n` minions arriving together is on screen (real ms). */
 export const summonReadMs = (n: number, speed: number): number => (SUMMON.end + Math.max(0, n - 1) * SUMMON.gap) / Math.max(0.01, speed);
@@ -149,7 +152,7 @@ export function playSummons(list: readonly Summoned[], speed = 1): number {
     let done = false;
     const s: Scene = {
       uid: m.uid, unit, card, cls: unit.className, follow, home: { x: follow.x0 / scale, y: follow.y0 / scale, off: atHome() }, rel: follow.w / CARD_W / scale, sets: summonSets(m), i,
-      t: -delay * speed, speed, pose: poseOf(card), light: null, lent: null,
+      t: -delay * speed, at: performance.now(), epoch: shopActionEpoch(), speed, pose: poseOf(card), light: null, lent: null,
       end: () => {
         if (done) return;
         done = true;

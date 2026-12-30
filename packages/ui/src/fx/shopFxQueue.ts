@@ -1,4 +1,5 @@
 import { onShopAction, shopActionEpoch } from './actionPressure';
+import { clearShopTimeout, shopTimeout } from './shopHurry';
 import { deliverAllStats } from './statHold';
 import { RAPID_FX } from './rapidConfig';
 
@@ -25,7 +26,7 @@ import { RAPID_FX } from './rapidConfig';
  */
 
 interface Pending {
-  timer: ReturnType<typeof setTimeout>;
+  timer: number;
   epoch: number;
 }
 
@@ -39,7 +40,7 @@ let dropped = 0;
  */
 export function shopFxLater(fn: () => void, ms: number): number {
   const id = nextId++;
-  const timer = setTimeout(() => { pending.delete(id); fn(); }, ms);
+  const timer = shopTimeout(() => { pending.delete(id); fn(); }, ms);
   pending.set(id, { timer, epoch: shopActionEpoch() });
   return id;
 }
@@ -48,7 +49,7 @@ export function shopFxLater(fn: () => void, ms: number): number {
 export function cancelShopFx(id: number): void {
   const p = pending.get(id);
   if (!p) return;
-  clearTimeout(p.timer);
+  clearShopTimeout(p.timer);
   pending.delete(id);
 }
 
@@ -57,7 +58,7 @@ export function dropShopFxBefore(epoch: number): number {
   let n = 0;
   for (const [id, p] of pending) {
     if (p.epoch >= epoch) continue;
-    clearTimeout(p.timer);
+    clearShopTimeout(p.timer);
     pending.delete(id);
     n++;
   }
@@ -77,7 +78,7 @@ export function shopFxDropped(): number {
 
 /** Forget every paced step without running it (a test; a scene that is gone). */
 export function clearShopFx(): void {
-  for (const p of pending.values()) clearTimeout(p.timer);
+  for (const p of pending.values()) clearShopTimeout(p.timer);
   pending.clear();
 }
 

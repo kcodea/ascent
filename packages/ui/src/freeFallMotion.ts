@@ -9,14 +9,19 @@
  *   land   flat, at the slot, with a small press. The dust and the sounds start on this instant (`freeFall.ts`)
  *
  * Owner-tuned 2026-12-23: first in the "Free fall drop" preview, then by feel in the game with the Free Fall tuner; last on
- * 2026-12-29 (hang 180 to 70, fall 120 to 60, throw 100% to 55%, pull 135% to 165%).
+ * 2026-12-29 (hang 180 to 70, fall 120 to 60, throw 100% to 55%, pull 135% to 165%) and 2026-12-30 (hang and fall to 40, the on-play
+ * effect and the grab at 40).
  */
 
 export const FREE_FALL = {
   /** How long it hangs after release, ms. */
-  hangMs: 70,
+  hangMs: 40,
   /** Hang to touchdown, ms. */
-  fallMs: 60,
+  fallMs: 40,
+  /** When what the play sets off starts (its Shout, buffs, summons, offers), ms after release. Its own clock: the landing is hang plus fall. */
+  playMs: 40,
+  /** When it can be hovered and picked up again (to sell it, say), ms after release. Its own clock too. */
+  grabMs: 40,
   /** How much it swells toward you as it hangs. */
   height: 0.04,
   /** How far the TOP lifts toward you, degrees (below 0 it dips away). */
@@ -47,7 +52,7 @@ export type FallConfig = typeof FREE_FALL;
 
 /** Slider bounds of the DEV tuner (`FreeFallTuner.tsx`): [min, max, step], in the config's own units. */
 export const FALL_RANGES: Record<keyof FallConfig, [number, number, number]> = {
-  hangMs: [0, 600, 5], fallMs: [60, 500, 5], rapidMs: [60, 300, 5], height: [0, 0.6, 0.01], shadow: [0, 220, 1],
+  hangMs: [0, 600, 5], fallMs: [20, 500, 5], playMs: [0, 1500, 10], grabMs: [0, 1500, 10], rapidMs: [60, 300, 5], height: [0, 0.6, 0.01], shadow: [0, 220, 1],
   tilt: [-60, 60, 1], tiltStart: [0, 1, 0.05], sideLift: [0, 50, 1], throw: [0, 2.5, 0.05], pull: [0, 4, 0.05],
   brakePast: [0, 120, 1], brake: [0, 1, 0.05], press: [0, 0.15, 0.005], pressMs: [40, 300, 5], speed: [0.1, 1, 0.05],
 };
@@ -94,7 +99,7 @@ export interface FallInput {
   /** The board card's width, layout px. */
   cardW: number;
   /** How much bigger than its settled held size it was let go: a flicked card is still easing down from the hover pop
-   *  (`.dragshrink`). 1 = settled. It is back at the held size within `GRIP_MS`, so a flick never falls from higher than a slow drop. */
+   *  (`.dragshrink`). 1 = settled. It is back at the held size within `GRIP_MS` (or the hang, if that is shorter), so a flick never falls from higher than a slow drop. */
   grip?: number;
   /** Rapid input: the short form. */
   rapid?: boolean;
@@ -144,7 +149,7 @@ export function fallMotion(p: FallInput): (t: number) => FallPose {
   const roll = Math.max(-1, Math.min(1, -p.x / (160 * k))) || 0.35;
   const tiltAt = hang * F.tiltStart;
   const grip = Math.max(1, p.grip ?? 1);
-  const ease = (t: number): number => 1 - (1 - 1 / grip) * easeOut(t / GRIP_MS);
+  const ease = (t: number): number => 1 - (1 - 1 / grip) * easeOut(t / Math.min(GRIP_MS, hang || GRIP_MS)); // over by the end of the hang
   return (at) => {
     const t = Math.max(0, at);
     const u = clamp((t - hang) / (land - hang)), z = 1 - u * u;

@@ -12,7 +12,8 @@ import { pixiFx } from '../pixiFx';
 import { FireLayer } from '../felFire/fireMesh';
 import { moveCard } from '../felFire/fireStage';
 import { cardReady, CutCard, levelBox, paintCard } from '../shardStream/cardCut';
-import { onShopAction } from '../fx/actionPressure';
+import { onShopAction, shopActionEpoch } from '../fx/actionPressure';
+import { onShopHurry } from '../fx/shopHurry';
 import { place } from '../thaneClang/clangFx';
 import { sfx, type SfxHandle } from '../sfx';
 import { toStage } from '../stage';
@@ -73,11 +74,12 @@ class StirStage {
 
 /** `follow`: where the card is right now (`cardFollow.ts`), and `home` its slot in the picture. */
 interface Card { el: Element; follow: CardFollow | null; home: Home; hit: number; cut: CutCard; painted: boolean; moved: boolean }
-interface Play { stage: StirStage; stir: Stir; t: number; begun: boolean; cards: Card[]; giver: Element | null; follow: CardFollow | null; sound: SfxHandle | null; end: () => void }
+interface Play { stage: StirStage; stir: Stir; t: number; at: number; epoch: number; speed: number; begun: boolean; cards: Card[]; giver: Element | null; follow: CardFollow | null; sound: SfxHandle | null; end: () => void }
 
 const pool: StirStage[] = [];
 const live = new Set<Play>();
 export const stirsLive = (): number => live.size;
+onShopHurry((ms, mine) => { for (const p of live) if (p.t < 0 && mine(p.epoch, p.at)) p.t = Math.min(0, p.t + ms * p.speed); });
 
 const STEP = 1000 / 120;
 const frames = (ms: number, at: (t: number) => Keyframe): Keyframe[] => {
@@ -120,7 +122,7 @@ export function playStir(o: StirAsk): Map<string, number> {
   const rate = speed / Math.max(0.01, pixiFx.getTimeScale()); // the FX clock already carries a Skip's extra speed
   let done = false;
   const play: Play = {
-    stage, stir, t: -delay, begun: false, giver: giver?.el ?? null, follow: lead, sound: null,
+    stage, stir, t: -delay, at: performance.now(), epoch: shopActionEpoch(), speed, begun: false, giver: giver?.el ?? null, follow: lead, sound: null,
     cards: placed.map(({ p }, i) => ({ el: p.el, follow: held[i]!, home: stir.to[i]!, hit: stir.to[i]!.hit, cut: stage.cut(), painted: false, moved: false })),
     end: () => {
       if (done) return;

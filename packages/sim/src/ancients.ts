@@ -3992,6 +3992,9 @@ export interface AncientsState {
   jugglerCoinBonus?: { attack: number; health: number };
   /** UNDERDWELLER × BONDS: the live +X/+X both copies gain (set at the pick, improved after each trigger). */
   underBondsGain?: number;
+  /** UNDERDWELLER × BONDS, per-action scratch: triples combined this action, before the action boundary could see their
+   *  copies (`ancientNoteTriple`). `twin` = the left-most matching board minion as the copies went in. */
+  underBondsTriples?: { cardId: string; golden: string; copies: string[]; twin?: string }[];
   /** MEMBRANCE × GENESIS: Memory minions bought on `wave` (0 = the next one is "the first"). Ticked while Ancients are
    *  on, whatever is picked. A new wave reads 0. */
   memoryBuys?: { wave: number; n: number };
@@ -9153,12 +9156,27 @@ export function ancientAfterDiscoverTaken(state: RunState, tag: AncientDiscoverT
   if (def) grantMinionToHandOrBoard(state, def, false);
 }
 
+/** UNDERDWELLER × BONDS: `cardId` is about to combine. The left-most matching board minion, read before the copies go in. */
+export function ancientTripleTwin(state: RunState, cardId: string): string | undefined {
+  if (!live(state) || !effectOf(state, 'copyOfControlledBuffImproves')) return undefined;
+  return state.board.find((b) => b.cardId === cardId)?.uid;
+}
+
+/** UNDERDWELLER × BONDS: copies just combined into `golden`. A copy that arrived this action is gone from the hand by the
+ *  action boundary, so the combine is noted for `ancientOnCardsGained`. */
+export function ancientNoteTriple(state: RunState, cardId: string, golden: string, copies: readonly string[], twin: string | undefined): void {
+  const a = live(state);
+  if (!a || !effectOf(state, 'copyOfControlledBuffImproves')) return;
+  (a.underBondsTriples ??= []).push({ cardId, golden, copies: [...copies], twin });
+}
+
 /**
  * UNDERDWELLER × BONDS: the reducer's action boundary (every action, the combat settle included). Each minion that
  * ARRIVED in the hand this action (a buy, a Discover, a grant, a combat copy) and shares its card with a minion on the
  * board is "a copy of a minion you control": it and that board minion (the left-most match; Gilded or not) each gain
- * +X/+X, permanently, then X improves by the printed amount. A triple's Gilded result is not an arrival (its copies
- * were consumed). Summons are not "getting" a card and never count.
+ * +X/+X, permanently, then X improves by the printed amount. An arriving copy that completes a triple counts too: a copy
+ * that went into the Gilded minion hands its gain on to it, so a triple keeps both (R-ANCUNDER-07). The Gilded result is
+ * not itself an arrival. Summons are not "getting" a card and never count.
  */
 export function ancientOnCardsGained(next: RunState, before: Pick<RunState, 'hand' | 'board'>): void {
   const a = live(next);
@@ -9166,17 +9184,30 @@ export function ancientOnCardsGained(next: RunState, before: Pick<RunState, 'han
   if (!a || !e) return;
   const prior = [...before.hand, ...before.board];
   const had = new Set(prior.map((c) => c.uid));
-  const now = new Set([...next.hand, ...next.board].map((c) => c.uid));
+  const triples = (a.underBondsTriples ?? []).filter((t) => !had.has(t.golden)); // only this action's
+  delete a.underBondsTriples;
+  const held = [...next.hand, ...next.board];
+  const now = new Set(held.map((c) => c.uid));
   const gone = prior.filter((c) => !now.has(c.uid)).map((c) => c.cardId);
-  for (const c of [...next.hand]) {
-    if (had.has(c.uid) || !isMinionId(c.cardId)) continue;
-    if (c.golden && gone.filter((id) => id === c.cardId).length >= 2) continue; // a triple's result
-    const twin = next.board.find((b) => b.cardId === c.cardId && b.uid !== c.uid);
-    if (!twin) continue;
+  const gain = (copy: BoardCard, twin: BoardCard): void => {
     const x = a.underBondsGain ?? e.amount;
     procAncient(next); // UNDERDWELLER × BONDS fires (R-FX-ANCIENT-PROC-01)
-    if (x > 0) captureBuffFx(next, undefined, 'spell', () => { addBuff(c, ANCIENTS.bonds.name, x, x); addBuff(twin, ANCIENTS.bonds.name, x, x); });
+    if (x > 0) captureBuffFx(next, undefined, 'spell', () => { addBuff(copy, ANCIENTS.bonds.name, x, x); addBuff(twin, ANCIENTS.bonds.name, x, x); });
     a.underBondsGain = x + e.amount;
+  };
+  for (const t of triples) {
+    const golden = held.find((c) => c.uid === t.golden);
+    const twin = t.twin === undefined ? undefined : held.find((c) => c.uid === t.twin) ?? golden; // the twin went in as well
+    if (!golden || !twin) continue;
+    for (const uid of t.copies) if (!had.has(uid)) gain(golden, twin);
+  }
+  for (const c of [...next.hand]) {
+    if (had.has(c.uid) || !isMinionId(c.cardId) || triples.some((t) => t.golden === c.uid)) continue;
+    if (c.golden && gone.filter((id) => id === c.cardId).length >= 2) continue; // a hero power's Gild of two held copies
+    // The board match, or the Gilded minion it went into when this same action also completed a triple.
+    const twin = next.board.find((b) => b.cardId === c.cardId && b.uid !== c.uid && !triples.some((t) => t.golden === b.uid))
+      ?? held.find((h) => triples.some((t) => t.golden === h.uid && t.cardId === c.cardId && t.twin !== undefined && !now.has(t.twin)));
+    if (twin) gain(c, twin);
   }
 }
 

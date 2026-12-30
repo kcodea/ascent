@@ -820,7 +820,10 @@
       "kicker": "Take your seats for",
       "title": "The Orchestral minions",
       "lede": "When one of them improves your Orchestral minions, all of them give more for the rest of the game.",
-      "note": "2026-12-29-orchestral"
+      "note": "2026-12-29-orchestral",
+      "names": {
+        "s6_n_phil": "Phil Harmonic"
+      }
     },
     {
       "type": "forge",
@@ -831,6 +834,9 @@
       "kicker": "Mind your board",
       "title": "The Runeforge ==breaks through==",
       "lede": "The board cracks open and the runes rise out of it. The rune you take flies to its slot, and the board puts itself back together.",
+      "clip": "runeforge-break",
+      "clipAlt": "The board cracks and falls away, four runes rise out of the fire, one is taken, and the board rebuilds",
+      "runesTitle": "Runes to look for",
       "runes": [
         {
           "name": "Actioned Beasts",

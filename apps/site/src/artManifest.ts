@@ -1,7 +1,8 @@
 import manifest from './artManifest.json';
 
-/** A source copied as is, or a source resized to `width` px and re-encoded as `format` (by sync-art, with sharp). */
-export type ArtEntry = string | { src: string; width: number; format: string };
+/** A source copied as is, or a source resized to `width` px and re-encoded as `format` (by sync-art, with sharp). `cut` keeps
+ *  a strip of it: [how wide in px, how far across from 0 to 1]. */
+export type ArtEntry = string | { src: string; width: number; cut?: number[]; format: string };
 
 /** Site path under `public/art/` -> repo-relative source. Pages reference art as `/art/<key>`. */
 export const ART_MANIFEST: Record<string, ArtEntry> = manifest;

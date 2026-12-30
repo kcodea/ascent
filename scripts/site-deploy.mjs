@@ -1,6 +1,6 @@
 // Deploys apps/site to Cloudflare Pages (project "ascent-site").
 //   node scripts/site-deploy.mjs                              preview deploy
-//   node scripts/site-deploy.mjs --production --owner-approved  production deploy (Mike's explicit go only)
+//   node scripts/site-deploy.mjs --production --owner-approved  production deploy (an owner's explicit go only: Mike or Kevin)
 //   add --dry-run to print the wrangler command without building or deploying.
 // Separate from Ship Ascent (npm run ship), which ships the desktop app.
 import { spawnSync } from 'node:child_process';

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -43,6 +43,11 @@ describe('update pages', () => {
         }
       });
 
+      it('a pasted link shows the update\'s own picture, light enough for a chat app to load', () => {
+        expect(html).toContain(`property="og:image" content="https://projectascent.app/share/${u.slug}.jpg"`);
+        expect(statSync(resolve(SITE, `public/share/${u.slug}.jpg`)).size).toBeLessThan(200 * 1024);
+      });
+
       it('reads the way the game does: no dashes for commas, no native tooltips, no retired words', () => {
         const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
         expect(text).not.toMatch(/[—–]|--/);
@@ -56,6 +61,7 @@ describe('update pages', () => {
   it('the index lists them all', () => {
     const html = renderIndex(all);
     for (const u of all) expect(html).toContain(`href="/patch-notes/${u.slug}"`);
+    expect(html, 'the newest update is its picture').toContain(`/share/${all[0].slug}.jpg"`);
   });
 });
 
@@ -137,7 +143,25 @@ describe('painted scenes', () => {
   it('a layer has room to slide without showing its own edge, and a framed painting cannot push out over its frame', () => {
     expect(css).toMatch(/\.layer \{[^}]*--bleed:[^}]*height: calc\(100% \+ var\(--bleed\) \+ var\(--under, 0px\)\)/);
     expect(css).toMatch(/\.band \.layer \{ --under:/);
+    expect(css).toMatch(/\.shelf__item \.layer \{ --bleed:[^}]*--under:/);
     for (const frame of ['spot', 'hero']) expect(css).toContain(`.${frame}__window { display: flow-root;`);
+  });
+});
+
+describe('what the page asks of a phone', () => {
+  const css = read('apps/site/src/styles/patch.css');
+  it('a painted layer sends a phone the strip it shows, cut where the stylesheet looks', () => {
+    const art = JSON.parse(read('apps/site/src/artManifest.json')) as Record<string, { cut?: number[] }>;
+    const cuts = [...all.map(renderUpdate).join('').matchAll(/srcset="\/art\/(patch\/(\w+)-(\d)-phone\.webp)"/g)];
+    expect(cuts.length).toBeGreaterThan(3);
+    for (const [, key, place, i] of cuts) {
+      const at = new RegExp(`\\.scene__art--${place} \\.layer--${i} \\{ object-position: (\\d+)%`).exec(css);
+      expect(art[key]?.cut, key).toEqual([960, at ? Number(at[1]) / 100 : 0.5]);
+    }
+  });
+  it('a scene far off screen holds no moving layers and no paintings', () => {
+    expect(css).toMatch(/\.is-far \[data-shift\] \{ animation: none; \}/);
+    expect(css).toMatch(/\.is-far :is\(\.layer, \.drift, \.sky img\) \{ visibility: hidden; \}/);
   });
 });
 

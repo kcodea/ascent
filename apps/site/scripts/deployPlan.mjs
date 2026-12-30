@@ -4,7 +4,7 @@ export const PROJECT_NAME = 'ascent-site';
 export const DIST_DIR = 'apps/site/dist';
 
 export const PRODUCTION_REFUSAL =
-  "Production deploys need Mike's explicit go for this deploy. Re-run with --owner-approved only after he has said so.";
+  "Production deploys need an owner's explicit go (Mike or Kevin) for this deploy. Re-run with --owner-approved only after one of them has said so.";
 
 /**
  * @param {string[]} argv command-line flags (without node and the script path)

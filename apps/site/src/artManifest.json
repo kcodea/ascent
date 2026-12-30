@@ -159,9 +159,27 @@
     "width": 2200,
     "format": "webp"
   },
+  "patch/cascades-0-phone.webp": {
+    "src": "apps/web/public/locations/cascades/layer0.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.5
+    ],
+    "format": "webp"
+  },
   "patch/cascades-1.webp": {
     "src": "apps/web/public/locations/cascades/layer1.webp",
     "width": 2200,
+    "format": "webp"
+  },
+  "patch/cascades-1-phone.webp": {
+    "src": "apps/web/public/locations/cascades/layer1.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.5
+    ],
     "format": "webp"
   },
   "patch/cascades-2.webp": {
@@ -169,9 +187,27 @@
     "width": 2200,
     "format": "webp"
   },
+  "patch/cascades-2-phone.webp": {
+    "src": "apps/web/public/locations/cascades/layer2.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.2
+    ],
+    "format": "webp"
+  },
   "patch/cascades-3.webp": {
     "src": "apps/web/public/locations/cascades/layer3.webp",
     "width": 2200,
+    "format": "webp"
+  },
+  "patch/cascades-3-phone.webp": {
+    "src": "apps/web/public/locations/cascades/layer3.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.08
+    ],
     "format": "webp"
   },
   "patch/sunkenarchive-0.webp": {
@@ -179,9 +215,27 @@
     "width": 2200,
     "format": "webp"
   },
+  "patch/sunkenarchive-0-phone.webp": {
+    "src": "apps/web/public/locations/sunkenarchive/layer0.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.5
+    ],
+    "format": "webp"
+  },
   "patch/sunkenarchive-1.webp": {
     "src": "apps/web/public/locations/sunkenarchive/layer1.webp",
     "width": 2200,
+    "format": "webp"
+  },
+  "patch/sunkenarchive-1-phone.webp": {
+    "src": "apps/web/public/locations/sunkenarchive/layer1.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.5
+    ],
     "format": "webp"
   },
   "patch/sunkenarchive-2.webp": {
@@ -189,9 +243,27 @@
     "width": 2200,
     "format": "webp"
   },
+  "patch/sunkenarchive-2-phone.webp": {
+    "src": "apps/web/public/locations/sunkenarchive/layer2.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.97
+    ],
+    "format": "webp"
+  },
   "patch/sunkenarchive-3.webp": {
     "src": "apps/web/public/locations/sunkenarchive/layer3.webp",
     "width": 2200,
+    "format": "webp"
+  },
+  "patch/sunkenarchive-3-phone.webp": {
+    "src": "apps/web/public/locations/sunkenarchive/layer3.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.06
+    ],
     "format": "webp"
   },
   "patch/emberforge-0.webp": {
@@ -199,9 +271,27 @@
     "width": 2200,
     "format": "webp"
   },
+  "patch/emberforge-0-phone.webp": {
+    "src": "apps/web/public/locations/emberforge/layer0.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.5
+    ],
+    "format": "webp"
+  },
   "patch/emberforge-1.webp": {
     "src": "apps/web/public/locations/emberforge/layer1.webp",
     "width": 2200,
+    "format": "webp"
+  },
+  "patch/emberforge-1-phone.webp": {
+    "src": "apps/web/public/locations/emberforge/layer1.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.5
+    ],
     "format": "webp"
   },
   "patch/emberforge-2.webp": {
@@ -209,9 +299,27 @@
     "width": 2200,
     "format": "webp"
   },
+  "patch/emberforge-2-phone.webp": {
+    "src": "apps/web/public/locations/emberforge/layer2.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.5
+    ],
+    "format": "webp"
+  },
   "patch/emberforge-3.webp": {
     "src": "apps/web/public/locations/emberforge/layer3.webp",
     "width": 2200,
+    "format": "webp"
+  },
+  "patch/emberforge-3-phone.webp": {
+    "src": "apps/web/public/locations/emberforge/layer3.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.03
+    ],
     "format": "webp"
   },
   "patch/hero-nexus.webp": "packages/ui/src/art/heroes/nexus.webp",
@@ -489,7 +597,6 @@
     "width": 300,
     "format": "webp"
   },
-  "patch/shaft.webp": "apps/web/public/runeforge/shaft-basic.webp",
   "patch/hero-fibbsy.webp": {
     "src": "packages/ui/src/art/heroes/fibbsy.webp",
     "width": 640,
@@ -555,9 +662,27 @@
     "width": 2200,
     "format": "webp"
   },
+  "patch/outskirts-0-phone.webp": {
+    "src": "apps/web/public/locations/outskirts/layer0.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.5
+    ],
+    "format": "webp"
+  },
   "patch/outskirts-1.webp": {
     "src": "apps/web/public/locations/outskirts/layer1.webp",
     "width": 2200,
+    "format": "webp"
+  },
+  "patch/outskirts-1-phone.webp": {
+    "src": "apps/web/public/locations/outskirts/layer1.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.5
+    ],
     "format": "webp"
   },
   "patch/outskirts-2.webp": {
@@ -565,9 +690,27 @@
     "width": 2200,
     "format": "webp"
   },
+  "patch/outskirts-2-phone.webp": {
+    "src": "apps/web/public/locations/outskirts/layer2.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.78
+    ],
+    "format": "webp"
+  },
   "patch/outskirts-3.webp": {
     "src": "apps/web/public/locations/outskirts/layer3.webp",
     "width": 2200,
+    "format": "webp"
+  },
+  "patch/outskirts-3-phone.webp": {
+    "src": "apps/web/public/locations/outskirts/layer3.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.04
+    ],
     "format": "webp"
   },
   "patch/underbelly-0.webp": {
@@ -575,9 +718,27 @@
     "width": 2200,
     "format": "webp"
   },
+  "patch/underbelly-0-phone.webp": {
+    "src": "apps/web/public/locations/underbelly/layer0.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.5
+    ],
+    "format": "webp"
+  },
   "patch/underbelly-1.webp": {
     "src": "apps/web/public/locations/underbelly/layer1.webp",
     "width": 2200,
+    "format": "webp"
+  },
+  "patch/underbelly-1-phone.webp": {
+    "src": "apps/web/public/locations/underbelly/layer1.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.5
+    ],
     "format": "webp"
   },
   "patch/underbelly-2.webp": {
@@ -585,9 +746,27 @@
     "width": 2200,
     "format": "webp"
   },
+  "patch/underbelly-2-phone.webp": {
+    "src": "apps/web/public/locations/underbelly/layer2.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.26
+    ],
+    "format": "webp"
+  },
   "patch/underbelly-3.webp": {
     "src": "apps/web/public/locations/underbelly/layer3.webp",
     "width": 2200,
+    "format": "webp"
+  },
+  "patch/underbelly-3-phone.webp": {
+    "src": "apps/web/public/locations/underbelly/layer3.webp",
+    "width": 2200,
+    "cut": [
+      960,
+      0.98
+    ],
     "format": "webp"
   },
   "patch/card-rallying-wraith.webp": "apps/site/updates/shards-and-stories/art/rallying-wraith.webp",

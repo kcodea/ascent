@@ -72,6 +72,19 @@ describe('captures', () => {
     });
   });
 
+  it('a figure with a phone clip plays only that small file on a phone', () => {
+    withClips(['runeforge'], () => {
+      const fig = document.querySelector('figure[data-capture="runeforge"]')!;
+      fig.setAttribute('data-phone-clip', '');
+      const had = window.matchMedia;
+      window.matchMedia = ((q: string) => ({ matches: q.includes('760px') })) as unknown as typeof window.matchMedia;
+      initCaptures(document, { reducedMotion: false, observe: visibleNow });
+      window.matchMedia = had;
+      expect([...fig.querySelectorAll('source')].map((s) => s.getAttribute('src'))).toEqual(['/captures/runeforge-phone.mp4']);
+    });
+    expect(existsSync(resolve(SITE, 'public/captures/runeforge-break-phone.mp4'))).toBe(true);
+  });
+
   it('a clip sits where its poster is and carries the poster alt text', () => {
     withClips(['gold-fuse'], () => {
       initCaptures(document, { reducedMotion: false, observe: visibleNow });

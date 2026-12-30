@@ -7596,15 +7596,17 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-VERSUS-ROOM-SELL-01',
     title: 'A card leaving a Versus seat for the hand plays the shop sale, then forms back in the hand',
     statement:
-      'When any member goes from a seat to the stands (a drag up or onto the hand, the Spectate button, or another client\'s move over Realtime), every client plays the authored `coin` def where the card left the seat (my own drop: where I let go) with the sell sound, then the hand card forms in place with the plate coalesce. A refused move is a rollback and plays nothing.',
+      'When any member goes from a seat to the stands (a drag up or onto the hand, the Spectate button, or another client\'s move over Realtime), every client plays the Gold counter\'s fountain of coins (R-FX-GOLD-FOUNTAIN-01) where the card left the seat (my own drop: where I let go) with the sell sound, then the hand card forms in place with the plate coalesce. On the party home, where the stands are a strip and not a hand, the fountain and the sound are the whole of it. A refused move is a rollback and plays nothing.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-21 (Versus room polish)', quote: 'when a player sells their card from a seat, show the coins animation and then have the card coalesce back \'in hand.\'' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29, asked if the Fountain should play in Versus rooms too', quote: 'Yes on versus rooms.' },
+      { kind: 'code', ref: 'packages/ui/src/goldFountain/fountainFx.ts; packages/ui/src/partyHome/roomSale.ts' },
     ],
-    currentBehaviour: 'Before, the card glided back to the hand with no sale presentation.',
+    currentBehaviour: 'The fountain since 2026-12-29; the plain `coin` def before that, and still when the fountain cannot be drawn. The party home (the room players see) had only the mover\'s own sell sound until 2026-12-29; another member\'s move there shows the coins without a sound. At first the card glided back to the hand with no sale presentation.',
     example: 'Drag your seated card down to the hand: coins burst at the seat, then your card forms in the hand.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusRoomPolish.test.tsx'], lastVerifiedAt: '2026-10-21' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusRoomPolish.test.tsx', 'packages/ui/src/partyHome/roomSale.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
   {
     id: 'R-VERSUS-ROOM-PLAY-01',

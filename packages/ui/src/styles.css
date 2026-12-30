@@ -6596,6 +6596,8 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
    ▶ Preview bursts render ON TOP of the widget (it's pointer-events:none, so this
    never steals the panel's clicks). Dev-only; restored when the panel closes. */
 body.choreo-open .pixifx { z-index: 205; }
+/* Coins from a Versus seat (goldFountain/fountainFx.ts) fly over the title screen (z450). Only while they are in the air. */
+body.coins-over-menu .pixifx { z-index: 470; }
 /* Same trick for the FX workbench's Stage Setter: its sample cards live inside `.fxwb` (z500), which would
    otherwise paint OVER the effect layer (z110) and hide the effect behind the cards. While the Stage Setter
    is showing (its `.fxwb-stage-mount` exists), lift `.pixifx` above the workbench so effects render IN FRONT

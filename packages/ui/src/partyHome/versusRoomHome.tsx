@@ -57,6 +57,7 @@ import { lobbyCountText } from './pages/versusLobbies';
 import { usePartyRoom } from './partyHomeFlag';
 import { homeLeave, homeMe, homeRoomNow, homeSetOptions, homeStart, homeTakeSeat, sampleRooms, sampleToggleView, useSampleRoom } from './sampleRoom';
 import './pages/versusHome.css';
+import { saleDroppedAt, useRoomSales } from './roomSale';
 import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 
 function useCountdown(iso: string | null | undefined): number | null {
@@ -251,7 +252,7 @@ function useRoomDrag(root: RefObject<HTMLElement>): {
       const me2 = homeMe();
       const drop = seatDropOf(seatZoneAt(from, pos.current.x, pos.current.y, geo), homeRoomNow(liveRoomView), me2);
       if (drop.kind === 'take' && me2) {
-        if (drop.role === 'spectator') sfx.sell(); else sfx.play();
+        if (drop.role === 'spectator') { sfx.sell(); saleDroppedAt(me2, pos.current.x, pos.current.y); } else sfx.play();
         teardown();
         void homeTakeSeat(drop.role);
         return;
@@ -307,6 +308,7 @@ export function useVersusRoomHome(root: RefObject<HTMLElement>, phone: boolean, 
   const seatMove = useVersus((s) => s.seatMove);
   const me = homeMe();
   const room = useMemo(() => roomWithSeatMove(serverRoom, seatMove, me), [serverRoom, seatMove, me]);
+  useRoomSales(root, room);
   const match = useVersus((s) => s.match);
   const optionsNotice = useVersus((s) => s.optionsNotice);
   const lastMatch = useVersus((s) => s.lastMatch);

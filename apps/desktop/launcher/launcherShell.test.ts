@@ -1,6 +1,8 @@
 import { EventEmitter } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { URL as NodeURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const req = createRequire(import.meta.url);
@@ -10,6 +12,7 @@ const T = req('./launchTiming.cjs') as Record<string, number | string> & {
 };
 interface Shell { open(): void; focus(): void; onUpdateStatus(): void; entered(): boolean; isHeld(wc: unknown): boolean }
 const { createLauncherShell } = req('./launcherShell.cjs') as { createLauncherShell: (deps: Record<string, unknown>) => Shell };
+const { MAJOR_UPDATE } = req('./majorUpdate.cjs') as { MAJOR_UPDATE: { name: string; url: string } | null };
 const { SHOW_FALLBACK_MS } = req('./launcherWindow.cjs') as { SHOW_FALLBACK_MS: number };
 const { gameWindowOptions } = req('../gameWindowOptions.cjs') as {
   gameWindowOptions: (o: { dirname: string; fullscreen: boolean; behindLauncher?: boolean }) => Record<string, any>;
@@ -21,7 +24,7 @@ interface View {
   install: 'hidden' | 'dim' | 'lit';
   enter: 'dim' | 'lit';
 }
-interface State { version: string; view: View; news: unknown[]; notes: unknown[]; friends: unknown; timing: Record<string, unknown>; replay: boolean }
+interface State { version: string; view: View; news: unknown[]; notes: unknown[]; friends: unknown; major: unknown; timing: Record<string, unknown>; replay: boolean }
 
 // -- fakes ---------------------------------------------------------------------------------------------------
 class FakeWebContents extends EventEmitter {
@@ -120,6 +123,7 @@ function harness(opts: { workArea?: { width: number; height: number }; autoInsta
   const onEntered = vi.fn();
   const onGameLoaded = vi.fn();
   const onPlayerQuit = vi.fn();
+  const openExternal = vi.fn();
   const shell = createLauncherShell({
     BrowserWindow, ipcMain, app,
     screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, ...(opts.workArea ?? { width: 1920, height: 1040 }) } }) },
@@ -131,12 +135,12 @@ function harness(opts: { workArea?: { width: number; height: number }; autoInsta
     },
     updater, fs: { existsSync: () => false }, distDir: path.join('/fake', 'dist'), launcherDir: LAUNCHER_DIR, version: '0.2.28',
     autoInstall: opts.autoInstall ?? false, autoEnter: opts.autoEnter ?? false, replay: false,
-    now: () => Date.now(), setTimeout, clearTimeout, setInterval, clearInterval, onEntered, onGameLoaded, onPlayerQuit,
+    now: () => Date.now(), setTimeout, clearTimeout, setInterval, clearInterval, onEntered, onGameLoaded, onPlayerQuit, openExternal,
     reducedMotion: () => opts.reducedMotion === true,
   });
 
   const h = {
-    shell, log, launchers, games, gameCalls, status, installCalls, app, onEntered, onGameLoaded, onPlayerQuit, handlers,
+    shell, log, launchers, games, gameCalls, status, installCalls, app, onEntered, onGameLoaded, onPlayerQuit, openExternal, handlers,
     get launcher() { return launchers[0]; },
     get game() { return games[games.length - 1]; },
     /** A message from a page; `from` is the sender's webContents. */
@@ -324,6 +328,24 @@ describe('createLauncherShell', () => {
     vi.advanceTimersByTime(T.LIGHT_ON_GRACE_MS - 1);
     expect(h.game.opacity).toBe(0);
     expect(h.game.alwaysOnTop).toBe(false); // the fade has not started on the launcher's say-so
+  });
+
+  it('the parchment opens the major update page, at the shell\'s own address and only for the launcher (R-LAUNCHER-12)', () => {
+    const h = harness();
+    h.shell.open();
+    h.setUpdate({ state: 'current' });
+    expect(h.state().major).toEqual({ name: MAJOR_UPDATE!.name });
+    h.fromGame('launcher:open-major');
+    expect(h.openExternal).not.toHaveBeenCalled();
+    h.send('launcher:open-major', h.launcher.webContents, 'https://example.com/');
+    expect(h.openExternal.mock.calls).toEqual([[MAJOR_UPDATE!.url]]);
+  });
+
+  it('the major update is a page of the site that players can open, under the same name (R-LAUNCHER-12)', () => {
+    const slug = /^https:\/\/projectascent\.app\/patch-notes\/([a-z0-9-]+)$/.exec(MAJOR_UPDATE!.url)![1];
+    const page = JSON.parse(readFileSync(new NodeURL(`../../site/updates/${slug}/update.json`, import.meta.url), 'utf8')) as { live: boolean; name: string };
+    expect(page.live).toBe(true);
+    expect(page.name).toBe(MAJOR_UPDATE!.name);
   });
 
   it('re-evaluates on a 1 s tick so the 8 s check hold and the 45 s stall release without any message', () => {

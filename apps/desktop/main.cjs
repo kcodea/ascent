@@ -34,7 +34,7 @@ const { installCrashRecording, promptReload } = require('./crashReports.cjs');
 const { createLauncherShell } = require('./launcher/launcherShell.cjs');
 const { gameWindowOptions } = require('./gameWindowOptions.cjs');
 const { isFullscreen, setFullscreen } = require('./fullscreen.cjs');
-const { guardGameWindow } = require('./navigationGuard.cjs');
+const { guardGameWindow, isSafeExternalUrl } = require('./navigationGuard.cjs');
 const { createAppHandler } = require('./appProtocol.cjs');
 const { PAK_NAME, openPak, pakKey } = require('./gamePak.cjs');
 
@@ -354,6 +354,7 @@ app.whenReady().then(() => {
       icon: path.join(__dirname, 'icon.png'),
       autoInstall: AUTO_INSTALL,
       replay: process.env.ASCENT_LAUNCHER_REPLAY === '1',
+      openExternal: (url) => { if (isSafeExternalUrl(url)) void shell.openExternal(url).catch(() => { /* no browser to open it with */ }); },
       // Monotonic: a system-clock jump must not stretch or cut the 8 s / 45 s / 60 s limits. Every value from this clock
       // is compared only with another value from it (startedAt, lastProgressAt, percentMovedAt), never a wall time.
       now: () => performance.now(),

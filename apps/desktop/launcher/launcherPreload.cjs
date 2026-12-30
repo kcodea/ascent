@@ -25,4 +25,6 @@ contextBridge.exposeInMainWorld('ascentLauncher', Object.freeze({
   install: () => ipcRenderer.send('launcher:install'),
   enter: () => ipcRenderer.send('launcher:enter'),
   tryAgain: () => ipcRenderer.send('launcher:try-again'),
+  /** Open the major update's page in the system browser (the shell holds the address). */
+  openMajor: () => ipcRenderer.send('launcher:open-major'),
 }));

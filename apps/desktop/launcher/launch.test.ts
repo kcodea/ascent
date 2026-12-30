@@ -82,7 +82,7 @@ function mount(first: LauncherState, opts: { reduced?: boolean; animate?: Animat
     getState: vi.fn(() => Promise.resolve(first)),
     onState: vi.fn((cb: (s: LauncherState) => void) => { push = cb; return () => {}; }),
     onAbortLaunch: vi.fn((cb: () => void) => { abort = cb; return () => {}; }),
-    minimise: vi.fn(), close: vi.fn(), install: vi.fn(), tryAgain: vi.fn(),
+    minimise: vi.fn(), close: vi.fn(), install: vi.fn(), tryAgain: vi.fn(), openMajor: vi.fn(),
     enter: vi.fn(),
   };
   const anim = fakeAnimate();
@@ -320,5 +320,15 @@ describe('the dev Replay (state.replay)', () => {
     m.push(state({ replay: false }));
     await flush();
     expect(m.replay()).toBeNull();
+  });
+
+  it('the parchment opens the major update, and not once Enter Ascent is pressed (R-LAUNCHER-12)', async () => {
+    const m = await ready({ ...state(), major: { name: 'Shards & Stories' } } as LauncherState);
+    const btn = m.root.querySelector('[data-role="major"]') as HTMLElement;
+    btn.click();
+    expect(m.api.openMajor).toHaveBeenCalledTimes(1);
+    m.enter().click();
+    btn.click();
+    expect(m.api.openMajor).toHaveBeenCalledTimes(1);
   });
 });

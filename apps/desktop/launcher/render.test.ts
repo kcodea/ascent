@@ -23,7 +23,7 @@ interface LauncherView {
   enter: 'dim' | 'lit';
 }
 interface LauncherState {
-  version: string; view: LauncherView; news: NewsTile[]; notes?: NoteDay[]; friends?: Friends | null;
+  version: string; view: LauncherView; news: NewsTile[]; notes?: NoteDay[]; friends?: Friends | null; major?: { name: string } | null;
   timing: { fadeMs: number; reducedFadeMs: number; light: string };
   replay: boolean;
 }
@@ -394,5 +394,16 @@ describe('launcher render', () => {
     expect(q(root, 'version').textContent).toBe('V0.2.28');
     render(root, state({ version: '1.5' }));
     expect(q(root, 'version').textContent).toBe('V1.5');
+  });
+
+  it('the parchment names the major update, is never parsed as markup, and is gone when there is none (R-LAUNCHER-12)', () => {
+    const root = mount(state({ major: { name: 'Shards & <b>Stories</b>' } }));
+    const btn = q(root, 'major');
+    expect(btn.getAttribute('data-action')).toBe('open-major');
+    expect(btn.querySelector('b')).toBeNull();
+    expect(btn.textContent).toContain('Shards & <b>Stories</b>');
+    expect(btn.nextElementSibling).toBe(q(root, 'note'));
+    render(root, state({ major: null }));
+    expect(root.querySelector('[data-role="major"]')).toBeNull();
   });
 });

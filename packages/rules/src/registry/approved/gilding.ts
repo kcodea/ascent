@@ -433,4 +433,27 @@ export const GILDING_RULES: GameRule[] = [
     example: 'You hold two Spear Wardens and a Discover offers a third: it glows gold with arrows, and the other two options do not.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/tripleHint.test.tsx'], lastVerifiedAt: '2026-12-23' },
   },
+  {
+    id: 'R-FX-TRIPLE-BRAID-01',
+    title: 'The copies of a triple turn into gold lights that braid into the Gilded card, from where each one really was',
+    statement:
+      'When copies combine into a Gilded card, each copy is seen where it last stood (on the board, in hand, under the cursor as it is bought, or as '
+      + 'the picked Discover option), turns into a gold light with a ribbon and a little vapor, and the lights wind around each other into the new card, '
+      + 'which appears as they meet. No light ever starts from an empty spot in the middle of the screen: a copy that was never on screen (a summon) '
+      + 'starts at the end of the warband. When one action finishes several sets, every set plays, one after another. The rows hold their places until '
+      + 'the copies have left. A whoosh plays as each copy leaves and the impact lands as the card turns gold. No jagged lightning.',
+    domain: 'gilding',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-30, with the settings of the build he chose on the page "The triple"', quote: 'ok lets lock this in' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-30, the sounds', quote: 'we have sound effects built into the original, can we use those and time them with this new effect' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-30, lightning', quote: 'i do not and will not like anything with those effects' },
+      { kind: 'code', ref: 'packages/ui/src/gildBraid/ (braidDraw, braidFx, braidSound); packages/ui/src/gildTrail.ts; packages/ui/src/gildTrailSources.ts; packages/ui/src/Recruit.tsx (measureGildCopy, gildUnseenAt)' },
+    ],
+    currentBehaviour:
+      'Since 2026-12-30. Before, a Discover pick or a summoned copy threw its trail from the middle of the screen, and a second set finished by the same '
+      + 'action showed nothing. The two promises (every set plays; an unseen copy starts at the end of the warband) are assumptions the owner was told about, not his own words. '
+      + 'Reduced motion skips the effect and just shows the card. The Ancients still use the older gild-trail effect. The pure timing, sources and sounds are pinned; the picture was checked on film.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/gildBraid/gildBraid.test.ts', 'packages/ui/src/gildTrail.test.ts', 'packages/ui/src/gildTrailSources.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
 ];

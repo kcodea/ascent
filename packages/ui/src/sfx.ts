@@ -35,6 +35,7 @@ import { browserIdle } from './idleWork';
 import { audioBufferBytes, createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, PHONE_AUDIO_PREFETCH_DELAY_MS, PHONE_DECODE_GAP_MS, pacedQueue, phoneDecodeRate, phoneMonoView } from './audio/phoneAudio';
 import { CUT_COIL, CUT_OPEN, CUT_STRIKE, type CutCue } from './cleanCut/cutSound';
 import { REBIRTH_BACK, REBIRTH_BURN } from './rebirthReturn/rebirthSound';
+import { BRAID_CLIPS, braidCues } from './gildBraid/braidSound';
 import { RISE_GIVEN_LATER, RISE_GIVEN_MIX, RISE_LEVEL, RISE_SLAM } from './riseReturn/riseSound';
 import { EXECUTE_GAIN_MIX, EXECUTE_KILL_MIX } from './executeFx/executeSound';
 import type { ClipIndex, PrewarmScene } from './audio/clipIndex';
@@ -2896,6 +2897,12 @@ export const sfx = {
   riseGiven: (part: 'leave' | 'land', index: number, speed: number): void => {
     for (const [at, clip, gain, rate] of RISE_GIVEN_MIX[part]) playFxSound(clip, { gain: gain * (index > 0 ? RISE_GIVEN_LATER : 1), rate, delayMs: at / speed });
   },
+  /** THREE BECOME ONE (R-FX-TRIPLE-BRAID-01): the triple's own woosh as each copy leaves, and its impact as the card turns gold. */
+  gildBraid: (copies: number, afterMs: number, speed: number): SfxHandle | null => {
+    const voices = braidCues(copies).map((c) => playFxSound(c.clip, { gain: c.gain, rate: c.rate, pitchVar: c.pitchVar, startOffsetMs: c.from, endOffsetMs: c.to, delayMs: (afterMs + c.at) / Math.max(0.01, speed) })).filter((v) => v !== null);
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  warmGildBraid: (): void => { for (const c of BRAID_CLIPS) loadSample(c); },
   warmRiseGiven: (): void => { if (!LITE_ART) for (const c of [...RISE_GIVEN_MIX.leave, ...RISE_GIVEN_MIX.land]) loadSample(c[1]); },
   // A Deathrattle skull SHATTERS into bone (the pixiFx.deathrattle burst) — the sourced "skullburst" clip;
   // synth magic-burst fallback until it decodes. DEDUPED: several Deathrattle units can burst near-together,

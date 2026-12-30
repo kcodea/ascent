@@ -1,87 +1,69 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const fx = vi.hoisted(() => ({
-  canPlay: true,
-  plays: [] as { id: string; index?: number; onDone?: () => void }[],
-  retire: (() => undefined) as (() => void) | null,
-}));
-vi.mock('./fx/playDef', () => ({
-  canPlayDefs: () => fx.canPlay,
-  playDef: (id: string, _anchors: unknown, opts: { index?: number; onDone?: () => void } = {}) => {
-    fx.plays.push({ id, index: opts.index, onDone: opts.onDone });
-    return fx.retire;
+const fx = vi.hoisted(() => ({ renderer: {} as object | null, tick: [] as ((dt: number) => void)[], sounds: [] as number[][], gone: false }));
+vi.mock('./pixiFx', () => ({
+  pixiFx: {
+    get renderer() { return fx.renderer; }, getTimeScale: () => 1, mountLayer: () => () => undefined, onRendererReady: () => undefined,
+    addUpdater: (f: (dt: number) => void) => { fx.tick.push(f); return () => { fx.tick = fx.tick.filter((x) => x !== f); }; },
   },
 }));
-vi.mock('./fx/fxDefs', () => ({
-  // The landing lands at 360ms, 70ms later per copy: the third copy lands at 500ms.
-  getDef: () => ({ layers: [{ anchor: 'target', at: 360, stagger: 70 }] }),
-}));
+vi.mock('./sfx', () => ({ sfx: { gildBraid: (n: number, after: number) => { fx.sounds.push([n, after]); return null; }, warmGildBraid: () => undefined } }));
+vi.mock('./felFire/fireMesh', async (load) => {
+  const real = await load<typeof import('./felFire/fireMesh')>();
+  return { ...real, FireLayer: class { buf = new real.FireBuf(1000); mesh = { destroy: () => undefined }; commit(): void { /* */ } clear(): void { /* */ } destroy(): void { /* */ } } };
+});
+vi.mock('pixi.js', async (load) => ({ ...(await load<object>()), Container: class { scale = { set: () => undefined }; addChild(): void { /* */ } destroy(): void { /* */ } } }));
+vi.mock('./cardFollow', () => ({ CardFollow: { of: () => ({ now: { x: 160, y: 280, s: 1, tilt: 0 }, get gone() { return fx.gone; }, update() { return this; } }) } }));
 
+import { BRAID_NEXT, braidsLive, clearBraids } from './gildBraid/braidFx';
+import { braidTimes } from './gildBraid/braidDraw';
 import { playGildTrail } from './gildTrail';
 
+const rect = { left: 100, top: 200, width: 120, height: 160 } as DOMRect;
 function goldCard(): HTMLElement {
-  const el = document.createElement('div');
-  document.body.appendChild(el);
-  el.getBoundingClientRect = () => ({ left: 100, top: 200, width: 120, height: 160 } as DOMRect);
+  const zone = document.createElement('div'), el = document.createElement('div'), plate = document.createElement('img');
+  zone.dataset.zone = 'hand'; plate.className = 'cardplate'; el.dataset.uid = 'g1';
+  Object.defineProperty(plate, 'offsetWidth', { value: 224 });
+  el.getBoundingClientRect = plate.getBoundingClientRect = () => rect;
+  el.appendChild(plate); zone.appendChild(el); document.body.appendChild(zone);
   return el;
 }
 const THREE = [{ x: 10, y: 10 }, { x: 20, y: 20 }, { x: 30, y: 30 }];
 const hidden = (el: HTMLElement): boolean => el.style.getPropertyValue('opacity') === '0';
+const run = (ms: number): void => { for (let i = 0; i < ms; i += 5) for (const f of [...fx.tick]) f(5); };
 
-beforeEach(() => {
-  vi.useFakeTimers();
-  fx.canPlay = true;
-  fx.plays = [];
-  fx.retire = () => undefined;
-});
-afterEach(() => {
-  vi.useRealTimers();
-  document.body.innerHTML = '';
-});
+beforeEach(() => { vi.useFakeTimers(); fx.renderer = {}; fx.sounds = []; fx.gone = false; });
+afterEach(() => { clearBraids(); vi.useRealTimers(); document.body.innerHTML = ''; });
 
-describe('playGildTrail', () => {
-  it('plays the one gild-trail def once per copy, each with its own index for the stagger', () => {
-    playGildTrail(THREE, goldCard(), 'g1');
-    expect(fx.plays.map((p) => [p.id, p.index])).toEqual([['gild-trail', 0], ['gild-trail', 1], ['gild-trail', 2]]);
-  });
-
-  it('hides the gilded card until the LAST trail lands, then shows it', () => {
+describe('playGildTrail (R-FX-TRIPLE-BRAID-01)', () => {
+  const gold = braidTimes(3).gild;
+  it('keeps the Gilded card out of sight until the lights meet, then shows it', () => {
     const el = goldCard();
-    playGildTrail(THREE, el, 'g1');
+    expect(playGildTrail(THREE, el)).toBe(true);
     expect(hidden(el)).toBe(true);
-    vi.advanceTimersByTime(499);
-    expect(hidden(el)).toBe(true);
-    vi.advanceTimersByTime(1);
-    expect(hidden(el)).toBe(false);
+    run(gold - 15); expect(hidden(el)).toBe(true);
+    run(30); expect(hidden(el)).toBe(false);
+    run(800); expect(braidsLive()).toBe(0);
   });
-
-  it('shows the card when a play retires, even if the arrival timer never fires', () => {
-    const el = goldCard();
-    playGildTrail(THREE, el, 'g1');
-    fx.plays[0].onDone?.();
-    expect(hidden(el)).toBe(false);
+  it('a second set of the same action waits its turn, out of sight all the while, and its sounds wait with it', () => {
+    const a = goldCard(), b = goldCard();
+    playGildTrail(THREE, a, 0); playGildTrail(THREE, b, 1);
+    run(gold + 15); expect([hidden(a), hidden(b)]).toEqual([false, true]);
+    run(BRAID_NEXT); expect(hidden(b)).toBe(false);
+    expect(fx.sounds).toEqual([[3, 0], [3, BRAID_NEXT]]);
   });
-
-  it('never leaves the card hidden when no trail could play', () => {
-    fx.retire = null;
-    const el = goldCard();
-    playGildTrail(THREE, el, 'g1');
-    expect(hidden(el)).toBe(false);
+  it('a stopped clock, leaving the Shop, a tap and the card being played each end with the card in sight', () => {
+    const wall = goldCard(); playGildTrail(THREE, wall); vi.advanceTimersByTime(6000); expect(hidden(wall)).toBe(false);
+    const left = goldCard(); playGildTrail(THREE, left); clearBraids(); expect(hidden(left)).toBe(false);
+    const tap = goldCard(); playGildTrail(THREE, tap); tap.dispatchEvent(new Event('pointerdown')); expect(hidden(tap)).toBe(false); clearBraids();
+    const gone = goldCard(); playGildTrail(THREE, gone); fx.gone = true; run(300); expect(hidden(gone)).toBe(false); expect(braidsLive()).toBe(0);
   });
-
-  it('does not touch the card at all when the FX engine is not ready', () => {
-    fx.canPlay = false;
+  it('never touches the card when nothing can be drawn', () => {
+    fx.renderer = null;
     const el = goldCard();
-    playGildTrail(THREE, el, 'g1');
-    expect(fx.plays).toHaveLength(0);
-    expect(hidden(el)).toBe(false);
-  });
-
-  it('does nothing with no sources', () => {
-    const el = goldCard();
-    playGildTrail([], el, 'g1');
-    expect(fx.plays).toHaveLength(0);
+    expect(playGildTrail(THREE, el)).toBe(false);
+    expect(playGildTrail([], el)).toBe(false);
     expect(hidden(el)).toBe(false);
   });
 });

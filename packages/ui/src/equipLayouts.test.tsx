@@ -12,7 +12,7 @@ import { useGame } from './store';
 import { mount, type Mounted } from './renderedText.mount';
 import { nextReady, socketSeat } from './EquipLayouts';
 import { equipCarry } from './equipCarry';
-import { DRAWERS, EMPTY_SEATING, seatDrawers, type EvictOrder, type Seating } from './equipDrawers';
+import { DRAWERS, EMPTY_SEATING, seatDrawers, type EvictOrder, type Seating } from './drawerSeats';
 import { wornPieces } from './EquipWorn';
 import { equipItems } from './equipItems';
 import { setEquipLayout } from './equipLayoutConfig';

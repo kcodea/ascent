@@ -6,7 +6,7 @@
 import { createPortal } from 'react-dom';
 import { CARD_INDEX, EQUIPMENT_INDEX } from '@game/content';
 import type { BoardCard, RunState } from '@game/sim';
-import { setEvictOrder, useEvictOrder } from './equipDrawers';
+import { setEvictOrder, useEvictOrder } from './drawerSeats';
 import { EQ_LAYOUTS, EQ_LAYOUT_LABELS, isWorn, setEquipLayout, useEquipLayout } from './equipLayoutConfig';
 import { stageHost } from './stage';
 import { useGame } from './store';

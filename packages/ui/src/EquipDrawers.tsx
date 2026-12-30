@@ -1,10 +1,10 @@
 /**
  * THE DRAWERS (Casey 2026-12-30, with a drawing: tabs that slide out from under the board's left frame, the cost on the outer edge,
  * "kinda like this but only 4 slots maybe"). Out means you can use it. Used, it slides nearly shut; an empty one is only its
- * edge. Who gets a drawer is `equipDrawers.ts`.
+ * edge. Who gets a drawer is `drawerSeats.ts`.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { EMPTY_SEATING, seatDrawers, useEvictOrder, type Seating } from './equipDrawers';
+import { EMPTY_SEATING, seatDrawers, useEvictOrder, type Seating } from './drawerSeats';
 import type { EquipItem } from './equipItems';
 import { Tip, Token, type Props } from './EquipLayouts';
 import { PING_EQUIP } from './pings/pingKeys';

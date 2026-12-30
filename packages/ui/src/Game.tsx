@@ -5,6 +5,7 @@ import { warmFelFire } from './felFire/felFireFx';
 import { warmGrin } from './impGrin/grinFx';
 import { warmBreath } from './dragonBreath/breathFx';
 import { warmSeeds } from './growthSeeds/seedFx';
+import { warmLob } from './oonaLob/lobFx';
 import { warmStars } from './riftStars/starFx';
 import { warmEdge } from './soulEdge/edgeFx';
 import { warmSpellEdge } from './spellEdge/spellEdgeFx';
@@ -338,6 +339,7 @@ export function Game() {
     warmGrin(); // an Imp buff: the same fire in purple, ready before the first one plays
     warmBreath(); // Dragonflame: the same fire in white gold
     warmSeeds(); // Growth: the same surface in leaf green
+    warmLob(); // King Oona's banana: its pictures on the GPU before the first one
     warmStars(); // Waking Rift: the same surface, rift blue to gold
     warmEdge(); // the Undead Aura: the same surface, soul teal
     warmSpellEdge(); // your spells got stronger: the same surface, gem blue

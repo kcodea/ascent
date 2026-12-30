@@ -2907,8 +2907,8 @@ html[data-aura-still~='rebirth'] .card.compact .kwfx-rebirth.shield { background
 .card.whispercard .cn, .card.whispercard .cn-t, .card.compact.showtext.whispercard .drawer .cn { color: var(--wh-ink); }
 .card.plated.whispercard .plate-tribe.spellkind, .card.compact.showtext.whispercard .drawer .dtribe.spellkind { color: var(--wh-kind); }
 /* THE DISSIPATE (owner 2026-10-14: "whispers need to coalesce/dissipate when unused at end of turn"): an unused Whisper
-   leaving at End of Turn drifts up a little, thins and fades while its plate breaks into Whisper-coloured wisps
-   (`playPlateDissolve` with `WHISPER_DISSIPATE_FX`, fired by Recruit at the same delay). ONE-SHOT and compositor-only:
+   leaving at End of Turn burns away in its slot (`burnHeld`, fired by Recruit at the same delay; it puts this animation out).
+   This is what plays where nothing can be drawn: it drifts up a little, thins and fades. ONE-SHOT and compositor-only:
    the individual `translate` / `scale` properties compose on top of the hand's own fan `transform` (tuck + tilt), and
    opacity. 420 ms = `WHISPER_DISSIPATE_MS` (whisperDissipate.ts); `--wd-delay` is the card's stagger. `both` holds the
    card fully visible through its delay and invisible after, until the row drops it (then the hand glides shut). */

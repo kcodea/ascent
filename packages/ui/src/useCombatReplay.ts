@@ -43,7 +43,7 @@ import { decisiveBeatIndex, remainingNow, skipTurboSpeed, turboAmount } from './
 import { RESULT_TYPES, attackerOfImpact, meleePairOfImpact, type Beat } from './combatBeats';
 import { holdMs } from './choreo/clock';
 import { ConsequenceLedger, defReadMs, finalHoldMs, pummelReadMs, pummelRemainingMs, type PummelFire } from './choreo/finalHold';
-import { plateCoalesceMs } from './plateCoalesce';
+import { formMs } from './cardForm/formFx';
 import { PUMMEL_STACK_MS } from './choreo/channels/pummelFired';
 import type { Moment } from './choreo/compile';
 import { playBuffSourceWatcher } from './choreo/buffWatcher';
@@ -4846,7 +4846,7 @@ export function useCombatReplay(
       for (let i = beat.start; i < beat.end; i++) {
         const e = events[i];
         if (!e) continue;
-        if (e.type === 'toHand' && e.side === 'player' && inHandRange(i, ownHand)) ledger.note(now, isPickAt(events, i) ? PICK.land / combatSpeedRef.current : plateCoalesceMs());
+        if (e.type === 'toHand' && e.side === 'player' && inHandRange(i, ownHand)) ledger.note(now, isPickAt(events, i) ? PICK.land / combatSpeedRef.current : formMs());
         if (e.avenge && typeof e.srcCard === 'string' && !avenged.has(e.srcCard)) {
           avenged.add(e.srcCard);
           const b = canPlayDefs() ? triggerFxFor(e.srcCard, 'avenge') : null;

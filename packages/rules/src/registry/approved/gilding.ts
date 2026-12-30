@@ -457,4 +457,23 @@ export const GILDING_RULES: GameRule[] = [
       + 'Reduced motion skips the effect and just shows the card. The speed is 205% (gold at 0.66 s); the DEV Triple panel moves it. The Ancients still use the older gild-trail effect. The pure timing, sources and sounds are pinned; the picture was checked on film.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/gildBraid/gildBraid.test.ts', 'packages/ui/src/gildTrail.test.ts', 'packages/ui/src/gildTrailSources.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
+  {
+    id: 'R-FX-TRIPLE-FIRST-01',
+    title: 'When one action finishes a triple and gives a Triple Reward, the triple plays first, then the Triple Reward forms',
+    statement:
+      'Whenever the same action both finishes a triple and puts a Triple Reward in the hand, from whatever source, the triple\'s own effect always plays first and the Triple Reward follows it: '
+      + 'it stays out of sight until the Gilded card turns gold, 660 ms in, and forms then. With several triples in one action it waits for the last. The two never form at once.',
+    domain: 'gilding',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-30', quote: 'with keshi or any moment that could cause both of these animations to fire at the same time, always have the new triple animation play, followed up by this new coalesce animation' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-30, from the timing page (the Triple Reward starts as the card turns gold)', quote: 'yes 660ms works perfect for that scenario' },
+      { kind: 'code', ref: 'packages/ui/src/gildBraid/braidFx.ts (braidGoldMs); packages/ui/src/Recruit.tsx (rewardAfter); packages/ui/src/cardForm/formFx.ts (formCard after)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-30 (PR 3449) for one action in the Shop. At Start of Turn a triple is held until everything else has arrived (R-SOT-GILD-01), so a Triple Reward given there would form before it. '
+      + 'It follows the triple\'s speed: a faster triple brings the Triple Reward sooner.',
+    example: 'Keshi buys the third copy of a minion, and that buy also fills his Crown: the three copies braid into the Gilded card, and as it turns gold the Triple Reward forms beside it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardForm/cardForm.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
 ];

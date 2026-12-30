@@ -39,11 +39,11 @@ export const braidsLive = (): number => live.size;
 const isHand = (card: Element): boolean => card.closest('[data-zone="hand"]') !== null;
 const shapeOf = (card: Element, hand: boolean): HTMLElement | null => card.querySelector<HTMLElement>(hand ? '.cardplate' : '.cframe-img:not(.cshadow), .tframe-img:not(.cshadow)');
 
-interface Ghost { box: HTMLElement; place: Place; /** Its size where it stood: a dragged card and a Discover option are larger. */ k: number }
+export interface Ghost { box: HTMLElement; place: Place; /** Its size where it stood: a dragged card and a Discover option are larger. */ k: number }
 /** The copy as the player last saw it, built but not on the page yet. It never carries the card's name: nothing may find it. The three
  *  steps (all built, all measured, all placed) are what keeps the page to ONE layout for a triple. */
-interface Raised { s: GildSource; hand: boolean; box: HTMLElement; copy: HTMLElement }
-function raise(s: GildSource): Raised | null {
+export interface Raised { s: GildSource; hand: boolean; box: HTMLElement; copy: HTMLElement }
+export function raise(s: GildSource): Raised | null {
   if (!s.el) return null;
   const hand = s.hand === true, box = document.createElement('div'), copy = s.el.cloneNode(true) as HTMLElement;
   for (const n of [copy, ...copy.querySelectorAll('[data-uid]')]) n.removeAttribute('data-uid');
@@ -66,11 +66,11 @@ function raise(s: GildSource): Raised | null {
   box.appendChild(inner);
   return { s, hand, box, copy };
 }
-interface Sized extends Raised { r: DOMRect; b: DOMRect; own: number; tilt: number }
+export interface Sized extends Raised { r: DOMRect; b: DOMRect; own: number; tilt: number }
 /** Only reads. */
-const size = (g: Raised): Sized => ({ ...g, r: g.copy.getBoundingClientRect(), b: g.box.getBoundingClientRect(), own: g.copy.offsetWidth, tilt: g.hand ? turnOf(g.copy) : 0 });
+export const size = (g: Raised): Sized => ({ ...g, r: g.copy.getBoundingClientRect(), b: g.box.getBoundingClientRect(), own: g.copy.offsetWidth, tilt: g.hand ? turnOf(g.copy) : 0 });
 /** Only writes: standing exactly where it stood. */
-function stand({ s, hand, box, r, b, own, tilt }: Sized): Ghost | null {
+export function stand({ s, hand, box, r, b, own, tilt }: Sized): Ghost | null {
   if (r.width <= 0) { box.remove(); return null; }
   const ref = hand ? REF.hand : REF.board, k = hand ? 1 : (s.w ?? r.width) / r.width, s0 = (own * k) / ref.box, drop = toScreen(ref.drop * s0);
   // Its middle goes back exactly where it was, whatever its row used to do to it, and it shrinks about the middle of its shape.
@@ -169,6 +169,9 @@ export function playBraid(sources: readonly GildSource[], card: HTMLElement, o: 
 }
 /** How long the rows hold still for the copies standing in them, real ms (`rowSlide.ts` `holdSlides`). */
 export const braidHoldMs = (copies: number, sets = 1): number => braidTimes(copies).gone + (sets - 1) * braidConfig().next;
+/** Real ms until the last of `sets` triples of one action turns gold: what else that action gives appears then, never before
+ *  (R-FX-TRIPLE-FIRST-01; Mike, 2026-12-30: "yes 660ms works perfect for that scenario"). `copies`: how many the last set had. */
+export const braidGoldMs = (copies: number, sets = 1): number => braidTimes(copies).gild + (sets - 1) * braidConfig().next;
 /** End every one now, its card in sight: leaving the Shop, a reset. */
 export function clearBraids(): void { for (const end of [...live]) end(); }
 

@@ -24,8 +24,7 @@ import { sfx } from '../sfx';
 import { cardFxScale } from '../fx/cardScale';
 import { playDef } from '../fx/playDef';
 import { playGoldFountainAt } from '../goldFountain/fountainFx';
-import { playPlateCoalesce } from '../plateCoalesce';
-import { playPlateDissolve } from '../plateDissolve';
+import { burnPlace, formCard } from '../cardForm/formFx';
 import { stageHost, toScreen, toStage } from '../stage';
 import { TAP_SLOP } from '../touchInput';
 import { VersusPlayerCard } from './VersusPlayerCard';
@@ -283,7 +282,7 @@ function presentSale(el: HTMLElement, at: { x: number; y: number }, sound: boole
   // Hidden from this frame (the coalesce owns its reveal), formed once the coins have burst.
   el.style.setProperty('opacity', '0', 'important');
   window.setTimeout(() => {
-    if (el.isConnected && plateRect(el)) playPlateCoalesce(el, VS_FX_Z); // hides it until its outline resolves, then reveals it
+    if (el.isConnected && plateRect(el)) formCard(el, 'hand', { high: true }); // hides it until its outline resolves, then reveals it
     else el.style.removeProperty('opacity');
   }, 240);
 }
@@ -465,7 +464,7 @@ function placeRoomCards(root: HTMLElement, signature: string, prev: ReadonlyMap<
     if (!fx.seen.has(c.id)) {
       fx.seen.add(c.id);
       // A new arrival (never the room's first paint: the entrance owns that). Formed in place, like a conjured card.
-      if (!fx.first && animated && spot.plate) playPlateCoalesce(c.hold, VS_FX_Z);
+      if (!fx.first && animated && spot.plate) formCard(c.hold, 'hand', { high: true });
       return;
     }
     const was = dropped ?? last;
@@ -482,9 +481,9 @@ function placeRoomCards(root: HTMLElement, signature: string, prev: ReadonlyMap<
     if (moved && !fx.rollback && isSeat(spot.role)) presentLanding(c.hold, (c.ms || 300) - 40, sound && wasRole === 'spectator');
   });
 
-  // Someone left: their card burns off where it last stood (the hand card's backplate exit, `plateDissolve`).
+  // Someone left: their card burns off where it last stood (the light of a card that leaves, R-FX-COALESCE-01).
   if (fx && !fx.first && !reduce) {
-    for (const [id, spot] of prev) if (!next.has(id) && !roles.has(id) && spot.plate) playPlateDissolve(spot.plate, undefined, VS_FX_Z);
+    for (const [id, spot] of prev) if (!next.has(id) && !roles.has(id) && spot.plate) burnPlace(spot.plate, 'pass', { high: true });
   }
   return next;
 }

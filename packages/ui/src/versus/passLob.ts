@@ -4,18 +4,18 @@
  * is dropped into the teammates portrait to pass, have it coalesce and turn into a stream that enters the hero
  * portrait and plays a simple little effect over the portrait". No card flips anywhere.
  *
- *  - SENDING (`playDrop`): where you let go, the card fades as its plate dissolves into arcane dust (the game's own
- *    `plateDissolve`, the look a played card's plate already has), and a clear Pixi STREAM leaves it and arcs into your
+ *  - SENDING (`playDrop`): where you let go, the card burns away where it is (`burnCopy`, the look every
+ *    card that leaves has, R-FX-COALESCE-01), and a clear Pixi STREAM leaves it and arcs into your
  *    teammate's bottom-right portrait (`duos-pass-send`, `moveFx/handLooks.ts`: a ring opens where it leaves,
  *    and one closes on the portrait as it lands). The portrait pops as it catches it. One of your coins follows the
  *    card in from your Gold (the pass's 1 Gold).
  *  - RECEIVING (`playArrival`): the reverse. A stream leaves your teammate's portrait (`duos-pass-arrive`, the portrait
  *    pops as it lets go) and arcs over to the card's slot in your hand, and the card COALESCES there (the game's own
- *    `plateCoalesce`, the look a generated card already has) as the stream pours in. The hand opens the slot as the
+ *    `formCard`, the look a generated card already has) as the stream pours in. The hand opens the slot as the
  *    card is added (its usual make-room glide), and the card is held invisible until it forms.
  *
  * PERFORMANCE: the stream is one play of the approved effects' player per pass, whose shaders are linked at boot. The
- * card's fade is one transform / opacity animation on one cloned node; the coin likewise. Every rect is read once at
+ * card's burn is the shared one (one draw for every card); the coin is one transform / opacity animation on one node. Every rect is read once at
  * launch (the arrival re-reads its slot once more, at the coalesce, in case the hand moved). Nothing loops; every node
  * and timer is gone when the pass has landed.
  *
@@ -24,8 +24,7 @@
 import { sfx } from '../sfx';
 import { canPlayDefs, playDef } from '../fx/playDef';
 import { PASS_LANDS } from '../moveFx/handLooks';
-import { playPlateCoalesce } from '../plateCoalesce';
-import { playPlateDissolve } from '../plateDissolve';
+import { burnCopy, burnPlace, formCard } from '../cardForm/formFx';
 import { stageHost, toStage, xToStage, yToStage } from '../stage';
 import { getDuosPassConfig } from './duosPassConfig';
 import { speakHatLine } from './hatLines';
@@ -118,16 +117,15 @@ const camera = (): Pt => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 
 
 // ── SENDING ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The released card's copy, fading and shrinking a touch in place while its plate dissolves (transform / opacity,
- *  one node, removed when done). It sits in the drag card's own CSS context so it looks exactly like the drag card. */
-function fadeCopy(face: HTMLElement, box: Box, zoom: number, ms: number, to: number): void {
-  if (ms <= 0) return;
+/** The released card's copy, burning away in place. It sits in the drag card's own CSS context so it looks exactly like the drag card. */
+function burnFace(face: HTMLElement, box: Box, zoom: number): void {
   const outer = document.createElement('div');
   outer.className = 'duoslob';
   outer.style.left = `${box.left}px`;
   outer.style.top = `${box.top}px`;
   outer.style.width = `${box.width}px`;
   outer.style.height = `${box.height}px`;
+  outer.style.transformOrigin = '50% 50%'; // it swells a touch about its own middle
   const ctx = document.createElement('div');
   ctx.className = 'dragcard duoslob-dragctx';
   ctx.setAttribute('data-copy', '');
@@ -139,10 +137,8 @@ function fadeCopy(face: HTMLElement, box: Box, zoom: number, ms: number, to: num
   ctx.appendChild(f);
   outer.appendChild(ctx);
   stageHost().appendChild(outer);
-  const a = outer.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: `scale(${to})` }], { duration: ms, easing: 'cubic-bezier(0.4, 0, 0.7, 0.4)', fill: 'forwards' });
-  const done = (): void => outer.remove();
-  a.onfinish = done;
-  a.oncancel = done;
+  // On the NEXT frame, not the release frame, which already carries the pass's own commit: the card leaving the hand, the drag ending.
+  requestAnimationFrame(() => { burnCopy(f, outer, 'pass'); });
 }
 
 /**
@@ -162,11 +158,9 @@ export function playDrop(opts: {
   const zoom = opts.zoom ?? 1;
   const w = opts.from.w || 120, h = opts.from.h || 170;
   const fx = xToStage(opts.from.cx), fy = yToStage(opts.from.cy);
-  if (opts.face) fadeCopy(opts.face, { left: fx - w / 2, top: fy - h / 2, width: w, height: h }, zoom, c.sendFadeMs, c.sendFadeScale);
-  // The dissolve's dust is built on the NEXT frame, not the release frame (which already carries the pass's own commit:
-  // the card leaving the hand, the drag ending): its imprint fades in from nothing, so the frame's wait never shows.
   const plate = opts.plate;
-  if (plate && plate.width > 0) requestAnimationFrame(() => playPlateDissolve(plate));
+  if (opts.face) burnFace(opts.face, { left: fx - w / 2, top: fy - h / 2, width: w, height: h }, zoom);
+  else if (plate && plate.width > 0) requestAnimationFrame(() => { burnPlace(plate, 'pass'); });
 
   const target = centreOf(opts.to);
   // The stream rises off the dissolving card, a little above its centre where the dust lifts (screen px).
@@ -185,7 +179,7 @@ export function playDrop(opts: {
       window.setTimeout(land, PASS_LANDS / Math.max(0.05, c.sendSpeed));
     }, c.streamDelay);
   } else {
-    window.setTimeout(land, c.sendFadeMs);
+    window.setTimeout(land, c.streamDelay);
   }
 
   if (opts.coin) {
@@ -549,7 +543,7 @@ export function playEmerge(opts: { from: Box; target: HTMLElement; onLand?: () =
     if (formed) return;
     formed = true;
     showCard(card); // the coalesce hides it again itself and shows it as it resolves
-    if (card.isConnected) playPlateCoalesce(card);
+    if (card.isConnected) formCard(card, 'pass');
     opts.onLand?.();
   };
   if (!canPlayDefs()) { sfx.duosPassReceive(0); form(); return; }

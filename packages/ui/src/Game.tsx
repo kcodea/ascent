@@ -32,6 +32,7 @@ import { warmRiseReturn } from './riseReturn/riseFx';
 import { warmSummons } from './drawnSummon/summonFx';
 import { warmExecute } from './executeFx/executeFx';
 import { warmBraid } from './gildBraid/braidFx';
+import { warmForms } from './cardForm/formFx';
 import { warmRiseGiven } from './riseReturn/riseGivenFx';
 import { warmSecondBeat } from './drakkoBeat/beatFx';
 import { warmDrawingInTime } from './chronosDraw/drawFx';
@@ -376,6 +377,7 @@ export function Game() {
     warmWraiths(); // Squatimus paying out an Overflow: the same
     warmWhips(); // Spinetail's Spin Whip: the same, and its needle painted
     warmCleanCut(); // Broad-Axe Brakka's Clean Cut: its shaders linked and its sounds decoded before the first swing
+    warmForms(); // cards forming and burning away: the burn painted, one surface built and its shader linked before the first one
     warmBraid(); // three become one: its scene built, its shader linked and its two sounds decoded before the first triple
     warmRiseGiven(); // the souls that bring a Rise: one scene and its two shaders
     warmSummons(); // a minion summoned: its layer built and its shaders linked before the first one

@@ -2,9 +2,9 @@ import { useSyncExternalStore } from 'react';
 import { shopActionEpoch, shopInputRapid } from './fx/actionPressure';
 import { shopFxLater } from './fx/shopFxQueue';
 import { hurryShop } from './fx/shopHurry';
-import { playCoalesceDrift, warmCoalesceDrift } from './coalesceDrift';
+import { burnCopy, burnEndMs, type Clear } from './cardForm/formFx';
 import { fallLandMs, fallMotion, getFallConfig, poseTransform, REF_W, sampleTimes } from './freeFallMotion';
-import { rectToStage, toStage } from './stage';
+import { rectToStage, toScreen, toStage } from './stage';
 import { prefersReducedMotion } from './heroAttack/easing';
 
 /**
@@ -13,9 +13,9 @@ import { prefersReducedMotion } from './heroAttack/easing';
  *
  * The play itself counts the instant the card is let go. Only its PRESENTATION has a fall in it:
  *
- *   release     `armFall`: the plate burns off (`coalesceDrift.ts`) while the bare minion hangs
+ *   release     `armFall`: the plate burns away where it was let go (`cardForm/formFx.ts`) while the bare minion hangs and falls
  *   the commit  `startFall` (RowFlip, once the card is laid out in its slot): one baked transform animation on the real
- *               board card, one on its shadow, one on the light that rides it. Nothing runs per frame but the dust.
+ *               board card and one on its shadow. Nothing runs per frame but the light of the plate.
  *   touchdown   everything queued with `onTouchdown` runs on that frame: the landing dust, the thump, the voice
  *   on-play     `playMs` after release (its own clock, tuned apart from the landing): what the play set off, a Shout's burst,
  *               buffs, summons and offers, waits for it through `fallLeadMs`, `afterFall`, `onPlayed` and `useFallHold`
@@ -61,7 +61,7 @@ interface OnPlay { at: number; since: number; epoch: number; rapid: boolean; wai
 const plays = new Map<string, OnPlay>();
 /** Just dropped and not to be picked up yet, by uid: the timer that lets go of it. */
 const locks = new Map<string, number>();
-/** The light still on a minion after it landed, by uid (`endFallLight`). */
+/** The light of its plate, still burning after it landed, by uid (`endFallLight`). */
 const lights = new Map<string, () => void>();
 const watchers = new Set<() => void>();
 const now = (): number => performance.now();
@@ -102,7 +102,7 @@ const FAST_DROP_ON = false;
 let fastDropOn: boolean = FAST_DROP_ON;
 export function setFastDrop(on: boolean): void { fastDropOn = on; }
 export const freeFallOn = (): boolean => fallOn;
-export function setFreeFallOn(on: boolean): void { fallOn = on; if (on) warmCoalesceDrift(); }
+export function setFreeFallOn(on: boolean): void { fallOn = on; }
 
 /**
  * A minion was let go over the board: from here until it lands it is falling. Call BEFORE the play is dispatched (its
@@ -235,7 +235,7 @@ export function replayLastFall(): boolean {
 /** The play's card never reached the board (it was merged or destroyed in the same action): land it at once. */
 export function abandonFall(uid: string): void { land(uid); setOff(uid); letGrab(uid); }
 
-/** Put out the light still on a minion: light travels with its minion. */
+/** Put out the light of its plate: the minion it stays clear of is somewhere else now. */
 function endFallLight(uid: string): void { lights.get(uid)?.(); }
 
 /**
@@ -322,15 +322,18 @@ export function startFall(uid: string, card: HTMLElement): boolean {
       // Its words and its blue "let go" glow go first, so no line of text hangs in the air.
       for (const el of f.shell.querySelectorAll<HTMLElement>('.drawer > :not(.plate-frame), .plate-tribe, .plateglow')) el.animate([{}, { opacity: 0 }], { duration: 70, easing: 'ease-in-out', fill: 'both' });
     }
-    // It shrinks about the minion's own middle, so the two stay together.
-    drift.style.transformOrigin = `${a.x - rowBox.left}px ${a.y - rowBox.top}px`;
-    paced(drift.animate(poses.map((q) => ({ transform: `translate(${q.driftX}px, ${q.driftY}px) scale(${q.ease})` })), { duration: landMs, fill: 'both' }));
-    const ride = box('fall-ride', seatL, seatT, W, seat.height);
-    paced(ride.animate(body, { duration: landMs, fill: 'both' }));
-    stopLight = playCoalesceDrift({
-      plate, over: drift, ride, rideW: W, gone: F.hangMs + 55, speed: rate,
-      plateBox: { left: p.left - rowBox.left, top: p.top - rowBox.top, width: p.width, height: p.height },
-    });
+    // It stays where it was let go and burns there, swelling about its own middle, while the minion drops out of it.
+    drift.style.transformOrigin = `${p.left + p.width / 2 - rowBox.left}px ${p.top + p.height / 2 - rowBox.top}px`;
+    // Its light is drawn over the table, so it stays out of the minion, wherever that is by now: three circles down its oval.
+    const mx = b.x - s.x, my = b.y - s.y, clear = (ms: number): Clear[] => {
+      const q = at(Math.min(ms * rate, end)), z = q.scale * W / 142, y = s.y + q.y + my * q.scale;
+      return [-21, 0, 21].map((d) => ({ x: toScreen(s.x + q.x + mx * q.scale), y: toScreen(y + d * z), r: toScreen(86 * z) }));
+    };
+    const shell = f.shell;
+    let stop: (() => void) | null = null;
+    // On the next frame, once the page is laid out again: reading it now would do that work twice.
+    const wait = shell ? requestAnimationFrame(() => { stop = burnCopy(shell, drift, 'drop', { clear }); }) : 0;
+    stopLight = () => { cancelAnimationFrame(wait); stop?.(); };
   }
   row.appendChild(layer);
   row.setAttribute('data-fallrow', '');
@@ -354,7 +357,7 @@ export function startFall(uid: string, card: HTMLElement): boolean {
     card.removeAttribute('data-falling');
     layer.setAttribute('data-down', '');
     if (!row.querySelector('[data-falling]')) row.removeAttribute('data-fallrow');
-    timer = window.setTimeout(putOut, Math.max(F.pressMs, stopLight ? F.hangMs + 55 + 235 - landMs : 0) / rate);
+    timer = window.setTimeout(putOut, Math.max(F.pressMs, stopLight ? burnEndMs('drop') * rate + 20 - landMs : 0) / rate);
     if (card.isConnected) {
       // THE PRESS, added on top of wherever the card rests. A card picked up behind this one may have opened a gap while
       // it fell: it lands in its old place and then makes room, instead of jumping to it.
@@ -369,11 +372,6 @@ export function startFall(uid: string, card: HTMLElement): boolean {
   fall.addEventListener('finish', touchdown);
   fall.addEventListener('cancel', touchdown);
   return true;
-}
-
-if (FREE_FALL_ON && typeof window !== 'undefined') {
-  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
-  if (idle) idle(() => warmCoalesceDrift()); else window.setTimeout(() => warmCoalesceDrift(), 500);
 }
 
 /** Forget every fall without landing it (tests). */

@@ -287,11 +287,10 @@ import { useOnLoanFx } from './useOnLoanFx';
 import { getAimFxConfig } from './aimFxConfig';
 import { getInfuseFxConfig } from './infuseFxConfig';
 import { playShardStream, SHARD } from './shardStream/shardFx';
-import { playPlateDissolve } from './plateDissolve';
+import { burnHeld, burnPlace, formCard, holdCard } from './cardForm/formFx';
 import { abandonFall, afterFall, armFall, fallLeadMs, grabbed, gripOf, isFalling, isGrabLocked, minionFrameRect, onTouchdown, restingRect, startFall, useFallHold, type HeldMinion } from './freeFall';
 import { releaseVelocity } from './freeFallMotion';
-import { mergeWhisperFade, planWhisperDissipate, WHISPER_DISSIPATE_MS, WHISPER_DISSIPATE_FX, type WhisperFadeItem } from './whisperDissipate';
-import { playPlateCoalesce } from './plateCoalesce';
+import { mergeWhisperFade, planWhisperDissipate, WHISPER_DISSIPATE_MS, type WhisperFadeItem } from './whisperDissipate';
 /* THE LASSO BEAM (owner ask 2026-09-22). Stealing a Shop minion throws the owner-authored `lasso` def from
    wherever the steal came FROM — the spell's drop point, Rope Wrangler's medallion, the Equipment slot, the
    rune badge — to the offer it takes, and the card only leaves the Shop (and only reaches the hand) when the
@@ -308,7 +307,7 @@ import { SHOCK_HIT } from './moveFx/gearLooks';
 import { AncientOfferOverlay } from './ancients/AncientOffer';
 import { awakeningWaits, useAwakeningHoldsForge } from './ancients/awakeningLeadsForge';
 import { pickInScene, useForgeBreak, useForgeBusy, useForgeStage } from './runeforgeBreak/useForgeBreak';
-import { braidHoldMs, clearBraids } from './gildBraid/braidFx';
+import { braidGoldMs, braidHoldMs, clearBraids } from './gildBraid/braidFx';
 import { playGildTrail } from './gildTrail';
 import { commitSlidePlan } from './rowSlides';
 import { freshGilds, gildSets, snapshotGildCandidates, type GildCopy, type GildSnap, type GildSource, type Pt } from './gildTrailSources';
@@ -4626,6 +4625,7 @@ export function Recruit() {
        at reducer.ts (`runeTwinGilding || midasTouch`) — never from counting the uids that vanished: a third copy you
        BUY or Discover is minted and consumed inside one commit, so it never shows up as "gone" (owner report
        2026-07-23). It leaves from where you let go of it or picked it. EVERY set one action finished plays. */
+    let rewardAfter = 0; // a Triple Reward the same action gave comes after its triples (R-FX-TRIPLE-FIRST-01)
     const onScreen = [...run.hand, ...run.board];
     // A triple parked for the Shop (R-SOT-GILD-01) plays from the release below, not here.
     if (tripled && run.phase === 'recruit' && !gildHold) {
@@ -4639,7 +4639,7 @@ export function Recruit() {
       let n = 0;
       for (const g of sets) {
         const el = document.querySelector<HTMLElement>(`.row .card[data-uid="${CSS.escape(g.uid)}"]`);
-        if (el && playGildTrail(g.sources, el, n)) n++;
+        if (el && playGildTrail(g.sources, el, n)) rewardAfter = Math.max(rewardAfter, braidGoldMs(g.sources.length, ++n));
       }
       // The rows close once the copies standing in them have left.
       if (n > 0) {
@@ -4692,7 +4692,7 @@ export function Recruit() {
       // canvas for most of its life. At three or more actions a second the card simply arrives, ready to take.
       if (RAPID_FX.skipPlates && shopInputRapid()) continue;
       if (ales.some((r) => r.uids.includes(c.uid)) && expectCard(shopKey(c.uid), card)) continue; // it jumps up off the table
-      playPlateCoalesce(card);
+      formCard(card, 'hand', { after: c.cardId === 'discoverspell' ? rewardAfter : 0 });
     }
   });
 
@@ -4760,7 +4760,7 @@ export function Recruit() {
         const key = inCombat ? pickedKeys.get(i) : undefined;
         // …and one a Reinforcing Ale gave jumps up off the table (R-FX-REINFORCING-ALE-01).
         const ale = inCombat ? aleKeys.get(i) : undefined;
-        if (!(key ? expectPick(key, el, useGame.getState().combatSpeed) : ale ? expectCard(ale, el, useGame.getState().combatSpeed) : !inCombat && (claimPick('eot:', el) || claimCard(handPreviews[i]!, el)))) playPlateCoalesce(el);
+        if (!(key ? expectPick(key, el, useGame.getState().combatSpeed) : ale ? expectCard(ale, el, useGame.getState().combatSpeed) : !inCombat && (claimPick('eot:', el) || claimCard(handPreviews[i]!, el)))) formCard(el);
         grantPlayedRef.current.push(handPreviews[i]!);   // so it doesn't materialise again as it commits
       }
     }
@@ -5282,11 +5282,13 @@ export function Recruit() {
     const views = new Map(items.flatMap((i) => { const v = handViews.get(i.uid); return v ? [[i.uid, v] as const] : []; }));
     setWhisperFade({ items, ghosts, views, ended: new Set() });
     for (const it of items) {
-      // The wisps: the plate breaks up in the Whisper palette as its fade starts (one rect read per Whisper).
+      // It burns away in its slot: a copy does, and the real card holds the slot open, unseen.
       whisperFadeTimersRef.current.push(window.setTimeout(() => {
-        const plate = document.querySelector<HTMLElement>(`.row.hand > .card[data-uid="${it.uid}"] .cardplate`);
-        const r = plate?.getBoundingClientRect();
-        if (r && r.width > 0) playPlateDissolve(r, WHISPER_DISSIPATE_FX);
+        const card = document.querySelector<HTMLElement>(`.row.hand > .card[data-uid="${it.uid}"]`), held = holdCard(card);
+        if (!card || !held) return; // nothing can be drawn: it fades (`.whisperdissipate`)
+        card.style.animation = 'none';
+        card.style.opacity = '0';
+        burnHeld(held, 'whisper');
       }, it.delayMs));
       // Its fade is over: out of the row (the hand glides shut, `whisperGlideRef`).
       whisperFadeTimersRef.current.push(window.setTimeout(() => {
@@ -7735,7 +7737,7 @@ export function Recruit() {
       const el = document.querySelector<HTMLElement>(`.card[data-uid="${CSS.escape(uid)}"]`);
       if (!el) continue;
       sotArrivedRef.current.delete(uid);
-      playPlateCoalesce(el);
+      formCard(el, 'turn');
     }
   });
   useEffect(() => () => { sotTimersRef.current.forEach(window.clearTimeout); sotTimersRef.current = []; }, [screenId]);
@@ -8601,7 +8603,7 @@ export function Recruit() {
     // Two frames: after the render that reveals the card, and after the layout effect that measures it.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${handUid}"]`);
-      if (el) playPlateCoalesce(el);
+      if (el) formCard(el);
     }));
   }, []);
   /* The cascade's three hooks into the screen, handed over by plain assignment DURING render — the component
@@ -10474,10 +10476,8 @@ export function Recruit() {
       case 'played':
         // IT IS FALLING (freeFall.ts, R-PLAY-FREE-FALL-01): its plate already burns off up there, and the dust is the landing's.
         if (isFalling(a.uid)) { onTouchdown(a.uid, () => puffOnBoard(a.uid)); return; }
-        // The hand-card backplate's exit: an arcane wireframe of itself burning off to blue dust (`plateDissolve.ts`),
-        // on its own clock, built on <body> at the plate's rect so it survives the card unmounting under it.
-        // (Not under rapid input, R-PERF-APM-01: a per-frame 2D canvas for each play, stacking when plays do.)
-        if (a.plate && a.plate.width > 0 && !(RAPID_FX.skipPlates && shopInputRapid())) playPlateDissolve(a.plate);
+        // It landed at once: the light its plate burns off in, where the plate was (`cardForm/formFx.ts`). Not under rapid input (R-PERF-APM-01).
+        if (a.plate && a.plate.width > 0 && !(RAPID_FX.skipPlates && shopInputRapid())) burnPlace(a.plate, 'drop');
         puffOnBoard(a.uid);
         return;
       case 'repositioned': puffOnBoard(a.uid); return;
@@ -10668,6 +10668,8 @@ export function Recruit() {
         // Handout / CueBee's Pass: a Golden minion is no target, on the board or in the Shop (R-DUOS-PASS-GOLDEN-TARGET-01).
         { const cd = CARD_INDEX[d.view.cardId]; const tc = [...run.board, ...run.shop].find((c) => c.uid === targetUid);
           if (cd && tc && spellRefusesTarget(cd, tc)) return false; } // + Second Draft never takes Recaller
+        // Its card stands in its slot, unseen, while it is aimed: the copy that burns away there once it is cast (R-FX-COALESCE-01).
+        const spentCard = d.view.ruby || (RAPID_FX.skipPlates && shopInputRapid()) ? null : holdCard(document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${CSS.escape(d.uid)}"]`));
         if (d.view.cardId === 'devour') {
           // Capture the devoured minion's centre BEFORE the cast removes it, then fling its stats over.
           const el = document.querySelector(`[data-zone="warband"] .row.warband .card[data-uid="${targetUid}"]`);
@@ -10675,6 +10677,7 @@ export function Recruit() {
           const fromX = r ? r.left + r.width / 2 : x;
           const fromY = r ? r.top + r.height / 2 : y;
           if (!cast(targetUid)) return false;
+          burnHeld(spentCard, 'aimed');
           const fx = useGame.getState().run.devourFx;
           if (fx) {
             sparkKeyRef.current += 1;
@@ -10685,6 +10688,7 @@ export function Recruit() {
         const castCard = run.hand.find((c) => c.uid === d.uid); // the instance, before the cast removes it
         noteDuosRelease(d, x, y, true);
         if (!cast(targetUid)) return false;
+        burnHeld(spentCard, 'aimed');
         presentAction({ kind: 'cast', cardId: d.view.cardId, at: { x, y }, ...(castCard ? { card: castCard } : {}), targetUid });
         return true;
       }

@@ -108,8 +108,6 @@ import { SPEC as HeroFoldSpec } from './HeroFoldTuner';
 import { SPEC as HeroWarhostSpec } from './HeroWarhostTuner';
 import { SPEC as LoadScreenSpec } from './LoadScreenTuner';
 import { SPEC as LungeSpec } from './LungeTuner';
-import { SPEC as PlateCoalesceSpec } from './PlateCoalesceTuner';
-import { SPEC as PlateDissolveSpec } from './PlateDissolveTuner';
 import { SPEC as FreeFallSpec } from './FreeFallTuner';
 import { SPEC as TripleSpec } from './TripleTuner';
 import { SPEC as HandSummonSpec } from './HandSummonTuner';
@@ -229,8 +227,6 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   HeroWarhostSpec,
   LoadScreenSpec,
   LungeSpec,
-  PlateCoalesceSpec,
-  PlateDissolveSpec,
   FreeFallSpec,
   TripleSpec,
   HandSummonSpec,

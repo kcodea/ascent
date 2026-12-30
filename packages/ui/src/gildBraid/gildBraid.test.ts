@@ -62,7 +62,7 @@ describe('three become one (R-FX-TRIPLE-BRAID-01)', () => {
   });
   it('the Shop plays every set, keeps the copy let go of or picked, and holds the rows until the copies have left', () => {
     const shop = read('../Recruit.tsx');
-    expect(shop).toContain('if (el && playGildTrail(g.sources, el, n)) n++;');
+    expect(shop).toContain('if (el && playGildTrail(g.sources, el, n)) rewardAfter = Math.max(rewardAfter, braidGoldMs(g.sources.length, ++n));');
     expect(shop).toContain('holdSlides(document.querySelectorAll(FLIP_SEL_WARBAND), gildHoldMsRef.current);');
     expect(shop).toContain('if (hold > 0) window.setTimeout(release, hold); else release();');
     expect(shop).toContain('if ((s1.triplesMade ?? 0) > triples0) gildCopyRef.current = {');

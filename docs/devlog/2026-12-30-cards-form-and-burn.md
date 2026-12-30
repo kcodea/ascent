@@ -1,0 +1,17 @@
+# Cards form and burn away with one effect (R-FX-COALESCE-01, R-FX-TRIPLE-FIRST-01)
+
+Michael built a look for each of eight moments on the page "Card in, card out" and sent the list ("very happy with this"). `packages/ui/src/cardForm/`
+plays them, and replaces four effects that did the same job: `plateCoalesce`, `coalesceDrift`, `plateDissolve` and the light on a spell's card.
+
+- The list is `formConfig.ts`, in the page's own units. The light is one draw on the Pixi canvas for every card at once (`formDraw.ts`).
+- The burn is on the real card, as a mask stepped through a painted sheet (`formMask.ts`). Three traps, all found on film:
+  - A plain `mask-image` covers only the element's own box when something inside the card has its own layer (`.card-ssl` does). The plate stayed
+    whole round a hole. `-webkit-mask-box-image` with an `outset` reaches past the box.
+  - Chrome does not work out the card's reach again when the `outset` is set, so the plate still stood there whole round a hole. An unseen
+    `outline` put on with the first picture does the trick.
+  - A picture of 512 KB or more unpacked is drawn late, a part at a time. Each burn is on four small sheets instead of one, and one unseen
+    element wears each, so it is loaded when a card puts it on.
+- A spell cast on a target now has an ending: its card burns where it stood in the hand. Rubies do not.
+- One action that finishes a triple and gives a Triple Reward (Keshi): the reward waits for the gold, 660 ms, his pick from a timing page.
+- Not changed: buying, selling, Refresh, summons, deaths, Rise, Rebirth.
+- The Dissolve and Coalesce DEV panels went with their effects.

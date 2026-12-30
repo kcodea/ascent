@@ -10237,7 +10237,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-25 (pass polish)', quote: 'the pass animation is solid but can be improved, can you make the passed card get larger as it gets closer to hand?' },
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-26 (pass, stream + coalesce)', quote: 'can you make it look more like magic/pixi stream and then a coalesce in hand? the flipping around just doesn\x27t look great when it comes in.' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
-      { kind: 'code', ref: 'packages/ui/src/versus/passLob.ts (playArrival, playEmerge, isPassArrival); packages/ui/src/moveFx/handLooks.ts (duos-pass-arrive); packages/ui/src/plateCoalesce.ts' },
+      { kind: 'code', ref: 'packages/ui/src/versus/passLob.ts (playArrival, playEmerge, isPassArrival); packages/ui/src/moveFx/handLooks.ts (duos-pass-arrive); packages/ui/src/cardForm/formFx.ts' },
     ],
     currentBehaviour: 'Changed 2026-10-26 (feat/duos-pass-9). Until then (fix/duos-pass-polish, 2026-10-25) a face-down card rose out of the portrait, grew as it arced over and flipped face up in the hand. The stream was teal until 2026-12-28.',
     example: 'Bob passes Ann a Taunt: on Ann\x27s screen a pearl stream leaves Bob\x27s portrait, arcs over to her hand and the Taunt coalesces in its slot as the stream lands.',
@@ -10247,8 +10247,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-DUOS-PASS-05',
     title: 'Versus Duos: a sent card dissolves into a stream that enters the teammate portrait, with a small effect there',
     statement:
-      'When a hand card is released over the teammate portrait and passes, it dissolves where it was (the game\x27s own plate dissolve, the card '
-      + 'fading with it) and a pearl stream rises off it and arcs into the teammate\x27s bottom-right portrait, where a blue ring '
+      'When a hand card is released over the teammate portrait and passes, it burns away where it was (R-FX-COALESCE-01) '
+      + 'and a pearl stream rises off it and arcs into the teammate\x27s bottom-right portrait, where a blue ring '
       + 'closes and which pops as the stream lands. One coin follows it in from the Gold (the pass\x27s 1 Gold). No card flips anywhere in the '
       + 'pass, on either screen. The stream is one-shot GPU FX, and its timings and speed '
       + 'are the dev tuner\x27s (✈ Duos Pass); its shape and colours are the `duos-pass-send` / `duos-pass-arrive` looks.',
@@ -11202,24 +11202,23 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PERF-COALESCE-DUST-01',
-    title: 'Generated-card coalesce: dust draws at most 120 times a second, on one canvas for a batch, within a fixed speck budget; every card still coalesces',
+    title: 'Cards that form or burn are one draw together, however many there are; every card still gets the effect',
     statement:
-      'The arcane coalesce that plays when a card is generated (plateCoalesce) draws its dust at most 120 times a second, '
-      + 'whatever the display rate, and never more than 900 specks at once, all cards together. Cards that arrive together '
-      + 'start together on the next frame, share one canvas and share the budget, so every one of them gathers dust; a card '
-      + 'that arrives with the budget spent still forms its outline and fades up. Nothing else in the effect is drawn or '
-      + 'written per frame: the outline, its glow and the landed specks are pictures made once and only moved, scaled and faded.',
+      'All the light of every card that forms or burns away is drawn on the game\'s one effects surface in a single draw a frame, within a fixed budget. Cards that arrive together start together, '
+      + 'and the page is laid out once for all of them. More than six at once draw fewer specks each, and none goes without. The burn on the card itself steps through pictures painted once after the page loads. '
+      + 'How it moves depends on time, never on the display\'s frame rate.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27 (late-game shop perf pass)', quote: 'draw dust at 120 and cap it to 3 concurrent. the remaining should still get the coalesce effect' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27', quote: 'im FAR more worried about the shop performance than the fight performance so lets prioritize that' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: "build the today's lighter animation but make it at the quicker pace" },
-      { kind: 'code', ref: 'packages/ui/src/plateCoalesce.ts (DUST_FPS, MAX_SPECKS, launch)' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-30', quote: 'also focus on cleanliness and performance as well' },
+      { kind: 'code', ref: 'packages/ui/src/cardForm/formFx.ts (frame, start); packages/ui/src/cardForm/formDraw.ts (FORM_MAX); packages/ui/src/cardForm/formMask.ts' },
     ],
-    currentBehaviour: 'Conforms. From 2026-10-27 the cap was three cards with dust (390 motes each, drawn twice); the lighter build of 2026-12-22 (R-FX-COALESCE-01) draws 180 specks a card once each, so the cap became a speck budget of five full cards (900 blits, against 2,340 for three cards before) and a bigger batch thins evenly instead of leaving cards without dust.',
-    example: 'A Tapkeeper turn generates five Dwarven Ales at once: all five gather dust on one canvas, redrawn 120 times a second on a 360 Hz panel. Ten at once gather half as many specks each.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/plateCoalesce.test.ts'], lastVerifiedAt: '2026-12-22' },
+    currentBehaviour: 'Conforms from 2026-12-30 (PR 3449). Before, one card in hand cost 180 2D draws a frame (capped at 900 for a batch) and the plate dissolve over 600, whose dust also flew faster on a faster display. Speed on a real graphics card is measured apart from the tests.',
+    example: 'A Tapkeeper turn generates five Dwarven Ales at once: all five form together, in one draw. Ten at once draw a little over half as many specks each.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardForm/cardForm.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: 'R-PERF-RING-LAZY-01',
@@ -23796,7 +23795,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'if the unit is grabbed in the time of the animation and before it lands, the effects should go off the moment it is grabbed' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat, the numbers it ships with)', quote: 'lets reduce hang to 40 and fall time to 40. lets have the on play effect at 40 and make it grabbable at 60' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat, three minutes later)', quote: 'and sell window is 40' },
-      { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, coalesceDrift.ts; packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
+      { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, cardForm/ (its plate burning away); packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:
       'Conforms from 2026-12-29; since 2026-12-30 it lands 80 ms after release, its effects start at 40 and it can be grabbed from 40 too. Turned off between those dates: a minion slid into its '

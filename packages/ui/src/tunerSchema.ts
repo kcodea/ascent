@@ -121,8 +121,6 @@ export const PANEL_EMBLEMS: Record<string, string> = {
   runeforgeentrance: '🔥',
   discoverentrance: '💫',
   screenwipe: '🌀',
-  platedissolve: '🌀',
-  platecoalesce: '🪄',
   handsummon: '🃏',
   ward: '🔵',
   execute: '☠️',

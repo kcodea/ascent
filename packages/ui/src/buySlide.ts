@@ -5,7 +5,7 @@ import { toStage } from './stage';
  *
  * The quietest of the card transitions, and the most reused. Its first home was the shop → hand BUY (a
  * bought card was already in front of you in the tavern — ACQUIRED, not conjured, so no arcane dust; that is
- * `plateCoalesce`, for cards that appear from nowhere). The gild hands off to it, and it also drives PLACING
+ * `formCard`, for cards that appear from nowhere). The gild hands off to it, and it also drives PLACING
  * a minion on the board and REARRANGING one — every case where a real card you were dragging lands in a slot
  * and should glide the last stretch home rather than teleport (owner call 2026-07-24). Placement/rearrange
  * run it 30% faster than a buy (see `durationScale`), since you already know exactly where it's going.

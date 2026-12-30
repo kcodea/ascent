@@ -32,9 +32,9 @@ import { sourceBuffDefFor } from '../choreo/bindings';
 import { groupBuffCasts } from '../choreo/channels/buffCast';
 import type { Moment } from '../choreo/compile';
 import { FireBuf } from '../felFire/fireMesh';
-import { heldFor, releaseStat } from '../fx/statHold';
+import { heldFor, releaseStat, releaseStat } from '../fx/statHold';
 import { TRIBE_ART } from './tribeDraw';
-import { askTribe, clearTribeBuffs, FULL, MAX_OVER, MAX_PICTURES, MOST, type TribeEnd, tribeBuffsLive, tribeHold, tribeReach } from './tribeFx';
+import { askTribe, clearTribeBuffs, FULL, lightGiver, MAX_OVER, MAX_PICTURES, MOST, type TribeEnd, tribeBuffsLive, tribeHold, tribeHoldOwn, tribeReach } from './tribeFx';
 import type { Node, Row } from './tribeKit';
 import { MOST_NUMBERS, noLight, Pen } from './tribeMesh';
 import { PILE_MAX, SAME_MS, TRIBE_MIX, tribeLevel } from './tribeMix';
@@ -151,10 +151,11 @@ describe('the picture', () => {
     expect(tribeHitAt(look, 0)).toBeLessThanOrEqual(tribeHitAt(look, 400));
     expect(tribeHitAt(look, -400)).toBe(tribeHitAt(look, 400));
     expect(last).toBeLessThan(TRIBE_LATEST_MS);
-    let peak = 0, lite = 0;
+    let peak = 0, lite = 0, own = 0; // `own`: the giver lit too
+    for (let b = 0; b < 700; b += 24) { const p = new Pen(); p.buf = new FireBuf(MAX_PICTURES); p.set = 0; TRIBE_ART[look].land?.(p, b, r.S, false); own = Math.max(own, p.buf.n); }
     for (let t = 0; t < tribeEndAt(look, last); t += 24) { peak = Math.max(peak, drawn(look, r, t).n); lite = Math.max(lite, drawn(look, { ...r, lite: true }, t).n); }
     expect(peak).toBeGreaterThan(0);
-    expect(peak * FULL + lite * (MOST - FULL)).toBeLessThan(MAX_PICTURES);
+    expect((peak + own) * FULL + (lite + own) * (MOST - FULL)).toBeLessThan(MAX_PICTURES);
     let high = 0, thin = 0;
     for (let t = 0; t < tribeEndAt(look, last); t += 24) { high = Math.max(high, over(look, r, t)); thin = Math.max(thin, over(look, { ...r, lite: true }, t)); }
     expect(high * FULL + thin * (MOST - FULL), 'over the cards').toBeLessThan(MAX_OVER);
@@ -239,6 +240,34 @@ describe('in play', () => {
     fireBuffFx({ ...o, cardId: 'dw_ironlung', link: true });
     fireBuffFx({ ...o, cardId: Object.values(CARD_INDEX).find((d) => d.tribe === 'kobold' && !d.spell)!.id, tribe: 'kobold' });
     expect(tribeBuffsLive()).toBe(0);
+  });
+  it('a Dragon or an Undead that raises itself with its allies is lit like them, in the same play (R-FX-SALE-GIVER-01)', () => {
+    expect(LOOKS.filter((l) => TRIBE_ART[l].land), 'the looks that show nothing on their giver otherwise').toEqual(expect.arrayContaining(['uncoil', 'soulDive']));
+    const [g, a] = ['g', 'a'].map((u, i) => boardCard(i, u)), G = end(g!), swells = (): number => vi.mocked(g!.animate).mock.calls.length, layers = fx.layers;
+    for (const look of ['uncoil', 'soulDive'] as const) {
+      expect(lightGiver({ from: G, to: G }), 'it gives nothing right now').toBeNull();
+      askTribe({ look, from: G, to: end(a!) });
+      expect(lightGiver({ from: G, to: G })).toBeCloseTo(tribeHitAt(look, 0), 5);
+      expect(lightGiver({ from: G, to: G }), 'once').toBeNull();
+      expect(tribeBuffsLive()).toBe(1);
+      const was = swells();
+      run(tribeHitAt(look, 0) + 60);
+      expect(swells() - was, 'its own swell as it gives, and the one they all have as it lands').toBe(2);
+      run(2400);
+      expect([tribeBuffsLive(), fx.layers]).toEqual([0, layers]);
+    }
+    askTribe({ look: 'dwarf', from: G, to: end(a!) });
+    expect(lightGiver({ from: G, to: G }), 'a Dwarf already gleams as it gives').toBeNull();
+  });
+  it('at End of Turn its number waits for that light, whether it or its ally is told first', () => {
+    ['g', 'a'].forEach((u, i) => boardCard(i, u));
+    const S = { x: 195, y: 615 }, T = { x: 385, y: 615 };
+    expect(tribeHoldOwn({ cardId: 'karwind', uid: 'g' }, S, 2, 1)).toBe(true);
+    expect(heldFor('g')).not.toBeNull();
+    expect(tribeHold({ cardId: 'karwind', uid: 'g' }, S, T, 'a', 2, 1)).toBe(true);
+    expect(tribeBuffsLive()).toBe(1);
+    expect(tribeHoldOwn({ cardId: 'dw_foreman', uid: 'g' }, S, 1, 2)).toBe(false);
+    releaseStat('g'); releaseStat('a');
   });
   it('Start and End of Turn: the number is withheld until the ally is reached, and a self-gift is not one', () => {
     ['g', 'a'].forEach((u, i) => boardCard(i, u));

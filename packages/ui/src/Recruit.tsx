@@ -347,7 +347,8 @@ import { clearStirs, playStir } from './shopStir/stirFx';
 import { lightEdge } from './shopStir/edgeLight';
 import { boardArt } from './shopStir/fightFx';
 import { eotStirsOf, holdStirs, holdStruck, ownsShopBuffFx, planStirs, stirsCover, type StirCueAt, type StirRecord } from './shopStir/stirShop';
-import { tribeHold } from './tribeBuff/tribeFx';
+import { lightGiverShop, tribeHold, tribeHoldOwn } from './tribeBuff/tribeFx';
+import { TRIBE_ART } from './tribeBuff/tribeDraw';
 import { sharesTribeGift, tribeGift, tribeGiftBeats } from './tribeBuff/tribeGift';
 import { TRIBE_CARD_W, TRIBE_LATEST_MS, tribeHitAt } from './tribeBuff/tribeTiming';
 import { shopFuse } from './flashoverFuse/fuseFx';
@@ -6726,6 +6727,9 @@ export function Recruit() {
   useEffect(() => () => clearSummons(), [screenId]);
 
 
+  /** Givers whose own gain is in the tribe effect they play this action (R-FX-SALE-GIVER-01). True: its number still waits for it. */
+  const ownGiftRef = useRef(new Map<string, boolean>());
+
   // Replay a batch of captured buff-other events as source→target tendrils (living minion) or descends
   // (spell / Deathrattle / sourceless), using the same renderer as combat. Shared by the per-action watcher
   // below AND the End-of-Turn beat sequence (whose events come from the projection, since the real commit
@@ -6741,7 +6745,7 @@ export function Recruit() {
     const wraiths = all.filter(isWraithGift), whips = all.filter(isWhipRecord), struck = strikeHits(all), events = wraiths.length || whips.length || struck.length ? all.filter((e) => !isWraithGift(e) && !isWhipRecord(e) && !isShopStrike(e)) : all;
     // Pinned NOW: the departure cache is rebuilt every render, and a staggered wave fires from a timeout after
     // later renders have already replaced it.
-    const departedAtReplay = departedCentreRef.current;
+    const departedAtReplay = departedCentreRef.current, owns = ownGiftRef.current;
     // An action that destroyed something plays its wave when the destroy beat ends (`choreographer/destroyBeat.ts`);
     // the departures stay pinned from NOW, so an Echo's tendril still leaves the slot its body died in.
     const body = (): void => {
@@ -6877,6 +6881,11 @@ export function Recruit() {
         gain: Math.max(0, ev.attack) + Math.max(0, ev.health),
         ...(isHornFx(ev) ? { shout: { fires: ev.shoutFires!, gain: ev.attack + ev.health } } : {}),
       });
+      // …and a giver that raised itself too is lit like them, its number with it (R-FX-SALE-GIVER-01).
+      if (ev.sourceUid && src.center && owns.has(ev.sourceUid) && tribeGift(ev)) {
+        const uid = ev.sourceUid, ms = lightGiverShop(uid, src.center), held = ms === null ? null : heldFor(uid);
+        if (ms !== null && held && holdOrigin(uid) === 'cue' && owns.get(uid)) { owns.set(uid, false); replaceHold(uid, held, { origin: 'cue', startAt: ms }); }
+      }
     };
     // THE BUFFER'S ON WATCHER EFFECT, from EVERY buffer to each minion it buffs (R-FX-BUFF-WATCHER-01). Played off the
     // UNCOALESCED events: the coalescer below folds two Beardsleys buffing one Beast into one record, which would drop
@@ -7022,6 +7031,9 @@ export function Recruit() {
     if (run.recruitFxSeq === prevDestroyHoldSeq.current) return;
     prevDestroyHoldSeq.current = run.recruitFxSeq;
     const lead = shopDestroyBeatRemainingMs();
+    const own = new Map<string, boolean>();
+    if (!inCombat) for (const c of run.board) if (sharesTribeGift(c.uid, c.cardId, run)) own.set(c.uid, false);
+    ownGiftRef.current = own;
     // …and an Imp's number waits for its grin to sink in (R-IMP-GRIN-01). A Shout chain's Imps wait for their own link.
     const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
     // …and a Dragonflame a minion or a rune cast: the number waits for the breath (R-DRAGONFLAME-BREATH-01). The player's own
@@ -7111,6 +7123,16 @@ export function Recruit() {
       const o = fz ? holdOrigin(uid) : null;
       if (fz && (o === null || o === 'intrinsic')) holdStat(uid, { attack: fz.attack }, { origin: 'cue', startAt: FUSE.ignite });
       else if (startAt > 0 && shown.has(uid)) { if (horned.has(uid)) holdForHorn(uid, g, startAt); else if (swords.has(uid)) landWithSwords(uid, swordSteps(swords.get(uid)!, g, lead)); else if (shielded.has(uid)) landWithShields(uid, [{ at: startAt, gain: g }]); else holdStat(uid, g, { origin: 'cue', startAt, ...(raised.has(uid) ? { rollMs: KNOCK_MS } : {}) }); }
+    }
+    // …and a giver that raised itself too waits for the light on its own card, when its look puts one there. Its gain is on no record.
+    for (const uid of own.keys()) {
+      const c = run.board.find((x) => x.uid === uid)!, p = prevStatsRef.current.get(uid), o = holdOrigin(uid);
+      const e = run.recruitBuffFx.find((x) => x.sourceUid === uid && tribeGift(x) && !sotOwned?.has(x) && !drakkoPlan?.owned.has(x) && !echoPlan?.buffAt.has(x)), look = e ? tribeGift(e) : null;
+      if (!e || !look || !TRIBE_ART[look].land || !p || gains.has(uid) || (o !== null && o !== 'intrinsic')) continue;
+      const g = { attack: Math.max(0, c.attack - p.a), health: Math.max(0, c.health - p.h) };
+      if (g.attack + g.health <= 0) continue;
+      holdStat(uid, g, { origin: 'cue', startAt: lead + linkAt(e) + tribeHitAt(look, 0) });
+      own.set(uid, true);
     }
     // …and a Dragon that buffed ITSELF (Matriarch's "+4 Health to your minions" includes her): `captureBuffFx` records no
     // self-buff, so its gain is read off the board diff (`prevStatsRef` still holds the last render's numbers here; the
@@ -9171,8 +9193,12 @@ export function Recruit() {
         if (source) sfx.heroPower(heroId);
       },
       selfGain: (uid, cardId, attack, health) => isGrim(cardId) && grimGain(uid, restingOf(uid), uid, attack, health),
-      selfBuff: (uid, beatId) => {
-        if (giftBeats.has(beatId)) return; // its own gain is in the tribe effect it plays (R-FX-SALE-GIVER-01)
+      selfBuff: (uid, beatId, gain) => {
+        if (giftBeats.has(beatId)) { // its own gain is in the tribe effect it plays (R-FX-SALE-GIVER-01)
+          const cardId = echoOwners.get(beatId)?.cardId ?? runRef.current.board.find((c) => c.uid === uid)?.cardId;
+          if (cardId && tribeHoldOwn({ cardId, uid }, restingOf(uid) ?? null, gain.attack, gain.health)) clangHeld = true;
+          return;
+        }
         // A self-buff on this beat plays the minion's own authored self-buff def, mirroring the per-action
         // `minionSelfBuffed` path: routed through the same recruit cue runner, keyed by the minion's own card.
         // The generic `self-buff-gold` default was REMOVED 2026-09-02 (owner ask), so this plays nothing unless

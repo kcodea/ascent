@@ -3,7 +3,8 @@
  *  screen), then dive in: part of the way round its rim and in under it. It glows, one soft ring rolls out, a few motes. All of it lies
  *  under the cards. */
 import { hot, punch, SET, swellOnce, type TribeArt } from '../tribeArt';
-import { type Curve, edge, eIO, enter, head, halo, lane, lerp, motes, perRow, PI, pulse, seg, sst } from '../tribeKit';
+import { type Curve, edge, eIO, enter, head, halo, lane, lerp, motes, type Node, perRow, PI, pulse, seg, sst } from '../tribeKit';
+import type { Pen } from '../tribeMesh';
 
 /** Souls for each Undead; the second leaves `ST` ms after the first and dives `LAG` ms later. */
 const N = 2, ST = 50, LAG = 40;
@@ -22,6 +23,15 @@ const lanes = perRow((X) => X.T.map((c, i) => Array.from({ length: N }, (_, z): 
   return { P: lane(X.S, c, sd, 18 + 10 * (z % 2)), sd };
 })));
 const at: [number, number, number] = [0, 0, 1];
+
+/** The landing on one card, `b` ms after it: it glows, one soft ring rolls out, and a few motes leave it. */
+function land(e: Pen, b: number, c: Node, lite: boolean, i = 0): void {
+  if (b < 0 || b > 700) return;
+  e.on(c);
+  halo(e, c, 1.42, 0.45, 0.6 * LAND * Math.exp(-b * 0.007));
+  if (RING) pulse(e, b, c, 1.26, 260, 0.42 * LAND, { w: 0.026, trail: 0.12, from: 0.88 });
+  if (!lite) motes(e, b, c, MOTES, 80 + i, 42, 440, 0.8, 0.8 * LAND);
+}
 
 export const soulDive: TribeArt = {
   set: SET.undead,
@@ -53,14 +63,10 @@ export const soulDive: TribeArt = {
         const p = where(t - 6);
         head(e, p[0], p[1], HD * p[2], A);
       }
-      const b = t - H; // it glows, one soft ring rolls out, and a few motes leave it
-      if (b < 0 || b > 700) return;
-      e.on(c);
-      halo(e, c, 1.42, 0.45, 0.6 * LAND * Math.exp(-b * 0.007));
-      if (RING) pulse(e, b, c, 1.26, 260, 0.42 * LAND, { w: 0.026, trail: 0.12, from: 0.88 });
-      if (!X.lite) motes(e, b, c, MOTES, 80 + i, 42, 440, 0.8, 0.8 * LAND);
+      land(e, t - H, c, X.lite, i);
     });
   },
+  land,
   ally(l, b) { hot(l, b, 0.36); },
   pose: { from: 0, to: 420, at: (b) => ({ s: punch(b, 0.07), y: 0 }) },
   src: { to: 260, at: swellOnce },

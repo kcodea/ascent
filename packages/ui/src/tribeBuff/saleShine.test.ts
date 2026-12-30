@@ -66,7 +66,7 @@ describe('a minion that raises its allies and itself plays only its tribe effect
   it('the Shop, End of Turn and fight cues all ask', () => {
     const recruit = readFileSync(new URL('../Recruit.tsx', import.meta.url), 'utf8'), score = readFileSync(new URL('../choreo/score.ts', import.meta.url), 'utf8');
     expect(recruit).toContain('sharesTribeGift(uid, cardId, run)) continue;');
-    expect(recruit).toContain('if (giftBeats.has(beatId)) return;');
+    expect(recruit).toContain('if (giftBeats.has(beatId)) {');
     expect(score).toContain('sharesTribeCast(sb.uid, ctx.cardIds, gifts)) continue;');
   });
 });

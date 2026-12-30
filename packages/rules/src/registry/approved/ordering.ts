@@ -2434,6 +2434,7 @@ export const ORDERING_RULES: GameRule[] = [
       'When a sale makes a minion on your board buff other minions, each of them is shown receiving it from that minion, with its own buff effect. '
       + 'The effect for a minion that buffs itself plays only on a minion that raised its own stats. '
       + 'A minion that buffs its allies and itself at once plays its tribe effect for all of it, with no self-buff effect of its own on top, in the Shop, at End of Turn and in a fight. '
+      + 'Where that effect shows nothing on the giver (Dragons and Undead), the giver is lit like the minions it buffs, and its number goes up with that light. '
       + 'With no ally to give to, it does play the self-buff effect. A minion with a self-buff effect of its own keeps it, and Kobolds and Celestials, whose ribbon shows nothing on the giver, keep the shared one.',
     domain: 'ordering',
     status: 'approved',

@@ -61,7 +61,7 @@ export interface PresenterContext {
   shopBuffAll?: (attack: number, health: number, sourceCardId: string | undefined) => void;
   /** A minion buffed ITSELF this beat — the authored self-buff def (`self-buff-gold`), the richer twin of the
    *  green `statGain` burst. Matches the per-action path so a self-buff looks the same on any beat. */
-  selfBuff: (uid: string, beatId: string) => void;
+  selfBuff: (uid: string, beatId: string, gain: { attack: number; health: number }) => void;
   /** …and a gain its own effect delivers (a Grim whose Echo goes off while he stands, R-GRIM-SKULL-01): true = the number is on
    *  its way and nothing else plays. Optional. */
   selfGain?: (uid: string, cardId: string, attack: number, health: number) => boolean;
@@ -198,7 +198,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     const giver = ctx.echoOwner?.(beat.id) ?? (beat.source.kind === 'minion' && beat.source.uid ? { uid: beat.source.uid, cardId: beat.source.id } : undefined);
     if (giver && giver.uid === c.target.uid) {
       if (ctx.selfGain?.(c.target.uid, giver.cardId, c.attack, c.health)) return;
-      ctx.selfBuff(c.target.uid, beat.id);
+      ctx.selfBuff(c.target.uid, beat.id, { attack: c.attack, health: c.health });
       return;
     }
     // A HERO POWER paying a board minion (Tempest): the tendril from the power button, one per recipient.

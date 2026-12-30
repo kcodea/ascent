@@ -58,6 +58,32 @@ export function warble(e: Pen, b: number, c: Node, i: number, lite: boolean): vo
   ring(0, w);
   e.rib(K.PEARL, 0.46 * f, 0.8 * f, 0, sd, 1, 0);
 }
+/** The landing on one card, `b` ms after it: a ripple, a few motes, coils round the rim, and what is left of them. */
+function land(e: Pen, b: number, c: Node, lite: boolean, i = 0, en = PI / 2, z = 1): void {
+  if (b < 0 || b > 690) return;
+  e.on(c);
+  const r = ripples(b);
+  if (r) for (let k = 0; k < 3; k++) e.q(K.PEARL_RING, c.x, c.y, RX * 2.2 * c.k, RY * 2.2 * c.k, 0, r.high[k]!, r.light[k]!, 0, 0.13 + i * 0.21, r.front[k], RIPPLE_WIDTH[k], r.drift);
+  halo(e, c, 1.5, 0.7, 0.4 * Math.exp(-b * 0.0085));
+  if (!lite) motes(e, b - 60, c, 12, 90 + i * 5, 70, 600, 1);
+  const q = b - 40; // the coils wind once round the rim, close to the card, and are gone before they can open up into points
+  if (q > 0 && q < 270) {
+    const gg = eOut(seg(q, 0, 270)), f = sst(0, 40, q) * (1 - sst(85, 255, q)), ln = lerp(0.7, 2.3, eOut(seg(q, 0, 150)));
+    for (let k = 0; k < 4; k++) {
+      const a0 = en + (k / 4) * TAU + z * gg * 1.9;
+      e.start();
+      for (let m = 0; m <= 20; m++) {
+        const v = m / 20, p = edge(c, a0 - z * ln * (1 - v), lerp(1.03, 1.07 + 0.1 * gg, v)), w = Math.sin(PI * v) ** 0.7;
+        e.pt(p[0], p[1], lerp(13, 23, v) * (0.3 + 0.7 * w), v, w, w);
+      }
+      e.rib(K.PEARL, 0.5 * f, 1.05 * f, 0, k * 0.17, 1, 0);
+      if (lite) continue;
+      e.even();
+      e.thread(0.8, 0.6 * f, k * 0.17, 0.7);
+    }
+  }
+  warble(e, b - 95, c, i, lite); // what is left of them
+}
 export const uncoil: TribeArt = {
   set: SET.dragon,
   bends: true,
@@ -71,33 +97,9 @@ export const uncoil: TribeArt = {
       const p = C.at(u);
       glow(e, p[0], p[1], 30, 0.8, 0.7, 0.6);
     });
-    X.T.forEach((c, i) => {
-      const b = t - c.hit, { en, z } = W[i]!;
-      if (b < 0 || b > 690) return;
-      e.on(c);
-      const r = ripples(b);
-      if (r) for (let k = 0; k < 3; k++) e.q(K.PEARL_RING, c.x, c.y, RX * 2.2 * c.k, RY * 2.2 * c.k, 0, r.high[k]!, r.light[k]!, 0, 0.13 + i * 0.21, r.front[k], RIPPLE_WIDTH[k], r.drift);
-      halo(e, c, 1.5, 0.7, 0.4 * Math.exp(-b * 0.0085));
-      if (!X.lite) motes(e, b - 60, c, 12, 90 + i * 5, 70, 600, 1);
-      const q = b - 40; // the coils wind once round the rim, close to the card, and are gone before they can open up into points
-      if (q > 0 && q < 270) {
-        const gg = eOut(seg(q, 0, 270)), f = sst(0, 40, q) * (1 - sst(85, 255, q)), ln = lerp(0.7, 2.3, eOut(seg(q, 0, 150)));
-        for (let k = 0; k < 4; k++) {
-          const a0 = en + (k / 4) * TAU + z * gg * 1.9;
-          e.start();
-          for (let m = 0; m <= 20; m++) {
-            const v = m / 20, p = edge(c, a0 - z * ln * (1 - v), lerp(1.03, 1.07 + 0.1 * gg, v)), w = Math.sin(PI * v) ** 0.7;
-            e.pt(p[0], p[1], lerp(13, 23, v) * (0.3 + 0.7 * w), v, w, w);
-          }
-          e.rib(K.PEARL, 0.5 * f, 1.05 * f, 0, k * 0.17, 1, 0);
-          if (X.lite) continue;
-          e.even();
-          e.thread(0.8, 0.6 * f, k * 0.17, 0.7);
-        }
-      }
-      warble(e, b - 95, c, i, X.lite); // what is left of them
-    });
+    X.T.forEach((c, i) => land(e, t - c.hit, c, X.lite, i, W[i]!.en, W[i]!.z));
   },
+  land,
   over(e, t, X) { // three tendrils curl in over the card and strike its middle
     const W = ways(X);
     X.T.forEach((c, i) => {

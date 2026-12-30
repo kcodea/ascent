@@ -20,11 +20,12 @@ export function tribeGift(e: RunState['recruitBuffFx'][number]): TribeLook | nul
 /**
  * A MINION THAT RAISES ITS ALLIES AND ITSELF PLAYS ONE EFFECT (R-FX-SALE-GIVER-01, owner 2026-12-29, Sailsey first, then "Yes to
  * removing self buff from others like salesy"): its own gain is part of the tribe effect it is playing, so the stock self-buff rings
- * stay away. With no ally to give to there is no tribe effect and the rings play. A tribe that still has the ribbon keeps them too:
+ * stay away. With no ally to give to there is no tribe effect and the rings play. Its own card is lit like
+ * its allies' (`TribeArt.land`) where the look shows nothing on its giver. A tribe that still has the ribbon keeps the rings:
  * the ribbon draws nothing on its giver. A card with a self-buff effect of its own (Embermouth) keeps that.
  */
 export const STOCK_SELF_BUFF = 'self-buff-burst';
-const stockSelfBuff = (cardId: string): boolean => bindingFor(cardId, 'minionSelfBuffed')?.def === STOCK_SELF_BUFF;
+export const stockSelfBuff = (cardId: string): boolean => bindingFor(cardId, 'minionSelfBuffed')?.def === STOCK_SELF_BUFF;
 
 /** In a Shop action. */
 export const sharesTribeGift = (uid: string, cardId: string, run: Pick<RunState, 'recruitBuffFx' | 'auraFx'> & { board: readonly { uid: string; cardId: string }[] }): boolean => {

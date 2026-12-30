@@ -348,7 +348,7 @@ import { lightEdge } from './shopStir/edgeLight';
 import { boardArt } from './shopStir/fightFx';
 import { eotStirsOf, holdStirs, holdStruck, ownsShopBuffFx, planStirs, stirsCover, type StirCueAt, type StirRecord } from './shopStir/stirShop';
 import { tribeHold } from './tribeBuff/tribeFx';
-import { sharesTribeGift, tribeGift } from './tribeBuff/tribeGift';
+import { sharesTribeGift, tribeGift, tribeGiftBeats } from './tribeBuff/tribeGift';
 import { TRIBE_CARD_W, TRIBE_LATEST_MS, tribeHitAt } from './tribeBuff/tribeTiming';
 import { shopFuse } from './flashoverFuse/fuseFx';
 import { hasFuseGiver, shopFuseShare } from './flashoverFuse/fuseShare';
@@ -6506,7 +6506,7 @@ export function Recruit() {
     if (burstable.length > 0 && canPlayDefs()) {
       for (const uid of burstable) {
         const cardId = runRef.current.board.find((c) => c.uid === uid)?.cardId;
-        if (!cardId || sharesTribeGift(uid, cardId, run.recruitBuffFx)) continue; // Sailsey: her own gain is in her tribe effect
+        if (!cardId || sharesTribeGift(uid, cardId, run)) continue; // its own gain is in the tribe effect it plays
         runRecruitMomentCues(selfBuffMoment(uid, cardId), {
           cardIdOf: (u) => runRef.current.board.find((c) => c.uid === u)?.cardId ?? null,
           measure: (u) => {
@@ -8987,6 +8987,7 @@ export function Recruit() {
     const soulBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'undeadAura'; }).map((d) => d.beatId));
     // Whose Echo each of Sylus's repeats is: what that beat gives leaves THAT minion, in its own effect.
     const echoOwners = new Map(timeline.consequenceDeliveries.flatMap((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'echoAgain' && p.target.uid ? [[d.beatId, { uid: p.target.uid, cardId: p.cardId }] as const] : []; }));
+    const giftBeats = tribeGiftBeats(timeline, echoOwners);
     /** Champion's Ale at End of Turn, whoever poured it (R-FX-CHAMPION-ALE-01): the number waits for the card to land. */
     const riseAtEnd = (uid: string, from: { x: number; y: number } | null, gain: { attack: number; health: number }, lead: number): boolean => {
       const at = riseCard(findEl(uid), { from, at: castStarts(1, false, lead) });
@@ -9170,7 +9171,8 @@ export function Recruit() {
         if (source) sfx.heroPower(heroId);
       },
       selfGain: (uid, cardId, attack, health) => isGrim(cardId) && grimGain(uid, restingOf(uid), uid, attack, health),
-      selfBuff: (uid) => {
+      selfBuff: (uid, beatId) => {
+        if (giftBeats.has(beatId)) return; // its own gain is in the tribe effect it plays (R-FX-SALE-GIVER-01)
         // A self-buff on this beat plays the minion's own authored self-buff def, mirroring the per-action
         // `minionSelfBuffed` path: routed through the same recruit cue runner, keyed by the minion's own card.
         // The generic `self-buff-gold` default was REMOVED 2026-09-02 (owner ask), so this plays nothing unless

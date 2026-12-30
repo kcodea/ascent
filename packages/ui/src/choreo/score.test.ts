@@ -815,6 +815,14 @@ describe('fxDef channel — self-buff fan-out', () => {
     expect(mockPlayDef).not.toHaveBeenCalled();
   });
 
+  // Karwind raises your Dragons, himself among them: his tribe effect is the one effect (R-FX-SALE-GIVER-01).
+  it('stands down for a minion that plays its tribe effect for an ally in the same moment', () => {
+    const events = [buffOther('k', 'd'), selfBuff('k'), selfBuff('d')];
+    const ctx = baseCtx(events, { cardIds: new Map([['k', 'karwind'], ['d', 'frontdrake']]) });
+    runMomentCues(moment('buffWave', events), ctx);
+    expect(mockPlayDef.mock.calls.filter((c) => c[0] === 'self-buff-burst').map((c) => c[2]!.uids!.source)).toEqual(['d']);
+  });
+
   // THE case the owner named: a Target Dummy growing as it is hit is ABSORBED into the wind-up and never
   // produces a buffWave moment of its own.
   it('covers a self-buff absorbed into an attack exchange', () => {

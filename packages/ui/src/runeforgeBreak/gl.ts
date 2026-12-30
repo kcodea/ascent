@@ -1,5 +1,5 @@
 import { L, R, type V3 } from './math';
-import { CD, FBl, FBr, FC, FCo, FE, FF, FM, FS, FT, H, VC, VF, VQ, VS, VT, W } from './shaders';
+import { CD, FBl, FBr, FC, FCo, FD, FE, FF, FM, FS, FT, H, VC, VF, VQ, VS, VT, W } from './shaders';
 
 /** Kinds of light and shade `q` can draw (shaders.ts, FF). */
 export const K = { GLOW: 0, STREAK: 1, SMOKE: 2, RING: 3, SHADOW: 5, CORONA: 6, RAYS: 8 } as const;
@@ -13,11 +13,15 @@ export interface QOpt { add?: number; sd?: number; p?: number; q?: number; r?: n
 export interface CardOpt {
   z?: number; rx?: number; ry?: number; rz?: number; s?: number; alpha?: number; dim?: number; flash?: number; rim?: number;
   rimc?: V3; sheen?: number; mask?: boolean; frt?: readonly [number, number]; frc?: V3; rcy?: number; mg?: readonly [number, number];
+  /** The price coin (Face.coin). */ coin?: V3;
+  /** How much of its detail to put back at the screen's own pixels, 0..1. */ crisp?: number;
 }
 export type Light = readonly [x: number, y: number, r: number, k: number];
 const MAX_Q = 1600;
 const Q_FLOATS = 16;
 export const MESH_MAX = 16000;
+/** How wide one scene pixel reads once it is drawn up to the screen's, in scene pixels. */
+const SOFT = 1.3;
 const NONE: V3 = [0, 0, 0];
 
 /**
@@ -30,7 +34,7 @@ export class BreakGL {
   /** ndc = scene * (x, y) + (z, w), measured from the scene's middle. */
   readonly vw = new Float32Array([2 / W, 2 / H, 0, 0]);
   private readonly pc: Prog; private readonly pt: Prog; private readonly pe: Prog; private readonly pk: Prog; private readonly pf: Prog;
-  private readonly ps: Prog; private readonly pr: Prog; private readonly pb: Prog; private readonly pm: Prog;
+  private readonly ps: Prog; private readonly pr: Prog; private readonly pb: Prog; private readonly pm: Prog; private readonly pd: Prog;
   private readonly quad: WebGLVertexArrayObject; private readonly inst: WebGLVertexArrayObject; private readonly tris: WebGLVertexArrayObject;
   private readonly ib: WebGLBuffer; private readonly sb: WebGLBuffer;
   private readonly d = new Float32Array(MAX_Q * Q_FLOATS);
@@ -50,7 +54,7 @@ export class BreakGL {
     this.gl = gl;
     this.par = gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null;
     this.pc = this.program(VC, FC); this.pt = this.program(VT, FT); this.pe = this.program(VT, FE); this.pk = this.program(VQ, FM);
-    this.pf = this.program(VF, FF); this.ps = this.program(VS, FS); this.pr = this.program(VQ, FBr); this.pb = this.program(VQ, FBl); this.pm = this.program(VQ, FCo);
+    this.pf = this.program(VF, FF); this.ps = this.program(VS, FS); this.pr = this.program(VQ, FBr); this.pb = this.program(VQ, FBl); this.pm = this.program(VQ, FCo); this.pd = this.program(VC, FD);
     this.quad = gl.createVertexArray()!; gl.bindVertexArray(this.quad);
     const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), gl.STATIC_DRAW);
@@ -142,15 +146,17 @@ export class BreakGL {
     gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
     return { t, f, w, h };
   }
-  /** Set the drawing size in real pixels. `samples` 0 = no MSAA (phones). */
-  size(w: number, h: number, samples: number): void {
+  /** Cards to sharpen in `end` (`CardOpt.crisp`). */
+  private crisp: { k: string; x: number; y: number; w: number; h: number; o: CardOpt }[] = [];
+  /** Set the drawing size in real pixels, and the canvas's own (`cw` x `ch`: the screen's, however few rows the scene gets). `samples` 0 = no MSAA (phones). */
+  size(w: number, h: number, samples: number, cw = w, ch = h): void {
     const gl = this.gl;
+    if (this.canvas.width !== cw || this.canvas.height !== ch) { this.canvas.width = cw; this.canvas.height = ch; }
     if (this.sc && this.sc.w === w && this.sc.h === h) return;
     for (const t of [this.sc, ...this.a, ...this.b]) if (t) { gl.deleteTexture(t.t); gl.deleteFramebuffer(t.f); }
     if (this.ms) gl.deleteFramebuffer(this.ms);
     if (this.msb) gl.deleteRenderbuffer(this.msb);
     this.ms = this.msb = null;
-    this.canvas.width = w; this.canvas.height = h;
     this.sc = this.target(w, h);
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('no half-float target');
     if (samples > 0) {
@@ -169,7 +175,7 @@ export class BreakGL {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.ms ?? sc.f); gl.viewport(0, 0, sc.w, sc.h);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    this.n = 0;
+    this.n = 0; this.crisp.length = 0;
   }
   private bind(unit: number, loc: WebGLUniformLocation | null | undefined, t: WebGLTexture): void {
     const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc ?? null, unit);
@@ -192,6 +198,11 @@ export class BreakGL {
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.n);
     this.n = 0;
   }
+  private stand(u: Prog['u'], x: number, y: number, w: number, h: number, o: CardOpt): void {
+    const gl = this.gl;
+    gl.uniform3f(u.pos ?? null, x, y, o.z ?? 0); gl.uniform3f(u.rot ?? null, o.rx ?? 0, o.ry ?? 0, o.rz ?? 0); gl.uniform2f(u.size ?? null, w, h);
+    gl.uniform2f(u.mg ?? null, o.mg?.[0] ?? 0, o.mg?.[1] ?? 0);
+  }
   /** A rune card (or its round picture) in 3D. */
   card(k: string, x: number, y: number, w: number, h: number, o: CardOpt): void {
     const t = this.tex.get(k);
@@ -199,10 +210,10 @@ export class BreakGL {
     this.flush();
     const gl = this.gl, u = this.use(this.pc, this.quad), s = o.s ?? 1, f = (n: string, v: number): void => gl.uniform1f(u[n] ?? null, v);
     this.bind(0, u.tex, t); this.bind(1, u.nz, this.nz);
-    gl.uniform3f(u.pos ?? null, x, y, o.z ?? 0); gl.uniform3f(u.rot ?? null, o.rx ?? 0, o.ry ?? 0, o.rz ?? 0); gl.uniform2f(u.size ?? null, w * s, h * s);
-    gl.uniform2f(u.mg ?? null, o.mg?.[0] ?? 0, o.mg?.[1] ?? 0);
+    this.stand(u, x, y, w * s, h * s, o);
+    if (o.crisp && this.canvas.height > this.sc!.h * 1.02) this.crisp.push({ k, x, y, w: w * s, h: h * s, o });
     f('dim', o.dim ?? 1); f('alpha', o.alpha ?? 1); f('flash', o.flash ?? 0); f('rim', o.rim ?? 0); f('sheen', o.sheen ?? -9); f('mask', o.mask ? 1 : 0); f('rcy', o.rcy ?? 0.3);
-    this.v3(u.rimc, o.rimc ?? NONE); this.v3(u.frc, o.frc ?? NONE);
+    this.v3(u.rimc, o.rimc ?? NONE); this.v3(u.coin, o.coin ?? NONE); this.v3(u.frc, o.frc ?? NONE);
     gl.uniform4f(u.frt ?? null, o.frt?.[0] ?? 0, 0, o.frt?.[1] ?? 0, 1);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
@@ -275,6 +286,17 @@ export class BreakGL {
     for (let i = 0; i < 2; i++) { this.pass(this.pb, b, b2, (1 + i) / b.w, 0); this.pass(this.pb, b2, b, 0, (1 + i) / b.h); }
     gl.useProgram(this.pm.p); gl.uniform1f(this.pm.u.fade ?? null, fade); this.bind(2, this.pm.u.b2, b.t); this.bind(1, this.pm.u.b1, a.t);
     this.pass(this.pm, sc, null, 0, 0);
+    if (this.crisp.length && fade === 1) {
+      const u = this.use(this.pd, this.quad);
+      this.bind(1, u.b1, a.t); this.bind(2, u.b2, b.t); this.bind(3, u.t, sc.t);
+      gl.uniform2f(u.px ?? null, 1 / this.canvas.width, 1 / this.canvas.height); gl.uniform1f(u.soft ?? null, (this.canvas.height / sc.h) * SOFT);
+      for (const c of this.crisp) {
+        const t = this.tex.get(c.k);
+        if (!t) continue;
+        this.bind(0, u.tex, t); this.stand(u, c.x, c.y, c.w, c.h, c.o); gl.uniform1f(u.k ?? null, (c.o.crisp ?? 0) * (c.o.dim ?? 1) * (c.o.alpha ?? 1));
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    }
     gl.enable(gl.BLEND);
   }
 }

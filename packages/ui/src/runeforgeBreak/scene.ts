@@ -10,7 +10,8 @@ import { CX, CY, GEMS, climb, crackT, crackY, cutTable, fall, mend, project, typ
  *
  * Pure drawing: `draw(G, s)` paints one moment from the clocks in `s` (scene ms, timing.ts). Nothing here keeps time.
  */
-export interface Face { key: string; art: string; rgb: V3; w: number; h: number; /** The middle of the round rune, down the card 0..1. */ rcy: number; mg: readonly [number, number]; can: boolean }
+export interface Face { key: string; art: string; rgb: V3; w: number; h: number; /** The middle of the round rune, down the card 0..1. */ rcy: number; mg: readonly [number, number];
+  /** The price coin: its middle (0..1 across and down the card) and its radius as a share of the card's width. */ coin: V3; can: boolean }
 export interface SceneState {
   epic: boolean;
   /** A clock that never stops (ms): smoke, bob. */
@@ -44,6 +45,8 @@ export function rowsAway(s: SceneState): number {
   if (s.k > 0) return 1 - seg(s.k, 0.76, 1);
   return seg(s.o, MN[0], MN[1]);
 }
+/** Is what lies round the board out of focus? From the first crack, until you look at the board or the stones start home. */
+export const outOfFocus = (s: SceneState, leaving: boolean): boolean => (s.p >= 0 ? s.p < RF0 : s.o > MN[0] && !leaving && (s.k < 1 || s.kb));
 /** How far a row has slid (0..1) for `rowsAway`. */
 export const rowSlide = (u: number): number => eIn(u) * 0.55 + eIO(u) * 0.45;
 /** The title and the pills: in at 1760, gone as you peek or pick. */
@@ -210,7 +213,7 @@ export class BreakScene {
   }
   /** A card whose middle is seen at (X, Y), `f` times its size, tilting about that point. */
   private plate(G: BreakGL, r: Face, X: number, Y: number, f: number, o: Parameters<BreakGL['card']>[5]): void {
-    G.card(r.key, 800 + (X - 800) / f, 450 + (Y - 450) / f, r.w, r.h, { ...o, z: depthFor(f), mg: r.mg, rcy: r.rcy });
+    G.card(r.key, 800 + (X - 800) / f, 450 + (Y - 450) / f, r.w, r.h, { ...o, z: depthFor(f), mg: r.mg, rcy: r.rcy, coin: r.coin });
   }
   /** Its own colour goes off behind a rune as it lands. */
   private own(G: BreakGL, s: SceneState, i: number, r: Face, X: number, Y: number, t: number): void {
@@ -247,6 +250,8 @@ export class BreakScene {
         }
       }
       this.plate(G, r, X, Y, f, {
+        // its words, at the screen's own pixels, once it has cooled and stands (`BreakGL.crisp`)
+        crisp: kc >= 1 && hop === 0 && lb > 0 ? sst(1010, 1300, lb) * (s.r < 9e8 ? sst(440, 620, rb) : 1) : 0,
         alpha: a, dim: L(0.6, 1, c01) * (1 - 0.20 * (HV - hv)), ry: mx * 0.11 + fl + 0.5 * (1 - c01) * sd, rx: -my * 0.08 + 0.10 * wob, rz: 0.075 * wob * sd + leanOf(s.T, i) * (1 - hv),
         sheen: hv > 0.03 && hv < 0.97 ? -0.3 + 1.7 * hv : -9, rim: 0.5 * hv + 0.9 * hop, rimc: hop > 0 ? P.h : r.rgb, flash: 0.16 * hop + 2.1 * hw, ...(kc < 1 ? { frt: [kc, 1] as const } : {}), frc: P.hot,
       });
@@ -272,7 +277,7 @@ export class BreakScene {
       const f = sst(0.55, 0, e);
       if (f > 0) this.shadow(G, cx, cy + L(13 + 9 * hv, 18, on), r.w * k, r.h * k, 0.72 * f, L(34, 46, on));
       // the plate shrinks about the middle of the rune, never about its own middle
-      G.card(r.key, bx, by + off * k * sh, r.w * k * sh, r.h * k * sh, { alpha: sst(1, 0.86, e), rx, ry, rz, rim: L(0.5 * hv, 0.6 + 0.4 * hit, on) * sst(0.25, 0, e), rimc: r.rgb, flash: 0.24 * hit, frt: [e, 4], frc: mul(r.rgb, 1.25, 0.22), mg: r.mg, rcy: r.rcy });
+      G.card(r.key, bx, by + off * k * sh, r.w * k * sh, r.h * k * sh, { alpha: sst(1, 0.86, e), rx, ry, rz, rim: L(0.5 * hv, 0.6 + 0.4 * hit, on) * sst(0.25, 0, e), rimc: r.rgb, flash: 0.24 * hit, frt: [e, 4], frc: mul(r.rgb, 1.25, 0.22), mg: r.mg, rcy: r.rcy, coin: r.coin });
     }
     if (mk > 0) {
       const [X, Y] = u > 0 ? this.fly(s, u, bx, by, 30) : [bx, by];

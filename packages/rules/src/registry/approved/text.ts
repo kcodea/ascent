@@ -1418,6 +1418,27 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/nextSpell.test.tsx'], lastVerifiedAt: '2026-12-22' },
   },
   {
+    id: 'R-TEXT-EQUIP-TIP-01',
+    title: 'The Equipment tip wears the hero power tip\x27s frame, and says each thing once',
+    statement:
+      'The Equipment slot\x27s hover has the hero power tip\x27s title band and footer strip. The band holds the name, with "Gilded" on '
+      + 'the right for the Gilded version. Then what it does, in whole sentences that make sense with no minion beside them. '
+      + 'The footer has the charges on the left ("2 charges left", "3 charges left (1 shared)", "No charges left") and '
+      + '"Not enough Gold" on the right, only while a charge is left. Amplified is a sentence of its own. The name is printed once and '
+      + 'no two facts are joined with a dot.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Project thread, 2026-12-30, on a picture of the Gilded Pourman\x27s Keg tip', quote: 'text here is biffed, maybe others are too? please take a pass here' },
+      { kind: 'code', ref: 'packages/ui/src/EquipTip.tsx; packages/ui/src/StatusBar.tsx; packages/content/src/equipment.ts' },
+    ],
+    currentBehaviour:
+      'Conforms since 2026-12-30. Before, "· gilded" sat on a line of its own and the last line read "2 charges left for Pourman\x27s Keg · not '
+      + 'enough Gold". Builder readings the owner has not confirmed: the hero power frame as the shape, and Disperse\x27s slot text naming '
+      + 'Everything where its card says "this minion".',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/equipTip.test.tsx'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
     id: 'R-ORCHESTRAL-BUFFS-01',
     title: 'The Buffs panel counts the Orchestral improves, as "Orchestral xN"',
     statement:

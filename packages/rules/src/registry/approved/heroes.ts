@@ -753,20 +753,6 @@ export const HEROES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsXerox.test.ts'], lastVerifiedAt: '2026-10-02' },
   },
   {
-    id: "R-ANCPASS3-01",
-    title: "Pete × Ancient of Time: the 2 right-most Shop minions are from the tier above, every Refresh and every new Shop",
-    statement:
-      "With the Ancient of Time, Contrabanana fires on EVERY Shop: every Refresh (the cadence is 1, so the button tally is hidden) and the turn-start roll of a new turn (never a frozen Shop, which was not re-rolled). Each time the 2 right-most minion offers become minions from the tier above your Shop tier (Contrabanana minions). It replaces \"Contrabanana triggers every 2 Refreshes\".",
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Use this (proposal: The two right-most Shop minions are from above your Shop Tier.)" },
-      { kind: 'code', ref: "packages/sim/src/ancients.ts contrabandEveryShop / ancientContrabandNewShop; packages/sim/src/reducer.ts newShopContraband + the roll branch" },
-    ],
-    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCPETE-05). Dev-only (Ancients flag).",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-11-16' },
-  },
-  {
     id: "R-ANCPASS3-02",
     title: "Priestess × Ancient of Time: Passaria costs 0 and resets when you pass a Shop spell",
     statement:
@@ -1438,17 +1424,18 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: 'R-ANCGORR-06',
-    title: 'Gorr × Ancient of Bonds: every 3rd card bought gives the minions among those 3 +X/+X (X starts at 2, +2 per payout)',
+    title: 'Gorr × Ancient of Bonds: every 3rd card bought gives the minions among those 3 +X/+X (X starts at 5, +5 per payout)',
     statement:
-      "With the Ancient of Bonds, every card bought counts (spells and the Starform too) on one running count. Every 3rd buy gives the MINIONS among those 3 buys +X/+X permanently, wherever they are now (hand or board). Spells, the Starform, and a body that was sold or consumed get nothing. A buy that completed a triple pays the golden. X starts at 2 and improves +2 after each payout; the power prints X and the buys left.",
+      "With the Ancient of Bonds, every card bought counts (spells and the Starform too) on one running count. Every 3rd buy gives the MINIONS among those 3 buys +X/+X permanently, wherever they are now (hand or board). Spells, the Starform, and a body that was sold or consumed get nothing. A buy that completed a triple pays the golden. X starts at 5 and improves +5 after each payout; the power prints X and the buys left.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Gorr Ancients)', quote: 'bonds - When you buy 3 cards, give them +2/+2 and improve this.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts buysBuffImproves / gorrOnBuy / gorrBondsGain' },
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "gorr: armor to 25 and ancient of bonds to +5/+5 from +2/+2, improves by 5/5" },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsGorr.test.ts'], lastVerifiedAt: '2026-10-02' },
+    currentBehaviour: '+5/+5 improving by 5 since 2026-12-30 (was 2). Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsGorr.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: 'R-ANCBRAUM-01',
@@ -1510,19 +1497,20 @@ export const HEROES_RULES: GameRule[] = [
     id: 'R-LUCKYSEAT-01',
     title: 'Ayse: every Enchanted card bought counts toward Lucky Seat, from every buy path (the right-hand spell slot included)',
     statement:
-      'Buying an Enchanted card advances Lucky Seat by one, whichever way it was bought: a minion from the Shop row, a spell offered in the row, a restored (held) minion, the Starform, and a spell bought from the right-hand spell slot. The 3rd pays the queued reward and resets the count. A card that is not Enchanted never counts.',
+      'Buying an Enchanted card advances Lucky Seat by one, whichever way it was bought: a minion from the Shop row, a spell offered in the row, a restored (held) minion, the Starform, and a spell bought from the right-hand spell slot. The 2nd (the 3rd until 2026-12-30) pays the queued reward and resets the count. A card that is not Enchanted never counts.',
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (owner ruling on the spell-slot fix shipped in #1953)', quote: 'keep the lucky seat fix' },
       { kind: 'fix-pr', ref: '#1953 feat(sim,ui): Ayse\'s Ancient synergy + Lucky Seat counts the spell slot: packages/sim/src/reducer.ts (spell-slot buy -> ciaBuyEnchanted)' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (Ayse Ancients)', quote: 'Time: End of Turn: Give your minions +3/+3 for every Enchanted card purchased this turn.' },
-      { kind: 'card-text', ref: 'packages/sim/src/heroes.ts (cia, Lucky Seat)', quote: 'Buy **3** Enchanted cards for a reward.' },
+      { kind: 'card-text', ref: 'packages/sim/src/heroes.ts (cia, Lucky Seat)', quote: 'Buy **2** Enchanted cards for a reward.' },
       { kind: 'card-text', ref: 'packages/ui/src/patchNotes.ts (Ayse, 2026-08-22)', quote: 'Spells can now be enchanted too.' },
       { kind: 'code', ref: 'packages/sim/src/reducer.ts buy (spell slot) -> ciaBuyEnchanted; packages/sim/src/shop.ts rollCiaEnchants (the slot rolls for the mark)' },
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "ayse: armor to 18, hero power only requires 2, was 3" },
     ],
-    currentBehaviour: 'Conforms, FIXED 2026-10-06: since the slot started rolling for the mark (2026-08-22) an Enchanted slot spell could be bought but never counted, because the slot was the one buy path without the Lucky Seat call.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsAyse.test.ts'], lastVerifiedAt: '2026-10-06' },
+    currentBehaviour: 'Needs 2 since 2026-12-30 (`LUCKY_SEAT_NEED`). Conforms, FIXED 2026-10-06: since the slot started rolling for the mark (2026-08-22) an Enchanted slot spell could be bought but never counted, because the slot was the one buy path without the Lucky Seat call.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsAyse.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: 'R-ANCAYSE-01',
@@ -1570,7 +1558,7 @@ export const HEROES_RULES: GameRule[] = [
     id: 'R-ANCAYSE-04',
     title: 'Ayse × Ancient of Genesis: completing Lucky Seat gets a plain copy of one of the Enchanted minions bought for it',
     statement:
-      'With the Ancient of Genesis, the buy that completes Lucky Seat (its 3rd Enchanted card) also gets a plain copy of a random minion among the Enchanted cards bought in that cycle, picked with the seeded run RNG, hand first, the board when the hand is full. Spells and the Starform are never copied; a cycle with no minion gets nothing. Each extra Lucky Seat trigger (Wishbone) gets one more copy, picked again.',
+      'With the Ancient of Genesis, the buy that completes Lucky Seat (its 2nd Enchanted card) also gets a plain copy of a random minion among the Enchanted cards bought in that cycle, picked with the seeded run RNG, hand first, the board when the hand is full. Spells and the Starform are never copied; a cycle with no minion gets nothing. Each extra Lucky Seat trigger (Wishbone) gets one more copy, picked again.',
     domain: 'heroes',
     status: 'approved',
     evidence: [
@@ -3097,43 +3085,16 @@ export const HEROES_RULES: GameRule[] = [
     id: "R-ANCPETE-03",
     title: "Pete × Ancient of War: Contrabanana minions gain a random keyword",
     statement:
-      "With the Ancient of War, each Contrabanana minion gains one random keyword it lacks from Taunt, Ward, Rise, Flurry, Critical Strike, Execute, Stealth and Engraved (seeded). It rides the Shop offer and the bought minion keeps it.",
+      "With the Ancient of War, each Contrabanana minion gains one random keyword it lacks from Taunt, Ward, Rise, Flurry, Critical Strike, Execute and Engraved (seeded), never Stealth (off the list for now). It rides the Shop offer and the bought minion keeps it.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "War: \"Contrabanana minions gain a random keyword.\"" },
       { kind: 'code', ref: "packages/sim/src/ancients.ts contrabandKeyword / ancientOnContraband; reducer.ts upgradeRightmostOffer" },
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "ancient of war - remove stealth from that list for now" },
     ],
-    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-11-10' },
-  },
-  {
-    id: "R-ANCPETE-04",
-    title: "Pete × Ancient of Genesis: Contrabanana upgrades the 2 right-most Shop minions",
-    statement:
-      "With the Ancient of Genesis, each Contrabanana replaces your 2 right-most Shop minions with minions from the tier above your Shop tier.",
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Genesis: \"Contrabanana upgrades your 2 right-most Shop minions.\"" },
-      { kind: 'code', ref: "packages/sim/src/ancients.ts contrabandCount / ancientContrabandCount; reducer.ts the roll branch + upgradeRightmostOffer" },
-    ],
-    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-11-10' },
-  },
-  {
-    id: "R-ANCPETE-05",
-    title: "Pete × Ancient of Time: Contrabanana triggers every 2 Refreshes",
-    statement:
-      "With the Ancient of Time, Contrabanana triggers on every second Refresh instead of every third. The button tally and the text print the live count.",
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Time: \"Contrabanana triggers every 2 Refreshes.\"" },
-      { kind: 'code', ref: "packages/sim/src/ancients.ts contrabandEvery / ancientContrabandEvery; reducer.ts the roll branch" },
-    ],
-    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-01 (owner Ancient review): the pairing changed; see that rule.",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-11-10' },
+    currentBehaviour: "No Stealth since 2026-12-30. Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: "R-ANCPETE-06",
@@ -3405,18 +3366,19 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: "R-ANCUNDER-06",
-    title: "Underdweller × Ancient of Bonds: a copy of a minion you control gives both +2/+2, improving",
+    title: "Underdweller × Ancient of Bonds: a copy of a minion you control gives both +8/+8, improving",
     statement:
       "With the Ancient of Bonds, a minion that arrives in your hand (a buy, a Discover, a grant, a combat copy at settle) and shares its card with a minion on your board gives that card and the left-most matching board minion +X/+X, permanently. "
-      + "X starts at +2/+2 and improves by +2/+2 after each trigger. Gilded and plain copies of a card match each other. A triple's Gilded result and a summon are not arrivals.",
+      + "X starts at +8/+8 and improves by +8/+8 after each trigger. Gilded and plain copies of a card match each other. A triple's Gilded result and a summon are not arrivals.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Bonds: When you get a copy of a minion you control, give both copies +2/+2 and improve this." },
       { kind: 'code', ref: "packages/sim/src/ancients.ts copyOfControlledBuffImproves / ancientOnCardsGained (the reducer's action boundary)" },
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "underdweller: armor to 23, ancient of bonds buff to +8/+8, improves by 8/8" },
     ],
-    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag). The improve step (the printed amount) follows the Soren × War / Gorr × Bonds convention; the owner did not state it.",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsUnderdweller.test.ts"], lastVerifiedAt: '2026-11-10' },
+    currentBehaviour: "+8/+8 improving by 8 since 2026-12-30 (was 2). Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsUnderdweller.test.ts"], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: "R-ANCMEMB-01",
@@ -3448,17 +3410,18 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: "R-ANCMEMB-03",
-    title: "Membrance × Ancient of War: Memory minions are exact copies and cost 6 Gold",
+    title: "Membrance × Ancient of War: Memory minions are exact copies and cost 4 Gold",
     statement:
-      "With the Ancient of War, each Memory offer is an exact copy of the opponent's minion as it stood at the start of that combat: its Attack, Health, keywords and Gilded state. It costs 6 Gold. Your own Shop buffs still apply on top when it is bought.",
+      "With the Ancient of War, each Memory offer is an exact copy of the opponent's minion as it stood at the start of that combat: its Attack, Health, keywords and Gilded state. It costs 4 Gold. Your own Shop buffs still apply on top when it is bought.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "War: Memory minions are exact copies, but cost 6 gold." },
       { kind: 'code', ref: "packages/sim/src/ancients.ts memoryExact / ancientOnMemoryOffers" },
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "membrance -> armor to 20, ancient of war to 4 cost instead of 6 cost," },
     ],
-    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMembrance.test.ts"], lastVerifiedAt: '2026-11-10' },
+    currentBehaviour: "4 Gold since 2026-12-30 (was 6). Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMembrance.test.ts"], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: "R-ANCMEMB-04",
@@ -4543,20 +4506,6 @@ export const HEROES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsAuctioneer.test.ts"], lastVerifiedAt: '2026-11-16' },
   },
   {
-    id: "R-ANCPASS1-02",
-    title: "Ayse × Ancient of Bonds: Lucky Seat needs only 2 Enchanted cards",
-    statement:
-      "With the Ancient of Bonds, Lucky Seat pays its reward on the 2nd Enchanted card bought (any buy path, the spell slot included), then the cycle restarts. Every counter reads the one helper (`ancientLuckySeatNeed`): the payout, the completion check the other pairings hear, the armed glow (1 of 2), the panel tally (n/2) and the printed text (\"Buy 2 Enchanted cards\"). It replaces the old edge buff (+5/+6).",
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Mike voted Change, Kevin voted Neutral. Owner picked: \"Change: Lucky Seat only needs two Enchanted minions\"" },
-      { kind: 'code', ref: "packages/sim/src/ancients.ts luckySeatNeed / ancientLuckySeatNeed; packages/sim/src/reducer.ts ciaBuyEnchanted; packages/sim/src/powerArmed.ts; packages/ui/src/StatusBar.tsx" },
-    ],
-    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCAYSE-06. Dev-only (Scene Builder, Set 3, the Ancients flag).",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsAyse.test.ts"], lastVerifiedAt: '2026-11-16' },
-  },
-  {
     id: "R-ANCPASS1-03",
     title: "Brackus × Ancient of Death: Avenge (3) gives every Tier 5 and Tier 6 minion +6/+6, in the warband, hand and Shop",
     statement:
@@ -4838,17 +4787,17 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: "R-ANCFIX-07",
-    title: "Ayse × Ancient of Bonds picked at 2 of 3: the count is clamped one short of 2",
+    title: "A pairing that lowers a count: a count already at or past the new need is clamped one short",
     statement:
-      "When Bonds is picked with Lucky Seat already at or past the new need (2), the count is clamped to need - 1, so the counter never sits at 2/2 unpaid: the next Enchanted buy pays and the armed glow (`>= need - 1`) lights.",
+      "When an Ancient is picked that lowers how many of something a power or minion needs, a count already at or past the new need is clamped to need - 1, so a counter never sits full and unpaid: the next one pays and any armed glow lights. Today: Juggler × Genesis (a Coin every 2 buys) and Pete × Genesis (an Indy every 4 Refreshes).",
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: "Ancient pairings audit 2026-11-16 (findings 1-3), fix list from the lead", quote: "clamp the count at the pick so 2/2 pays on the right buy and the armed glow lights" },
-      { kind: 'code', ref: "packages/sim/src/ancients.ts pickAncient (luckySeatNeed clamp); packages/sim/src/powerArmed.ts luckySeat" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts pickAncient (Juggler), batch6OnPick (`indyEvery`)" },
     ],
-    currentBehaviour: "Conforms (fixed 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsAyse.test.ts"], lastVerifiedAt: '2026-11-16' },
+    currentBehaviour: "Conforms (fixed 2026-11-16). Ayse × Bonds, its first case, left on 2026-12-30: Lucky Seat itself needs 2 now. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsJuggler.test.ts", "packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: "R-ANCFIX-08",
@@ -5930,5 +5879,111 @@ export const HEROES_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms from 2026-12-29. A Mimic or other hero using Buyout gets the normal animation too.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/buyoutRefreshFx.test.tsx'], lastVerifiedAt: '2026-12-29' },
+  },
+  {
+    id: 'R-HEROBAL-01',
+    title: "Hero numbers, 2026-12-29: armor for five heroes, Rounded Spellbook starts at 2 Gold, Summit unlocks at 65",
+    statement:
+      "Armor: Hunch 15, Ayse 18, Underdweller 23, Gorr 25, Membrance 20. Hunch: Rounded Spellbook starts at 2 Gold (then 1 less each turn, never below 0), on turn 1, after each use and on the turn another hero adopts it. Brackus: the Tier 7 minion from Summit is locked until 65 Gold is spent this run, for an adopter too; the Ancient of Genesis adds its 40 on top (105).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "hunch: armor to 15, hero power starts at 2g instead of 3g" },
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "brackus: lower the gold required to unlock minion to 65" },
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "ayse: armor to 18, hero power only requires 2, was 3" },
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "underdweller: armor to 23, ancient of bonds buff to +8/+8, improves by 8/8" },
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "gorr: armor to 25 and ancient of bonds to +5/+5 from +2/+2, improves by 5/5" },
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "membrance -> armor to 20, ancient of war to 4 cost instead of 6 cost," },
+      { kind: 'code', ref: "packages/sim/src/heroes.ts (armor, SPELLBOOK_START_COST, SUMMIT_LOCK_GOLD)" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-30. Was: armor 25 / 25 / 19 / 23 / 18; 3 Gold; 70 Gold. A run already going keeps the lock its pick was stamped with.",
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/heroBalance1229.test.ts', 'packages/sim/src/adoptedPowerCosts.test.ts', 'packages/sim/src/docbot/heroPowerStagers.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-MERRIN-01',
+    title: "Merrin gains a Pocket Magic charge every 10 friendly deaths, counted across fights",
+    statement:
+      "While you hold Pocket Magic, every friendly minion that dies counts, in a fight or in the Shop, on one count that carries from fight to fight and turn to turn. Every 10th death banks a charge. A charge is one more use of Pocket Magic after the turn's own use, at the power's normal price. Charges stack and are kept until used; a use that cannot be paid keeps the charge. The power prints how many deaths are left and how many charges are banked, live during a fight, and the button shows the number of uses once there are 2 or more.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "merrin: hero power gains a charge every 10 friendly deaths. (counts progress through combats)" },
+      { kind: 'code', ref: "packages/sim/src/pocketCharge.ts; packages/sim/src/reducer.ts heroPower (pocketUse) + the combat settle; packages/sim/src/recruit.ts (Shop deaths, live text); packages/ui/src/StatusBar.tsx" },
+    ],
+    example: "Six friendly minions die in one fight and six in the next: one charge is banked and the count reads 2 of 10. This turn Pocket Magic can be used twice, for 1 Gold each.",
+    currentBehaviour: "Conforms from 2026-12-30. Builder readings, flagged to the owner: a charge still costs 1 Gold, charges stack and never expire, and Shop deaths count too.",
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/pocketCharge.test.ts', 'packages/ui/src/pocketChargeButton.test.tsx'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-PETE-01',
+    title: "Pete: every 2 Refreshes the 2 right-most Shop minions are from the tier above",
+    statement:
+      "Every 2nd Refresh, Contrabanana replaces your 2 right-most Shop minions with minions from the tier above your Shop tier (the top tier at the top). It never replaces a spell, a Ruby, the Starform, or a token a card added to the Shop (Indy's Golden Monkey): it takes the next minion to the left instead. The button counts to 2 and glows one Refresh before.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "pete -> every 2 refreshes instead of 3, and make it the 2 right most are the tier above instead of 1" },
+      { kind: 'code', ref: "packages/sim/src/reducer.ts roll + upgradeRightmostOffer; packages/sim/src/heroes.ts CONTRABANANA_EVERY / CONTRABANANA_COUNT; packages/sim/src/powerArmed.ts" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-30. Was every 3 Refreshes and 1 minion, and it could replace a Golden Monkey.",
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsPete.test.ts', 'packages/sim/src/powerArmed.test.ts', 'packages/ui/src/powerArmedGlow.test.tsx'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-ANCPETE-08',
+    title: "Pete × Ancient of Genesis: get an Indy, and your Indys need only 4 Refreshes",
+    statement:
+      "With the Ancient of Genesis, the pick gives you a plain Indy (the minion), to hand or the board when the hand is full. Every Indy you have, plain or Gilded, now or later, adds its Golden Monkey every 4 Refreshes instead of 5. Its text and its counter print 4. An Indy already there keeps its Refreshes, up to one short of 4.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "ancient of genesis - get an Indy, your Indy's only require 4 refreshes." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts pickGetCard + indyEvery / ancientIndyEvery; packages/sim/src/recruit.ts onShopRefreshAddToShop; packages/ui/src/cardText.ts" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-30. Replaces \"Contrabanana upgrades your 2 right-most Shop minions\", which is the power itself now (R-PETE-01).",
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsPete.test.ts', 'packages/ui/src/indyRefreshes.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-ANCPETE-09',
+    title: "Pete × Ancient of Time: End of Turn, each minion in a frozen Shop goes up 1 tier, and the Shop stays frozen",
+    statement:
+      "With the Ancient of Time, at End of Turn a frozen Shop has each of its minions replaced, in place, by a random minion 1 tier higher. The Shop stays frozen, so the new minions are there next turn. A minion already at the top tier you can reach stays as it is, and spells, Rubies and the Starform are left alone. A Shop that is not frozen is untouched. It has its own End-of-Turn beat and repeats with End-of-Turn repeats.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "ancient of time - end of turn: upgrade frozen units in the shop by 1 shop tier. (remains frozen)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts eotElevateFrozenShop / ancientRunPeteElevate; packages/sim/src/shop.ts elevateShop (minionsOnly, keepAtCap); packages/sim/src/recruit.ts recurringEotEffects" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-30. Builder reading, flagged to the owner: a top-tier minion is kept, not re-rolled.",
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsPete.test.ts', 'packages/sim/src/ancientProcs.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-ANCAYSE-07',
+    title: "Ayse × Ancient of Bonds: completing Lucky Seat gives your left-most and right-most minions +5/+6",
+    statement:
+      "With the Ancient of Bonds, each time Lucky Seat pays its reward your left-most and right-most minions gain +5/+6 permanently. A lone minion is both ends and gains it once. Each extra Lucky Seat payout (Rune of Wishbone) gives it again.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin), project thread, 2026-12-29 (hero balance)', quote: "Bring back the earlier version" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts luckySeatBuffsEdges / ancientOnEnchantedBuy" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-30. The first version of this pairing (R-ANCAYSE-06, retired 2026-11-16), back because Lucky Seat itself now needs 2 cards.",
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsAyse.test.ts', 'packages/sim/src/ancientProcs.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-HERO-LINE-01',
+    title: 'Every playable hero speaks a line when picked in Hero Select',
+    statement:
+      'Every hero a player can be offered, Duos heroes included, has its own spoken selection line, and it plays when that hero is picked in Hero Select. '
+      + 'A new hero ships with one, and nobody hears it for the first time in the game: Kevin or Mike picks it from drafts.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, project thread, 2026-12-29 (hero selection lines)', quote: 'what heroes dont have selection voicelines? please make them' },
+      { kind: 'owner-chat', ref: 'Same thread, 2026-12-30 (the picks, from three voices with two lines each)', quote: 'The Storyteller: voice 2, "Gather round! Have I got a story for you."' },
+      { kind: 'code', ref: 'packages/ui/src/audio/heroes/<heroId>.mp3, played by sfx.heroSelect (packages/ui/src/sfx.ts)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-30. The Storyteller, The Shard Weaver and Priestess had none before. The test checks that the file exists; that a person heard it first is by convention.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/heroSelectLines.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
 ];

@@ -93,9 +93,9 @@ describe('combatBuffDelta', () => {
       { type: 'sc', source: 'b', text: '+1/+0 Spell Power' },
       { type: 'maxGold', target: 's', side: 'player', amount: 1 },
     ];
-    expect(combatBuffDelta(events, 0)).toEqual({ spellAttack: 0, spellHealth: 0, rubyAttack: 0, rubyHealth: 0, gold: 0, auras: {} }); // nothing played
-    expect(combatBuffDelta(events, 3)).toEqual({ spellAttack: 0, spellHealth: 3, rubyAttack: 0, rubyHealth: 0, gold: 1, auras: {} }); // first sc + first gold
-    expect(combatBuffDelta(events, events.length)).toEqual({ spellAttack: 1, spellHealth: 3, rubyAttack: 0, rubyHealth: 0, gold: 2, auras: {} }); // all
+    expect(combatBuffDelta(events, 0)).toEqual({ spellAttack: 0, spellHealth: 0, rubyAttack: 0, rubyHealth: 0, gold: 0, orchestral: 0, auras: {} }); // nothing played
+    expect(combatBuffDelta(events, 3)).toEqual({ spellAttack: 0, spellHealth: 3, rubyAttack: 0, rubyHealth: 0, gold: 1, orchestral: 0, auras: {} }); // first sc + first gold
+    expect(combatBuffDelta(events, events.length)).toEqual({ spellAttack: 1, spellHealth: 3, rubyAttack: 0, rubyHealth: 0, gold: 2, orchestral: 0, auras: {} }); // all
   });
 
   it('ignores enemy-side max-Gold procs (only your economy counts)', () => {

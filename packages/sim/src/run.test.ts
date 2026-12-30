@@ -4199,14 +4199,14 @@ describe('hero powers (@game/sim)', () => {
   });
 
   it('Brackus does NOT re-arm his run-start Gold lock after save/load (Doc Bot nightly seed 62931, red 2026-08-28 → 09-11)', () => {
-    // The fresh skeleton `deserialize` merges over carries Brackus's run-start Discover with `discoverLockGold: 70`.
+    // The fresh skeleton `deserialize` merges over carries Brackus's run-start Discover with `discoverLockGold: 65`.
     // Once the pick is taken the live run clears the key to undefined — which JSON.stringify OMITS — so the
-    // `{...defaults, ...parsed}` merge silently restored `70`. Player-visible: the next Discover a resumed
-    // Brackus took handed its pick over "locked until 70 Gold spent". The whole one-shot Discover family must
+    // `{...defaults, ...parsed}` merge silently restored `65`. Player-visible: the next Discover a resumed
+    // Brackus took handed its pick over "locked until 65 Gold spent". The whole one-shot Discover family must
     // come from the SAVE, never the skeleton.
     const fresh = createRun(62931, 'brackus', 'ascent', 9, 'set1');
     expect(fresh.discover?.length, 'load-bearing: the skeleton really does seed the lock').toBeGreaterThan(0);
-    expect(fresh.discoverLockGold).toBe(70);
+    expect(fresh.discoverLockGold).toBe(65);
     let s = fresh;
     while (s.discover) s = reduce(s, { type: 'discover', index: 0 });
     expect(s.discoverLockGold).toBeUndefined();
@@ -4219,7 +4219,7 @@ describe('hero powers (@game/sim)', () => {
 
     // THE PLAYER-OBSERVABLE PATH: the store saves on every dispatch, so a reload can land while an ordinary
     // Discover is open. `deserialize` forces `discover` from the save but (before the fix) let the skeleton's
-    // `discoverLockGold: 70` through — and the pick from that ordinary Discover arrived locked until 70 Gold spent.
+    // `discoverLockGold: 65` through — and the pick from that ordinary Discover arrived locked until 65 Gold spent.
     const open = { ...s };
     queueDiscover(open, { kind: 'minion', tier: 1 });
     expect(open.discover?.length).toBeGreaterThan(0);

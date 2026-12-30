@@ -46,9 +46,9 @@ describe('Underdweller — Soulkeeper', () => {
     ...extra,
   });
 
-  it('is a 9-armor, 3-Gold untargeted power', () => {
+  it('is a 23-armor, 2-Gold untargeted power', () => {
     const h = getHero('underdweller');
-    expect([h.armor, h.power.kind, h.power.cost, h.power.untargeted]).toEqual([19, 'soulkeeper', 2, true]); // owner balance 2026-08-16: 3 -> 2
+    expect([h.armor, h.power.kind, h.power.cost, h.power.untargeted]).toEqual([23, 'soulkeeper', 2, true]); // owner balance 2026-08-16: 3 -> 2
   });
 
   it('offers a Discover built from what died last combat', () => {

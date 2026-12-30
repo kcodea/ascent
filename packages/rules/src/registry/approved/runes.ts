@@ -3722,7 +3722,7 @@ export const RUNES_RULES: GameRule[] = [
       + 'meters, the Gold rune meters, Spellslinging, Food for Gold, the Golden Ledger, Bulk Order, the Ancients\' Gold hooks), '
       + 'the "for each Gold spent this turn" readers (Baby Gastrid, Rope Wrangler, Patch Job, Rune of Spending, Nadja x War, Rayse '
       + 'x Fortune, mid-fight through the combat side and the snapshot), the run-long counts (Ancient Wanderer, Brackus x '
-      + 'Genesis), Indy\'s recharge, Summit\'s 70 Gold lock and the "Spend N Gold" quest objectives. One place: the reducer\'s '
+      + 'Genesis), Indy\'s recharge, Summit\'s 65 Gold lock and the "Spend N Gold" quest objectives. One place: the reducer\'s '
       + '`spendGold` adds the extra to `goldSpentExtra` / `goldSpentExtraThisTurn`, and every counter reads `countedGoldSpent` / '
       + '`countedGoldSpentThisTurn` (packages/sim/src/goldSpent.ts). The Gold actually paid and the real tallies `goldSpent` / '
       + '`goldSpentThisTurn` stay real: economy stats, match history, telemetry, achievements and the Gold fuse timer. Triggers '

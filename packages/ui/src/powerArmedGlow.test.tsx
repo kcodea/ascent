@@ -32,8 +32,8 @@ const CASES: { hero: string; before: Partial<RunState>; armed: Partial<RunState>
   { hero: 'repete', before: { wave: 2, hand: [held] }, armed: { wave: 3, hand: [held] }, fired: { wave: 4, hand: [held, { ...held, uid: 'h1' }] }, pills: ['pips 1/2', 'pips 2/2 ready', 'pips 0/2'] }, // turn pips since 2026-12-03 (R-TEXT-TURN-PIPS-01)
   { hero: 'gorr', before: { gorrBuys: ['a'] }, armed: { gorrBuys: ['a', 'b'] }, fired: { gorrBuys: ['a', 'b', 'c'] }, pills: ['1/3', '2/3', '3/3'] },
   { hero: 'juggler', before: { jugglerBuys: 1 }, armed: { jugglerBuys: 2 }, fired: { jugglerBuys: 0 }, pills: ['1/3', '2/3', '0/3'] },
-  { hero: 'pete', before: { refreshCount: 1 }, armed: { refreshCount: 2 }, fired: { refreshCount: 3 }, pills: ['1/3', '2/3', '0/3'] },
-  { hero: 'cia', before: { ciaEnchantedBought: 1 }, armed: { ciaEnchantedBought: 2 }, fired: { ciaEnchantedBought: 0 }, pills: ['1/3', '2/3', '0/3'] },
+  { hero: 'pete', before: { refreshCount: 0 }, armed: { refreshCount: 1 }, fired: { refreshCount: 2 }, pills: ['0/2', '1/2', '0/2'] },
+  { hero: 'cia', before: { ciaEnchantedBought: 0 }, armed: { ciaEnchantedBought: 1 }, fired: { ciaEnchantedBought: 0 }, pills: ['0/2', '1/2', '0/2'] },
   { hero: 'drakko', before: { drakkoBuys: 4 }, armed: { drakkoBuys: 5 }, fired: { drakkoBuys: 6, heroPowerSpent: true }, pills: ['4/6', '5/6', ''] },
 ];
 

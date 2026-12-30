@@ -30,7 +30,6 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  * Some pairings below were re-pointed by the owner's review; where a per-hero list further down still names the old
  * primitive, the data block is the truth. New / extended primitives and where they fire:
  *  · `eotTriggerLeftmostShout` `count` (Auctioneer × Bonds: 2) / `alsoSoc` (Drakko × Time: `ancientEdgeShouts.leftOnly`).
- *  · `luckySeatNeed`           Ayse × Bonds: `ancientLuckySeatNeed` is read by every Lucky Seat counter (2 instead of 3).
  *  · `avengeBuffTier7` `tiers`  Brackus × Death: Tiers 5 and 6 (`brackusBuffTier7` + `ancientBrackusAvenge.tiers`).
  *  · `socCopyTier7` `toHand`    Brackus × War: the Start-of-Combat copy also sends a plain copy to hand (live).
  *  · `tier7AllTypesRally`      Brackus × Bonds: `ancientSyncPass1` stamps `allTribes`, `RL` and Paragon's self Rally graft.
@@ -125,7 +124,7 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  *                                 gives your OTHER odd-tier minions +a/+h, even likewise. Combat has no play. (Bonds)
  *
  *  HUNCH (Rounded Spellbook, `roundedSpellbook`; owner pairings 2026-09-30). Rounded Spellbook = "Get a copy of the
- *  last spell you cast. Costs 3 Gold, reduced by 1 each turn." (once per turn; the price is `roundedSpellbookCostOf`).
+ *  last spell you cast. Costs 2 Gold, reduced by 1 each turn." (once per turn; the price is `roundedSpellbookCostOf`).
  *  "A spell cast" for Genesis and Bonds is EVERY spell cast (a Shop spell, a Gift / Clue, a Ruby; never a reward
  *  token), the owner's "all spells count" rule (2026-09-18 / 09-23): the Shop's every-spell chokepoint is
  *  `noteSpellForCountRunes`, combat's is `ctx.castSpell` (one per cast repetition).
@@ -575,14 +574,15 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  *                                 (`forcedGambleRoll`, read by `spellGambleTierPull`: no die is drawn). (Genesis)
  *  · `lockedFirstMinionDiscount`  `offerBuyPrice`: while the lock runs, the turn's first minion costs `gold` less. (Time)
  *  · `diceDiscoverTier`           `ancientAfterDice`: a Discover of a minion of exactly the rolled Tier. (Bonds)
- *  PETE (Contrabanana, `contraband`, PASSIVE: "Every third refresh, the right-most Shop minion is from the tier above your
- *  Shop tier."). A "Contrabanana minion" is that offer (`ShopCard.banana`, stamped by `ancientOnContraband`).
+ *  PETE (Contrabanana, `contraband`, PASSIVE: "Every 2 Refreshes, your 2 right-most Shop minions are from the tier above
+ *  your Shop tier."). A "Contrabanana minion" is that offer (`ShopCard.banana`, stamped by `ancientOnContraband`).
  *  · `avengeFreeRefresh`          Tradesman's Death primitive, reused. (Death)
  *  · `contrabandBuyFreeRefresh`   the reducer's post-buy block (`ancientOnBananaBuy`): a free Refresh. (Fortune)
  *  · `contrabandKeyword`          `ancientOnContraband`: the offer gains a random keyword it lacks (`ShopCard.keywords`). (War)
- *  · `contrabandCount`            the `roll` branch upgrades the N right-most minion offers. (Genesis)
- *  · `contrabandEveryShop`        EVERY Shop: the `roll` branch fires on every Refresh (`ancientContrabandEvery` = 1) and the
- *                                 turn-start roll fires it too (`ancientContrabandNewShop`), `count` right-most each. (Time)
+ *  · `pickGetCard` + `indyEvery`  an Indy at the pick; `ancientIndyEvery` is the Refreshes every Indy needs (the
+ *                                 `onShopRefreshAddToShop` meter, the card text and the counter all read it). (Genesis)
+ *  · `eotElevateFrozenShop`       a virtual recurring End-of-Turn entry (`ancientPeteElevate`): `elevateShop` on a frozen
+ *                                 Shop's minions, never past the top tier. (Time)
  *  · `contrabandTopTribe`         `upgradeRightmostOffer`'s pool, narrowed to your most common type. (Bonds)
  *  FOREMAN FLINT (Company Rate, `companyRate`, PASSIVE: "Dwarves cost 2 Gold."). `batchAOnBuy` keeps the Dwarf tallies
  *  (`flintDwarfBuys` this turn, `flintDwarvesBought` this game) while Ancients are on, whatever is picked.
@@ -669,7 +669,8 @@ import { CARD_INDEX, EPIC_RUNES } from '@game/content';
 import { handCap, HERO_FX_ANCHOR, spellPowerBy, mixSeed, type DiscoverAncientTag, type BoardCard, type Commission, type CommissionKind, type RunState, type ShopCard, type SotBeatFx } from './state';
 import { pushSotBeat, recordSotBeat } from './sotBeat';
 import { STARFORM_ID } from './starform';
-import { activePowers, getHero, hasPower, wieldedPowerId, type HeroPower } from './heroes';
+import { CONTRABANANA_EVERY, SPELLBOOK_START_COST, SUMMIT_LOCK_GOLD, activePowers, getHero, hasPower, wieldedPowerId, type HeroPower } from './heroes';
+import { pocketChargeText } from './pocketCharge'; // Merrin
 import { queueTeamEffect } from './duosPass'; // Cindy: what a pairing gives the teammate rides the pass channel
 import type { CombatResult } from '@game/core';
 import { replayBattlecry, bladeMasteryGrantOf, hoardWhelpStatsOf } from './recruit'; // Combat Prowess replays the Ancients' Start of Combat (R-PROWESS-ANCIENT-SOC-01)
@@ -689,10 +690,14 @@ import { cardBuff, foldOfferBuffs, offerBuyStats, restoreHeldOffer } from './rec
 import { GIFT_IDS } from '@game/content'; // ancient pass 2: Gambler × Time's Gift Discover
 import { applyShopRefreshed } from './recruit'; // ancient pass 2: Gorr × Time's End-of-Turn refresh
 import { endOfTurnRepeats } from './recruit'; // the End-of-Turn readouts fold Chronos' repeats (R-ANCFIX-08)
-import { rollCiaEnchants, rollShop, takeFromPool } from './shop'; // ancient pass 2: Gorr × Time's End-of-Turn refresh; Rossler × Genesis' copy
+import { elevateShop, rollCiaEnchants, rollShop, takeFromPool } from './shop'; // ancient pass 2: Gorr × Time's End-of-Turn refresh; Rossler × Genesis' copy
 import { poolOf, randomTierCeiling } from './cardPool';
 import { countedGoldSpent, countedGoldSpentThisTurn } from './goldSpent';
 import { ancientGrantOriginOf } from './ancientBuffFx'; // R-FX-ANCIENT-ORIGIN-01: the combat half of the per-pairing origin
+
+/** The Neutral minion Indy (Pete × Genesis; the hero Indy is another id) and the Refreshes it prints. */
+export const INDY_MINION_ID = 'n3_indy';
+const INDY_MINION_EVERY = 5;
 
 export type AncientId = 'death' | 'fortune' | 'war' | 'genesis' | 'time' | 'bonds';
 export const ANCIENT_IDS: readonly AncientId[] = ['death', 'fortune', 'war', 'genesis', 'time', 'bonds'];
@@ -925,8 +930,6 @@ export type AncientEffect =
   | { do: 'eotBuffPerEnchantedBuy'; attack: number; health: number }
   /** Each Lucky Seat trigger gives your left-most and right-most minions +a/+h. */
   | { do: 'luckySeatBuffsEdges'; attack: number; health: number }
-  /** Lucky Seat needs only `buys` Enchanted cards per reward (instead of 3). Ancient pass 1 (owner 2026-11-16). */
-  | { do: 'luckySeatNeed'; buys: number }
   // ── Darah (Swap) ──
   /** Swapping a friendly minion with an Echo fires its Echo first (the Shop Echo ritual). */
   | { do: 'swapEchoFirst' }
@@ -1159,10 +1162,10 @@ export type AncientEffect =
   | { do: 'contrabandBuyFreeRefresh'; count: number }
   /** A Contrabanana minion gains one random keyword from `keywords` (one it lacks). */
   | { do: 'contrabandKeyword'; keywords: Keyword[] }
-  /** Contrabanana upgrades your `count` right-most Shop minions. */
-  | { do: 'contrabandCount'; count: number }
-  /** Contrabanana fires on EVERY Shop (each Refresh and the turn-start roll), upgrading the `count` right-most. */
-  | { do: 'contrabandEveryShop'; count: number }
+  /** Your Indys (the Neutral minion) pay every `every` Refreshes instead of the printed 5. */
+  | { do: 'indyEvery'; every: number }
+  /** End of Turn: each minion in a FROZEN Shop becomes a random one a tier higher; the Shop stays frozen. */
+  | { do: 'eotElevateFrozenShop' }
   /** Contrabanana minions are drawn from your most common type. */
   | { do: 'contrabandTopTribe' }
   // ── Foreman Flint (Company Rate) ──
@@ -2083,10 +2086,10 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'eotRefreshTopTribeFreeze' }],
     },
     bonds: {
-      // "When you buy 3 cards, give them +2/+2 and improve this."
-      offerText: 'Every **3** cards you buy, give those minions **+2/+2** and improve this by **+2/+2**.',
-      powerText: '{base} Every **3** cards you buy, give those minions **+{gBondsGain}/+{gBondsGain}** and improve this by **+2/+2** (**{gBondsLeft}** more to go).',
-      effects: [{ do: 'buysBuffImproves', every: 3, amount: 2 }],
+      // "When you buy 3 cards, give them +2/+2 and improve this." Owner 2026-12-29: "+5/+5 from +2/+2, improves by 5/5".
+      offerText: 'Every **3** cards you buy, give those minions **+5/+5** and improve this by **+5/+5**.',
+      powerText: '{base} Every **3** cards you buy, give those minions **+{gBondsGain}/+{gBondsGain}** and improve this by **+5/+5** (**{gBondsLeft}** more to go).',
+      effects: [{ do: 'buysBuffImproves', every: 3, amount: 5 }],
     },
   },
   // BRAUM (hero id `bram`; owner pairings 2026-10-06, quoted above each entry). Investment (1 Gold, once per turn) =
@@ -2170,10 +2173,10 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
     },
     bonds: {
       // "Triggering Lucky Seat grants your left and right-most minions +5/+6."
-      // Ancient pass 1 (owner 2026-11-16): "Lucky Seat only needs two Enchanted minions". The base text prints the 2.
-      offerText: 'Lucky Seat needs only **2** Enchanted cards.',
-      powerText: '{base}',
-      effects: [{ do: 'luckySeatNeed', buys: 2 }],
+      // Back since 2026-12-29 (owner, "Bring back the earlier version"): "needs only 2" became Lucky Seat itself.
+      offerText: 'When you complete Lucky Seat, give your left-most and right-most minions **+5/+6**.',
+      powerText: '{base} When you complete it, give your left-most and right-most minions **+5/+6**.',
+      effects: [{ do: 'luckySeatBuffsEdges', attack: 5, health: 6 }],
     },
   },
   // DARAH (owner pairings 2026-10-06, quoted above each entry). Swap = "Swap a friendly minion with a random minion in the
@@ -2759,7 +2762,7 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
     fortune: {
       // "Pocket Magic is free and can be used twice each turn." (Nadja × Fortune's shape: the `power` override alone)
       offerText: 'Pocket Magic is free and can be used **twice** each turn.',
-      powerText: '{base} It is free. Use it **twice** each turn (**{mrUsesLeft}** left this turn).',
+      powerText: '{base} Pocket Magic is free. Use it **twice** each turn (**{mrUsesLeft}** left this turn).',
       power: { cost: 0, usesPerTurn: 2 },
       effects: [],
     },
@@ -2767,19 +2770,19 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       // "Spells you get from Pocket Magic cast again an additional time." (the spell casts twice: `castMult`, a
       // from-hand cast multiplier like Hunch × Time's, so it stacks with the others)
       offerText: 'Spells you get from Pocket Magic cast **twice**.',
-      powerText: '{base} That spell casts **twice**.',
+      powerText: '{base} Its spells cast **twice**.',
       effects: [{ do: 'pocketMagicCastMult', mult: 2 }],
     },
     genesis: {
       // "Pocket Magic Discovers the spell instead."
       offerText: 'Pocket Magic **Discovers** the spell instead.',
-      powerText: '**Discover** a Shop spell.',
+      powerText: '**Discover** a Shop spell. {mrCharge}',
       effects: [{ do: 'pocketMagicDiscovers' }],
     },
     time: {
       // "Pocket Magic recharges after every 3 spells you cast." (on top of its recharge each turn; every spell counts)
       offerText: 'Pocket Magic recharges after every **3** spells you cast.',
-      powerText: '{base} It recharges after every **3** spells you cast (**{mrTimeLeft}** more to go).',
+      powerText: '{base} Pocket Magic recharges after every **3** spells you cast (**{mrTimeLeft}** more to go).',
       effects: [{ do: 'spellsRechargePower', every: 3 }],
     },
     bonds: {
@@ -2974,33 +2977,35 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
     fortune: {
       // "Buying a Contrabanana minion gives a free Refresh."
       offerText: 'Buying a Contrabanana minion gives a free Refresh.',
-      powerText: '{base} Buying that minion gives a free Refresh. Free Refreshes banked: **{freeRolls}**.',
+      powerText: '{base} Buying one of those minions gives a free Refresh. Free Refreshes banked: **{freeRolls}**.',
       effects: [{ do: 'contrabandBuyFreeRefresh', count: 1 }],
     },
     war: {
       // "Contrabanana minions gain a random keyword." (the owner's random-keyword pool, Keshi × War's: one it lacks)
-      offerText: 'Contrabanana minions gain a random keyword: **Taunt**, **Ward**, **Rise**, **Flurry**, **Critical Strike**, **Execute**, **Stealth** or **Engraved**.',
-      powerText: '{base} It gains a random keyword: **Taunt**, **Ward**, **Rise**, **Flurry**, **Critical Strike**, **Execute**, **Stealth** or **Engraved**.',
-      effects: [{ do: 'contrabandKeyword', keywords: ['T', 'DS', 'R', 'W', 'CR', 'V', 'ST', 'EG'] }],
+      // Owner 2026-12-29: "remove stealth from that list for now".
+      offerText: 'Contrabanana minions gain a random keyword: **Taunt**, **Ward**, **Rise**, **Flurry**, **Critical Strike**, **Execute** or **Engraved**.',
+      powerText: '{base} Each gains a random keyword: **Taunt**, **Ward**, **Rise**, **Flurry**, **Critical Strike**, **Execute** or **Engraved**.',
+      effects: [{ do: 'contrabandKeyword', keywords: ['T', 'DS', 'R', 'W', 'CR', 'V', 'EG'] }],
     },
     genesis: {
-      // "Contrabanana upgrades your 2 right-most Shop minions."
-      offerText: 'Contrabanana upgrades your **2** right-most Shop minions.',
-      powerText: 'Every third Refresh, your **2** right-most Shop minions are from the tier above your Shop tier (**{peLeft}** more to go).',
-      effects: [{ do: 'contrabandCount', count: 2 }],
+      // Owner 2026-12-29 (replacing "Contrabanana upgrades your 2 right-most Shop minions.", now the power itself): "get an
+      // Indy, your Indy's only require 4 refreshes." The Neutral minion, printed 5; every copy, Gilded or not.
+      offerText: 'Get an **Indy**. Your Indys need only **4** Refreshes.',
+      powerText: '{base} You got an **Indy** when this awakened. Your Indys need only **4** Refreshes.',
+      effects: [{ do: 'pickGetCard', cardId: INDY_MINION_ID }, { do: 'indyEvery', every: 4 }],
     },
     time: {
-      // Owner 2026-11-16 (replacing "Contrabanana triggers every 2 Refreshes."): "The two right-most Shop minions are from
-      // above your Shop Tier." Every Shop: each Refresh and the turn-start roll (judgement call: a frozen Shop is not
-      // re-rolled, so it keeps what it had).
-      offerText: 'Your **2** right-most Shop minions are from the tier above your Shop tier.',
-      powerText: 'Your **2** right-most Shop minions are from the tier above your Shop tier, every Refresh and every new Shop.',
-      effects: [{ do: 'contrabandEveryShop', count: 2 }],
+      // Owner 2026-12-29 (replacing "The two right-most Shop minions are from above your Shop Tier."): "end of turn: upgrade
+      // frozen units in the shop by 1 shop tier. (remains frozen)". Elevation Ritual's body on a FROZEN Shop's minions;
+      // one already at the top tier stays as it is (judgement call: the player froze it).
+      offerText: '**End of Turn:** upgrade each minion in a frozen Shop to a random minion **1** tier higher. The Shop stays frozen.',
+      powerText: '{base} **End of Turn:** upgrade each minion in a frozen Shop to a random minion **1** tier higher. The Shop stays frozen.',
+      effects: [{ do: 'eotElevateFrozenShop' }],
     },
     bonds: {
       // "Contrabanana minions are of your most common type."
       offerText: 'Contrabanana minions are of your most common type.',
-      powerText: '{base} It is of your most common type{peTribe}.',
+      powerText: '{base} They are of your most common type{peTribe}.',
       effects: [{ do: 'contrabandTopTribe' }],
     },
   },
@@ -3339,10 +3344,10 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
     },
     bonds: {
       // "When you get a copy of a minion you control, give both copies +2/+2 and improve this." The step is the printed
-      // amount (the "improve this" convention: Soren × War, Gorr × Bonds).
-      offerText: 'When you get a copy of a minion you control, give both copies **+2/+2** and improve this by **+2/+2**.',
-      powerText: '{base} When you get a copy of a minion you control, give both copies **+{uBonds}/+{uBonds}** and improve this by **+2/+2**.',
-      effects: [{ do: 'copyOfControlledBuffImproves', amount: 2 }],
+      // amount (the "improve this" convention: Soren × War, Gorr × Bonds). Owner 2026-12-29: "+8/+8, improves by 8/8".
+      offerText: 'When you get a copy of a minion you control, give both copies **+8/+8** and improve this by **+8/+8**.',
+      powerText: '{base} When you get a copy of a minion you control, give both copies **+{uBonds}/+{uBonds}** and improve this by **+8/+8**.',
+      effects: [{ do: 'copyOfControlledBuffImproves', amount: 8 }],
     },
   },
   // MEMBRANCE (owner pairings 2026-11-10, quoted above each entry). Memory (1 Gold, once per turn) = "Refresh the Shop
@@ -3361,10 +3366,10 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'memoryPrice', price: 2 }],
     },
     war: {
-      // "Memory minions are exact copies, but cost 6 gold."
-      offerText: 'Memory minions are **exact** copies, but cost **6 Gold**.',
-      powerText: "Refresh the Shop with **exact** copies of your last opponent's board. They cost **6 Gold**.",
-      effects: [{ do: 'memoryExact', price: 6 }],
+      // "Memory minions are exact copies, but cost 6 gold." Owner 2026-12-29: "ancient of war to 4 cost instead of 6 cost".
+      offerText: 'Memory minions are **exact** copies, but cost **4 Gold**.',
+      powerText: "Refresh the Shop with **exact** copies of your last opponent's board. They cost **4 Gold**.",
+      effects: [{ do: 'memoryExact', price: 4 }],
     },
     genesis: {
       // "The first minion you buy from Memory each turn comes with a plain copy."
@@ -4138,11 +4143,7 @@ export function pickAncient(state: RunState, id: AncientId): boolean {
  *  cycle. Pick-time only (a power gained later through `ancientSyncPower` starts fresh). */
 function pickLookBack(state: RunState, a: AncientsState): void {
   pickTurnPowerUse(state, a); // a hero-power use made earlier THIS turn counts against the pairing's per-turn limits
-  // AYSE × BONDS (R-ANCFIX-07): Lucky Seat needs 2 now. A count already at (or past) the new need is clamped one short,
-  // so the counter never sits at "2/2" with nothing paid: the next Enchanted buy pays, and the armed glow shows it.
-  const need = ancientLuckySeatNeed(state);
-  if (effectOf(state, 'luckySeatNeed') && (state.ciaEnchantedBought ?? 0) >= need) state.ciaEnchantedBought = Math.max(0, need - 1);
-  // JUGGLER × GENESIS (the same look-back): the Coin needs 2 buys now; a count already there is clamped one short, so the
+  // JUGGLER × GENESIS (R-ANCFIX-07): the Coin needs 2 buys now; a count already there is clamped one short, so the
   // next buy pays and the armed glow shows it.
   const coinNeed = ancientCoinNeed(state);
   if (effectOf(state, 'coinEvery') && (state.jugglerBuys ?? 0) >= coinNeed) state.jugglerBuys = Math.max(0, coinNeed - 1);
@@ -5410,7 +5411,7 @@ export const HUNCH_BONDS_COMBAT_LABEL = 'Rounded Spellbook';
 /**
  * GENESIS: one spell was cast. Every `every`th (a running count since the pick) recharges Rounded Spellbook (usable
  * again if already used this turn) and sets its price to `price` Gold, never RAISING it (a Spellbook already down to
- * 0 stays at 0). The price rides Hunch's own clock (`hunchResetWave`): re-basing it `3 - price` turns back makes the
+ * 0 stays at 0). The price rides Hunch's own clock (`hunchResetWave`): re-basing it `SPELLBOOK_START_COST - price` turns back makes the
  * coin read `price` now and keep shrinking 1 per turn from there, exactly like the native countdown. `waveAhead` = 1
  * for a combat cast counted at settle, so the price is set for the next Shop.
  */
@@ -5421,8 +5422,8 @@ function hunchGenesisTick(state: RunState, waveAhead: 0 | 1): void {
   a.genesisSpells = (a.genesisSpells ?? 0) + 1;
   if (a.genesisSpells % Math.max(1, e.every) !== 0) return;
   const wave = state.wave + waveAhead;
-  const priceThen = Math.max(0, 3 - Math.max(0, wave - (state.hunchResetWave ?? 1)));
-  if (priceThen > e.price) state.hunchResetWave = wave - (3 - e.price);
+  const priceThen = Math.max(0, SPELLBOOK_START_COST - Math.max(0, wave - (state.hunchResetWave ?? 1)));
+  if (priceThen > e.price) state.hunchResetWave = wave - (SPELLBOOK_START_COST - e.price);
   if (!waveAhead) { state.heroReady = true; procAncient(state); } // HUNCH × GENESIS fires (a settle tick already procced in the fight, R-FX-ANCIENT-PROC-01)
   a.rechargeFxSeq = (a.rechargeFxSeq ?? 0) + 1; // the hero-power pulse (presentation only)
 }
@@ -6566,16 +6567,10 @@ export function ancientOnEnchantedBuy(state: RunState, cardId: string, body: Boa
       const last = state.board[state.board.length - 1];
       if (!first || !last) break;
       const targets = first === last ? [first] : [first, last];
+      procAncient(state); // Ayse × Bonds fired (R-FX-ANCIENT-PROC-01)
       captureBuffFx(state, undefined, 'spell', () => { for (const c of targets) addBuff(c, ANCIENTS.bonds.name, edges.attack, edges.health); });
     }
   }
-}
-
-/** AYSE (Lucky Seat): Enchanted buys per reward. BONDS (ancient pass 1, owner 2026-11-16): 2; else 3. Read by every
- *  Lucky Seat counter (`ciaBuyEnchanted`, the post-buy completion check, the armed glow, the panel tally, the text). */
-export function ancientLuckySeatNeed(state: Pick<RunState, 'ancientsEnabled' | 'ancients' | 'heroId'>): number {
-  const e = live(state as RunState) ? effectOf(state as RunState, 'luckySeatNeed') : undefined;
-  return e ? Math.max(1, e.buys) : 3;
 }
 
 /** AYSE × TIME: is the End-of-Turn grant live (the `ancientAyseTime` recurring entry)? */
@@ -6794,8 +6789,6 @@ export function ancientOnSpendGold(state: RunState, amount: number): void {
 }
 
 // ── Brackus (Summit) hooks ───────────────────────────────────────────────────────────────────────────────────
-/** Summit's native lock (`summitLock`: "locked until you spend 70 Gold"), the Genesis text's fallback. */
-const SUMMIT_LOCK_GOLD = 70;
 /** The `questTrigger` flag Death's combat Avenge emits once per fire (settle counts them to pay the hand and the Shop). */
 export const ANCIENT_SUMMIT_AVENGE_FLAG = 'ancientSummitAvenge';
 
@@ -7709,6 +7702,11 @@ function batch6OnPick(state: RunState, a: AncientsState): void {
   // KINDNESS × FORTUNE: `count` copies; a spell goes to hand only (a promised card: it may over-cap the hand).
   if (qwDef?.spell) conjureToHand(state, [qwDef], Math.max(1, qw?.count ?? 1), true);
   else if (qwDef) for (let i = 0; i < Math.max(1, qw?.count ?? 1); i++) grantMinionToHandOrBoard(state, qwDef, false);
+  // PETE × GENESIS: an Indy already here keeps its Refreshes, one short of 4 at most, so the next one counts as the text says.
+  const ie = effectOf(state, 'indyEvery');
+  if (ie) for (const c of [...state.board, ...state.hand]) {
+    if (c.cardId === INDY_MINION_ID && c.eotTick) c.eotTick = Math.min(c.eotTick % INDY_MINION_EVERY, Math.max(1, ie.every) - 1);
+  }
   if (effectOf(state, 'pickDiscoverEchoLocked')) {
     const lockTier = state.tier >= 6 ? undefined : state.tier + 1;
     queueDiscover(state, { kind: 'minion', tier: state.tier, filter: 'deathrattle', ...(lockTier ? { lockTier } : {}), ancientTag: 'discoDeath' });
@@ -8338,7 +8336,7 @@ function batchBPowerText(state: RunState, text: string, combat: AncientPowerLive
   const va = effectOf(state, 'vanguardActive');
   const top = va?.act === 'topTribeMinion' ? dominantBoardTribe(state) : null;
   return text.replace('{mrDeathLeft}', left).replace('{vDeathLeft}', left).replace('{ewDeathLeft}', left)
-    .replace('{mrUsesLeft}', String(Math.max(0, (a.powerOverride?.usesPerTurn ?? 1) - (state.heroUsesThisTurn ?? 0))))
+    .replace('{mrCharge}', pocketChargeText(state, combat.friendlyDeaths ?? 0)).replace('{mrUsesLeft}', String(Math.max(0, (a.powerOverride?.usesPerTurn ?? 1) - (state.heroUsesThisTurn ?? 0))))
     .replace('{mrTimeLeft}', spellsLeft).replace('{vGenesisLeft}', spellsLeft)
     .replace('{vFreeNow}', free)
     .split('{vN}').join(String(state.spellsCast * unitedFrontMult(state)))
@@ -8566,23 +8564,21 @@ export function ancientLockedFirstDiscount(state: RunState, offer: { cardId: str
 }
 
 // ── Pete (Contrabanana) hooks ────────────────────────────────────────────────────────────────────────────────
-/** PETE: how many Refreshes one Contrabanana takes (Time: 1, every Refresh; else 3). The reducer's `roll` branch and the
- *  button tally. */
-export function ancientContrabandEvery(state: RunState): number {
-  return live(state) && effectOf(state, 'contrabandEveryShop') ? 1 : 3;
+/** PETE × GENESIS: the Refreshes an Indy (the Neutral minion) needs: 4, else its printed number. One read for the meter
+ *  (`onShopRefreshAddToShop`), the card text and the counter. Every other card keeps `printed`. */
+export function ancientIndyEvery(state: RunState, cardId: string, printed: number): number {
+  const e = cardId === INDY_MINION_ID && live(state) ? effectOf(state, 'indyEvery') : undefined;
+  return e ? Math.min(printed, Math.max(1, e.every)) : printed;
 }
 
-/** PETE × GENESIS / TIME: how many right-most Shop minions one Contrabanana upgrades. */
-export function ancientContrabandCount(state: RunState): number {
-  const e = live(state) ? effectOf(state, 'contrabandCount') ?? effectOf(state, 'contrabandEveryShop') : undefined;
-  return e ? Math.max(1, e.count) : 1;
+/** PETE × TIME: is the End-of-Turn upgrade live (the `ancientPeteElevate` recurring entry)? A frozen Shop only. */
+export function ancientPeteElevateLive(state: RunState): boolean {
+  return !!live(state) && !!effectOf(state, 'eotElevateFrozenShop') && state.frozen;
 }
 
-/** PETE × TIME: how many right-most offers the turn-start roll upgrades (0 unless Time is picked). The reducer calls it
- *  right after a new turn's fresh roll (never a frozen Shop, which was not re-rolled). */
-export function ancientContrabandNewShop(state: RunState): number {
-  const e = live(state) ? effectOf(state, 'contrabandEveryShop') : undefined;
-  return e ? Math.max(1, e.count) : 0;
+/** PETE × TIME: End of Turn, each minion in the frozen Shop becomes a random minion a tier higher; it stays frozen. */
+export function ancientRunPeteElevate(state: RunState): void {
+  if (ancientPeteElevateLive(state)) elevateShop(state, { minionsOnly: true, keepAtCap: true });
 }
 
 /** PETE × BONDS: the tier-above pool narrowed to your most common type (no type on the board, or none of it at that
@@ -9030,7 +9026,7 @@ function batchAPowerText(state: RunState, text: string, combat: AncientPowerLive
   const gt = effectOf(state, 'lockedFirstMinionDiscount');
   const gtNow = !gt ? '' : state.wave >= (state.heroDiceLockUntil ?? 0) ? ' Not locked.' : gorrFirstOpen(state) ? ' Ready this turn.' : ' Used this turn.';
   // PETE
-  const every = ancientContrabandEvery(state);
+  const every = CONTRABANANA_EVERY;
   // FLINT
   const dwarfBuys = flintDwarfBuysThisTurn(state);
   const bought = Math.max(0, a.flintDwarvesBought ?? 0);

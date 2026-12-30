@@ -1,7 +1,7 @@
 import { awakeningCount, coreText, fableText } from './heroMinionText';
 import { enchantMul, grimKillBonus, deathTallySummon, eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe, type CoreState, minionQuestDefOf, type MinionQuestDef } from '@game/core';
 import { CARD_INDEX, equipmentOf, season1ForkBase } from '@game/content';
-import { boardBuffImproveGrant, minionSoldEvery, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
+import { INDY_MINION_ID, boardBuffImproveGrant, minionSoldEvery, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
 /** Effect `do` names that summon a fresh Imp (the `impscrap` token) — the gate for the live "(X/Y)" Imp-stat
  *  annotation below. `deathrattleSummon` / `avengeBuffImps` are generic summoners, so they only count when
@@ -471,7 +471,8 @@ export interface RuneTextFlags { matriarch?: boolean; brokerage?: boolean; livin
    *  prints its grant as +N/+N. Earthquaking / Symphony: Earthbreaker / Conductor carry a "Triggers twice" note. */
   walkThePlank?: boolean; goodBoy?: boolean; earthquaking?: boolean; symphony?: boolean;
   /** Season 1 runes (set 6). Insatiability: Devour Soul names how many friends it feeds. Grevlin Incorporated: Grevlin & Co.
-   *  prints its 2 Sells. */ insatiability?: number; grevlinInc?: boolean }
+   *  prints its 2 Sells. */ insatiability?: number; grevlinInc?: boolean;
+  /** Pete × Ancient of Genesis (owner 2026-12-29): the Refreshes an Indy needs right now (5, or 4). */ indyEvery?: number }
 export function runeModifiedNote(cardId: string, flags: RuneTextFlags | undefined): string | null {
   if (!flags) return null;
   if (flags.vaultkeeper && cardId === 'd2_herzog') return '{{Also gives its gains to an adjacent Dragon (Vaultkeeper).}}';
@@ -510,6 +511,7 @@ export function runeRewrittenText(cardId: string, text: string, flags: RuneTextF
   // Insatiability (Season 1): Devour Soul feeds one more friend per copy. Grevlin Incorporated: 3 Sells read 2.
   if (cardId === 'devour' && flags.insatiability) return text.replace('a **random** friendly minion', `{{${1 + flags.insatiability} random}} friendly minions`);
   if (flags.grevlinInc && season1ForkBase(cardId) === 'dm_grevlin') return text.replace(/\*\*Sell (\d+) minions\*\*/, (_m, n: string) => `{{Sell ${minionSoldEvery(cardId, Number(n), true)} minions}}`);
+  if (cardId === INDY_MINION_ID && flags.indyEvery && flags.indyEvery < 5) return text.replace('**5** times', `{{${flags.indyEvery} times}}`);
   // Walk the Plank: "a random friendly Dwarf" is 3 of them.
   if (cardId === 'dw_gangplank' && flags.walkThePlank) return text.replace('a **random** friendly **Dwarf', '{{3 random}} friendly **Dwarves');
   // Good Boy: every "+N Attack" Kennelmaster prints (the grant, live or not, and the improve step) is +N/+N. The Season 1
@@ -1634,7 +1636,7 @@ export interface StepProgress {
  */
 export function stepProgress(
   cardId: string,
-  p: { core?: CoreState; spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean; grevlinInc?: boolean; /** QUEST (minion keyword): this copy's counter, ONLY for a copy that tracks (undefined = no tally), and its paid mark. */ minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestRolled?: MinionQuestDef; /** COMBAT: the body's End of Turn count, read ONLY by Bellringer Voss's armed gem. */ combatEotTick?: number },
+  p: { core?: CoreState; spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; indyEvery?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean; grevlinInc?: boolean; /** QUEST (minion keyword): this copy's counter, ONLY for a copy that tracks (undefined = no tally), and its paid mark. */ minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestRolled?: MinionQuestDef; /** COMBAT: the body's End of Turn count, read ONLY by Bellringer Voss's armed gem. */ combatEotTick?: number },
 ): StepProgress | null {
   const def = CARD_INDEX[cardId];
   if (!def) return null;
@@ -1790,7 +1792,7 @@ export function stepProgress(
     if (p.eotTick === undefined) return null; // combat: refreshes are irrelevant
     // Rosey / Hellrider: the plain integer N/every, counting Refreshes UP (owner 2026-10-22: "change rosey to our typical
     // x/3 setup. we dont want to show 'refreshes' etc in our counter text"). Was a worded "1 Refresh" countdown.
-    return cyc(p.eotTick, Math.max(1, n((refreshed.params as { every?: number })?.every, 4)));
+    return cyc(p.eotTick, cardId === INDY_MINION_ID && p.indyEvery ? p.indyEvery : Math.max(1, n((refreshed.params as { every?: number })?.every, 4)));
   }
   // Runic Archivist: the minions-SOLD meter. Its tally already rides the card as `soldProgress`, and the
   // printed text already counts down — but with no counter the card gave no at-a-glance read of how close the

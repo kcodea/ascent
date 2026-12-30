@@ -1438,4 +1438,22 @@ export const TEXT_RULES: GameRule[] = [
       + 'Everything where its card says "this minion".',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/equipTip.test.tsx'], lastVerifiedAt: '2026-12-30' },
   },
+  {
+    id: 'R-ORCHESTRAL-BUFFS-01',
+    title: 'The Buffs panel counts the Orchestral improves, as "Orchestral xN"',
+    statement:
+      'Once a player\'s Orchestral minions have improved, the Buffs panel has a row named Orchestral with the value xN. N is how '
+      + 'many times they have improved this game (a Gilded improve counts as 2). What one improve is worth to each minion is that minion\'s own amount (R-S6-ORCHESTRAL-01), so the row shows no stats. '
+      + 'It rises live in combat, stays for the rest of the game, and also shows on the opponent\'s Buffs panel and in the buffs of a finished game.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Kevin), 2026-12-30, screenshot of the Buffs panel', quote: 'orchestral buff counts should show here as well, as orchestral xY' },
+      { kind: 'owner-chat', ref: 'Owner (Kevin), 2026-12-30 (each minion improves by its own amount, so only a count fits them all)', quote: "the phil harmonic sell improve should improve conductor etc by THEIR improve amount, so 2/2 instead of phil's 1/1" },
+      { kind: 'code', ref: 'packages/sim/src/runBuffRows.ts orchestralBuffRow, gatherRunBuffs; packages/ui/src/runBuffs.ts combatBuffDelta, gatherSnapshotBuffs' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-30.',
+    contentIds: ['s6_n2_conductor', 's6_n_symphony', 's6_n_phil'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runBuffsPanel.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
 ];

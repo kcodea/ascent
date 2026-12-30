@@ -116,10 +116,11 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
   const openTitle = useGame((s) => s.openTitle);
   const ownMode = useGame((s) => s.pendingMode);
   const mode = watch ? watch.frame.mode : ownMode;
-  // WHERE THE GAME IS PLAYED: a live match's location is its set's (a watched screen's too), any other game's its own.
+  // WHERE THE GAME IS PLAYED: a watched screen's location is the one the player sent with it (R-LOCATION-19), a live match's is
+  // its set's, any other game's its own.
   const ownLocation = useGame((s) => (watch || s.heroChoices === null ? null : pendingLocation(s)));
   const matchSet = useVersus((s) => s.match?.set_id ?? null);
-  const location = mode === 'versus' ? versusLocation(matchSet) : ownLocation;
+  const location = watch?.frame.setId ? versusLocation(watch.frame.setId) : mode === 'versus' ? versusLocation(matchSet) : ownLocation;
   // Its tribes, still hanging (R-LOCATION-08): a live match's are this player's own run's. One string, so nothing re-renders for it.
   const ownTribes = useGame((s) => (watch || s.heroChoices === null || s.pendingMode === 'versus' ? '' : pendingTribes(s).join(' ')));
   const matchSeed = useVersus((s) => (s.match && s.priv?.match_id === s.match.id ? Number(s.priv.run_seed) : null));

@@ -197,8 +197,12 @@ export const CASES: ProcCase[] = [
     run: () => buys(pickedRun('pete', 'fortune'), [{ cardId: N(0), banana: true }, { cardId: N(1) }, { cardId: N(2), banana: true }]).procs,
   },
   {
-    hero: 'pete', ancient: 'war', phase: 'shop', fires: 2, note: 'six Refreshes: the 3rd and 6th roll a Contrabanana with a keyword',
+    hero: 'pete', ancient: 'war', phase: 'shop', fires: 6, note: 'six Refreshes: the 2nd, 4th and 6th each roll 2 Contrabananas with a keyword',
     run: () => shopProcsOver({ ...pickedRun('pete', 'war', { tier: 2 }), refreshCount: 0 } as RunState, Array.from({ length: 6 }, () => ({ type: 'roll' as const }))).procs,
+  },
+  {
+    hero: 'pete', ancient: 'time', phase: 'eot', fires: 1, note: 'a frozen Shop: the End-of-Turn upgrade beat',
+    run: () => eotAncientBeats(pickedRun('pete', 'time', { tier: 3, frozen: true, shop: [{ uid: 'o1', cardId: N(0) }, { uid: 'o2', cardId: N(1) }] as RunState['shop'], board: [body('w', 'sandbag', { health: 400 })] })),
   },
   // ── FOREMAN FLINT ─────────────────────────────────────────────────────────────────────────────────────────────
   {

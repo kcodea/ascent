@@ -1,3 +1,4 @@
+import { pocketCharges } from '../pocketCharge';
 import { CARD_INDEX, EQUIPMENT_INDEX } from '@game/content';
 import { activePowers, primaryPower } from '../heroes';
 import { offerBuyPrice, refreshCostOf, upgradeCostOf } from '../reducer';
@@ -145,7 +146,7 @@ function powersOf(s: RunState): BotPowerView[] {
         ? heroUses < power.maxUses && slotReady
         : power.oncePerGame
           ? !slotSpent
-          : slotReady;
+          : slotReady || (power.kind === 'pocketMagic' && pocketCharges(s) > 0); // Merrin's banked charges
     const unlocked = s.wave >= (power.unlockWave ?? 1);
     const cost = power.cost ?? 0;
     const targeting: BotPowerTargeting = power.passive

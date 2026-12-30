@@ -1,12 +1,13 @@
 /**
- * ANCIENTS × AYSE (hero id `cia`; owner pairings 2026-10-06). Lucky Seat (passive): "Buy 3 Enchanted cards for a reward."
+ * ANCIENTS × AYSE (hero id `cia`; owner pairings 2026-10-06). Lucky Seat (passive): "Buy 2 Enchanted cards for a reward."
+ * (owner balance 2026-12-29, was 3).
  * Every pairing in the phase it fires in (all six are Shop / End-of-Turn: nothing is bought in combat), plus the
  * spell-slot fix the buy-keyed pairings stand on (R-LUCKYSEAT-01).
  */
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
 import {
-  ANCIENT_IDS, ancientLuckySeatNeed, ancientOfferText, createRun, enableAncients, heroPowerText, offerBuyPrice, heroPowerArmed, reduce,
+  ANCIENT_IDS, ancientOfferText, createRun, enableAncients, heroPowerText, offerBuyPrice, heroPowerArmed, reduce,
   type AncientId, type BoardCard, type BoardSnapshot, type RunState, type ShopCard,
 } from './index';
 
@@ -25,7 +26,7 @@ const DEAR = spellPool.find((c) => (c.cost ?? 0) >= 4)!.id;
 const ECHO = Object.values(CARD_INDEX).find((c) => !!c && !c.spell && !c.token && c.effects.some((e) => e.on === 'onDeath' && e.do.startsWith('deathrattle')))!.id;
 const TEXT_ECHO = 'dw_brunni'; // its Echo factory is `combatGrantAle` (was Doubletap Brewer's until the owner balance 2026-10-10)
 const WATCHER = 'brood';
-const BASE_HEAD = 'Buy **3** Enchanted cards for a reward. **Clubs:** gain **3 Gold**.';
+const BASE_HEAD = 'Buy **2** Enchanted cards for a reward. **Clubs:** gain **3 Gold**.';
 
 const card = (uid: string, cardId: string, extra: Partial<BoardCard> = {}): BoardCard => {
   const d = CARD_INDEX[cardId]!;
@@ -138,6 +139,7 @@ describe('Ayse × FORTUNE: "Enchanted cards cost 2g"', () => {
     let g = s.embers;
     s = buySlot(s, DEAR);
     expect(s.embers).toBe(g - 2);
+    s = { ...s, ciaEnchantedBought: 0 }; // (a 2nd Enchanted buy would add the Clubs prize)
     g = s.embers;
     s = buy(s, DEAR);
     expect(s.embers).toBe(g - 2);
@@ -145,7 +147,7 @@ describe('Ayse × FORTUNE: "Enchanted cards cost 2g"', () => {
     s = buySlot(s, DEAR, false);
     expect(s.embers, 'a plain spell pays its printed cost').toBe(g - dear);
     g = s.embers;
-    s = buySlot({ ...s, ciaEnchantedBought: 0 }, CHEAP); // (not a 3rd Enchanted buy: the Clubs prize would add 3 Gold)
+    s = buySlot({ ...s, ciaEnchantedBought: 0 }, CHEAP); // (not a 2nd Enchanted buy: the Clubs prize would add 3 Gold)
     expect(s.embers, 'never raised').toBe(g - CARD_INDEX[CHEAP]!.cost!);
   });
 });
@@ -170,30 +172,29 @@ describe('Ayse × WAR: "When you buy an Enchanted minion, give it +3/+3 and impr
 });
 
 describe('Ayse × GENESIS: "When you complete Lucky Seat, get a copy of one of the minions purchased."', () => {
-  it('the 3rd Enchanted buy gets a plain copy of one of that cycle\'s Enchanted minions (spells never)', () => {
+  it('the 2nd Enchanted buy gets a plain copy of one of that cycle\'s Enchanted minions (spells never)', () => {
     let s = picked('genesis');
     expect(heroPowerText(s)).toBe(`${BASE_HEAD} When you complete it, get a plain copy of one of the **Enchanted** minions you bought for it.`);
     s = buy(s, N(0));
     s = buy(s, N(1), false); // plain: not part of the cycle
-    s = buySlot(s, CHEAP);
-    expect(s.hand.length).toBe(3);
+    expect(s.hand.length).toBe(2);
     s = buy(s, N(2));
     expect(s.ciaEnchantedBought).toBe(0);
-    expect(s.hand.length, 'the bought minion plus one copy').toBe(5);
-    const copies = s.hand.slice(4);
+    expect(s.hand.length, 'the bought minion plus one copy').toBe(4);
+    const copies = s.hand.slice(3);
     expect([N(0), N(2)]).toContain(copies[0]!.cardId);
     expect(copies[0]!.attack, 'plain').toBe(CARD_INDEX[copies[0]!.cardId]!.attack);
     expect(s.ancients!.ayseWindow).toEqual([]);
   });
   it('a cycle of spells only gets nothing; Rune of Wishbone gets a second copy', () => {
     let s = picked('genesis');
-    s = buySlot(buySlot(buySlot(s, CHEAP), CHEAP), CHEAP);
+    s = buySlot(buySlot(s, CHEAP), CHEAP);
     expect(s.hand.every((c) => CARD_INDEX[c.cardId]!.spell)).toBe(true);
     let w = picked('genesis', { runeWishbone: true });
-    w = buy(buy(buy(w, N(0)), N(0)), N(0));
-    // Three bought (a triple may form) + two copies: count copies of N(0) across hand and board, golden counts as 3.
+    w = buy(buy(w, N(0)), N(0));
+    // Two bought (a triple forms) + two copies: count copies of N(0) across hand and board, golden counts as 3.
     const n = [...w.hand, ...w.board].filter((c) => c.cardId === N(0)).reduce((t, c) => t + (c.golden ? 3 : 1), 0);
-    expect(n).toBe(5);
+    expect(n).toBe(4);
   });
 });
 
@@ -220,57 +221,61 @@ describe('Ayse × TIME: "End of Turn: Give your minions +3/+3 for every Enchante
   });
 });
 
-describe('Ayse × BONDS (ancient pass 1, owner 2026-11-16): "Lucky Seat only needs two Enchanted minions"', () => {
-  it('the 2nd Enchanted buy pays the prize and the cycle restarts; the text, the tally and the armed glow all read 2', () => {
-    let s = picked('bonds', { board: [card('a', N(3))] });
-    expect(heroPowerText(s)).toBe('Buy **2** Enchanted cards for a reward. **Clubs:** gain **3 Gold**.');
-    expect(ancientLuckySeatNeed(s)).toBe(2);
-    const e0 = s.embers;
+describe('Ayse × BONDS (owner 2026-12-29, "Bring back the earlier version"): Lucky Seat gives your left-most and right-most minions +5/+6', () => {
+  const plus = (s: RunState, uid: string, id: string) => [at(s, uid).attack - CARD_INDEX[id]!.attack, at(s, uid).health - CARD_INDEX[id]!.health];
+  it('each completion buffs the two ends permanently, on top of the prize; the middle and the 1st buy get nothing', () => {
+    let s = picked('bonds', { board: [card('l', N(3)), card('m', N(4)), card('r', N(5))] });
+    expect(heroPowerText(s)).toBe(`${BASE_HEAD} When you complete it, give your left-most and right-most minions **+5/+6**.`);
     s = buy(s, N(0));
-    const paid = e0 - s.embers;
-    expect(s.ciaEnchantedBought).toBe(1);
-    expect(heroPowerArmed(s, 0), 'one buy away: armed').toBe(true);
-    const e1 = s.embers;
+    expect(plus(s, 'l', N(3)), 'one of two: nothing yet').toEqual([0, 0]);
+    expect(heroPowerArmed(s, 0)).toBe(true);
+    const gold = s.embers;
     s = buy(s, N(1));
-    expect(s.ciaEnchantedBought, 'paid and reset on the 2nd').toBe(0);
-    expect(s.embers, 'Clubs paid +3 Gold').toBe(e1 - paid + 3);
-    expect(at(s, 'a').attack, 'the old edge buff is gone').toBe(CARD_INDEX[N(3)]!.attack);
+    expect(s.embers, 'Clubs still pays +3 Gold').toBe(gold - 3 + 3);
+    expect([plus(s, 'l', N(3)), plus(s, 'm', N(4)), plus(s, 'r', N(5))]).toEqual([[5, 6], [0, 0], [5, 6]]);
+    s = buy(buy(s, N(2)), N(6));
+    expect(plus(s, 'l', N(3))).toEqual([10, 12]);
+    s = reduce(fightNow({ ...s, hand: [] }), { type: 'resolveCombat' });
+    expect(plus(s, 'r', N(5)), 'permanent').toEqual([10, 12]);
   });
-  it('a non-Enchanted buy never counts, and the 2nd ENCHANTED buy is the one that pays', () => {
-    let s = buy(picked('bonds'), N(0));
+  it('a lone minion is both ends and gains once; Rune of Wishbone pays it twice', () => {
+    const one = buy(buy(picked('bonds', { board: [card('l', N(3))] }), N(0)), N(1));
+    expect(plus(one, 'l', N(3))).toEqual([5, 6]);
+    const two = buy(buy(picked('bonds', { runeWishbone: true, board: [card('l', N(3))] }), N(0)), N(1));
+    expect(plus(two, 'l', N(3))).toEqual([10, 12]);
+  });
+  it('another pairing buffs neither end', () => {
+    const s = buy(buy(picked('fortune', { board: [card('l', N(3))] }), N(0)), N(1));
+    expect(plus(s, 'l', N(3))).toEqual([0, 0]);
+  });
+});
+
+describe('Lucky Seat needs 2 Enchanted cards (owner 2026-12-29: "hero power only requires 2, was 3")', () => {
+  it('without Ancients too: the 2nd Enchanted buy pays and the cycle restarts; a plain buy never counts', () => {
+    let s = buy(base(), N(0));
+    expect(s.ciaEnchantedBought).toBe(1);
     s = buy(s, N(1), false);
     expect(s.ciaEnchantedBought).toBe(1);
     s = buySlot(s, CHEAP);
     expect(s.ciaEnchantedBought).toBe(0);
   });
-  it('picked at 2 of 3: the count is clamped to 1 of 2, the glow is armed, and the next Enchanted buy pays (R-ANCFIX-07)', () => {
-    let s = picked('bonds', { ciaEnchantedBought: 2 });
-    expect(s.ciaEnchantedBought).toBe(1);
-    expect(heroPowerArmed(s, 0)).toBe(true);
-    const e0 = s.embers;
-    s = buy(s, N(0));
-    expect(s.ciaEnchantedBought, 'paid and restarted').toBe(0);
-    expect(s.embers).toBeGreaterThan(e0 - offerBuyPrice({ ...s, shop: [offer('x', N(0))] }, offer('x', N(0))).cost);
+  it('a save made at 2 of 3 pays on the next Enchanted buy', () => {
+    const s = buy(base({ ciaEnchantedBought: 2 }), N(0));
+    expect(s.ciaEnchantedBought).toBe(0);
   });
   it('base text says Shop tier, never Tavern Tier (R-ANCFIX-08)', () => {
     expect(heroPowerText(picked('bonds', { ciaSuit: 'hearts' }))).not.toMatch(/Tavern/);
     expect(heroPowerText(picked('bonds', { ciaSuit: 'hearts' }))).toContain('Discover a minion of your Shop tier.');
   });
-  it('another pairing keeps the native 3', () => {
-    const s = buy(buy(picked('fortune'), N(0)), N(1));
-    expect(s.ciaEnchantedBought).toBe(2);
-    expect(ancientLuckySeatNeed(s)).toBe(3);
-    expect(heroPowerText(s)).toContain('Buy **3** Enchanted cards');
-  });
 });
 
 describe('Ayse × save / restore and determinism', () => {
   it('the counters survive a JSON round trip', () => {
-    let s = buy(buy(picked('genesis'), N(0)), N(1));
+    let s = buy(picked('genesis'), N(0));
     s = JSON.parse(JSON.stringify(s)) as RunState;
-    expect(s.ancients!.ayseWindow).toEqual([N(0), N(1)]);
+    expect(s.ancients!.ayseWindow).toEqual([N(0)]);
     s = buy(s, N(2));
-    expect(s.hand.length).toBe(4);
+    expect(s.hand.length).toBe(3);
     let w = buy(picked('war'), N(0));
     w = JSON.parse(JSON.stringify(w)) as RunState;
     expect(heroPowerText(w)).toContain('**+6/+6**');

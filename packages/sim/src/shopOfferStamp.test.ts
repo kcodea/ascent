@@ -127,9 +127,9 @@ const PATHS: Path[] = [
   },
   { name: 'addCardToShop into a free slot', rightmostIsNew: false, run: (s) => { s.shop = s.shop.slice(0, 2); addCardToShop(s, 'alley'); return s; } },
   {
-    name: "Pete's contraband (3rd refresh replaces the right-most)", rightmostIsNew: true,
+    name: "Pete's contraband (2nd refresh replaces the 2 right-most)", rightmostIsNew: true,
     run: (s) => {
-      const after = reduce({ ...s, heroId: 'pete', refreshCount: 2 }, { type: 'roll' });
+      const after = reduce({ ...s, heroId: 'pete', refreshCount: 1 }, { type: 'roll' });
       expect(after.shop.some((o) => o.contraband)).toBe(true); // the contraband path actually ran
       return after;
     },

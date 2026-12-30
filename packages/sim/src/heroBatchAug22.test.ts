@@ -133,10 +133,10 @@ describe('adopted powers pay their start-of-game reward (hardening pass 2026-08-
     expect(adopt('chaos').hand.some((c) => c.cardId === 'symbioticattachment')).toBe(true);
   });
 
-  it("Brackus's Tier-7 pick opens on adoption, still behind the 70-Gold lock", () => {
+  it("Brackus's Tier-7 pick opens on adoption, still behind the 65-Gold lock", () => {
     const s = adopt('brackus');
     expect(s.discover?.length ?? 0).toBeGreaterThan(0);
-    expect(s.discoverLockGold).toBe(70);
+    expect(s.discoverLockGold).toBe(65);
   });
 
   it("Guardian's Epic Runeforge is scheduled for a FUTURE turn, never the past", () => {

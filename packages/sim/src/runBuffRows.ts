@@ -20,6 +20,8 @@ export interface RunBuffCombatDelta {
   rubyAttack: number;
   rubyHealth: number;
   gold: number;
+  /** Orchestral improves so far this fight. */
+  orchestral?: number;
   auras: Record<string, { attack: number; health: number }>;
 }
 
@@ -47,6 +49,11 @@ function setHasFodder(run: RunState): boolean {
   }
   return has;
 }
+
+/** ORCHESTRAL (R-ORCHESTRAL-BUFFS-01): how many times the run's Orchestral minions have improved, as "Orchestral xN". A count,
+ *  not stats: one improve is worth a different amount to each of them. */
+export const orchestralBuffRow = (improves: number): BuffRow | null =>
+  improves > 0 ? { key: 'orchestral', label: 'Orchestral', value: `x${improves}` } : null;
 
 export function gatherRunBuffs(run: RunState, combat?: RunBuffCombatDelta | null): BuffRow[] {
   const rows: BuffRow[] = [];
@@ -76,6 +83,9 @@ export function gatherRunBuffs(run: RunState, combat?: RunBuffCombatDelta | null
   // never cast in combat), so there is no combat-side telegraph to add.
   const clue = run.clueBonus ?? 0;
   if (clue > 0) rows.push({ key: 'clue', label: 'Clue power', value: `+${clue}/+${clue}` });
+
+  const orch = orchestralBuffRow((run.orchestralImproves ?? 0) + (combat?.orchestral ?? 0));
+  if (orch) rows.push(orch);
 
   // Permanent Undead buff everywhere: the "+Attack wherever they are" creation bonus (Deathswarmer / Forsaken
   // Weaver / Karthus) plus the run-wide Undead aura (Lantern of Souls).

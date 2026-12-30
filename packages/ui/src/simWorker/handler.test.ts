@@ -153,7 +153,7 @@ describe('the sim worker: mid game strength (R-RESULTS-STRENGTH-MID-01)', () => 
     await p.drain();
     expect(p.replies.find((r) => r.t === 'strength' && r.id === 1)).toEqual({ t: 'strength', id: 1, score: scoreBoard(board, mid), total: 100 });
     expect(p.replies.find((r) => r.t === 'strength' && r.id === 2)).toEqual({ t: 'strength', id: 2, score: scoreBoard(board, ref), total: 160 });
-  });
+  }, 20_000); // 520 real fights: about 2.5 s on a free machine, over the default 5 s on a busy CI runner
 
   it('a worker with no Mid Game set answers a mid job with an error and still scores plain jobs', async () => {
     const [ref, mid] = await Promise.all([loadStrengthReference(), loadRoundSets()]);

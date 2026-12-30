@@ -16,6 +16,7 @@
  * A receiver that sees `seq !== last + 1` asks for the latest keyframe and resumes after it.
  */
 import { isHeroReroll, SHOP_VIEW_EXCLUDED_KEYS, type HeroReroll, type RunState, type VersusGroupSeat } from '@game/sim';
+import { SETS, type SetId } from '@game/content';
 import type { SpectatorAct } from './spectateTap';
 
 /** RunState keys never sent to spectators: RNG internals and identity, on top of the replay exclusions. */
@@ -38,8 +39,8 @@ export interface SpectatorDelta { kind: 'delta'; seat: VersusGroupSeat; seq: num
  * HERO SELECT, WATCHED (owner 2026-10-26: "I want spectating to show up when a player goes into hero select. this should
  * work in all modes. hero select should be spectatable."; R-SPECTATE-HEROSELECT-01). Before the run exists a player's
  * screen is Hero Select, so the frame is that screen's state, small and whole (no delta): the offered heroes in their
- * order, the pick (once made), the one re-roll (spent, and whether it is still on offer) and the mode (the screen differs
- * by mode: Versus has its clock and no Health pill). Nothing else: no seed, no pool, no entry id. The clock is the
+ * order, the pick (once made), the one re-roll (spent, and whether it is still on offer), the mode (the screen differs
+ * by mode: Versus has its clock and no Health pill) and the set (where it is played). Nothing else: no seed, no pool, no entry id. The clock is the
  * match's own deadline, which every member already reads. Sent on every change and on a key request; the first run
  * message after it is always a keyframe.
  */
@@ -51,6 +52,9 @@ export interface HeroSelectFrame {
   canReroll: boolean;
   /** `versus` (1v1, Group, Duos) or `lobby` (a ranked game watched from Live Games). */
   mode: 'versus' | 'lobby';
+  /** The set the game is played with, so a watcher stands at its location too (R-LOCATION-19). Absent from an older
+   *  player's build: a Versus watcher then reads their match's own, a Live Games watcher keeps the plain backdrop. */
+  setId?: SetId;
 }
 export interface SpectatorHeroMessage {
   kind: 'hero'; seat: VersusGroupSeat; seq: number; round: 0; hero: HeroSelectFrame; m?: string;
@@ -119,6 +123,7 @@ export function nextSpectatorMessage(pub: SpectatorPublisher, run: RunState, rou
 
 /** Hero ids travel as short strings; anything else in a frame from the wire is dropped (the screen never trusts it). */
 const heroIdOk = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 60;
+const setIdOk = (v: unknown): v is SetId => typeof v === 'string' && Object.hasOwn(SETS, v);
 
 /**
  * A Hero Select frame, built (the player) or read off the wire (a watcher), or null when it is not one. Pure. The pick
@@ -130,7 +135,7 @@ export function heroSelectFrame(v: unknown): HeroSelectFrame | null {
   if (f.mode !== 'versus' && f.mode !== 'lobby') return null;
   const picked = heroIdOk(f.picked) && f.offer.includes(f.picked) ? f.picked : null;
   const reroll = isHeroReroll(f.reroll) && heroIdOk(f.reroll.from) && heroIdOk(f.reroll.to) ? { slot: f.reroll.slot, from: f.reroll.from, to: f.reroll.to } : null;
-  return { offer: [...f.offer], picked, reroll, canReroll: f.canReroll === true && !picked && !reroll, mode: f.mode };
+  return { offer: [...f.offer], picked, reroll, canReroll: f.canReroll === true && !picked && !reroll, mode: f.mode, ...(setIdOk(f.setId) ? { setId: f.setId } : {}) };
 }
 
 /**

@@ -5579,6 +5579,11 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   tribeAttackGainAlsoHealth: () => {
     // a stub: read by `addBuff`
   },
+  /** Rallying Wraith (Shop half): a Shop Rally gives your Undead Aura +2 Attack. */
+  rallyBuffUndeadAttack: (ctx, self, params, payload) => {
+    if (payload.minion !== self) return;
+    ARENA_EFFECTS.battlecryBuffUndeadAttack(shopArena(ctx.state, self), params);
+  },
   /** Gulaag (Shop half): a Shop Echo gives your Undead Aura +2 Attack, doubled in the Shop (`shopTimes`). */
   deathrattleBuffUndeadAttack: (ctx, self, params) => {
     SEASON1_UNDEAD_EFFECTS.deathrattleBuffUndeadAttack(shopArena(ctx.state, self), params);

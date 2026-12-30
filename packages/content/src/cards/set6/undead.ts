@@ -22,14 +22,6 @@ export const SEASON1_UNDEAD_FORKS: readonly CardDef[] = [
   fork(base('u3_poochy'), { tribe2: 'beast' }),
   // SOULSMAN: Tier 3 2/5 -> Tier 4 3/7. Its "Gained X Gold" line follows the fork (`soulsmanText` compares the base id).
   fork(base('soulsman'), { tier: 4, attack: 3, health: 7 }),
-  // DEATHSAYER: Tier 4 -> 3, 3/5 -> 3/4, and the Rally re-fires your left-most Shout only (`shoutOnly`: the Echo half is off).
-  fork(base('deathsayer'), {
-    tier: 3,
-    health: 4,
-    effects: [{ on: 'onAttack', do: 'rallyProcDeathrattle', params: { shoutOnly: true } }],
-    text: '**Rally:** trigger your left-most **Shout**.',
-    goldenText: '**Rally:** trigger your left-most **Shout** twice.',
-  }),
   // EMS: Tier 4 -> 3, and its Deathfibrillator costs 2 (a Season 1 Equipment def, `s6_deathfibrillator`).
   fork(base('u3_ems'), {
     tier: 3,
@@ -106,20 +98,6 @@ export const SEASON1_UNDEAD_NEW: readonly CardDef[] = [
     effects: [{ on: 'onDeath', do: 'deathrattleBuffUndeadAttack', params: { amount: 2, shopTimes: 2 } }],
     text: '**Echo:** give your **Undead Aura +2 Attack.** Gives **double** in the Shop.',
     goldenText: '**Echo:** give your **Undead Aura +4 Attack.** Gives **double** in the Shop.',
-  },
-  {
-    // CORPORAL KRANE: Chimerus's Rally body on any minion (`tribe: ''`): its (maximum) Health to 2 DIFFERENT friendly
-    // minions, never another Krane (R-TARGET-02, `excludeId`). Both phases. Gilded: the hand-out runs twice.
-    id: 's6_u_krane',
-    name: 'Corporal Krane',
-    tribe: 'undead',
-    tier: 6,
-    attack: 5,
-    health: 9,
-    keywords: ['RL'],
-    effects: [{ on: 'onAttack', do: 'rallyGiveHealthToDragons', params: { tribe: '', excludeId: 's6_u_krane' } }],
-    text: "**Rally:** give this minion's **Health** to **2** different friendly minions.",
-    goldenText: "**Rally:** give this minion's **Health** to **2** different friendly minions, **twice**.",
   },
   {
     // GALLOWS: Philippe's splash aimed at the highest-Health enemy (`pick`; a tie is the left-most). Its Attack, no
@@ -243,5 +221,33 @@ export const SEASON1_UNDEAD_NEW: readonly CardDef[] = [
     ],
     text: '**Avenge (5):** gain **Ward**. This minion has **Taunt** while **Warded**.',
     goldenText: '**Avenge (5):** gain **Ward**. This minion has **Taunt** while **Warded**.',
+  },
+  {
+    // RALLYING WRAITH (planner n_my4l5v1gyc953, owner 2026-12-30): Deathswarmer's Aura channel on a Rally, one body for the
+    // Shop and combat. Gilded: +4.
+    id: 's6_u_wraith',
+    name: 'Rallying Wraith',
+    tribe: 'undead',
+    tier: 3,
+    attack: 1,
+    health: 6,
+    keywords: ['RL'],
+    effects: [{ on: 'onAttack', do: 'rallyBuffUndeadAttack', params: { amount: 2 } }],
+    text: '**Rally:** give your **Undead Aura +2 Attack**.',
+    goldenText: '**Rally:** give your **Undead Aura +4 Attack**.',
+  },
+  {
+    // HAUNTED (planner n_my4rfuqb2mpl3, owner 2026-12-30): Wick Mortis's effect on the season's own body, at the +5 the
+    // spell prints. Gilded casts twice.
+    id: 's6_u_haunted',
+    name: 'Haunted',
+    tribe: 'undead',
+    tier: 6,
+    attack: 4,
+    health: 10,
+    keywords: [],
+    effects: [{ on: 'avenge', do: 'avengeCastTribeAttack', params: { count: 3, tribe: 'undead', amount: 5, spellId: 'lanternofsouls' } }],
+    text: '**Avenge (3):** cast **Lantern of Souls**.',
+    goldenText: '**Avenge (3):** cast **Lantern of Souls** twice.',
   },
 ];

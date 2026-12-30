@@ -890,4 +890,21 @@ export const ECONOMY_RULES: GameRule[] = [
     currentBehaviour: 'Conforms as of 2026-12-29. Before, the counter was a flat see-through yellow circle, and on a phone a Golden Ale coin landing on it knocked it out of its place while it jumped.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/goldFountain/fountain.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
+  {
+    id: 'R-S6-WRAITH-01',
+    title: 'Rallying Wraith and Haunted join the Season 1 Undead; Corporal Krane and Deathsayer leave',
+    statement: 'Rallying Wraith is a Tier 3 Undead, 1/6. Rally: give your Undead Aura +2 Attack (Gilded +4), permanently, on its own Rally only, in the Shop and in combat. '
+      + 'Haunted is a Tier 6 Undead, 4/10. Avenge (3): cast Lantern of Souls (Gilded: twice), a real cast that gives what the spell prints. '
+      + 'Corporal Krane and Season 1\'s Deathsayer are in no pool of any Season 1 place, and an old save, replay or recorded board that holds one still reads it.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Ascent project chat, 2026-12-30', quote: 'im seeing deathsayer etc in the compendium - did the undead changes not go in?' },
+      { kind: 'owner-chat', ref: 'Ascent project chat, 2026-12-30, on building Rallying Wraith and Haunted in, Corporal Krane and Deathsayer out', quote: 'yeah build them now' },
+      { kind: 'code', ref: 'packages/content/src/cards/set6/undead.ts; packages/content/src/cards/archive.ts; packages/core/src/effects/factories.ts + packages/sim/src/recruit.ts rallyBuffUndeadAttack' },
+    ],
+    contentIds: ['s6_u_wraith', 's6_u_haunted', 's6_u_krane', 's6_deathsayer', 'lanternofsouls'],
+    currentBehaviour: 'Conforms since 2026-12-30. The planner has no Gilded text, so Gilded doubles each effect. The base Deathsayer of older sets is unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
 ];

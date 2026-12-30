@@ -1986,6 +1986,12 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   tribeAttackGainAlsoHealth: () => {
     // read by simulate, nothing to run here
   },
+  /** Rallying Wraith — Rally: your Undead Aura +2 Attack, the Deathswarmer body. This minion's own attack only. */
+  rallyBuffUndeadAttack: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || minion !== self) return;
+    ARENA_EFFECTS.battlecryBuffUndeadAttack(combatArena(ctx, self), params);
+  },
   /** Gulaag — Echo: your Undead Aura +2 Attack (combat: the living Undead now, carried home). Payload-guarded. */
   deathrattleBuffUndeadAttack: (ctx, self, params, payload) => {
     if ((payload as MinionPayload).minion !== self) return;

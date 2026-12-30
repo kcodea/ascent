@@ -48607,53 +48607,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     }
   },
   {
-    "contentId": "s6_deathsayer",
-    "contentType": "minion",
-    "revision": 1,
-    "reviewStatus": "extracted",
-    "extraction": {
-      "extractor": "contracts-extract@1",
-      "confidence": "low",
-      "unparsed": [
-        "rallyProcDeathrattle.shoutOnly"
-      ]
-    },
-    "setIds": [
-      "set6"
-    ],
-    "tier": 3,
-    "tribes": [
-      "undead"
-    ],
-    "keywords": [
-      "RL"
-    ],
-    "tags": [
-      "tier:3"
-    ],
-    "triggers": [
-      {
-        "event": "onAttack",
-        "phase": "both",
-        "phaseBasis": "derived:phaseRegistry"
-      }
-    ],
-    "effects": [
-      {
-        "kind": "rallyProcDeathrattle"
-      }
-    ],
-    "gildedDelta": {
-      "kind": "reshape",
-      "basis": "derived:golden-text",
-      "goldenTextSource": "index:goldenText",
-      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
-    },
-    "textContract": {
-      "source": "index"
-    }
-  },
-  {
     "contentId": "s6_deathswarmer",
     "contentType": "minion",
     "revision": 1,
@@ -54261,6 +54214,60 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     }
   },
   {
+    "contentId": "s6_u_haunted",
+    "contentType": "minion",
+    "revision": 1,
+    "reviewStatus": "extracted",
+    "extraction": {
+      "extractor": "contracts-extract@1",
+      "confidence": "medium",
+      "unparsed": [
+        "avengeCastTribeAttack.tribe"
+      ]
+    },
+    "setIds": [
+      "set6"
+    ],
+    "tier": 6,
+    "tribes": [
+      "undead"
+    ],
+    "tags": [
+      "tier:6"
+    ],
+    "triggers": [
+      {
+        "event": "avenge",
+        "phase": "combat",
+        "phaseBasis": "derived:phaseRegistry",
+        "threshold": 3
+      }
+    ],
+    "effects": [
+      {
+        "kind": "avengeCastTribeAttack",
+        "amount": {
+          "kind": "const",
+          "plain": {
+            "amount": 5
+          }
+        },
+        "refs": [
+          "lanternofsouls"
+        ]
+      }
+    ],
+    "gildedDelta": {
+      "kind": "reshape",
+      "basis": "derived:golden-text",
+      "goldenTextSource": "index:goldenText",
+      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
+    },
+    "textContract": {
+      "source": "index"
+    }
+  },
+  {
     "contentId": "s6_u_husk",
     "contentType": "minion",
     "revision": 1,
@@ -54302,56 +54309,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       },
       {
         "kind": "deathrattleSummonHeldFromHand"
-      }
-    ],
-    "gildedDelta": {
-      "kind": "reshape",
-      "basis": "derived:golden-text",
-      "goldenTextSource": "index:goldenText",
-      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
-    },
-    "textContract": {
-      "source": "index"
-    }
-  },
-  {
-    "contentId": "s6_u_krane",
-    "contentType": "minion",
-    "revision": 1,
-    "reviewStatus": "extracted",
-    "extraction": {
-      "extractor": "contracts-extract@1",
-      "confidence": "medium",
-      "unparsed": [
-        "rallyGiveHealthToDragons.tribe"
-      ]
-    },
-    "setIds": [
-      "set6"
-    ],
-    "tier": 6,
-    "tribes": [
-      "undead"
-    ],
-    "keywords": [
-      "RL"
-    ],
-    "tags": [
-      "tier:6"
-    ],
-    "triggers": [
-      {
-        "event": "onAttack",
-        "phase": "both",
-        "phaseBasis": "derived:phaseRegistry"
-      }
-    ],
-    "effects": [
-      {
-        "kind": "rallyGiveHealthToDragons",
-        "refs": [
-          "s6_u_krane"
-        ]
       }
     ],
     "gildedDelta": {
@@ -54580,6 +54537,57 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "basis": "derived:golden-text",
       "goldenTextSource": "index:goldenText",
       "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
+    },
+    "textContract": {
+      "source": "index"
+    }
+  },
+  {
+    "contentId": "s6_u_wraith",
+    "contentType": "minion",
+    "revision": 1,
+    "reviewStatus": "extracted",
+    "extraction": {
+      "extractor": "contracts-extract@1",
+      "confidence": "high"
+    },
+    "setIds": [
+      "set6"
+    ],
+    "tier": 3,
+    "tribes": [
+      "undead"
+    ],
+    "keywords": [
+      "RL"
+    ],
+    "tags": [
+      "tier:3"
+    ],
+    "triggers": [
+      {
+        "event": "onAttack",
+        "phase": "both",
+        "phaseBasis": "derived:phaseRegistry"
+      }
+    ],
+    "effects": [
+      {
+        "kind": "rallyBuffUndeadAttack",
+        "amount": {
+          "kind": "const",
+          "plain": {
+            "amount": 2
+          }
+        }
+      }
+    ],
+    "gildedDelta": {
+      "kind": "multiply",
+      "factor": 2,
+      "basis": "derived:golden-text",
+      "goldenTextSource": "index:goldenText",
+      "description": "the authored gilded text WRITES OUT the ×2 baseline — same sentence, doubled numbers"
     },
     "textContract": {
       "source": "index"

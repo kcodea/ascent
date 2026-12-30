@@ -55,7 +55,7 @@ import { getEquipSlotConfig } from './equipSlotConfig';
 import { useEquipLook } from './equipLookConfig';
 import { useEquipLayout } from './equipLayoutConfig';
 import { equipItems } from './equipItems';
-import { ToolHand, ToolRing } from './EquipLayouts';
+import { EquipLayoutView } from './EquipLayouts';
 import { EquipLayoutSwitch } from './EquipLayoutSwitch';
 import { EquipNamePlate } from './EquipNamePlate';
 import { SellWindowReadout } from './SellWindowReadout';
@@ -391,10 +391,9 @@ export function StatusBar() {
   const equipArt = equipmentArtFor(selectedEquipDef?.id);
   // The HOUSING look (owner ask 2026-10-03): Classic draws the bronze bitmap frame; the CSS looks need no image.
   const equipLook = useEquipLook();
-  // THE LAYOUT SWITCH (equipLayoutConfig.ts): today's slot, the Tool hand or the Ring. A phone keeps the slot, and one
-  // Equipment on its own needs no ring.
+  // THE LAYOUT SWITCH (equipLayoutConfig.ts): today's slot or one of the test layouts. A phone keeps the slot.
   const equipLayoutPick = useEquipLayout();
-  const equipLayout = touchUi().small || (equipLayoutPick === 'ring' && equipOptions.length < 2) ? 'slot' : equipLayoutPick;
+  const equipLayout = touchUi().small ? 'slot' : equipLayoutPick;
   const equipRowsNow = useMemo(
     () => (equipLayout === 'slot' ? [] : equipItems(run, clockLocked, eotLock ? eotAmplified : undefined)),
     [run, clockLocked, equipLayout, eotLock, eotAmplified],
@@ -1606,14 +1605,14 @@ export function StatusBar() {
           </div>
         )}
         <EquipLayoutSwitch />
-        {hasEquip && equipLayout !== 'slot' && selectedEquipDef && (() => {
-          const Layout = equipLayout === 'hand' ? ToolHand : ToolRing;
-          return (
-            <Layout items={equipRows} selectedId={selectedEquipDef.id} armed={equipArmed} live={run.phase === 'recruit' && !eotAnimating && !clockLocked}>
-              {run.sellBonusWindow && <SellWindowReadout window={run.sellBonusWindow} goldClockSeconds={goldClockOf(run, practiceTimer)?.seconds ?? null} />}
-            </Layout>
-          );
-        })()}
+        {hasEquip && equipLayout !== 'slot' && selectedEquipDef && (
+          <EquipLayoutView
+            layout={equipLayout} items={equipRows} selectedId={selectedEquipDef.id} armed={equipArmed}
+            live={run.phase === 'recruit' && !eotAnimating && !clockLocked && !overlayCovering && !uiCovering}
+          >
+            {run.sellBonusWindow && <SellWindowReadout window={run.sellBonusWindow} goldClockSeconds={goldClockOf(run, practiceTimer)?.seconds ?? null} />}
+          </EquipLayoutView>
+        )}
         {hasEquip && equipLayout === 'slot' && selectedEquip && selectedEquipDef && (
           <div ref={equipSlotRef} className={`heropanel equipslot entering${equipArmed ? ' armed' : equipReady ? ' ready' : ''}${equipUses === 0 ? ' spent' : ''}`}>
             <div className="hpwrap" data-ping={PING_EQUIP}>

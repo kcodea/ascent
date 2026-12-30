@@ -1,17 +1,18 @@
 /**
- * EQUIPMENT LAYOUT (Casey's ask 2026-12-30: "build tool hand and ring on a branch for me to test"). Which way the held
- * Equipment is laid out: today's one slot with its rail, the Tool hand (a small fan of cards you drag or press) or the
- * Ring (one satchel that opens a ring to flick into). A test switch: production always plays `slot` until one is picked.
- * Same shape as equipLookConfig.ts (dev-only localStorage).
+ * EQUIPMENT LAYOUT, a test switch (Casey 2026-12-30: "try some new concepts for me to test", after the Tool hand and the Ring
+ * did not feel right). `slot` is today's one slot with its picker. The others are drawn by EquipLayouts.tsx. Production always
+ * plays `slot` until one is picked. Same shape as equipLookConfig.ts (dev-only localStorage).
  */
 import { useSyncExternalStore } from 'react';
 
-export const EQ_LAYOUTS = ['slot', 'hand', 'ring'] as const;
+export const EQ_LAYOUTS = ['slot', 'sockets', 'belt', 'minion', 'pickup'] as const;
 export type EqLayout = (typeof EQ_LAYOUTS)[number];
-export const EQ_LAYOUT_LABELS: Record<EqLayout, string> = { slot: 'Slot', hand: 'Tool hand', ring: 'Ring' };
+export const EQ_LAYOUT_LABELS: Record<EqLayout, string> = {
+  slot: 'Today', sockets: 'Sockets', belt: 'Belt', minion: 'Minion first', pickup: 'Pick up',
+};
 
 const LIVE = !!import.meta.env.DEV || !!import.meta.env.VITE_PERF_BENCH;
-const DEFAULT: EqLayout = LIVE && import.meta.env.MODE !== 'test' ? 'hand' : 'slot';
+const DEFAULT: EqLayout = LIVE && import.meta.env.MODE !== 'test' ? 'sockets' : 'slot';
 const KEY = 'ascent.equipLayout';
 const isLayout = (v: unknown): v is EqLayout => (EQ_LAYOUTS as readonly unknown[]).includes(v);
 

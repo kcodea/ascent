@@ -1,49 +1,33 @@
 /**
- * TWO OTHER WAYS TO HOLD EQUIPMENT (Casey's picks from the concept page, 2026-12-30), behind the layout switch
- * (equipLayoutConfig.ts). Both stand on the slot's own seat, use Equipment through `fireEquipment`, and leave the aiming to
- * Recruit's one aim effect, so the rules about what may be aimed at stay in one place.
+ * FOUR OTHER WAYS TO HOLD EQUIPMENT, for Casey to feel out (2026-12-30), behind the switch in equipLayoutConfig.ts.
  *
- *   ToolHand  a small fan of cards. Drag one onto a minion (or onto the table when it needs no target), or press it.
- *   ToolRing  one satchel. Press it and flick to an Equipment, or click it open and click one.
+ *   sockets  round buttons set into the board's left gold frame, right beside your minions. One press each.
+ *   belt     a slim bar under your minions with keys 1 to 7.
+ *   minion   click a minion first: what you can use on it pops up above it. A small set stays at the old seat.
+ *   pickup   one press puts an Equipment on your pointer. Click a minion to use it and the next one loads by itself.
  *
- * THE ANCHOR: many effects find the slot as `.equipslot .hpwrap` / `.heropowerbtn` / `.hpb-art`. Exactly one element
- * carries those names here: the selected card's picture, or the satchel.
+ * All of them use Equipment through equipItems.ts, and leave aiming to Recruit's one aim effect. THE ANCHOR: many effects
+ * find the slot as `.equipslot .hpwrap` / `.heropowerbtn` / `.hpb-art`; exactly one element carries those names, the
+ * selected Equipment's button.
  */
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { EquipTip } from './EquipTip';
 import { equipCarry } from './equipCarry';
-import { fireEquipment, type EquipItem } from './equipItems';
+import { fireEquipment, fireEquipmentOn, type EquipItem } from './equipItems';
+import type { EqLayout } from './equipLayoutConfig';
+import { getEquipSlotConfig } from './equipSlotConfig';
 import { escapeHasOwner } from './GameMenu';
-import { pixiFx } from './pixiFx';
 import { PING_EQUIP } from './pings/pingKeys';
-import { renameTerms } from './terms';
+import { sfx } from './sfx';
+import { rectToStage, stageHost, xToStage, yToStage } from './stage';
 import { useGame } from './store';
+import { renameTerms } from './terms';
 import './equipLayouts.css';
 
-interface Props { items: EquipItem[]; selectedId: string; armed: boolean; live: boolean; children?: React.ReactNode }
-
-/** How long a card that ran out stays, so its own effects still have it to play on. */
-const LINGER_MS = 620;
-const DRAG_PX = 8;
-/** An Equipment with no target fires when it is dropped this far from its seat (u). */
-const TABLE_U = 150;
+interface Props { items: EquipItem[]; selectedId: string; armed: boolean; live: boolean; children?: ReactNode }
 
 const say = (it: EquipItem): string => `${it.name}: ${renameTerms(it.rule).replace(/\*\*/g, '')} ${it.cost} Gold.`;
-const stateOf = (it: EquipItem, armed: boolean): string => (armed ? ' armed' : it.ready ? ' ready' : it.uses === 0 ? ' spent' : ' waiting');
-
-function Coin({ it }: { it: EquipItem }): JSX.Element {
-  return <span className={`eq-coin${it.discounted ? ' less' : ''}${it.tooDear ? ' dear' : ''}`}>{it.cost}</span>;
-}
-
-/** One gem per charge: gold for its own, green for shared ones, all blue while the next use triggers twice. */
-function Charges({ it }: { it: EquipItem }): JSX.Element {
-  if (it.uses > 4) return <span className={`eq-gems num${it.amplified ? ' amp' : it.shared > 0 ? ' more' : ''}`}>{it.uses}</span>;
-  return (
-    <span className="eq-gems">
-      {Array.from({ length: it.uses }, (_, i) => <i key={i} className={it.amplified ? 'amp' : i >= it.uses - it.shared ? 'more' : ''} />)}
-    </span>
-  );
-}
 
 const Tip = ({ it }: { it: EquipItem }): JSX.Element => (
   <EquipTip name={it.name} gilded={it.gilded} rule={it.rule} next={it.next} uses={it.uses} shared={it.shared} amplified={it.amplified} tooDear={it.tooDear} />
@@ -53,280 +37,339 @@ const Art = ({ it }: { it: EquipItem }): JSX.Element => (it.art
   ? <img decoding="sync" src={it.art} alt="" draggable={false} />
   : <span className="hpb-glyph">⚒</span>);
 
-// ── TOOL HAND ────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** Where card `i` of `n` stands, in u from the seat's centre, and its tilt. */
-export function handSeat(i: number, n: number): { x: number; y: number; r: number } {
-  const o = i - (n - 1) / 2;
-  const step = n > 1 ? Math.min(96, 190 / (n - 1)) : 0;
-  return { x: o * step + (n > 3 ? 20 : 0), y: -30 + Math.abs(o) * (n > 5 ? 6 : 9), r: o * (n > 4 ? 4 : 7) };
+/** One Equipment as one button: its picture, its cost, and a number only when it holds more than one charge. */
+function Token({ it, anchor, armed, live, k, style, onUse, onHover }: {
+  it: EquipItem; anchor: boolean; armed: boolean; live: boolean; k?: number; style?: CSSProperties;
+  onUse?: () => void; onHover: (id: string | null) => void;
+}): JSX.Element {
+  const state = armed ? 'armed' : it.ready ? 'ready' : it.uses === 0 ? 'spent' : 'waiting';
+  const pic = <span className="eqt-pic"><Art it={it} /></span>;
+  const use = (): void => { if (live && it.ready) (onUse ?? (() => fireEquipment(it)))(); };
+  return (
+    <button
+      type="button" className={`eqt ${state}${it.amplified && it.uses > 0 ? ' amp' : ''}`} style={style} data-equip={it.id}
+      aria-label={say(it)} aria-disabled={!it.ready}
+      onPointerEnter={() => onHover(it.id)} onPointerLeave={() => onHover(null)}
+      onPointerDown={(e) => { if (e.button !== 0) return; e.stopPropagation(); use(); }}
+      onKeyDown={(e) => { if (e.key === 'Enter') use(); }}
+    >
+      <span className="eqt-light" aria-hidden="true" />
+      {anchor
+        ? <span className="hpwrap" data-ping={PING_EQUIP}><span className="heropowerbtn" data-spec="equipment"><span className="hpb-art">{pic}</span></span></span>
+        : pic}
+      {it.uses > 0 && <span className={`eqt-cost${it.discounted ? ' less' : ''}${it.tooDear ? ' dear' : ''}`}>{it.cost}</span>}
+      {it.uses > 1 && <span className={`eqt-uses${it.shared > 0 ? ' more' : ''}`}>×{it.uses}</span>}
+      {k !== undefined && <span className="eqt-key" aria-hidden="true">{k}</span>}
+    </button>
+  );
 }
 
-export function ToolHand({ items, selectedId, armed, live, children }: Props): JSX.Element {
-  const boxRef = useRef<HTMLDivElement>(null);
+// ── SOCKETS ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Seat of socket `i` of `n` on the frame's left rail (u from the slot's seat), and its size. The first is the top one. */
+export function socketSeat(i: number, n: number): { x: number; y: number; d: number } {
+  const pitch = Math.min(92, 372 / n);
+  return { x: 186, y: -72 + (i - (n - 1) / 2) * pitch, d: Math.min(78, pitch - 4) };
+}
+
+function Sockets({ items, selectedId, armed, live, children }: Props): JSX.Element {
   const [hover, setHover] = useState<string | null>(null);
-  const [, redraw] = useState(0);
-  // A card that just ran out stays for LINGER_MS (fading where it is), then leaves the fan.
-  const had = useRef(new Map<string, number>());
-  const lingering = useRef(new Map<string, number>());
-  const now = performance.now();
-  for (const it of items) {
-    if (it.uses > 0) lingering.current.delete(it.id);
-    else if ((had.current.get(it.id) ?? 0) > 0 && !lingering.current.has(it.id)) lingering.current.set(it.id, now + LINGER_MS);
-  }
-  useEffect(() => {
-    had.current = new Map(items.map((it) => [it.id, it.uses]));
-    if (lingering.current.size === 0) return;
-    const t = window.setTimeout(() => {
-      const at = performance.now() + 20;
-      for (const [id, until] of lingering.current) if (until <= at) lingering.current.delete(id);
-      redraw((n) => n + 1);
-    }, LINGER_MS);
-    return () => { window.clearTimeout(t); };
-  }, [items]);
-
-  const fan = items.filter((it) => it.uses > 0);
-  const shown = items.filter((it) => it.uses > 0 || lingering.current.has(it.id));
-  const lastSeat = useRef(new Map<string, ReturnType<typeof handSeat>>());
-  fan.forEach((it, i) => lastSeat.current.set(it.id, handSeat(i, fan.length)));
-
-  // Set while a press is live; called to drop its listeners if the fan goes away under it.
-  const endPress = useRef<(() => void) | null>(null);
-  useEffect(() => () => { endPress.current?.(); }, []);
-
-  const press = (e: RPointerEvent<HTMLButtonElement>, it: EquipItem): void => {
-    e.stopPropagation();
-    if (e.button !== 0 || !live || !it.ready || !boxRef.current) return;
-    endPress.current?.();
-    const card = e.currentTarget;
-    // Measured once per press (screen px): the seat's centre, and how many px one u is.
-    const box = boxRef.current.getBoundingClientRect();
-    const k = box.width / 128;
-    const seat = lastSeat.current.get(it.id) ?? { x: 0, y: 0, r: 0 };
-    const mid = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-    const home = { x: mid.x + seat.x * k, y: mid.y + seat.y * k };
-    const from = { x: e.clientX, y: e.clientY };
-    let at = from;
-    let carried = false;
-    let raf = 0;
-    // An aimed one arms on the press, so a drag to a minion and a press then a click are the same gesture (Recruit's aim effect).
-    if (it.aimed) fireEquipment(it);
-    const paint = (): void => {
-      raf = 0;
-      card.style.setProperty('--cx', String((at.x - mid.x) / k));
-      card.style.setProperty('--cy', String((at.y - mid.y) / k));
-    };
-    const move = (m: PointerEvent): void => {
-      at = { x: m.clientX, y: m.clientY };
-      if (!carried) {
-        if (Math.hypot(at.x - from.x, at.y - from.y) < DRAG_PX) return;
-        if (it.aimed && !useGame.getState().equipArmed) return; // the aim was refused or backed out of
-        carried = true;
-        equipCarry.on = true;
-        pixiFx.clearAimLine();
-        card.setAttribute('data-carry', '');
-      }
-      if (!raf) raf = requestAnimationFrame(paint);
-    };
-    const stop = (): void => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', stop);
-      window.removeEventListener('contextmenu', stop, true);
-      window.removeEventListener('keydown', key, true);
-      if (raf) cancelAnimationFrame(raf);
-      equipCarry.on = false;
-      endPress.current = null;
-      // After the drop has resolved: a card that was used up fades where it was let go, any other goes home.
-      window.setTimeout(() => {
-        if (lingering.current.has(it.id)) { card.setAttribute('data-dropped', ''); return; }
-        card.removeAttribute('data-carry');
-      }, 0);
-    };
-    const key = (k2: KeyboardEvent): void => { if (k2.key === 'Escape') stop(); };
-    const up = (u: PointerEvent): void => {
-      if (u.button !== 0) return;
-      stop();
-      if (it.aimed) return; // Recruit resolves or cancels the aim
-      if (!carried || Math.hypot(u.clientX - home.x, u.clientY - home.y) > TABLE_U * k) fireEquipment(it);
-    };
-    endPress.current = stop;
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', stop);
-    window.addEventListener('contextmenu', stop, true);
-    window.addEventListener('keydown', key, true);
-  };
-
-  const tip = armed ? undefined : fan.find((it) => it.id === hover);
-  const anchorShown = shown.some((it) => it.id === selectedId);
+  const at = armed ? undefined : items.find((it) => it.id === hover);
+  const seatOf = (it: EquipItem) => socketSeat(items.indexOf(it), items.length);
   return (
-    <div className={`heropanel equipslot entering eqalt eqhand${armed ? ' armed' : ''}`}>
-      <div className="eq-box" ref={boxRef} onPointerLeave={() => setHover(null)}>
-        {!anchorShown && <span className="hpwrap" data-ping={PING_EQUIP} aria-hidden="true"><span className="heropowerbtn"><span className="hpb-art" /></span></span>}
-        {shown.map((it) => {
-          const seat = lastSeat.current.get(it.id) ?? { x: 0, y: -30, r: 0 };
-          // A crowded fan opens a little on both sides of the card you point at.
-          const h = fan.findIndex((f) => f.id === hover);
-          const part = fan.length > 3 && h >= 0 && !armed ? Math.sign(fan.indexOf(it) - h) * 24 : 0;
-          const on = it.id === selectedId;
-          const face = <span className="eqh-pic"><Art it={it} /></span>;
-          return (
-            <button
-              key={it.id} type="button" data-equip={it.id}
-              className={`eqh-card${stateOf(it, armed && on)}${it.amplified && it.uses > 0 ? ' amp' : ''}`}
-              style={{ '--x': seat.x + part, '--y': seat.y, '--r': `${seat.r}deg` } as CSSProperties}
-              aria-label={say(it)} aria-disabled={!it.ready}
-              onPointerEnter={() => setHover(it.id)}
-              onPointerDown={(e) => press(e, it)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && live) fireEquipment(it); }}
-            >
-              <span className="eqh-face">
-                {on
-                  ? <span className="hpwrap" data-ping={PING_EQUIP}><span className="heropowerbtn" data-spec="equipment"><span className="hpb-art">{face}</span></span></span>
-                  : face}
-                <span className="eqh-foot"><b>{it.name}</b><Charges it={it} /></span>
-              </span>
-              <Coin it={it} />
-            </button>
-          );
+    <div className={`heropanel equipslot entering eqnew eqsockets${armed ? ' armed' : ''}`}>
+      <div className="eq-box">
+        {items.map((it) => {
+          const s = seatOf(it);
+          return <Token key={it.id} it={it} anchor={it.id === selectedId} armed={armed && it.id === selectedId} live={live} onHover={setHover} style={{ '--x': s.x, '--y': s.y, '--d': s.d } as CSSProperties} />;
         })}
-        {shown.length === 0 && <span className="hplabel eq-empty">All used</span>}
       </div>
-      {tip && <Tip it={tip} />}
+      {at && <div className="eqtip" style={{ '--x': seatOf(at).x + seatOf(at).d / 2 + 14, '--y': seatOf(at).y } as CSSProperties}><Tip it={at} /></div>}
       {children}
     </div>
   );
 }
 
-// ── RING ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// ── BELT ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Where item `i` of `n` stands in the ring (u from the centre): the first at the top, then clockwise, always the same spot. */
-export function ringSeat(i: number, n: number): { x: number; y: number } {
-  const a = ((-90 + (i * 360) / n) * Math.PI) / 180;
-  const r = n > 5 ? 118 : 122;
-  return { x: Math.cos(a) * r, y: Math.sin(a) * r };
-}
-const INNER_U = 52; // inside this the pointer is still on the satchel
-const OUTER_U = 260; // past this a release lets the ring close
+const typing = (): boolean => {
+  const el = document.activeElement as HTMLElement | null;
+  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+};
 
-/** The item a flick points at: the nearest by direction, so a quick flick does not have to land on the picture. */
-export function flickPick(dx: number, dy: number, n: number): number | null {
-  const d = Math.hypot(dx, dy);
-  if (n < 1 || d < INNER_U || d > OUTER_U) return null;
-  const turn = (Math.atan2(dy, dx) / (2 * Math.PI) + 0.25 + 1) % 1; // 0 at the top, clockwise
-  return Math.round(turn * n) % n;
-}
-
-export function ToolRing({ items, selectedId, armed, live, children }: Props): JSX.Element {
-  const boxRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
+function Belt({ items, selectedId, armed, live, children }: Props): JSX.Element {
   const [hover, setHover] = useState<string | null>(null);
-  const itemsRef = useRef(items);
-  itemsRef.current = items;
-  const pressing = useRef(false); // the press that opened the ring is still down
-
-  useEffect(() => { if (!live || armed) setOpen(false); }, [live, armed]);
+  const rows = useRef(items);
+  rows.current = items;
   useEffect(() => {
-    if (!open || !boxRef.current) { setHover(null); return; }
-    // Measured once per opening: the ring does not move while it is open.
-    const box = boxRef.current.getBoundingClientRect();
-    const k = box.width / 128;
-    const point = (e: PointerEvent): EquipItem | null => {
-      const list = itemsRef.current;
-      const i = flickPick((e.clientX - box.left - box.width / 2) / k, (e.clientY - box.top - box.height / 2) / k, list.length);
-      return i === null ? null : list[i] ?? null;
-    };
-    const far = (e: PointerEvent): number => Math.hypot(e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2) / k;
-    const close = (): void => { pressing.current = false; setOpen(false); };
-    const move = (e: PointerEvent): void => { setHover(point(e)?.id ?? null); };
-    const up = (e: PointerEvent): void => {
-      if (!pressing.current) return;
-      pressing.current = false;
-      const it = point(e);
-      if (it?.ready) { close(); fireEquipment(it); } else if (far(e) > OUTER_U) close();
-      // Let go on the satchel, or on one that is used up: the ring stays open to click.
-    };
-    const down = (e: PointerEvent): void => {
-      if (e.button !== 0) return;
-      if (boxRef.current?.contains(e.target as Node)) return; // an item or the satchel answers its own press
-      close();
-    };
-    const back = (e: MouseEvent): void => { e.preventDefault(); e.stopPropagation(); close(); };
+    if (!live) return;
     const key = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape' || escapeHasOwner(useGame.getState())) return;
-      e.stopImmediatePropagation();
-      close();
+      if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || typing()) return;
+      const it = /^[1-7]$/.test(e.key) ? rows.current[Number(e.key) - 1] : undefined;
+      if (it) fireEquipment(it);
     };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', close);
+    window.addEventListener('keydown', key);
+    return () => { window.removeEventListener('keydown', key); };
+  }, [live]);
+  const x = (i: number): number => (i - (items.length - 1) / 2) * 66;
+  const at = armed ? undefined : items.find((it) => it.id === hover);
+  return (
+    <div className={`heropanel equipslot entering eqnew eqbelt${armed ? ' armed' : ''}`}>
+      <div className="eq-box">
+        <span className="eqb-strap" aria-hidden="true" style={{ '--w': items.length * 66 + 8 } as CSSProperties} />
+        {items.map((it, i) => (
+          <Token key={it.id} it={it} anchor={it.id === selectedId} armed={armed && it.id === selectedId} live={live} k={i + 1} onHover={setHover} style={{ '--x': 806 + x(i), '--y': 192, '--d': 52 } as CSSProperties} />
+        ))}
+      </div>
+      {at && <div className="eqtip up" style={{ '--x': 806 + x(items.indexOf(at)), '--y': 156 } as CSSProperties}><Tip it={at} /></div>}
+      {children}
+    </div>
+  );
+}
+
+// ── MINION FIRST ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const MINIONS = '[data-zone="warband"] .row .card[data-uid], [data-zone="tavern"] .row .card[data-uid]';
+const CLICK_PX = 7;
+
+function MinionFirst({ items, selectedId, armed, live, children }: Props): JSX.Element {
+  const [hover, setHover] = useState<string | null>(null);
+  const [uid, setUid] = useState<string | null>(null);
+  const [seat, setSeat] = useState<{ x: number; y: number } | null>(null);
+  const [popHover, setPopHover] = useState<string | null>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  const rows = useRef(items);
+  rows.current = items;
+  const fits = uid === null ? [] : items.filter((it) => it.on(uid));
+
+  useEffect(() => {
+    if (!live) { setUid(null); return; }
+    let from: { x: number; y: number; uid: string } | null = null;
+    const down = (e: PointerEvent): void => {
+      from = null;
+      const t = e.target as HTMLElement;
+      if (popRef.current?.contains(t)) return;
+      const g = useGame.getState();
+      const card = e.button === 0 && !g.equipArmed && !g.heroArmed && !g.run.pendingTarget ? t.closest?.<HTMLElement>(MINIONS) : null;
+      if (card?.dataset.uid) from = { x: e.clientX, y: e.clientY, uid: card.dataset.uid };
+      else setUid(null);
+    };
+    const up = (e: PointerEvent): void => {
+      const f = from;
+      from = null;
+      if (!f) return;
+      if (Math.hypot(e.clientX - f.x, e.clientY - f.y) > CLICK_PX) { setUid(null); return; } // it was a drag
+      if (rows.current.some((it) => it.on(f.uid))) { setPopHover(null); setUid((was) => (was === f.uid ? null : f.uid)); } else setUid(null);
+    };
+    const key = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || !popRef.current || escapeHasOwner(useGame.getState())) return;
+      e.stopImmediatePropagation();
+      setUid(null);
+    };
+    const back = (): void => { setUid(null); };
     window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('contextmenu', back);
+    window.addEventListener('keydown', key, true);
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('contextmenu', back);
+      window.removeEventListener('keydown', key, true);
+    };
+  }, [live]);
+  // Nothing left that fits it (or it is gone): put the row away.
+  useEffect(() => { if (uid !== null && fits.length === 0) setUid(null); }, [uid, fits.length]);
+  // Placed once per opening and again when the board changes under it, never per frame.
+  useLayoutEffect(() => {
+    if (uid === null) { setSeat(null); return; }
+    const el = [...document.querySelectorAll<HTMLElement>(MINIONS)].find((c) => c.dataset.uid === uid);
+    if (!el) { setSeat(null); return; }
+    const r = rectToStage(el.getBoundingClientRect());
+    setSeat({ x: r.left + r.width / 2, y: r.top });
+  }, [uid, items]);
+
+  const at = armed ? undefined : items.find((it) => it.id === hover);
+  const popAt = fits.find((it) => it.id === popHover);
+  const per = items.length > 4 ? 3 : 2;
+  const xy = (i: number): { x: number; y: number } => {
+    const row = Math.floor(i / per);
+    const inRow = Math.min(per, items.length - row * per);
+    return { x: ((i % per) - (inRow - 1) / 2) * 66, y: -6 - (Math.ceil(items.length / per) - 1 - row) * 66 };
+  };
+  return (
+    <div className={`heropanel equipslot entering eqnew eqminion${armed ? ' armed' : ''}`}>
+      <div className="eq-box">
+        {items.map((it, i) => (
+          <Token key={it.id} it={it} anchor={it.id === selectedId} armed={armed && it.id === selectedId} live={live} onHover={setHover} style={{ '--x': xy(i).x, '--y': xy(i).y, '--d': 56 } as CSSProperties} />
+        ))}
+        {items.some((it) => it.ready && it.aimed) && <span className="hplabel eq-word">Click a minion</span>}
+      </div>
+      {at && <div className="eqtip up" style={{ '--x': 0, '--y': xy(0).y - 38 } as CSSProperties}><Tip it={at} /></div>}
+      {children}
+      {seat && fits.length > 0 && createPortal(
+        <div className="eqpop" ref={popRef} style={{ '--n': fits.length, left: seat.x, top: seat.y } as CSSProperties} role="group" aria-label="Use on this minion">
+          <div className="eqpop-row">
+            {fits.map((it) => (
+              <Token key={it.id} it={it} anchor={false} armed={false} live={live} onHover={setPopHover} onUse={() => fireEquipmentOn(it, uid!)} style={{ '--d': 66 } as CSSProperties} />
+            ))}
+          </div>
+          <div className="eqpop-say">{popAt ? <Tip it={popAt} /> : null}</div>
+        </div>,
+        stageHost(),
+      )}
+    </div>
+  );
+}
+
+// ── PICK UP ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The next one to load after `id`, in held order, going round. `step` -1 goes back (the wheel). */
+export function nextReady(items: readonly EquipItem[], id: string | null, step: 1 | -1 = 1): EquipItem | null {
+  const n = items.length;
+  const from = items.findIndex((it) => it.id === id);
+  for (let i = 1; i <= n; i++) {
+    const it = items[(((from < 0 ? (step === 1 ? -1 : 0) : from) + step * i) % n + n) % n]!;
+    if (it.ready) return it;
+  }
+  return null;
+}
+
+function PickUp({ items, selectedId, armed, live, children }: Props): JSX.Element {
+  const [held, setHeld] = useState<string | null>(null);
+  const [hover, setHover] = useState(false);
+  const heldRef = useRef<string | null>(null);
+  const usesWas = useRef(0);
+  const tokenRef = useRef<HTMLDivElement>(null);
+  const pointer = useRef({ x: 0, y: 0 });
+  const rows = useRef(items);
+  rows.current = items;
+
+  const drop = useRef(() => {
+    heldRef.current = null;
+    equipCarry.on = false;
+    setHeld(null);
+  }).current;
+  const load = useRef((it: EquipItem | null, quiet = false) => {
+    if (!it) { drop(); return; }
+    heldRef.current = it.id;
+    usesWas.current = it.uses;
+    equipCarry.on = true;
+    setHeld(it.id);
+    const g = useGame.getState();
+    if (it.aimed) {
+      if (quiet) {
+        // Loading the next one is only a change of what you hold: no press spark, one soft click.
+        sfx.equipmentSelect(getEquipSlotConfig().selectVolume);
+        g.dispatch({ type: 'selectEquipment', equipmentId: it.id });
+        if (!useGame.getState().equipArmed) useGame.getState().armEquipment();
+      } else fireEquipment(it);
+    } else {
+      if (quiet) sfx.equipmentSelect(getEquipSlotConfig().selectVolume); else sfx.pulse();
+      if (g.equipArmed) g.armEquipment();
+    }
+  }).current;
+
+  const it = items.find((x) => x.id === held);
+  const uses = it?.uses ?? 0;
+  // After every change: used it? Load the next. Backed out (Escape, right click, a click on nothing)? Put it away.
+  useEffect(() => {
+    const id = heldRef.current;
+    if (id === null) return;
+    if (!live) { if (useGame.getState().equipArmed) useGame.getState().armEquipment(); drop(); return; }
+    const now = rows.current.find((x) => x.id === id);
+    if (!now) { drop(); return; }
+    if (now.uses < usesWas.current) { load(now.ready ? now : nextReady(rows.current, id), true); return; }
+    if (now.aimed && !useGame.getState().equipArmed) drop();
+  }, [items, armed, live, uses, load, drop]);
+  useEffect(() => () => { equipCarry.on = false; }, []);
+
+  useEffect(() => {
+    const move = (e: PointerEvent): void => { pointer.current = { x: e.clientX, y: e.clientY }; };
+    window.addEventListener('pointermove', move, { passive: true });
+    return () => { window.removeEventListener('pointermove', move); };
+  }, []);
+  useLayoutEffect(() => {
+    if (held === null) return;
+    let raf = 0;
+    const paint = (): void => {
+      raf = 0;
+      if (tokenRef.current) tokenRef.current.style.transform = `translate(${xToStage(pointer.current.x)}px, ${yToStage(pointer.current.y)}px)`;
+    };
+    paint();
+    const ask = (): void => { if (!raf) raf = requestAnimationFrame(paint); };
+    const cur = (): EquipItem | undefined => rows.current.find((x) => x.id === heldRef.current);
+    const wheel = (e: WheelEvent): void => {
+      const n = nextReady(rows.current, heldRef.current, e.deltaY > 0 ? 1 : -1);
+      if (n && n.id !== heldRef.current) load(n, true);
+    };
+    // One with no target is used by a click anywhere on the board.
+    let pressed = false;
+    const down = (e: PointerEvent): void => { if (e.button === 0) pressed = true; };
+    const up = (e: PointerEvent): void => {
+      const c = cur();
+      if (!pressed || e.button !== 0 || !c || c.aimed) return;
+      pressed = false;
+      if ((e.target as HTMLElement).closest?.('.equipslot')) return;
+      if ((e.target as HTMLElement).closest?.('.app') && !(e.target as HTMLElement).closest?.('button')) fireEquipment(c); else drop();
+    };
+    const back = (e: MouseEvent): void => { const c = cur(); if (!c || c.aimed) return; e.preventDefault(); e.stopPropagation(); drop(); };
+    const key = (e: KeyboardEvent): void => {
+      const c = cur();
+      if (e.key !== 'Escape' || !c || c.aimed || escapeHasOwner(useGame.getState())) return; // an aimed one is Recruit's to cancel
+      e.stopImmediatePropagation();
+      drop();
+    };
+    window.addEventListener('pointermove', ask, { passive: true });
+    window.addEventListener('wheel', wheel, { passive: true });
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointerup', up);
     window.addEventListener('contextmenu', back, true);
     window.addEventListener('keydown', key, true);
     return () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', close);
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', ask);
+      window.removeEventListener('wheel', wheel);
       window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointerup', up);
       window.removeEventListener('contextmenu', back, true);
       window.removeEventListener('keydown', key, true);
     };
-  }, [open]);
+  }, [held, load, drop]);
 
-  const ready = items.filter((it) => it.ready).length;
-  const charged = items.filter((it) => it.uses > 0).length;
-  const aiming = armed ? items.find((it) => it.id === selectedId) : undefined;
-  const faces = aiming ? [aiming] : items.slice(0, 4);
-  const at = open ? items.find((it) => it.id === hover) : undefined;
+  const ready = items.filter((x) => x.ready).length;
+  const top = it ?? items.find((x) => x.id === selectedId && x.ready) ?? nextReady(items, null) ?? items.find((x) => x.id === selectedId) ?? items[0];
+  if (!top) return <></>;
+  const after = it ? nextReady(items, it.id) : null;
+  const rest = Math.min(2, items.filter((x) => x.uses > 0 && x.id !== top.id).length);
   return (
-    <div className={`heropanel equipslot entering eqalt eqring${armed ? ' armed' : ready > 0 ? ' ready' : charged === 0 ? ' spent' : ''}${open ? ' open' : ''}`}>
-      <div className="eq-box" ref={boxRef}>
-        {open && <span className="eqr-disc" aria-hidden="true" />}
-        <span className="hpwrap" data-ping={PING_EQUIP}>
-          <button
-            type="button" className="heropowerbtn" data-spec="equipment" aria-expanded={open} disabled={!live}
-            aria-label={aiming ? say(aiming) : `Equipment: ${ready} ready`}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              if (e.button !== 0 || !live || armed) return;
-              pressing.current = !open;
-              setOpen(!open);
-            }}
-            onKeyDown={(e) => { if (e.key === 'Enter' && live) setOpen(!open); }}
-          >
-            <span className="hpb-glow" aria-hidden="true" />
-            <span className={`hpb-art eqr-faces n${faces.length}`} aria-hidden="true">
-              {faces.map((it) => <span key={it.id} className={`eqr-face${it.uses === 0 ? ' out' : ''}`}><Art it={it} /></span>)}
-            </span>
-          </button>
-        </span>
-        {open && items.map((it, i) => {
-          const s = ringSeat(i, items.length);
-          return (
-            <button
-              key={it.id} type="button" data-equip={it.id}
-              className={`eqr-item${stateOf(it, false)}${it.id === hover ? ' at' : ''}${it.amplified && it.uses > 0 ? ' amp' : ''}${items.length > 5 ? ' small' : ''}`}
-              style={{ '--x': s.x, '--y': s.y } as CSSProperties} aria-label={say(it)} aria-disabled={!it.ready}
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                if (e.button !== 0 || !it.ready) return;
-                setOpen(false);
-                fireEquipment(it);
-              }}
-              onKeyDown={(e) => { if (e.key === 'Enter' && it.ready) { setOpen(false); fireEquipment(it); } }}
-            >
-              <span className="eqr-pic"><Art it={it} /></span>
-              {it.uses > 0 && <><Coin it={it} /><Charges it={it} /></>}
-            </button>
-          );
-        })}
-        {open
-          ? <span className="eqr-word" aria-hidden="true">{at ? at.name : 'Pick one'}</span>
-          : <span className="hplabel eq-count">{aiming ? aiming.name : charged === 0 ? 'All used' : `${ready} ready`}</span>}
+    <div className={`heropanel equipslot entering eqnew eqpick${held !== null ? ' out armed' : ''}`}>
+      <div className="eq-box">
+        {Array.from({ length: rest }, (_, i) => <span key={i} className={`eqp-under u${i + 1}`} aria-hidden="true" />)}
+        <Token
+          it={top} anchor armed={false} live={live} style={{ '--x': 0, '--y': 0, '--d': 116 } as CSSProperties} onHover={(id) => setHover(id !== null)}
+          onUse={() => { if (heldRef.current !== null) { if (useGame.getState().equipArmed) useGame.getState().armEquipment(); drop(); } else load(top); }}
+        />
+        <span className="hplabel eq-word">{ready === 0 ? 'All used' : ready === 1 ? top.name : `${ready} ready`}</span>
       </div>
-      {at && <Tip it={at} />}
+      {hover && held === null && <div className="eqtip up" style={{ '--x': 0, '--y': -74 } as CSSProperties}><Tip it={top} /></div>}
       {children}
+      {it && createPortal(
+        <div className="eqp-hold" ref={tokenRef} aria-hidden="true">
+          <span className="eqp-pin"><Art it={it} /></span>
+          <span className="eqp-text"><b>{it.name}</b>{!it.aimed ? <i>Click the board</i> : null}</span>
+          {after && after.id !== it.id && <span className="eqp-next"><Art it={after} /></span>}
+        </div>,
+        stageHost(),
+      )}
     </div>
   );
+}
+
+export function EquipLayoutView({ layout, ...p }: Props & { layout: EqLayout }): JSX.Element | null {
+  if (layout === 'sockets') return <Sockets {...p} />;
+  if (layout === 'belt') return <Belt {...p} />;
+  if (layout === 'minion') return <MinionFirst {...p} />;
+  if (layout === 'pickup') return <PickUp {...p} />;
+  return null;
 }

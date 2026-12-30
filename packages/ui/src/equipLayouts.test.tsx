@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * THE TOOL HAND AND THE RING (Casey's ask 2026-12-30: "build tool hand and ring on a branch for me to test"). Driven through
- * the real store and reducer: whichever layout is on, using an Equipment picks it, and only it, and the effects' anchor
+ * THE FOUR EQUIPMENT TEST LAYOUTS (Casey 2026-12-30: "try some new concepts for me to test"). Driven through the real store
+ * and reducer: whichever layout is on, using an Equipment picks it, and only it, and the effects' anchor
  * (`.equipslot .heropowerbtn`) is there exactly once.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,7 +10,8 @@ import { createRun, equipmentChargesOf, type BoardCard, type RunState } from '@g
 import { StatusBar } from './StatusBar';
 import { useGame } from './store';
 import { mount, type Mounted } from './renderedText.mount';
-import { flickPick, handSeat, ringSeat } from './EquipLayouts';
+import { nextReady, socketSeat } from './EquipLayouts';
+import { equipCarry } from './equipCarry';
 import { equipItems } from './equipItems';
 import { setEquipLayout } from './equipLayoutConfig';
 
@@ -28,7 +29,7 @@ function holding(ids: string[], over: Partial<RunState> = {}): RunState {
   } as RunState;
 }
 let ui: Mounted;
-const show = (run: RunState): void => { act(() => { useGame.setState({ run, equipArmed: false, heroArmed: false }); }); ui.render(<StatusBar />); };
+const show = (run: RunState): void => { act(() => { useGame.setState({ run, showTitle: false, equipArmed: false, heroArmed: false }); }); ui.render(<StatusBar />); };
 const fire = (el: EventTarget, type: string, x = 0, y = 0): void => { act(() => { el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y })); }); };
 const item = (id: string): HTMLElement | null => ui.container.querySelector<HTMLElement>(`[data-equip="${id}"]`);
 const anchors = (): Element[] => [...ui.container.querySelectorAll('.equipslot .hpwrap .heropowerbtn')];
@@ -37,112 +38,137 @@ const st = () => useGame.getState();
 beforeEach(() => { ui = mount(<div />); });
 afterEach(() => { ui.unmount(); act(() => { setEquipLayout('slot'); }); });
 
-describe('the Tool hand', () => {
-  beforeEach(() => { act(() => { setEquipLayout('hand'); }); });
+const uses = (id: string): number => equipmentChargesOf(st().run, id);
+const card = (uid: string): HTMLElement => {
+  const zone = document.createElement('div');
+  zone.dataset.zone = 'warband';
+  zone.innerHTML = `<div class="row"><div class="card" data-uid="${uid}"></div></div>`;
+  document.body.appendChild(zone);
+  return zone.querySelector<HTMLElement>('.card')!;
+};
+afterEach(() => { document.querySelectorAll('[data-zone]').forEach((z) => z.remove()); });
 
-  it('pressing a card that wants a minion picks it and arms it, and spends nothing yet', () => {
+describe.each(['sockets', 'belt', 'minion', 'pickup'] as const)('%s', (layout) => {
+  beforeEach(() => { act(() => { setEquipLayout(layout); }); });
+
+  it('keeps one anchor, and one press on an aimed Equipment picks and arms it for free', () => {
     show(holding(['bloodpot', 'titan_hammer']));
     expect(anchors()).toHaveLength(1);
-    fire(item('titan_hammer')!, 'pointerdown');
-    expect(st().run.equipment!.selectedEquipmentId).toBe('titan_hammer');
+    const id = layout === 'pickup' ? 'bloodpot' : 'titan_hammer';
+    fire(item(id)!, 'pointerdown');
+    expect(st().run.equipment!.selectedEquipmentId).toBe(id);
     expect(st().equipArmed).toBe(true);
     expect(st().run.embers).toBe(20);
     expect(anchors()).toHaveLength(1);
-    expect(item('titan_hammer')!.querySelector('.heropowerbtn')).not.toBeNull();
-    fire(window, 'pointerup');
-    expect(st().equipArmed, 'a press with no drag stays armed for a click').toBe(true);
   });
 
-  it('a card with no target fires on release, once, and a short drag that comes home does not fire', () => {
-    show(holding(['bloodpot', 'summons']));
-    const uses = (): number => equipmentChargesOf(st().run, 'summons');
-    fire(item('summons')!, 'pointerdown');
-    expect(uses()).toBe(1);
-    fire(window, 'pointermove', 40, 0);
-    fire(window, 'pointermove', 0, 0);
-    fire(window, 'pointerup', 0, 0);
-    expect(uses(), 'dropped back on the fan').toBe(1);
-    fire(item('summons')!, 'pointerdown');
-    fire(window, 'pointerup');
-    expect(uses()).toBe(0);
-  });
-
-  it('a used card leaves the fan; with none left it says so, and the anchor stays', () => {
-    const run = holding(['bloodpot', 'titan_hammer']);
+  it('does nothing for a used one, outside the Shop phase, or without the Gold', () => {
+    const run = holding(['bloodpot']);
     run.equipment!.available[0]!.ownChargeSpent = true;
-    show(run);
-    expect(item('bloodpot')).toBeNull();
-    expect(item('titan_hammer')).not.toBeNull();
-    expect(anchors()).toHaveLength(1);
-    const none = holding(['bloodpot']);
-    none.equipment!.available[0]!.ownChargeSpent = true;
-    show(none);
-    expect(ui.container.querySelector('.eq-empty')?.textContent).toBe('All used');
-    expect(anchors()).toHaveLength(1);
-  });
-
-  it('one you cannot pay for does nothing when pressed', () => {
-    show(holding(['bloodpot', 'titan_hammer'], { embers: 0 }));
-    fire(item('titan_hammer')!, 'pointerdown');
-    expect(st().equipArmed).toBe(false);
-    expect(st().run.equipment!.selectedEquipmentId).toBe('bloodpot');
+    for (const r of [run, holding(['bloodpot'], { embers: 0 })]) {
+      show(r);
+      fire(item('bloodpot')!, 'pointerdown');
+      expect(st().equipArmed).toBe(false);
+    }
   });
 });
 
-describe('the Ring', () => {
-  beforeEach(() => { act(() => { setEquipLayout('ring'); }); });
-  const satchel = (): HTMLElement => anchors()[0] as HTMLElement;
+it('Sockets and Belt use one with no target on the press', () => {
+  for (const layout of ['sockets', 'belt'] as const) {
+    act(() => { setEquipLayout(layout); });
+    show(holding(['bloodpot', 'summons']));
+    fire(item('summons')!, 'pointerdown');
+    expect(uses('summons'), layout).toBe(0);
+    expect(uses('bloodpot')).toBe(1);
+  }
+});
 
-  it('opens on a press, and an item press picks and arms that one and closes it', () => {
-    show(holding(['bloodpot', 'titan_hammer']));
-    expect(item('titan_hammer')).toBeNull();
-    fire(satchel(), 'pointerdown');
-    expect(item('titan_hammer')).not.toBeNull();
+it('the Sockets never overlap and stay on the open stretch of the frame, for 1 to 7', () => {
+  for (let n = 1; n <= 7; n++) {
+    const s = Array.from({ length: n }, (_, i) => socketSeat(i, n));
+    s.slice(1).forEach((b, i) => { expect(b.y - s[i]!.y).toBeGreaterThan(b.d); });
+    expect(s[0]!.y - s[0]!.d / 2).toBeGreaterThan(-262);
+    expect(s[n - 1]!.y + s[n - 1]!.d / 2).toBeLessThan(116);
+  }
+});
+
+describe('Belt keys', () => {
+  const key = (k: string, on: EventTarget = window): void => { act(() => { on.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); }); };
+  it('1 to 7 use them, and typing in a box does not', () => {
+    act(() => { setEquipLayout('belt'); });
+    show(holding(['bloodpot', 'summons']));
+    const box = document.body.appendChild(document.createElement('input'));
+    box.focus();
+    key('2', box);
+    expect(uses('summons')).toBe(1);
+    box.remove();
+    key('5');
+    expect(st().equipArmed).toBe(false);
+    key('2');
+    expect(uses('summons')).toBe(0);
+  });
+});
+
+describe('Minion first', () => {
+  const pop = (): NodeListOf<HTMLElement> => document.querySelectorAll('.eqpop [data-equip]');
+  beforeEach(() => { act(() => { setEquipLayout('minion'); }); show(holding(['bloodpot', 'titan_hammer', 'summons'])); });
+
+  it('a click on a minion offers what may be used on it, and one press uses it there', () => {
+    const el = card('b');
+    fire(el, 'pointerdown', 5, 5);
+    fire(el, 'pointerup', 5, 5);
+    const ids = [...pop()].map((e) => e.dataset.equip);
+    expect(ids).toContain('titan_hammer');
+    expect(ids).not.toContain('summons');
+    fire([...pop()].find((e) => e.dataset.equip === 'titan_hammer')!, 'pointerdown');
+    expect(st().run.board[1]).toMatchObject({ attack: 50, health: 50 });
+    expect(st().run.board[0]!.attack).toBe(3);
+    expect(uses('titan_hammer')).toBe(0);
+  });
+
+  it('a drag never opens it, and Escape or a press elsewhere closes it', () => {
+    const el = card('b');
+    fire(el, 'pointerdown', 5, 5);
+    fire(el, 'pointerup', 80, 5);
+    expect(pop()).toHaveLength(0);
+    for (const close of [() => fire(document.body, 'pointerdown'), () => act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); })]) {
+      fire(el, 'pointerdown', 5, 5);
+      fire(el, 'pointerup', 5, 5);
+      expect(pop().length).toBeGreaterThan(0);
+      close();
+      expect(pop()).toHaveLength(0);
+    }
+  });
+});
+
+describe('Pick up', () => {
+  const held = (): string | undefined => document.querySelector('.eqp-text b')?.textContent ?? undefined;
+  beforeEach(() => { act(() => { setEquipLayout('pickup'); }); show(holding(['titan_hammer', 'bloodpot'])); });
+
+  it('loads the next one after each use', () => {
     fire(item('titan_hammer')!, 'pointerdown');
-    expect(item('titan_hammer')).toBeNull();
-    expect(st().run.equipment!.selectedEquipmentId).toBe('titan_hammer');
+    expect(held()).toBe('Titan Hammer');
+    expect(equipCarry.on).toBe(true);
+    act(() => { st().dispatch({ type: 'activateEquipment', targetUid: 'a' }); });
+    expect(st().run.board[0]!.attack).toBe(50);
+    expect(held()).toBe('Bloodpot');
     expect(st().equipArmed).toBe(true);
   });
 
-  it('Escape and a press elsewhere close it and use nothing', () => {
-    show(holding(['bloodpot', 'titan_hammer']));
-    fire(satchel(), 'pointerdown');
-    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
-    expect(item('bloodpot')).toBeNull();
-    fire(satchel(), 'pointerdown');
-    fire(document.body, 'pointerdown');
-    expect(item('bloodpot')).toBeNull();
-    expect(st().equipArmed).toBe(false);
+  it('is put away when the aim is cancelled, with nothing spent', () => {
+    fire(item('titan_hammer')!, 'pointerdown');
+    act(() => { st().armEquipment(); });
+    expect(held()).toBeUndefined();
+    expect(equipCarry.on).toBe(false);
+    expect(uses('titan_hammer')).toBe(1);
   });
 
-  it('one Equipment needs no ring: it is the ordinary slot', () => {
-    show(holding(['bloodpot']));
-    expect(ui.container.querySelector('.eqring')).toBeNull();
-    expect(ui.container.querySelector('.equipslot .eqname')?.textContent).toBe('Bloodpot');
-  });
-});
-
-describe('where things stand', () => {
-  it('a flick toward an item picks that item, for every count up to 7', () => {
-    for (let n = 2; n <= 7; n++) for (let i = 0; i < n; i++) {
-      const s = ringSeat(i, n);
-      expect(flickPick(s.x, s.y, n)).toBe(i);
-      expect(flickPick(s.x * 1.6, s.y * 1.6, n), 'a flick that overshoots').toBe(i);
-    }
-    expect(flickPick(10, 10, 5), 'still on the satchel').toBeNull();
-    expect(flickPick(500, 0, 5), 'far away').toBeNull();
-  });
-
-  it('the fan stays inside the strip left of the board', () => {
-    for (let n = 1; n <= 7; n++) for (let i = 0; i < n; i++) {
-      const s = handSeat(i, n);
-      expect(163 + s.x - 54).toBeGreaterThan(0);
-      expect(163 + s.x + 54).toBeLessThan(355);
-    }
-  });
-
-  it('each row is judged on its own, not on the selected one', () => {
-    const rows = equipItems(holding(['bloodpot', 'titan_hammer'], { embers: 1 }), false);
-    expect(rows.map((r) => [r.id, r.ready])).toEqual([['bloodpot', true], ['titan_hammer', false]]);
+  it('goes round the ready ones only', () => {
+    const run = holding(['bloodpot', 'titan_hammer', 'summons']);
+    run.equipment!.available[1]!.ownChargeSpent = true;
+    const items = equipItems(run, false);
+    expect(nextReady(items, 'bloodpot')!.id).toBe('summons');
+    expect(nextReady(items, 'summons')!.id).toBe('bloodpot');
+    expect(nextReady(items, 'bloodpot', -1)!.id).toBe('summons');
   });
 });

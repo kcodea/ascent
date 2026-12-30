@@ -6037,7 +6037,7 @@ export function Recruit() {
       if (!pt) return;
       const target = minionAt(pt.x, pt.y);
       const uid = target?.uid ?? null;
-      if (!equipCarry.on) pixiFx.setAimLine({ x: ox, y: oy }, { x: pt.x, y: pt.y }, !!target, getAimFxConfig()); // a carried Tool hand card IS the aim
+      if (!equipCarry.on) pixiFx.setAimLine({ x: ox, y: oy }, { x: pt.x, y: pt.y }, !!target, getAimFxConfig()); // a picked-up Equipment IS the aim
       if (uid !== lastUid) {
         lastUid = uid;
         dragStore.set({ aimTargetUid: uid }); // rare — only when you cross onto/off a different minion

@@ -180,16 +180,16 @@
 /* ── D. CLEAN (shipped 2026-12-30, Casey: "really sleek and clean") ──────────────────────────────────────────────────
    One rounded picture in one thin gold line. The name sits on the picture's own dark foot, so there is no second box; the
    coin and the charges are small and flat; the ready light follows the corners. The picker wears the same navy plate. */
-:root[data-eq-look="clean"] .equipslot:not(.eqalt) .hpwrap::before,
-:root[data-eq-look="clean"] .equipslot:not(.eqalt) .hpwrap::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: calc(24 * var(--u)); }
-:root[data-eq-look="clean"] .equipslot:not(.eqalt) .hpwrap::before { z-index: 0; background: var(--pill-navy-bot);
+:root[data-eq-look="clean"] .equipslot:not(.eqnew) .hpwrap::before,
+:root[data-eq-look="clean"] .equipslot:not(.eqnew) .hpwrap::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: calc(24 * var(--u)); }
+:root[data-eq-look="clean"] .equipslot:not(.eqnew) .hpwrap::before { z-index: 0; background: var(--pill-navy-bot);
   box-shadow: 0 0 0 calc(4 * var(--u)) rgba(0, 0, 0, 0.5), 0 calc(9 * var(--u)) calc(20 * var(--u)) calc(-4 * var(--u)) rgba(0, 0, 0, 0.75); }
-:root[data-eq-look="clean"] .equipslot:not(.eqalt) .hpwrap::after { z-index: 3; background: linear-gradient(180deg, transparent 52%, var(--pill-navy-bot) 90%);
+:root[data-eq-look="clean"] .equipslot:not(.eqnew) .hpwrap::after { z-index: 3; background: linear-gradient(180deg, transparent 52%, var(--pill-navy-bot) 90%);
   box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--ui-edge-main); }
-:root[data-eq-look="clean"] .equipslot:is(.ready, .armed):not(.eqalt) .hpwrap::after { box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--ui-edge-hi); }
-:root[data-eq-look="clean"] .equipslot:not(.eqalt) .heropowerbtn :is(.hpb-artwrap, .hpb-flash) { border-radius: calc(24 * var(--u)); }
-:root[data-eq-look="clean"] .statusbar .equipslot:not(.eqalt) .heropowerbtn .hpb-glow { inset: 0; border-radius: calc(24 * var(--u)); transform: none; }
-:root[data-eq-look="clean"] .statusbar .equipslot:not(.eqalt) .heropowerbtn:is(.ready, .armed) .hpb-glow {
+:root[data-eq-look="clean"] .equipslot:is(.ready, .armed):not(.eqnew) .hpwrap::after { box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--ui-edge-hi); }
+:root[data-eq-look="clean"] .equipslot:not(.eqnew) .heropowerbtn :is(.hpb-artwrap, .hpb-flash) { border-radius: calc(24 * var(--u)); }
+:root[data-eq-look="clean"] .statusbar .equipslot:not(.eqnew) .heropowerbtn .hpb-glow { inset: 0; border-radius: calc(24 * var(--u)); transform: none; }
+:root[data-eq-look="clean"] .statusbar .equipslot:not(.eqnew) .heropowerbtn:is(.ready, .armed) .hpb-glow {
   box-shadow: 0 0 calc(5 * var(--u)) calc(2 * var(--u)) var(--ui-edge-hi), 0 0 calc(24 * var(--u)) calc(6 * var(--u)) color-mix(in srgb, var(--pill-gold) 70%, transparent); }
 /* The hero power's round pulse and arc do not fit a square picture. */
 :root[data-eq-look="clean"] .statusbar .equipslot .heropowerbtn.ready::before,
@@ -214,7 +214,6 @@
   transform: translateY(calc(-36 * var(--u))) translate(calc(var(--eqn-x, 0) * 1px), calc(var(--eqn-y, 0) * 1px)) scale(var(--eqn-scale, 1)); }
 :root[data-eq-look="clean"] .statusbar .equipslot.spent .hplabel.eqname { color: var(--ui-muted); }
 :root[data-eq-look="clean"] .statusbar .equipslot .hplabel.sellwin { border: calc(1.5 * var(--u)) solid var(--eq-boost); border-radius: 999px; background: var(--pill-navy-bot); color: var(--eq-boost); bottom: calc(100% + 20 * var(--u)); }
-:root[data-eq-look="clean"] .statusbar .equipslot.eqhand .hplabel.sellwin { bottom: calc(100% + 46 * var(--u)); }
 /* The picker: the tooltip's navy panel, the name first, the cost as a small coin, a used one dimmed. */
 :root[data-eq-look="clean"] .equiprail-in { gap: 3px; padding: 6px; border-radius: 14px; background: var(--pill-plate); border: 1px solid var(--pill-edge); box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.75); }
 :root[data-eq-look="clean"] .equiprailbtn { gap: 10px; padding: 4px 8px 4px 4px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--pill-text); }

@@ -23,6 +23,7 @@ import { hideDragCursorVeil, showDragCursorVeil } from '../dragCursorVeil';
 import { sfx } from '../sfx';
 import { cardFxScale } from '../fx/cardScale';
 import { playDef } from '../fx/playDef';
+import { playGoldFountainAt } from '../goldFountain/fountainFx';
 import { playPlateCoalesce } from '../plateCoalesce';
 import { playPlateDissolve } from '../plateDissolve';
 import { stageHost, toScreen, toStage } from '../stage';
@@ -273,11 +274,12 @@ const plateRect = (el: HTMLElement): PlateBox | null => {
 };
 
 /** THE SALE (owner 2026-10-21, R-VERSUS-ROOM-SELL-01): the shop's sell, then the card forms back in the hand. The
- *  authored `coin` def bursts where the card left its seat (my own drop: where I let go), then the hand card is
+ *  Gold counter's fountain of coins leaps from where the card left its seat (my own drop: where I let go; the plain
+ *  `coin` def when the fountain cannot be drawn), then the hand card is
  *  conjured in place by the arcane plate coalesce, the same one a generated hand card plays. */
 function presentSale(el: HTMLElement, at: { x: number; y: number }, sound: boolean): void {
   if (sound) sfx.sell();
-  playDef('coin', { source: at, target: at, cursor: at });
+  if (!playGoldFountainAt(at)) playDef('coin', { source: at, target: at, cursor: at });
   // Hidden from this frame (the coalesce owns its reveal), formed once the coins have burst.
   el.style.setProperty('opacity', '0', 'important');
   window.setTimeout(() => {

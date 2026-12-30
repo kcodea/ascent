@@ -14,6 +14,7 @@ import { shopInputRapid } from '../fx/actionPressure';
 import { LITE_ART } from '../phoneArt';
 import { pixiFx } from '../pixiFx';
 import { canSpellEdge } from '../spellEdge/spellEdgeFx';
+import { stageScale } from '../stage';
 import coinUrl from './coin.webp';
 import { type Coin, type CoinPose, coinAt, COUNTER_R, drawGlint, drawLight, FOUNTAIN_FUEL, FOUNTAIN_KICK_MS, FOUNTAIN_MAX, fountainEnd, fountainKick, FRAMES, numberKick, throwCoins } from './fountainDraw';
 
@@ -24,7 +25,8 @@ const RAPID_RATE = 1.5;
 /** One picture on the sheet, and how much wider it is than the coin in it. */
 const CELL = 128, COLS = 8, ROOM = 1.14;
 
-interface Play { from: number; rate: number; coins: Coin[]; end: number }
+/** `spot`: no counter to leap out of, so it plays all in front, this far from the scene's middle. */
+interface Play { from: number; rate: number; coins: Coin[]; end: number; spot: { x: number; y: number } | null }
 interface Scene { stage: FireStage; back: Container; front: Container; cut: Graphics; sprites: Sprite[] }
 let scene: Scene | null = null, sheet: Texture[] | null = null, loading: Promise<void> | null = null, stop: (() => void) | null = null, clock = 0, seed = 0;
 const live: Play[] = [];
@@ -48,10 +50,13 @@ function build(): Scene {
   return { stage, back, front, cut, sprites };
 }
 
+/** On the page while coins fly over a menu: it lifts the effects canvas over the title screen (styles.css). */
+const OVER_MENU = 'coins-over-menu';
 const POSE: CoinPose = { x: 0, y: 0, r: 0, rot: 0, frame: 0, front: false, glint: 0 };
 let used = 0;
 function close(): void {
   stop?.(); stop = null;
+  document.body?.classList.remove(OVER_MENU);
   if (!scene) return;
   for (let i = 0; i < used; i++) scene.sprites[i]!.visible = false;
   used = 0;
@@ -67,10 +72,12 @@ function step(dt: number): void {
   let n = 0;
   for (const p of live) {
     const t = (clock - p.from) * p.rate;
-    drawLight(over, under, t, LITE_ART);
+    const { spot } = p;
+    if (spot) drawLight(over, over, t, LITE_ART, spot.x, spot.y + COUNTER_R); else drawLight(over, under, t, LITE_ART);
     for (const c of p.coins) {
       if (!coinAt(c, t, POSE)) continue;
-      const s = sprites[n++]!, home = POSE.front ? front : back;
+      const s = sprites[n++]!, home = spot || POSE.front ? front : back;
+      if (spot) { POSE.x += spot.x; POSE.y += spot.y; }
       if (s.parent !== home) home.addChild(s);
       s.texture = sheet[POSE.frame]!; s.visible = true;
       s.position.set(POSE.x, POSE.y); s.rotation = POSE.rot; s.scale.set((POSE.r * 2 * ROOM) / CELL);
@@ -93,22 +100,42 @@ function popNumber(el: HTMLElement, rate: number): void {
   pop = v.animate(Array.from({ length: 27 }, (_, i): Keyframe => ({ transform: `scale(${(i === 26 ? 1 : numberKick((FOUNTAIN_KICK_MS * i) / 26)).toFixed(4)})` })), { duration: FOUNTAIN_KICK_MS / rate, easing: 'linear' });
 }
 
+/** Room for one more, on a scene that is running. */
+function open(k: number): Scene {
+  scene ??= build();
+  if (!stop) { scene.stage.mount(k); clock = 0; stop = pixiFx.addUpdater(step); }
+  while (live.length >= LIVE_MAX) live.shift();
+  return scene;
+}
+function place({ stage }: Scene, k: number, x: number, y: number): void {
+  for (const box of [stage.overBox, stage.underBox]) { box.scale.set(k); box.position.set(x, y); }
+}
+const drawable = (): boolean => { if (!canSpellEdge()) return false; if (!sheet) void loadSheet(); return !!sheet; };
+
 /**
  * `gold` just came into the counter whose box on screen is `at`. False when it cannot be drawn (reduced motion, no canvas, no picture yet):
  * the caller plays the plain burst.
  */
 export function playGoldFountain(at: { left: number; top: number; width: number; height: number }, gold: number): boolean {
-  if (at.width <= 0 || !canSpellEdge()) return false;
-  if (!sheet) { void loadSheet(); return false; }
-  scene ??= build();
-  const k = at.width / (COUNTER_R * 2), y = at.top + at.height / 2, rate = shopInputRapid() ? RAPID_RATE : 1, { stage } = scene;
-  if (!stop) { stage.mount(k); clock = 0; stop = pixiFx.addUpdater(step); }
-  for (const box of [stage.overBox, stage.underBox]) { box.scale.set(k); box.position.set(at.left + at.width / 2, y); }
-  while (live.length >= LIVE_MAX) live.shift();
+  if (at.width <= 0 || !drawable()) return false;
+  const k = at.width / (COUNTER_R * 2), y = at.top + at.height / 2, rate = shopInputRapid() ? RAPID_RATE : 1;
+  place(open(k), k, at.left + at.width / 2, y);
   const coins = throwCoins(gold, seed++ % 7);
-  live.push({ from: clock, rate, coins, end: fountainEnd(coins, (window.innerHeight - y) / k) });
+  live.push({ from: clock, rate, coins, end: fountainEnd(coins, (window.innerHeight - y) / k), spot: null });
   const el = goldCounter();
   if (el) { jumpCounter(el, fountainKick, FOUNTAIN_KICK_MS, rate); popNumber(el, rate); }
+  return true;
+}
+
+/** The same burst where there is no counter: a card sold from its seat in a Versus room (R-VERSUS-ROOM-SELL-01). `at`: a point on screen.
+ *  False as above. */
+export function playGoldFountainAt(at: { x: number; y: number }): boolean {
+  if (!drawable()) return false;
+  const k = stageScale(), fresh = live.length === 0, s = open(k);
+  document.body.classList.add(OVER_MENU);
+  if (fresh) place(s, k, at.x, at.y);
+  const box = s.stage.overBox, coins = throwCoins(1, seed++ % 7);
+  live.push({ from: clock, rate: 1, coins, end: fountainEnd(coins, (window.innerHeight - at.y) / k), spot: { x: (at.x - box.x) / k, y: (at.y - box.y) / k } });
   return true;
 }
 

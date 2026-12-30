@@ -16,7 +16,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 
 vi.hoisted(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']; });
-const fx = vi.hoisted(() => ({ defs: [] as string[], coalesce: 0, dissolve: 0 }));
+const fx = vi.hoisted(() => ({ defs: [] as string[], coalesce: 0, dissolve: 0, fountain: false, fountains: [] as { x: number; y: number }[] }));
+vi.mock('../goldFountain/fountainFx', async (orig) => ({ ...(await orig<typeof import('../goldFountain/fountainFx')>()), playGoldFountainAt: (at: { x: number; y: number }) => { if (fx.fountain) fx.fountains.push(at); return fx.fountain; } }));
 vi.mock('../fx/playDef', async (orig) => ({ ...(await orig<typeof import('../fx/playDef')>()), playDef: (id: string) => { fx.defs.push(id); return null; } }));
 vi.mock('../plateCoalesce', async (orig) => ({ ...(await orig<typeof import('../plateCoalesce')>()), playPlateCoalesce: () => { fx.coalesce++; } }));
 vi.mock('../plateDissolve', async (orig) => ({ ...(await orig<typeof import('../plateDissolve')>()), playPlateDissolve: () => { fx.dissolve++; } }));
@@ -43,7 +44,7 @@ const roomOf = (members: ReturnType<typeof member>[]): Room =>
 const realRect = Element.prototype.getBoundingClientRect;
 const realAnimate = (Element.prototype as { animate?: unknown }).animate;
 beforeEach(() => {
-  fx.defs = []; fx.coalesce = 0; fx.dissolve = 0;
+  fx.defs = []; fx.coalesce = 0; fx.dissolve = 0; fx.fountain = false; fx.fountains = [];
   // jsdom lays nothing out: every card is a 100x140 box (the seats up top, the hand below), and animate() exists.
   Element.prototype.getBoundingClientRect = function (this: Element) {
     const seat = (this as HTMLElement).closest('.vspcard[data-seat]') as HTMLElement | null;
@@ -101,6 +102,17 @@ describe('the seat moves present like the shop (R-VERSUS-ROOM-SELL-01, -PLAY-01,
       expect(fx.coalesce).toBe(0);
       act(() => { vi.advanceTimersByTime(300); });
       expect(fx.coalesce).toBe(1);
+    } finally { ui.unmount(); }
+  });
+
+  it('the coins are the Gold counter\'s fountain; the plain burst only when it cannot be drawn', () => {
+    vi.useFakeTimers(); fx.fountain = true;
+    const ui = enter([member('host', 'p1'), member('me', 'spectator')]);
+    try {
+      setRoom([member('host', 'spectator'), member('me', 'spectator')]);
+      expect(fx.fountains).toHaveLength(1);
+      expect(sfx.sell).toHaveBeenCalledTimes(1);
+      expect(fx.defs).not.toContain('coin');
     } finally { ui.unmount(); }
   });
 

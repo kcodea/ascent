@@ -61,16 +61,16 @@ export function fountainEnd(coins: readonly Coin[], drop: number): number {
   return end;
 }
 
-/** The light: a swell behind the counter as they leave it, and sparks off its top edge. */
-export function drawLight(over: FireBuf, under: FireBuf, t: number, lite = false): void {
-  glow(under, 0, -30, 130, 0.5, 0.7 * seg(t, 0, 60) * (1 - seg(t, 60, 400)));
+/** The light: a swell behind the counter as they leave it, and sparks off its top edge. `x`, `y`: the counter's middle. */
+export function drawLight(over: FireBuf, under: FireBuf, t: number, lite = false, x = 0, y = 0): void {
+  glow(under, x, y - 30, 130, 0.5, 0.7 * seg(t, 0, 60) * (1 - seg(t, 60, 400)));
   const n = lite ? 8 : 16, b = (t - 70) / 1000;
   if (b <= 0) return;
   for (let k = 0; k < n; k++) {
     const u = b / (0.28 + 0.3 * rnd(k, 20));
     if (u >= 1) continue;
     const a = -PI / 2 + (rnd(k, 21) - 0.5) * 2.64, s = 420 * (0.4 + 0.8 * rnd(k, 22)), q = (3.4 + 5 * rnd(k, 23)) * (1 - 0.6 * u);
-    glow(over, Math.cos(a) * s * b, Math.sin(a) * s * b - COUNTER_R + 0.25 * PULL * b * b, q, 0.75 + 0.25 * (k % 2), 1 - u * u);
+    glow(over, x + Math.cos(a) * s * b, y + Math.sin(a) * s * b - COUNTER_R + 0.25 * PULL * b * b, q, 0.75 + 0.25 * (k % 2), 1 - u * u);
   }
 }
 /** A coin's face catching the light. */

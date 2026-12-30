@@ -111,6 +111,7 @@ import { SPEC as LungeSpec } from './LungeTuner';
 import { SPEC as PlateCoalesceSpec } from './PlateCoalesceTuner';
 import { SPEC as PlateDissolveSpec } from './PlateDissolveTuner';
 import { SPEC as FreeFallSpec } from './FreeFallTuner';
+import { SPEC as TripleSpec } from './TripleTuner';
 import { SPEC as HandSummonSpec } from './HandSummonTuner';
 import { SPEC as DuosPassSpec } from './versus/DuosPassTuner';
 import { SPEC as RefreshSpec } from './RefreshTuner';
@@ -231,6 +232,7 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   PlateCoalesceSpec,
   PlateDissolveSpec,
   FreeFallSpec,
+  TripleSpec,
   HandSummonSpec,
   DuosPassSpec,
   RefreshSpec,

@@ -446,14 +446,15 @@ export const GILDING_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Michael, 2026-12-30, with the settings of the build he chose on the page "The triple"', quote: 'ok lets lock this in' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-30, after trying it at 190% in the game', quote: 'raise to 205%' },
       { kind: 'owner-chat', ref: 'Michael, 2026-12-30, the sounds', quote: 'we have sound effects built into the original, can we use those and time them with this new effect' },
       { kind: 'owner-chat', ref: 'Michael, 2026-12-30, lightning', quote: 'i do not and will not like anything with those effects' },
-      { kind: 'code', ref: 'packages/ui/src/gildBraid/ (braidDraw, braidFx, braidSound); packages/ui/src/gildTrail.ts; packages/ui/src/gildTrailSources.ts; packages/ui/src/Recruit.tsx (measureGildCopy, gildUnseenAt)' },
+      { kind: 'code', ref: 'packages/ui/src/gildBraid/ (braidConfig, braidDraw, braidFx, braidSound); packages/ui/src/gildTrail.ts; packages/ui/src/gildTrailSources.ts; packages/ui/src/Recruit.tsx (measureGildCopy, gildUnseenAt)' },
     ],
     currentBehaviour:
       'Since 2026-12-30. Before, a Discover pick or a summoned copy threw its trail from the middle of the screen, and a second set finished by the same '
       + 'action showed nothing. The two promises (every set plays; an unseen copy starts at the end of the warband) are assumptions the owner was told about, not his own words. '
-      + 'Reduced motion skips the effect and just shows the card. The Ancients still use the older gild-trail effect. The pure timing, sources and sounds are pinned; the picture was checked on film.',
+      + 'Reduced motion skips the effect and just shows the card. The speed is 205% (gold at 0.66 s); the DEV Triple panel moves it. The Ancients still use the older gild-trail effect. The pure timing, sources and sounds are pinned; the picture was checked on film.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/gildBraid/gildBraid.test.ts', 'packages/ui/src/gildTrail.test.ts', 'packages/ui/src/gildTrailSources.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
 ];

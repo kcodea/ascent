@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FireBuf, frag } from '../felFire/fireMesh';
+import { BRAID_SPEED, braidConfig, resetBraidConfig, setBraidValue } from './braidConfig';
 import { BRAID_CLIPS, braidCues, IMPACT_LEAD } from './braidSound';
 import { BRAID_FUEL, BRAID_MAX, braidTimes, copyLook, drawBraid, lightAt, planBraid, type Place } from './braidDraw';
 
@@ -8,12 +9,18 @@ const P: Place[] = [{ x: 500, y: 560, hand: false }, { x: 900, y: 560, hand: fal
 const read = (f: string): string => readFileSync(new URL(f, import.meta.url), 'utf8');
 
 describe('three become one (R-FX-TRIPLE-BRAID-01)', () => {
-  it('turns gold at 0.71 s, as locked: no slower than the trail it replaces', () => {
+  it('turns gold at 0.66 s, at the 205% he set', () => {
     const t = braidTimes(3);
-    expect(Math.round(t.gild)).toBe(709);
-    expect(t.leave.map(Math.round)).toEqual([21, 97, 173]);
-    expect(t.end).toBeLessThan(1200);
+    expect(Math.round(t.gild)).toBe(658);
+    expect(t.leave.map(Math.round)).toEqual([20, 90, 160]);
+    expect(t.end).toBeLessThan(1100);
     expect(braidTimes(2).gild).toBeLessThan(t.gild);
+  });
+  it('the speed moves everything together: the copies, the gold and the sounds', () => {
+    setBraidValue('speed', 190);
+    try { expect(Math.round(braidTimes(3).gild)).toBe(709); expect(braidCues(3)[3]!.at + IMPACT_LEAD).toBe(braidTimes(3).gild); }
+    finally { resetBraidConfig(); }
+    expect(braidConfig()).toEqual(BRAID_SPEED);
   });
   it('each light leaves from its own copy, and all meet in the card as it turns gold', () => {
     const pl = planBraid(3);

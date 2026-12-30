@@ -3,16 +3,15 @@
  * shrinks into a light. The lights wrap round each other once on the way to the hand, a ribbon of light and a little of the Rise vapor
  * behind each, and the Gilded card lights up where they meet.
  *
- * Every number is his page's own (its `Copy my build`), in the page's ms, played at `BRAID.pace`. The unit is a px of a 1920 x 1080
+ * Every number is his page's own (its `Copy my build`), in the page's ms, played at `braidPace()` (`braidConfig.ts`). The unit is a px of a 1920 x 1080
  * table. Nothing here knows about the game: the picture is a pure function of time, so it looks the same at any frame rate.
  */
 import { type FireBuf, type Fuel, R } from '../felFire/fireMesh';
+import { braidConfig } from './braidConfig';
 
+/** Page ms per real ms. */
+export const braidPace = (): number => braidConfig().speed / 100;
 export const BRAID = {
-  /** 190%: page ms per real ms. */
-  pace: 1.9,
-  /** Page ms between one copy turning to light and the next. */
-  gap: 144,
   /** Page ms on the road, and how long a copy takes to turn. */
   road: 960, turn: 120,
   bow: -90, turns: 0.9 * 1.25, across: 64 * 2.05, along: 22 * 2.05, arc: 0.8,
@@ -27,12 +26,12 @@ export interface Place { x: number; y: number; hand: boolean; tilt?: number; s?:
 export interface Plan { n: number; /** When each copy turns. */ a: number[]; gild: number; out: number; end: number }
 /** Page ms. `n` copies. */
 export function planBraid(n: number): Plan {
-  const a = Array.from({ length: n }, (_, i) => 40 + i * BRAID.gap), gild = a[n - 1]! + 60 + BRAID.road;
+  const gap = braidConfig().gap * 0.8, a = Array.from({ length: n }, (_, i) => 40 + i * gap), gild = a[n - 1]! + 60 + BRAID.road;
   return { n, a, gild, out: gild + 260, end: gild + 880 };
 }
 /** Real ms at 1x: each copy leaving, all of them gone, the card turning gold, and the last of it. */
 export function braidTimes(n: number): { leave: number[]; gone: number; gild: number; end: number } {
-  const p = planBraid(n), k = BRAID.pace;
+  const p = planBraid(n), k = braidPace();
   return { leave: p.a.map((a) => a / k), gone: (p.a[n - 1]! + BRAID.turn) / k, gild: p.gild / k, end: p.end / k };
 }
 

@@ -16,7 +16,8 @@ vi.mock('./felFire/fireMesh', async (load) => {
 vi.mock('pixi.js', async (load) => ({ ...(await load<object>()), Container: class { scale = { set: () => undefined }; addChild(): void { /* */ } destroy(): void { /* */ } } }));
 vi.mock('./cardFollow', () => ({ CardFollow: { of: () => ({ now: { x: 160, y: 280, s: 1, tilt: 0 }, get gone() { return fx.gone; }, update() { return this; } }) } }));
 
-import { BRAID_NEXT, braidsLive, clearBraids } from './gildBraid/braidFx';
+import { braidsLive, clearBraids } from './gildBraid/braidFx';
+import { BRAID_SPEED } from './gildBraid/braidConfig';
 import { braidTimes } from './gildBraid/braidDraw';
 import { playGildTrail } from './gildTrail';
 
@@ -50,8 +51,8 @@ describe('playGildTrail (R-FX-TRIPLE-BRAID-01)', () => {
     const a = goldCard(), b = goldCard();
     playGildTrail(THREE, a, 0); playGildTrail(THREE, b, 1);
     run(gold + 15); expect([hidden(a), hidden(b)]).toEqual([false, true]);
-    run(BRAID_NEXT); expect(hidden(b)).toBe(false);
-    expect(fx.sounds).toEqual([[3, 0], [3, BRAID_NEXT]]);
+    run(BRAID_SPEED.next); expect(hidden(b)).toBe(false);
+    expect(fx.sounds).toEqual([[3, 0], [3, BRAID_SPEED.next]]);
   });
   it('a stopped clock, leaving the Shop, a tap and the card being played each end with the card in sight', () => {
     const wall = goldCard(); playGildTrail(THREE, wall); vi.advanceTimersByTime(6000); expect(hidden(wall)).toBe(false);

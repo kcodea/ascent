@@ -15,10 +15,9 @@ import { pixiFx } from '../pixiFx';
 import { sfx } from '../sfx';
 import { rectToStage, stageHost, toScreen, toStage } from '../stage';
 import type { GildSource } from '../gildTrailSources';
-import { BRAID, BRAID_FUEL, BRAID_MAX, braidTimes, copyLook, drawBraid, goldScale, planBraid, type Place } from './braidDraw';
+import { braidConfig } from './braidConfig';
+import { BRAID_FUEL, BRAID_MAX, braidPace, braidTimes, copyLook, drawBraid, goldScale, planBraid, type Place } from './braidDraw';
 
-/** A second set finished by the same action waits this long (ms at 1x), so each can be seen. */
-export const BRAID_NEXT = 420;
 /** A card on a 1920 x 1080 table: how wide its plate (hand) or frame (board) is, how wide its own box is, and how far the middle of its
  *  shape lies below the middle of that box. A copy's pictures may not be laid out yet, so its place comes from its box alone. */
 const REF = { hand: { shape: 224, box: 149, drop: 62.5 }, board: { shape: 175, box: 142, drop: -1.5 } };
@@ -77,6 +76,15 @@ function stand(s: GildSource): Ghost | null {
 /** The turn of a card in the fan, radians. */
 function turnOf(el: HTMLElement): number { const m = /^matrix\(([^,]+),([^,]+)/.exec(getComputedStyle(el).transform); return m ? Math.atan2(+m[2]!, +m[1]!) : 0; }
 
+/** DEV: the last set played, for the Triple panel. */
+let last: { sources: readonly GildSource[]; uid: string | undefined } | null = null;
+export function replayLastBraid(): boolean {
+  const card = last?.uid ? document.querySelector<HTMLElement>(`:is([data-zone="hand"], [data-zone="warband"]) .card[data-uid="${CSS.escape(last.uid)}"]`) : null;
+  if (!last || !card) return false;
+  clearBraids();
+  return playBraid(last.sources, card);
+}
+
 export interface BraidOpts { /** Which set of the same action this is. */ index?: number }
 /**
  * Play one set: its copies into `card`, the real Gilded card. False when nothing could be drawn (the card then simply shows).
@@ -96,7 +104,8 @@ export function playBraid(sources: readonly GildSource[], card: HTMLElement, o: 
     const p = g?.place ?? { x: src.x, y: src.y, hand: false, tilt: 0, s: size, bare: true };
     return { ...p, x: p.x / scale, y: p.y / scale, s: (p.s ?? 1) / size };
   });
-  const plan = planBraid(P.length), stage = pool.pop() ?? new Stage(), pace = BRAID.pace, wait = (o.index ?? 0) * BRAID_NEXT * pace, look = { s: 1, a: 1, hot: 0, glow: 0 };
+  const plan = planBraid(P.length), stage = pool.pop() ?? new Stage(), pace = braidPace(), wait = (o.index ?? 0) * braidConfig().next * pace, look = { s: 1, a: 1, hot: 0, glow: 0 };
+  if (import.meta.env.DEV) last = { sources, uid: card.dataset.uid };
   // `!important`: a new card mounts with an entrance of its own that animates `opacity`.
   card.style.setProperty('opacity', '0', 'important');
   let t = -wait, seen = 1, shown = false, done = false;
@@ -146,7 +155,7 @@ export function playBraid(sources: readonly GildSource[], card: HTMLElement, o: 
   return true;
 }
 /** How long the rows hold still for the copies standing in them, real ms (`rowSlide.ts` `holdSlides`). */
-export const braidHoldMs = (copies: number, sets = 1): number => braidTimes(copies).gone + (sets - 1) * BRAID_NEXT;
+export const braidHoldMs = (copies: number, sets = 1): number => braidTimes(copies).gone + (sets - 1) * braidConfig().next;
 /** End every one now, its card in sight: leaving the Shop, a reset. */
 export function clearBraids(): void { for (const end of [...live]) end(); }
 

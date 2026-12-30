@@ -1109,6 +1109,8 @@ over 6.25 ms down 39%, combat 18%).
   cursor on the element under the pointer (`aimCursorHide.ts`).
 - **Warm GPU layers behind the boot splash on desktop** (`bootWarm.ts`), keep the ranked gate layer for the session;
   phones stay lazy.
+- **A linked program is not ready until it has been drawn**, once per canvas and on the real canvas (R-PERF-FX-FIRST-DRAW-01). A side texture
+  does not count.
 - **Harness trap:** a CDP `Runtime.evaluate` appears as `EvaluateScript` with no URL. Check for a
   `blink.mojom.DevToolsSession` parent before blaming the page.
 

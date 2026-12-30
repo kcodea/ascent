@@ -24392,4 +24392,24 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms in code from 2026-12-29 (before that the canvas stopped at 1920 x 1200 pixels). PARTIAL: the tests hold the sizes; the frame rate at 1440p and 4K can only be measured on a real graphics card.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/awakening/sharpness.test.ts', 'packages/ui/src/artMaxSize.test.ts'], lastVerifiedAt: '2026-12-29' },
   },
+  {
+    id: 'R-PERF-FX-FIRST-DRAW-01',
+    title: 'A board effect is drawn once while the game loads, so its first play never freezes',
+    statement:
+      'Building an effect\'s GPU program is not enough to make it ready: the graphics driver finishes the program at its first draw, separately for '
+      + 'each canvas, and the page waits for it. So each canvas the shared board effects use draws them once, too faint to see, as soon as '
+      + 'their program is built. On desktop the boot splash waits for that (up to its usual cap). The draw goes to the real canvas, '
+      + 'because one into a small side texture does not prepare it. Nothing of it is left on the board.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, the short freeze on the first Choose One pick, 2026-12-29', quote: 'Let’s chase it down. Might as well' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/moveFx.ts (drawOnce, warmLooks, whenLooksDrawn); packages/ui/src/bootWarm.ts' },
+    ],
+    example: 'The first Apples or Crest of the Climb of a session froze for 0.1 to 0.2 s on a gaming PC, and no later one did.',
+    currentBehaviour:
+      'Conforms from 2026-12-29 for the shared board effects (moveFx). PARTIAL: most other effect families are only built at boot, not drawn. Measured on a cloud machine '
+      + 'without a graphics card, where the freeze is much longer: Apples 4.1 to 8.4 s before and 0.23 s after, an aimed Crest of the Climb 7.8 s before and 0.58 s after. Not yet timed on a real card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/warmDraw.test.ts', 'packages/ui/src/bootWarm.test.ts'], lastVerifiedAt: '2026-12-29' },
+  },
 ];

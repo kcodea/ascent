@@ -26,6 +26,7 @@ import { LITE_ART } from './phoneArt';
 import { prewarmSimWorker } from './simWorker/client';
 import { warmMedallion } from './fx/milestoneCoin';
 import { whenFxPrewarmed } from './fx/playDef';
+import { whenLooksDrawn } from './moveFx/moveFx';
 import { warmDiscoverFxNow } from './pixiFx';
 import { wipeFx } from './wipeFx';
 import { gateFx } from './rankedGate/gateFx';
@@ -43,6 +44,7 @@ export function bootWarm(capMs = BOOT_WARM_CAP_MS): Promise<void> {
   gateFx.warm();
   const all = Promise.all([
     whenFxPrewarmed(),
+    whenLooksDrawn(), // linked is not enough: the first draw is what finishes a program (R-PERF-FX-FIRST-DRAW-01)
     warmDiscoverFxNow(),
     wipeFx.ready(),
     gateFx.ready(),

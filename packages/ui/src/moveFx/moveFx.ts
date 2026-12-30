@@ -5,12 +5,14 @@
  */
 import { cardCentre, frameBox } from '../shardStream/cardCut';
 import { CardFollow } from '../cardFollow';
+import { whenLinksDrained } from '../fx/backgroundLink';
 import { unitSelector } from '../fx/combatAnchors';
 import { combatHeld } from '../combatHold';
 import { moveCard, FireStage } from '../felFire/fireStage';
 import { lensFilter, openLens } from '../glassLens';
 import { LITE_ART } from '../phoneArt';
 import { pixiFx } from '../pixiFx';
+import type { FxSlot } from '../fx/def';
 import { stageHost, xToStage, yToStage } from '../stage';
 import { K, Pen } from '../tribeBuff/tribeMesh';
 import { type Faces, facesIn } from './faces';
@@ -478,7 +480,27 @@ export function playSold(sold: LookEnd | null | undefined, at: { x: number; y: n
 export function clearLooks(): void { for (const p of [...live]) p.end(); }
 
 let warmed = false;
-/** WARM-UP, once at boot: one surface built, its shaders linked, both lenses made and each button's flat light painted. */
+let drawn: () => void = () => {};
+const drawnOnce = new Promise<void>((r) => { drawn = r; });
+/** Resolves once the effects have been drawn on the canvas over the board, so nothing is left for a first play. The boot splash waits on it. */
+export const whenLooksDrawn = (): Promise<void> => drawnOnce;
+/** One all but clear speck on that canvas for two frames. A linked program is not finished yet: the driver builds the rest at its first DRAW, for exactly
+ *  that canvas (a draw into a small texture does not count, measured), and the page waits for it (R-PERF-FX-FIRST-DRAW-01). */
+function drawOnce(slot: FxSlot, done?: () => void): void {
+  const idle = slot === 'above' ? poolAbove : pool, s = idle.pop() ?? new FireStage(MOVE_FUEL);
+  const layer = slot === 'under' ? s.under : s.over, off = pixiFx.mountLayer(slot === 'under' ? s.underBox : s.overBox, slot);
+  layer.buf.reset();
+  layer.buf.q(0, 8, 8, 8, 8, 0, 1, 0.004, 1); // fainter is skipped
+  layer.commit();
+  let frames = 0;
+  const stop = pixiFx.addUpdater(() => {
+    if (++frames < 3) return; // it runs before the frame is drawn, so two have been
+    stop(); off(); s.unmount();
+    if (idle.length < POOL_MAX) idle.push(s); else s.destroy();
+    done?.();
+  });
+}
+/** WARM-UP, once at boot: one surface built, its shaders linked and then drawn once on each canvas, both lenses made and each button's flat light painted. */
 export function warmLooks(): void {
   if (warmed || typeof document === 'undefined') return;
   warmed = true;
@@ -486,7 +508,10 @@ export function warmLooks(): void {
   setTimeout(stage, 0);
   if (!LITE_ART) setTimeout(() => { lensFilter(RING); lensFilter(DOME); }, 0);
   pixiFx.onRendererReady((renderer, slot) => {
-    setTimeout(() => { if (slot === 'above') { stage(poolAbove).over.link(renderer); return; } (slot === 'under' ? stage().under : stage().over).link(renderer); }, 0);
+    setTimeout(() => {
+      (slot === 'above' ? stage(poolAbove).over : slot === 'under' ? stage().under : stage().over).link(renderer);
+      void whenLinksDrained().then(() => drawOnce(slot, slot === 'over' ? drawn : undefined));
+    }, 0);
   });
   void import('../combatHardStop').then((m) => { m.onCombatHardStop(clearLooks); });
 }

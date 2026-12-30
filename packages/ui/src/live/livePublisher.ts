@@ -34,6 +34,7 @@ import { VERSUS_EMOTE_EVENT, type VersusEmoteMessage } from '../versus/versusEmo
 import { openCfPublisher, type CfListing, type CfPublisher, type LiveWatcher } from './liveCf';
 import { lobbyLivePublishUrl } from '../versus/versusRemote';
 import { sessionGame, sessionLiveTarget } from '../session/sessionRemote';
+import { pendingSetId } from '../locationReveal/pendingLocation';
 import { currentRankOf } from '../rank/rankSource';
 import { receivePingEvent, setPingSession } from '../pings/pingRuntime';
 import { receiveLobbyChatEvent, setLobbyChatCompany, setLobbyChatSession, useLobbyChat } from '../lobbyChat/lobbyChatStore';
@@ -81,7 +82,7 @@ function myHeroFrame(st: LiveStoreSlice): HeroSelectFrame | null {
   const g = useGame.getState();
   if (!st.heroChoices?.length) return null;
   // The ranked entry's re-roll is spent with the entry; one left only while it is unused (the screen shows the button).
-  return heroSelectFrame({ offer: st.heroChoices, picked: useOwnHeroPick.getState().heroId, reroll: g.heroReroll, canReroll: !g.heroReroll, mode: 'lobby' });
+  return heroSelectFrame({ offer: st.heroChoices, picked: useOwnHeroPick.getState().heroId, reroll: g.heroReroll, canReroll: !g.heroReroll, mode: 'lobby', setId: pendingSetId(g) });
 }
 const placementOf = (run: RunState): number | null => run.lobby?.seats.find((s) => s.id === 's0')?.placement ?? null;
 

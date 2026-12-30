@@ -1496,6 +1496,9 @@ export interface RunState {
    *  (owner 2026-12-05, R-CONDUCTOR-PER-PLAYED-01; until then every Shout trigger stepped it), and every Conductor's
    *  Shout grants adjacent minions +(2+this)/+(2+this) (× 2 Gilded), wherever that Conductor is. Absent-safe. */
   conductorBuff?: number;
+  /** ORCHESTRAL (Season 1, R-S6-ORCHESTRAL-01): how many times "Improve your Orchestral minions" has happened this run (a
+   *  Gilded one counts 2). Each Orchestral minion gives its printed amount plus its OWN improve amount for each. */
+  orchestralImproves?: number;
   /** Run-wide Magnetic/Attachment aura (Scrap Herald): your Magnetic minions get +magneticBuyAtk/+magneticBuyHp
    *  everywhere — baked in on creation, re-applied on Reborn/summon. The only tribe-style aura with a Health half. */
   magneticBuyAtk: number;
@@ -1560,6 +1563,8 @@ export interface RunState {
    *  2026-10-24): folded from `improve` events carrying `conductor`; cleared at settle, where the player's REAL
    *  growth lands through `playerShoutCarry.conductorBuff`. Display-only (read via `conductorBuffLive`). */
   fxConductorPreview?: { player: number; enemy: number };
+  /** The same for Orchestral improves (a count), from `improve` events carrying `orchestral`. Read via `orchestralImprovesLive`. */
+  fxOrchestralPreview?: { player: number; enemy: number };
   /** TRANSIENT combat-replay preview of FRIENDLY deaths this fight — Cindara's Hoard Avenge (4) tracker ticks
    *  live as her minions fall, instead of being blank in the shop (deaths are combat-internal; there is no run
    *  total). Reset at settle like its spell-cast sibling, so it can never leak into the next fight — a fresh
@@ -3352,7 +3357,7 @@ export type Action =
   /** Combat replay: Blade Mastery attacks so far this fight (Gorun). */
   | { type: 'combatBladeAttackPreview'; count: number }
   /** Combat replay: Squirl Scout's run-wide snowball grown so far this fight (R-TEXT-11). */
-  | { type: 'combatScoutPreview'; amount: number; conductor?: number; conductorEnemy?: number }
+  | { type: 'combatScoutPreview'; amount: number; conductor?: number; conductorEnemy?: number; orchestral?: number; orchestralEnemy?: number }
   | { type: 'buy'; uid: string }
   /** Recruit your hero's HENCHMAN for its current (decayed) cost — once per run. See `henchmanCostOf`. */
   | { type: 'buyHenchman' }

@@ -16,6 +16,7 @@ export const EMPTY_SIDE: Readonly<CombatSideState> = Object.freeze({
   impAtk: 0,
   impHp: 0,
   conductorBuff: 0,
+  orchestralImproves: 0,
   fodderConsumedAtk: 0,
   fodderConsumedHp: 0,
   beastBuyAtk: 0,

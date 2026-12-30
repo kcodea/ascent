@@ -125,6 +125,7 @@ export function enemyScalersOf(e: CombatSideState): EnemyScalers | undefined {
     beastsPlayed: e.beastsPlayed,
     deathrattles: e.deathrattles,
     conductorBuff: e.conductorBuff ?? 0,
+    ...(e.orchestralImproves ? { orchestralImproves: e.orchestralImproves } : {}),
     spellsCast: e.spellsCast ?? 0,
     rubyCasts: e.rubyCasts ?? 0,
     spiritsPlayed: e.spiritsPlayed ?? 0,
@@ -144,7 +145,7 @@ export function enemyScalersOf(e: CombatSideState): EnemyScalers | undefined {
     ...(e.whisperImprove && Object.keys(e.whisperImprove).length > 0 ? { whisperImprove: { ...e.whisperImprove } } : {}),
   };
   const pair = (p: { attack: number; health: number }): boolean => !!(p.attack || p.health);
-  const any = pair(out.spellPower) || out.spellsThisTurn > 0 || (out.shopSpellsThisTurn ?? 0) > 0 || out.beastsPlayed > 0 || out.deathrattles > 0 || out.conductorBuff > 0
+  const any = pair(out.spellPower) || out.spellsThisTurn > 0 || (out.shopSpellsThisTurn ?? 0) > 0 || out.beastsPlayed > 0 || out.deathrattles > 0 || out.conductorBuff > 0 || (out.orchestralImproves ?? 0) > 0
     || out.spellsCast > 0 || out.rubyCasts > 0 || out.spiritsPlayed > 0 || out.revelerX > 0 || Object.values(out.tribesPlayed).some((n) => (n ?? 0) > 0) || !!out.tribeUnionPlays
     || pair(out.impAura) || pair(out.fodderConsumed) || out.undeadBuyAtk > 0 || Object.keys(out.cardBuffs).length > 0
     || out.alesLastTurn > 0 || !!out.lastSpellCastId || out.rememberedSpellIds.length > 0 || pair(out.spellEscalation)
@@ -1118,8 +1119,8 @@ export function simulate(
   const emberInheritanceUsed: Record<Side, boolean> = sideReset(() => ({ player: false, enemy: false }));
   /** Squirl Scout's snowball, live: the side's run value, grown by every combat re-fire this fight. */
   const scoutBuff: Record<Side, number> = sideReset(() => ({ player: playerState.squirlScoutBuff ?? 0, enemy: enemyState.squirlScoutBuff ?? 0 }));
-  /** Conductor's run-wide improvement, live: the side's run value, grown by every combat Conductor Shout. */
-  const conductorLive: Record<Side, number> = sideReset(() => ({ player: playerState.conductorBuff ?? 0, enemy: enemyState.conductorBuff ?? 0 }));
+  /** Orchestral improves, live: the side's run count, grown by every combat Shout that improves them. */
+  const orchestralLive: Record<Side, number> = sideReset(() => ({ player: playerState.orchestralImproves ?? 0, enemy: enemyState.orchestralImproves ?? 0 }));
   // Declared up here (not beside the functions that use them, further down) because a Start-of-Combat cast can
   // already reach them: a Star Crash / Ruby cast in the Start-of-Combat pass read them before their `let`/`const`
   // line ran and threw (a temporal-dead-zone crash the mirror test found, 2026-10-13).
@@ -2608,14 +2609,16 @@ export function simulate(
       if (attack !== 0 || health !== 0) emit({ type: 'tribeAura', side, tribe: 'mech', attack, health, aura: 'magnetic' });
     },
     impAura: (side) => ({ ...impAura[side] }), // Chef Raag reads the live Imp Aura to buff your minions by it
-    // CONDUCTOR: the side's run-wide improvement — every combat Shout trigger steps it (owner 2026-10-24); the
-    // growth rides the side's ShoutCarry and lands permanently at settle. Each side reads only its own run.
-    conductorTally: (side) => conductorLive[side],
-    growConductor: (step, side) => {
-      if (step === 0) return;
-      conductorLive[side] += step;
+    // CONDUCTOR: the side's run-wide improvement. It grows per Conductor PLAYED, so a fight only reads it.
+    conductorTally: (side) => stateOf(side).conductorBuff ?? 0,
+    // ORCHESTRAL (R-S6-ORCHESTRAL-01): every combat Shout trigger counts one more improve; the growth rides the side's
+    // ShoutCarry and lands permanently at settle. Each side reads only its own run.
+    orchestralImproves: (side) => orchestralLive[side],
+    improveOrchestral: (times, side) => {
+      if (times === 0) return;
+      orchestralLive[side] += times;
       const c = shoutCarry[side];
-      c.conductorBuff = (c.conductorBuff ?? 0) + step;
+      c.orchestralImproves = (c.orchestralImproves ?? 0) + times;
     },
     // DUOS (owner design 2026-10-30, R-DUOS-CARDS-01): a team effect from a combat body rides the side's carry to
     // settle, where the side's own run lands its half and queues its teammate's. Symmetric: each side carries its own.

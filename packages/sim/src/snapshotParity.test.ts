@@ -30,7 +30,7 @@ const SIDE_FIELDS: { [K in keyof Required<CombatSideState>]: Carried | Excluded 
   wildHuntGrown: 'carried', whisperImprove: 'carried', spellsThisTurn: 'carried', shopSpellsThisTurn: 'carried', firstSpellThisTurnId: 'carried',
   spellsCast: 'carried', deathrattles: 'carried', spellPowerAtk: 'carried', spellPowerHp: 'carried',
   undeadAtk: 'carried', undeadHp: 'carried', undeadBuyAtk: 'carried', impAtk: 'carried', impHp: 'carried',
-  conductorBuff: 'carried', fodderConsumedAtk: 'carried', fodderConsumedHp: 'carried', beastBuyAtk: 'carried',
+  conductorBuff: 'carried', orchestralImproves: 'carried', fodderConsumedAtk: 'carried', fodderConsumedHp: 'carried', beastBuyAtk: 'carried',
   beastsPlayed: 'carried', spiritsPlayed: 'carried', tribesPlayed: 'carried', tribeUnionPlays: 'carried', cardTribes: 'carried', rubyCasts: 'carried',
   revelerX: 'carried', cardsBoughtThisTurn: 'carried', magneticAtk: 'carried', magneticHp: 'carried', rubyBonus: 'carried',
   handSpellIds: 'carried', alesLastTurn: 'carried', spellEscalation: 'carried', lastSpellCastId: 'carried',
@@ -97,7 +97,7 @@ const staged = (): RunState => ({
   runeWildHuntGrown: 6, cardBuffs: { whelpling: { attack: 2, health: 2 } }, beastHuntExtra: 1, beastRitualExtra: 1,
   firstSpellThisTurnId: 'growth', spellhidePending: [{ spellId: 'growth', uid: 'a' }],
   activeQuests: [{ questId: 'q_foragers_trail', progress: 4, completed: false }],
-  whisperImprove: { growth: 2 }, conductorBuff: 2, cardTribes: { gnash: ['dragon'] }, alesCastThisTurn: 2,
+  whisperImprove: { growth: 2 }, conductorBuff: 2, orchestralImproves: 3, cardTribes: { gnash: ['dragon'] }, alesCastThisTurn: 2,
   frontToBackBonus: 2, frontToBackBonusH: 1, lastSpellCastId: 'growth', rememberedSpellIds: ['growth'], growthBonus: 3,
   goldSpentThisTurn: 9, lastSpellThisTurnId: 'growth', squirlScoutBuff: 2,
   equipment: { available: [{ equipmentId: 'parity-tool', sourceUids: [], usedThisTurn: false }], bonusActivations: 0, bonusSpent: 0, temporaryCostReduction: 0 }, // one unused Equipment (Shredder)

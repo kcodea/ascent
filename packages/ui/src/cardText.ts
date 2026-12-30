@@ -1419,19 +1419,19 @@ export function squirlScoutText(cardId: string, golden: boolean, squirlScoutBuff
  * per-copy accrual (`summonBonus`, the 2026-09-23 design) the caller folds into `improvement`. It is the SAME
  * number on every surface: a Shop offer, a Discover, a hand card, a board body and a combat body all print what
  * the NEXT trigger of this copy grants, because the arena body grants first and improves after. Surfaced green in
- * place of the FIRST printed "+A/+B"; the SECOND (the step) is rewritten under Rune of Mastery (`reps` > 1).
+ * place of the FIRST printed "+A/+B".
  * Null when neither moved (the printed text is accurate).
  */
-// `_reps` (Rune of Mastery) used to rewrite the printed step; since 2026-12-05 the text names no step (R-CONDUCTOR-PER-PLAYED-01).
-// Season 1 (R-S6-ORCHESTRAL-01): every Orchestral minion reads the same improvement, whichever of the three grants it makes.
+// Season 1 (R-S6-ORCHESTRAL-01): `improves` counts how often Orchestral minions were improved; each adds its OWN `improve` for each.
 const IMPROVING_GRANTS: readonly string[] = ['battlecryConductorAdjacent', 'shoutBuffDifferentTypes', 'sellBuffAllImprove'];
-export function conductorText(cardId: string, golden: boolean, improvement: number, _reps = 1): string | null {
-  if (improvement <= 0) return null;
+export function conductorText(cardId: string, golden: boolean, improvement: number, improves = 0): string | null {
   const def = CARD_INDEX[cardId];
-  const params = def?.effects.find((e) => IMPROVING_GRANTS.includes(e.do))?.params as { attack?: number; health?: number } | undefined;
+  const params = def?.effects.find((e) => IMPROVING_GRANTS.includes(e.do))?.params as { attack?: number; health?: number; improve?: number } | undefined;
   if (!def || !params) return null;
+  const n = improvement + improves * Number(params.improve ?? 0);
+  if (n <= 0) return null;
   const g = golden ? 2 : 1;
-  const live = `{{+${(Number(params.attack ?? 0) + improvement) * g}/+${(Number(params.health ?? 0) + improvement) * g}}}`;
+  const live = `{{+${(Number(params.attack ?? 0) + n) * g}/+${(Number(params.health ?? 0) + n) * g}}}`;
   return (golden ? (def.goldenText ?? def.text) : def.text).replace(/\+\d+\/\+\d+/, live);
 }
 

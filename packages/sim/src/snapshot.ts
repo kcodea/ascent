@@ -205,6 +205,8 @@ export interface BoardSnapshot {
   /** CONDUCTOR's run-wide snowball N at capture — so a served board's mid-fight Shout re-fire pays the
    *  OWNER's accumulated +(2N)/+(3N), and its card text in combat reads that value too. */
   conductorBuff?: number;
+  /** ORCHESTRAL (R-S6-ORCHESTRAL-01): improves counted by capture. */
+  orchestralImproves?: number;
   /** Rune of the Wild Hunt's permanent escalation — where the owner's rune had grown to by capture. */
   wildHuntGrown?: number;
   /** Cards bought on the capture turn (Frenzied Excavator's Start-of-Combat Ruby scaler). */
@@ -543,6 +545,7 @@ export function snapshotBoard(s: RunState): BoardSnapshot {
     ...(beastsPlayed ? { beastsPlayed } : {}),
     ...(s.spellsCast ? { spellsCast: s.spellsCast } : {}),
     ...(s.conductorBuff ? { conductorBuff: s.conductorBuff } : {}),
+    ...(s.orchestralImproves ? { orchestralImproves: s.orchestralImproves } : {}),
     ...(s.beastBuyAtk ? { beastBuyAtk: s.beastBuyAtk } : {}),
     ...(s.impBuff?.attack || s.impBuff?.health ? { impAura: { attack: s.impBuff.attack, health: s.impBuff.health } } : {}),
     ...(s.undeadAttackBonus || s.undeadHealthBonus ? { undeadAura: { attack: s.undeadAttackBonus ?? 0, health: s.undeadHealthBonus ?? 0 } } : {}),

@@ -107,6 +107,7 @@ function friendlySideOf(s: RunState): Omit<CombatSideState, 'poolIds'> {
     undeadBuyAtk: s.undeadBuyAtk ?? 0,
     impAtk: s.impBuff?.attack ?? 0,
     conductorBuff: s.conductorBuff ?? 0,
+    orchestralImproves: s.orchestralImproves ?? 0,
     impHp: s.impBuff?.health ?? 0,
     fodderConsumedAtk: s.fodderConsumedThisTurn?.attack ?? 0,
     fodderConsumedHp: s.fodderConsumedThisTurn?.health ?? 0,
@@ -164,7 +165,7 @@ export function poolIdsOf(run: Pick<RunState, 'setId'>): string[] {
 export const MIRRORED_SIDE_KEYS: readonly string[] = [
   'poolIds', 'spellsThisTurn', 'shopSpellsThisTurn', 'firstSpellThisTurnId', 'spellsCast', 'rubyCasts', 'revelerX', 'deathrattles',
   'spellPowerAtk', 'wildHuntGrown', 'spellPowerHp', 'undeadAtk', 'undeadHp', 'undeadBuyAtk', 'impAtk',
-  'conductorBuff', 'impHp', 'fodderConsumedAtk', 'fodderConsumedHp', 'beastBuyAtk', 'beastsPlayed',
+  'conductorBuff', 'orchestralImproves', 'impHp', 'fodderConsumedAtk', 'fodderConsumedHp', 'beastBuyAtk', 'beastsPlayed',
   'spiritsPlayed', 'cardsBoughtThisTurn', 'magneticAtk', 'magneticHp', 'rubyBonus', 'tier', 'tribes',
   'cardBuffs', 'handSpellIds', 'alesLastTurn', 'spellEscalation', 'lastSpellCastId', 'rememberedSpellIds',
   'spellhide', 'growthBonus', 'whisperImprove', 'goldSpentThisTurn', 'cardsPlayedThisTurn', 'unusedEquipment', 'lastSpellThisTurnId', 'squirlScoutBuff', 'handMinions', 'handRoom', 'beastHuntExtra', 'beastRitualExtra', 'questMods', 'pendingQuests',

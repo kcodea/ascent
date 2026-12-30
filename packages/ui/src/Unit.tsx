@@ -2,7 +2,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties 
 import { damageMeterOf } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { grantedTriggersOfSnapshot } from './grantedTriggers';
-import { chooseBothActive, hasTier7Access, unusedEquipmentCount, runeStacksOf, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, spiritsPlayedThisTurn, tribesPlayedThisTurn, runTallyFor } from '@game/sim';
+import { chooseBothActive, hasTier7Access, unusedEquipmentCount, runeStacksOf, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, orchestralImprovesLive, spiritsPlayedThisTurn, tribesPlayedThisTurn, runTallyFor } from '@game/sim';
 import { INDY_MINION_ID, ancientIndyEvery, countedGoldSpent, countedGoldSpentThisTurn } from '@game/sim';
 import { Card, type CardView } from './Card';
 import { stepProgress } from './cardText';
@@ -156,6 +156,7 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
   const bankPreviewH = useGame((s) => (!foe && u.cardId === 'n2_spellmaiden' ? s.run.fxSpellPowerPreview?.health ?? 0 : 0));
   const scoutLive = useGame((s) => (foe ? 0 : squirlScoutBuffLive(s.run)));
   const conductorLive = useGame((s) => (foe ? (s.run.lastCombat?.enemyScalers?.conductorBuff ?? 0) + (s.run.fxConductorPreview?.enemy ?? 0) : conductorBuffLive(s.run)));
+  const orchestralLive = useGame((s) => (foe ? (s.run.lastCombat?.enemyScalers?.orchestralImproves ?? 0) + (s.run.fxOrchestralPreview?.enemy ?? 0) : orchestralImprovesLive(s.run)));
   const { text: liveText, goldenText: liveGoldenText } = def
     ? liveCardText(u.cardId, {
         tier: run.tier, golden: u.golden,
@@ -213,7 +214,7 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
         playedThisTurn: beastsPlayed, squirlScoutBuff: scoutLive,
         // CONDUCTOR (owner 2026-10-24): the SIDE's run-wide improvement, live — the player's run value + this
         // fight's replayed growth; a served foe's own snapshot value + ITS growth (symmetric, never the player's).
-        conductorBuff: conductorLive,
+        conductorBuff: conductorLive, orchestralImproves: orchestralLive, // ORCHESTRAL: the side's improves, live the same way
         // Drunken Oaf's rep count. Player-only: `enemyScalers` carries no Ale tally, so a served Oaf reads its
         // printed text — the same fallback every other run-scoped scaler takes on the foe side.
         alesThisTurn: foe ? enemyScalers?.alesLastTurn : run.alesCastThisTurn,

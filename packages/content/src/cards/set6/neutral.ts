@@ -46,9 +46,9 @@ export const SEASON1_NEUTRAL_FORKS: readonly CardDef[] = [
     text: 'Your **Rallies** and **Start of Combats** trigger an additional time.',
     goldenText: 'Your **Rallies** and **Start of Combats** trigger **2** additional times.',
   }),
-  // ORCHESTRAL (owner planner 2026-12-29, R-S6-ORCHESTRAL-01): Conductor, Symphony and Phil Harmonic share ONE run-wide improvement
-  // (`conductorBuff`). "Improve your Orchestral minions" raises what each of them gives by the amount printed on the card
-  // that says it (`improve`), every time it triggers, in the Shop and in combat. Gilded doubles both halves.
+  // ORCHESTRAL (owner planner 2026-12-29, R-S6-ORCHESTRAL-01): Conductor, Symphony and Phil Harmonic share ONE run-wide count of
+  // improves (`orchestralImproves`). "Improve your Orchestral minions" adds one to it (Gilded two), every time it triggers, in the
+  // Shop and in combat; each of them then gives its OWN `improve` more for every one (owner 2026-12-30).
   fork(base('n2_conductor'), {
     orchestral: true,
     effects: [{ on: 'onPlay', do: 'battlecryConductorAdjacent', params: { attack: 2, health: 2, improve: 2 } }],

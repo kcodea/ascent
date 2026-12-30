@@ -134,6 +134,6 @@ describe("Conductor's live text", () => {
     expect(conductorText('n2_conductor', false, 0)).toBeNull();
     expect(conductorText('n2_conductor', false, 3)).toBe('**Shout:** give adjacent minions **{{+5/+5}}**. Improves for every Conductor played this game.');
     expect(conductorText('n2_conductor', true, 3), 'gilded doubles the applied grant').toContain('{{+10/+10}}');
-    expect(conductorText('n2_conductor', true, 0, 2), 'Mastery prints nothing new').toBeNull();
+    expect(conductorText('n2_conductor', true, 0, 2), 'the older Conductor reads no Orchestral improves').toBeNull();
   });
 });

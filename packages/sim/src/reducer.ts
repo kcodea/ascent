@@ -2217,8 +2217,11 @@ function reduceCombatPreview(state: RunState, action: CombatPreviewAction): RunS
       // Squirl Scout's live snowball (R-TEXT-11) + Conductor's run-wide improvement grown this fight, per side
       // (owner 2026-10-24): the two ride one bridge action.
       const cp = action.conductor ?? 0, ce = action.conductorEnemy ?? 0;
-      if ((state.fxScoutPreview ?? 0) === action.amount && (state.fxConductorPreview?.player ?? 0) === cp && (state.fxConductorPreview?.enemy ?? 0) === ce) return state;
-      return { ...state, fxScoutPreview: count(action.amount), fxConductorPreview: cp === 0 && ce === 0 ? undefined : { player: cp, enemy: ce } };
+      const op = action.orchestral ?? 0, oe = action.orchestralEnemy ?? 0;
+      if ((state.fxScoutPreview ?? 0) === action.amount && (state.fxConductorPreview?.player ?? 0) === cp && (state.fxConductorPreview?.enemy ?? 0) === ce
+        && (state.fxOrchestralPreview?.player ?? 0) === op && (state.fxOrchestralPreview?.enemy ?? 0) === oe) return state;
+      return { ...state, fxScoutPreview: count(action.amount), fxConductorPreview: cp === 0 && ce === 0 ? undefined : { player: cp, enemy: ce },
+        fxOrchestralPreview: op === 0 && oe === 0 ? undefined : { player: op, enemy: oe } };
     }
     default:
       return state;
@@ -5724,6 +5727,7 @@ export function playerCombatSideState(s: RunState): CombatSideState {
     undeadBuyAtk: s.undeadBuyAtk ?? 0,
     impAtk: s.impBuff?.attack ?? 0,
     conductorBuff: s.conductorBuff ?? 0, // CONDUCTOR: carry the run's snowball so a mid-fight Shout re-fire pays it
+    orchestralImproves: s.orchestralImproves ?? 0, // ORCHESTRAL: the improves so far
     impHp: s.impBuff?.health ?? 0,
     fodderConsumedAtk: s.fodderConsumedThisTurn?.attack ?? 0,
     fodderConsumedHp: s.fodderConsumedThisTurn?.health ?? 0,
@@ -6197,6 +6201,7 @@ function settleCombat(s: RunState, result: CombatResult): void {
     if (c.grimoireMult) s.grimoireMult = Math.max(s.grimoireMult ?? 0, c.grimoireMult); // Living Grimoire
     if (c.squirlScoutBuff) s.squirlScoutBuff = (s.squirlScoutBuff ?? 0) + c.squirlScoutBuff; // Squirl Scout
     if (c.conductorBuff) s.conductorBuff = (s.conductorBuff ?? 0) + c.conductorBuff; // Conductor: the improvement keeps (owner 2026-10-24)
+    if (c.orchestralImproves) s.orchestralImproves = (s.orchestralImproves ?? 0) + c.orchestralImproves; // Orchestral: so do its improves
     // DUOS-ONLY CARDS (R-DUOS-CARDS-01): a combat body's team effects (an Echo, a combat Shout re-fire, a combat cast).
     // This run's half lands now; the teammate's half queues on the pass channel. Outside Duos the teammate half drops.
     // A mate half already queued when the fight LANDED (the real-time path, R-DUOS-RUNES-02) is never queued twice.
@@ -6353,6 +6358,7 @@ function settleCombat(s: RunState, result: CombatResult): void {
   s.fxBladeAttacksPreview = undefined; // Gorun's live counter retires — `bladeAttacks` already banked the real total
   s.fxScoutPreview = undefined; // Squirl Scout's live snowball retires — `playerShoutCarry.squirlScoutBuff` banks the real growth
   s.fxConductorPreview = undefined; // Conductor's too — `playerShoutCarry.conductorBuff` banked the player's real growth
+  s.fxOrchestralPreview = undefined; // and Orchestral's (`playerShoutCarry.orchestralImproves`)
   // Permanent Undead attack AURA gained in combat (Karthus's on-kill, Deathswarmer re-fired by Ryme) —
   // stack into undeadBuyAtk AND apply to all current run-board Undead immediately so they benefit without
   // being re-bought. One 'Undead Aura' row, as every other rise (the source varies, the aura is one).

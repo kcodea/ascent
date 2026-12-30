@@ -452,7 +452,8 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
     isUniversalTribe: (t) => !!CARD_INDEX[t.cardId]?.universalTribe,
     improveReps: () => improveReps(state),
     conductorTally: () => state.conductorBuff ?? 0, // CONDUCTOR's run-wide improvement (owner 2026-10-24)
-    growConductor: (step) => { state.conductorBuff = (state.conductorBuff ?? 0) + step; },
+    orchestralImproves: () => state.orchestralImproves ?? 0,
+    improveOrchestral: (times) => { state.orchestralImproves = (state.orchestralImproves ?? 0) + times; },
     // DUOS (R-DUOS-CARDS-01): this run's half lands now; the teammate's half queues on the pass channel at once.
     sendTeam: (effect, toSelf, toMate) => {
       if (toSelf) applyOwnTeamEffect(state, effect);
@@ -12819,6 +12820,11 @@ export function squirlScoutBuffLive(state: RunState): number {
  *  Display only — the real growth lands at settle. */
 export function conductorBuffLive(state: RunState): number {
   return (state.conductorBuff ?? 0) + (state.fxConductorPreview?.player ?? 0);
+}
+
+/** Orchestral improves so far (a count, R-S6-ORCHESTRAL-01) plus the combat replay's this fight. Display only. */
+export function orchestralImprovesLive(state: RunState): number {
+  return (state.orchestralImproves ?? 0) + (state.fxOrchestralPreview?.player ?? 0);
 }
 
 /** The run's escalating-spell step (Front to Back) plus the replay's display-only preview. Display only. */

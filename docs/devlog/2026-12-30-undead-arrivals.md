@@ -9,3 +9,5 @@ The last Undead changes from the season planner, already promised on the Shards 
 - Krane and Season 1's Deathsayer moved to `cards/archive.ts`, because `CARD_INDEX` is built from the pools: a card only filtered out of its set
   stops resolving, and an old save or recorded board that holds one would break.
 - The planner has no Gilded text. Assumed: Gilded doubles each effect.
+- Found on the way: the Shop showed Subject 1 with Shop buffs its buy never pays. `shopView` now leaves them out (R-GILD-SHOP-STATS-01). The new
+  card list reshuffled `goldenOfferStats.test.ts`'s 200 seeded offers onto it.

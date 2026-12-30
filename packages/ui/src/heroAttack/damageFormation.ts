@@ -94,6 +94,8 @@ export interface DamageFormationOptions {
   side?: 'player' | 'opp';
   /** The attacker's side colour (`--hb-side`). */
   sideHex: string;
+  /** Where the hit number lands, when the blow lands away from the struck hero's seat (default: the struck hero). */
+  hitAt?: Pt;
   /** Points are in the host's own px (a sandbox box), not screen px. */
   local: boolean;
   host: HTMLElement | null;
@@ -267,13 +269,14 @@ export class DamageFormation {
     const hero = edge({ x: o.attacker.x + (toC.x / tl) * off, y: o.attacker.y + (toC.y / tl) * off }, c.heroSize * u, c.heroSize * u * 0.8);
     const formed = !n ? hero : (!data.hero || c.joinDir === 1 ? merge : hero);
     // The hit number: nudged from the struck hero toward the middle, kept inside the viewport.
-    const toD = { x: vw / 2 - o.defender.x, y: vh / 2 - o.defender.y };
+    const blow = o.hitAt ?? o.defender;
+    const toD = { x: vw / 2 - blow.x, y: vh / 2 - blow.y };
     const dl = Math.hypot(toD.x, toD.y) || 1;
-    const rr = (o.defenderRadius ?? 100) * 0.55;
+    const rr = o.hitAt ? 0 : (o.defenderRadius ?? 100) * 0.55;
     const m = (o.local ? 0.1 : 0.09) * Math.min(vw, vh) + c.fullSize * 0.5 * (o.local ? 0.38 : o.scale);
     const hit = {
-      x: Math.min(vw - m * 1.4, Math.max(m * 1.4, o.defender.x + (toD.x / dl) * rr)),
-      y: Math.min(vh - m, Math.max(m, o.defender.y + (toD.y / dl) * rr)),
+      x: Math.min(vw - m * 1.4, Math.max(m * 1.4, blow.x + (toD.x / dl) * rr)),
+      y: Math.min(vh - m, Math.max(m, blow.y + (toD.y / dl) * rr)),
     };
     return { badges, rests, merge, hero, formed, hit };
   }

@@ -2303,10 +2303,8 @@ export const COSMETICS: readonly CosmeticDef[] = Object.freeze(withCollections([
   // dash with afterimages, white-hot impacts with claw rips; II a double strike, III a flurry of three, IV a meteor slam.
   // The name is the builder's placeholder for the owner to rename (the id stays). Legendary like the other four.
   heroAttack('attack_enraged', 'Enraged Strike', 'legendary', 'enraged'),
-  // Owner 2026-09-28: "branch off and make a poison dart animation. the final one should throw multiple poison darts
-  // that implode with poison". Small, sleek poison darts flicked on a slight arc that thunk in and stick with venom
-  // splashes; II two, III a fan of five, IV six that swell, implode into a point and burst in a toxic cloud. The name is
-  // the builder's placeholder for the owner to rename (the id stays). Legendary like the other five.
+  // Owner pick 2026-12-30 ("Bad Blood", replacing the poison darts of 2026-09-28): one dart, then veins that spread over the
+  // struck portrait, beat like a heart and burst. Legendary like the other five.
   heroAttack('attack_poison', 'Venom Volley', 'legendary', 'poison'),
   // Owner 2026-09-28: "branch off and create an ice/freeze blast one. icicles and then a frost nova blast that blasts
   // across the screen from the attacker to the target". Icicles crystallise round the hero and fire (I one, II two, III
@@ -2327,23 +2325,17 @@ export const COSMETICS: readonly CosmeticDef[] = Object.freeze(withCollections([
   // ablaze); IV calls down a meteor that detonates into a fire nova and engulfs the target. The name is the builder's
   // placeholder for the owner to rename (the id stays). Legendary like the other eight.
   heroAttack('attack_fire', 'Inferno', 'legendary', 'fire'),
-  // Owner 2026-09-29: "branch off and make some more attack types - we need a fire animation, a bleed/gash animation,
-  // some sort of an undead animation, ...". The undead one (the design left to the builder): a spectral skull shrieks
-  // out of the hero and bites the target; II two skulls, III skeletal hands claw up and drag at the target while a wisp
-  // swarm strikes and a skull finishes it, IV a grave rift tears open and a giant skull maw rises, shrieks, lunges and
-  // chomps, then necrotic mist washes out. The name is the builder's placeholder for the owner to rename (the id stays).
-  // Legendary like the other eight.
+  // Owner pick 2026-12-30 ("Soul Rip", replacing the skulls of 2026-09-29): teal tendrils drag the struck hero's soul out
+  // across the table and let it snap back into them. Legendary like the other eight.
   heroAttack('attack_undead', 'Grave Call', 'legendary', 'undead'),
   // Owner 2026-09-29: "make some more attack types ... a beast chomp rush animation ... use the same 4 tier strategy we
   // have been". Spirit beasts leap from the hero and front jaws chomp shut on the target: I one wolf, II a staggered
   // pair, III a pack of five kicking up dust, IV a colossal beast whose jaws slam over the whole portrait, then it roars.
   // The name is the builder's placeholder for the owner to rename (the id stays). Legendary like the other eight.
   heroAttack('attack_beast', 'Stampede', 'legendary', 'beast'),
-  // Owner 2026-09-29: "make some more attack types ... i would love a king oona banana cannon animation. use the same 4
-  // tier strategy we have been." King Oona's gold-trimmed jungle cannon pops in by the hero and lobs bananas that splat
-  // into the target (I one, II a double shot, III a rapid barrage); IV fires a giant golden banana that arcs out of the
-  // top of the screen and slams down into a banana-bunch shower and a golden shockwave. The name is the builder's
-  // placeholder for the owner to rename (the id stays). Legendary like the other eight.
+  // Owner 2026-09-29: "i would love a king oona banana cannon animation". Since the owner's pick of 2026-12-30 ("Full Auto,
+  // Jammed In") Oona's painted cannon fires a burst, the last banana sticks in the struck hero's face, and the striking hero
+  // hammers it in (one to four slams by tier) until it bursts. Legendary like the other eight.
   heroAttack('attack_banana', "Oona's Banana Cannon", 'legendary', 'banana'),
   // Owner 2026-09-29: "branch off and make some more attack types - we need ... a bleed/gash animation ... use the same 4
   // tier strategy we have been". Crimson crescents fly in and cut gashes that open and bleed: I one diagonal gash, II a
@@ -2405,7 +2397,7 @@ export const COSMETICS: readonly CosmeticDef[] = Object.freeze(withCollections([
   heroAttack('attack_chess', 'Checkmate', 'epic', 'chess'),
   heroAttack('attack_fireworks', 'Grand Finale', 'epic', 'fireworks'),
   heroAttack('attack_glass', 'Fourth Wall', 'epic', 'glass'),
-  // LEGENDARIES (four tiers): both portraits wrestle (a chop, a body slam, an elbow drop, a pin and a three count); an
+  // LEGENDARIES (four tiers): the struck hero is whipped into a glowing rope and clotheslined; an
   // arcade fighting game combo whose counter ticks up to the blow's real damage and ends on "K.O.".
   heroAttack('attack_wrestle', 'Top Rope', 'legendary', 'wrestle'),
   heroAttack('attack_combo', 'Flawless', 'legendary', 'combo'),

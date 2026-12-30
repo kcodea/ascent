@@ -176,7 +176,6 @@ import { heroBladesPreviewSpeed } from './heroBlades/heroBladesConfig';
 import { playHeroEnraged } from './heroEnraged/heroEnraged';
 import { heroEnragedPreviewSpeed } from './heroEnraged/heroEnragedConfig';
 import { playHeroPoison } from './heroPoison/heroPoison';
-import { heroPoisonPreviewSpeed } from './heroPoison/heroPoisonConfig';
 import { playHeroFrost } from './heroFrost/heroFrost';
 import { heroFrostPreviewSpeed } from './heroFrost/heroFrostConfig';
 import { playHeroHoly } from './heroHoly/heroHoly';
@@ -184,11 +183,9 @@ import { heroHolyPreviewSpeed } from './heroHoly/heroHolyConfig';
 import { playHeroFire } from './heroFire/heroFire';
 import { heroFirePreviewSpeed } from './heroFire/heroFireConfig';
 import { playHeroUndead } from './heroUndead/heroUndead';
-import { heroUndeadPreviewSpeed } from './heroUndead/heroUndeadConfig';
 import { playHeroBeast } from './heroBeast/heroBeast';
 import { heroBeastPreviewSpeed } from './heroBeast/heroBeastConfig';
 import { playHeroBanana } from './heroBanana/heroBanana';
-import { heroBananaPreviewSpeed } from './heroBanana/heroBananaConfig';
 import { playHeroBleed } from './heroBleed/heroBleed';
 import { heroBleedPreviewSpeed } from './heroBleed/heroBleedConfig';
 import { playHeroCards } from './heroCards/heroCards';
@@ -214,7 +211,6 @@ import { playHeroCombo } from './heroCombo/heroCombo';
 import { playHeroWrestle } from './heroWrestle/heroWrestle';
 import { heroBaseballPreviewSpeed } from './heroBaseball/heroBaseballConfig';
 import { heroComboPreviewSpeed } from './heroCombo/heroComboConfig';
-import { heroWrestlePreviewSpeed } from './heroWrestle/heroWrestleConfig';
 import { playHeroSoccer } from './heroSoccer/heroSoccer';
 import { playHeroPong } from './heroPong/heroPong';
 import { heroSoccerPreviewSpeed } from './heroSoccer/heroSoccerConfig';
@@ -4361,16 +4357,15 @@ export function Recruit() {
     // hero charges and bolts fly; Quake: the hero slams the ground and a quake erupts under the target; Arcana: magic
     // ribbons are lobbed, and the top tier swirls them into a vortex that explodes; Phantom Blades: swords are summoned,
     // aimed and loosed in straight thrusts that stick and shatter, and the top tier brings down a greatsword; Enraged Strike:
-    // Classic's own lunge, enraged, with a double strike, a flurry of three and a Tier IV meteor slam; Poison Darts: darts
-    // flicked in that stick and splash venom, and the top tier implodes them into a toxic burst; Frost: icicles
+    // Classic's own lunge, enraged, with a double strike, a flurry of three and a Tier IV meteor slam; Venom Volley: one
+    // dart, and veins that spread, beat and burst; Frost: icicles
     // crystallise and fire, and the top tier rolls a frost nova across the screen that encases and shatters; Consecration:
     // a pillar of light smites, and the top tier drops a holy sword that explodes into light and fires a flat consecrated
     // blast at the target; Inferno: fireballs of live fire are hurled, and the top tier calls down a meteor that detonates
-    // and engulfs the target; Grave Call: shrieking skulls bite, and the top tier tears a grave rift that a giant skull maw
-    // rises out of to chomp the target; Stampede: spirit beasts leap in and front jaws chomp shut on the target, and
-    // the top tier raises a colossal beast whose jaws slam over the portrait before it roars; Banana Cannon: King Oona's
-    // painted bananas spin in and splat, and the top tier lands a giant golden banana in the target that the hero slams in
-    // six times until it bursts; Hemorrhage: crimson crescents cut gashes that bleed, and the top tier zips a mega-slash
+    // and engulfs the target; Grave Call: tendrils drag the target's soul out and let it snap back;
+    // Stampede: spirit beasts leap in and front jaws chomp shut on the target, and
+    // the top tier raises a colossal beast whose jaws slam over the portrait before it roars; Banana Cannon: Oona's
+    // cannon fires a burst and the hero hammers the last banana into the target until it bursts; Hemorrhage: crimson crescents cut gashes that bleed, and the top tier zips a mega-slash
     // across the screen eight times and ends in a bloody explosion; the Rares, two tiers each: Pocket Change flicks a coin that pings and ricochets,
     // Come Back Around throws a boomerang that thwacks and is caught, Bubble Trouble pops a bubble round the face, and
     // Shadow Step fades the striker into smoke and stabs from behind; Nothing But Net: the striker plays ball, a jump shot, a
@@ -4412,7 +4407,7 @@ export function Recruit() {
         : attackStyle === 'combo'
         ? { play: playHeroCombo, preview: heroComboPreviewSpeed() }
         : attackStyle === 'wrestle'
-        ? { play: playHeroWrestle, preview: heroWrestlePreviewSpeed() }
+        ? { play: playHeroWrestle, preview: 1 }
         : attackStyle === 'fireworks'
         ? { play: playHeroFireworks, preview: heroFireworksPreviewSpeed() }
         : attackStyle === 'chess'
@@ -4442,11 +4437,11 @@ export function Recruit() {
         : attackStyle === 'cards'
         ? { play: playHeroCards, preview: heroCardsPreviewSpeed() }
         : attackStyle === 'banana'
-        ? { play: playHeroBanana, preview: heroBananaPreviewSpeed() }
+        ? { play: playHeroBanana, preview: 1 }
         : attackStyle === 'beast'
         ? { play: playHeroBeast, preview: heroBeastPreviewSpeed() }
         : attackStyle === 'undead'
-        ? { play: playHeroUndead, preview: heroUndeadPreviewSpeed() }
+        ? { play: playHeroUndead, preview: 1 }
         : attackStyle === 'fire'
         ? { play: playHeroFire, preview: heroFirePreviewSpeed() }
         : attackStyle === 'holy'
@@ -4454,7 +4449,7 @@ export function Recruit() {
         : attackStyle === 'frost'
         ? { play: playHeroFrost, preview: heroFrostPreviewSpeed() }
         : attackStyle === 'poison'
-        ? { play: playHeroPoison, preview: heroPoisonPreviewSpeed() }
+        ? { play: playHeroPoison, preview: 1 }
         : attackStyle === 'enraged'
         ? { play: playHeroEnraged, preview: heroEnragedPreviewSpeed() }
         : attackStyle === 'blades'

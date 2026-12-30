@@ -25,10 +25,9 @@
  *    legendary version of this strike ... just amplified or enraged"): Classic's own lunge, enraged. The hero burns with
  *    a rage aura, dashes in leaving afterimages and strikes with white-hot impacts and claw rips; Tier 2 strikes twice, Tier 3 a
  *    flurry of three, and Tier 4 rises and slams down like a meteor (`../heroEnraged/`).
- *  - `poison` is the sixth (`attack_poison`, "Venom Volley" until the owner renames it; owner ask 2026-09-28: "make a
- *    poison dart animation. the final one should throw multiple poison darts that implode with poison"): small, sleek
- *    poison darts flicked on a slight arc, thunking in and sticking at varied angles with venom splashes; Tier 2 two, Tier 3 a
- *    fan of five, and Tier 4 sticks six that swell, implode into one point and burst in a toxic cloud (`../heroPoison/`).
+ *  - `poison` is the sixth (`attack_poison`, "Venom Volley" until the owner renames it; "Bad Blood", owner pick
+ *    2026-12-30): one bright dart, then glowing veins spread from the wound over the struck portrait, beat like a heart and
+ *    burst. Bigger hits reach further and beat more, and at Tier 4 the veins lash out across the table (`../heroPoison/`).
  *  - `frost` is the seventh (`attack_frost`, "Frost Nova" until the owner renames it; owner ask 2026-09-28: "icicles
  *    and then a frost nova blast that blasts across the screen from the attacker to the target"): icicles crystallise
  *    round the hero and fire (Tier 1 one, Tier 2 two, Tier 3 a volley of five), shattering and leaving frost creeping over the
@@ -41,20 +40,17 @@
  *    animation ... it should look like live flame/fires pixi sprites"): fireballs of live particle fire ignite round the
  *    hero and are hurled (Tier 1 one, Tier 2 two, Tier 3 a volley of five that sets the struck hero ablaze), and Tier 4 calls down a
  *    meteor that detonates into a fire nova and engulfs the target, burning out to embers and smoke (`../heroFire/`).
- *  - `undead` is the tenth (`attack_undead`, "Grave Call" until the owner renames it; owner ask 2026-09-29: "some sort
- *    of an undead animation"): a spectral skull shrieks out of the hero and bites the target (Tier 1 one, Tier 2 two weaving in);
- *    Tier 3 skeletal hands claw up round the target and drag at it while a swarm of ghost wisps strikes, then a skull
- *    finishes it; Tier 4 a grave rift tears open, a giant skull maw rises out of it, shrieks, lunges and chomps the target,
- *    and a wave of necrotic mist washes out (`../heroUndead/`).
+ *  - `undead` is the tenth (`attack_undead`, "Grave Call" until the owner renames it; "Soul Rip", owner pick
+ *    2026-12-30): teal tendrils hook the struck hero's soul, drag a ghost of their portrait out across the table and let it
+ *    snap back into them; the bigger the hit, the further it is dragged (`../heroUndead/`).
  *  - `beast` is the eleventh (`attack_beast`, "Stampede" until the owner renames it; owner ask 2026-09-29: "a beast chomp
  *    rush animation"): spirit beasts leap from the hero and front jaws chomp shut on the target (Tier 1 one wolf, Tier 2 a
  *    staggered pair, Tier 3 a pack of five kicking up dust), and Tier 4 raises a colossal beast whose jaws slam over the whole
  *    portrait before it roars (`../heroBeast/`).
- *  - `banana` is the twelfth (`attack_banana`, "Oona's Banana Cannon" until the owner renames it; owner ask
- *    2026-09-29: "i would love a king oona banana cannon animation", rebuilt the same day on King Oona's own painted card
- *    FX): her painted bananas spin out of the hero on high arcs and burst into her painted juice splats (Tier 1 one, Tier 2 a
- *    double, Tier 3 a barrage of eight), and Tier 4 lands a giant golden banana stuck in the target that the striking hero
- *    slams in six times, juice flying, until it bursts (`../heroBanana/`).
+ *  - `banana` is the twelfth (`attack_banana`, "Oona's Banana Cannon" until the owner renames it; "Full Auto,
+ *    Jammed In", owner pick 2026-12-30): Oona's painted cannon fires a burst, the last banana sticks in the struck hero's
+ *    face, and the striking hero charges in and hammers it deeper until it bursts: one, two, three or four slams by tier
+ *    (`../heroBanana/`).
  *  - `bleed` is the thirteenth (`attack_bleed`, "Hemorrhage" until the owner renames it; owner ask 2026-09-29: "a bleed/gash
  *    animation ... use the same 4 tier strategy"): crimson crescents fly in and cut gashes that open and bleed (Tier 1 one
  *    diagonal, Tier 2 a cross, Tier 3 a flurry ending in a claw rake); Tier 4 throbs with a heartbeat, splits the screen with a
@@ -134,9 +130,9 @@
  *    Tier 1 one shell on the target (a smiley, a pinwheel, or a dud then the real one); Tier 2 a ring, a heart and a
  *    third; Tier 3 a barrage across the sky, a HELD BEAT, one enormous shell that fills the screen and a glitter rain
  *    (`../heroFireworks/`).
- *  - `wrestle` (`attack_wrestle`, "Top Rope", a Legendary): BOTH portraits wrestle. The striker walks over and throws the struck one
- *    about: Tier 1 a chop; Tier 2 a lift and a body slam; Tier 3 an elbow drop from off the top of the screen under a spotlight;
- *    Tier 4 ring ropes, an Irish whip into a clothesline, the pin, a three count and the bell (`../heroWrestle/`).
+ *  - `wrestle` (`attack_wrestle`, "Top Rope", a Legendary): ("Slingshot", owner pick 2026-12-30) the striker whips the struck hero across
+ *    the table into a glowing rope, which flings them back into a clothesline; the bigger the hit, the further they are thrown
+ *    and the more ropes there are (`../heroWrestle/`).
  *  - `combo` (`attack_combo`, "Flawless", a Legendary): an arcade fighting game combo with a HUD. The striker steps in beside the
  *    target and a combo counter ticks up to the blow's real damage: Tier 1 a jab; Tier 2 a three-hit string; Tier 3 a launcher, an
  *    air juggle and a spike; Tier 4 a super freeze with input glyphs, a 14-hit flurry, one heavy blow and "K.O."

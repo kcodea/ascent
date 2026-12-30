@@ -3464,32 +3464,27 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PROG-ATTACK-12',
-    title: 'Poison Darts (attack_poison, "Venom Volley", Legendary) is the sixth hero attack: one dart / two / a fan of five / six that stick, swell, IMPLODE and burst in a toxic cloud, on the SAME damage tiers; the blow lands ONCE; no freeze',
+    title: 'Venom Volley (attack_poison, Legendary) is "Bad Blood": one dart, then veins that spread over the struck portrait, beat like a heart and burst; no bell',
     statement:
-      'attack_poison ("Venom Volley", a placeholder name for the owner to rename; Legendary, crate, account-wide, style '
-      + 'poison): after the shared damage formation (R-PROG-ATTACK-08) the striking hero leans back while venom gathers at '
-      + 'the throwing hand, then flicks small poison darts (a dark needle, a venom vial, fletching, a glowing green tip) on a '
-      + 'slight arc with a thin toxic vapour trail. Each dart THUNKS into the struck portrait and sticks at its own angle, '
-      + 'quivering, on the side of the face clear of the big -N, with a venom splat, green droplets, a tiny toxic puff and a '
-      + 'sickly green tint pulse over the portrait (an opacity overlay, never an animated filter); stuck darts ride the '
-      + 'knockback. It escalates on exactly the tiers every other hero attack uses (one shared tierOf, thresholds 6 / 12 / '
-      + '20): I 1-5 ONE dart; II 6-11 TWO in quick succession; III 12-19 a FAN of five thunking in in rhythm; IV 20+ six '
-      + 'darts stick round the face (every one a tick), then they GLOW and PULSE while the venom SWELLS, everything is '
-      + 'SUCKED inward into one tight point (a dark ring contracting), and a violent TOXIC BURST lands the blow (a '
-      + 'green-black shockwave, bubbling toxic cloud puffs, acid droplets arcing out with gravity, a lingering haze). The '
-      + 'consequence (the damage, Armor, Resolve) lands exactly ONCE: on the LAST dart (every earlier dart is a tick with FX '
-      + 'and sound only; at I-III the poison then seeps and the darts dissolve, looks only) or, at IV, on the burst. No '
-      + 'hit-stop or freeze anywhere (R-PROG-ATTACK-10). Presentation only; reduced motion is fades only; an unknown or '
-      + 'retired id plays Classic.',
+      'attack_poison ("Venom Volley"; Legendary, crate, account-wide, style poison) plays "Bad Blood": the striking '
+      + 'hero looses one bright dart, glowing veins spread from the wound over the struck portrait, beat like a heart (a '
+      + 'pair of low thumps per beat, never a bell) and burst into thick venom drawn as real liquid. A bigger hit reaches '
+      + 'further and beats more: under half the face and no beat, two thirds and one beat, the whole face and two, and at '
+      + 'the top tier the veins lash out across the table on every beat. The blow is the burst. The consequence (the '
+      + 'damage, Armor, Resolve) lands exactly ONCE, on that blow; every earlier hit is a tick. It uses the shared damage '
+      + 'formation (R-PROG-ATTACK-08) and the shared tiers (6 / 12 / 20; a knockout plays the top one), never freezes the '
+      + 'clock (R-PROG-ATTACK-10), never shakes or darkens the board, and looks the same when the foe strikes. Both '
+      + 'portraits are the real ones and go home exactly on every way out. Reduced motion is fades only.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-28 (the sixth hero attack)', quote: 'branch off and make a poison dart animation. the final one should throw multiple poison darts that implode with poison' },
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-28 (Poison Darts review; the look is approved as shipped)', quote: 'the dart one is so good. great stuff.' },
-      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_poison); packages/ui/src/heroPoison/ (heroPoisonConfig poisonPlan / poisonCues / dartMotions / stickOffset / poisonCameraAt, heroPoison playHeroPoison, heroPoisonScene); playAcidSizzle / playToxicFizz in packages/ui/src/sfx.ts' },
+      { kind: 'owner-chat', ref: 'Hero attack concepts, project thread, 2026-12-30 (the pick)', quote: 'venom volley bad blood is good but the dinging bell sfx needs to go' },
+      { kind: 'owner-chat', ref: 'Hero attack concepts, project thread, 2026-12-30 (the old splash is out)', quote: 'part of what I don’t like is that animation from the banana splash which is also in this venom one. Make those more exciting and better looking too' },
+      { kind: 'owner-chat', ref: 'Hero attack concepts, project thread, 2026-12-30 (the go-ahead to build the picks)', quote: 'yeah i like E a lot, build these updates.' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_poison); packages/ui/src/heroPoison/badBlood.ts; packages/ui/src/heroAttack/paint/ (the shared runner, the drawing and the painter)' },
     ],
-    currentBehaviour: 'Conforms, built 2026-09-28. The item reaches the database on the next deploy of progression-inventory (the catalog sync); the equip SQL already accepts the hero_attack slot.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/heroPoison/heroPoison.test.ts', 'packages/progression/src/cosmetics.test.ts', 'packages/ui/src/progression/CollectionHeroAttack.test.tsx', 'packages/ui/src/heroAttack/damageFormation.test.ts'], lastVerifiedAt: '2026-09-28' },
+    currentBehaviour: 'Conforms since 2026-12-30, when it replaced the attack this cosmetic had before. The cosmetic id, name and rarity are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/heroAttack/paint/paintedAttack.test.ts', 'packages/ui/src/heroAttack/damageFormation.test.ts', 'packages/ui/src/heroAttack/stageCamera.test.ts', 'packages/ui/src/heroAttack/knockoutTier.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: 'R-PROG-ATTACK-13',
@@ -3615,38 +3610,25 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PROG-ATTACK-17',
-    title: 'Grave Call (attack_undead, Legendary) is a FLAT undead hero attack: one shrieking skull / two skulls / grave hands and a wisp swarm then a skull / a grave rift and a giant skull maw that chomps, on the SAME damage tiers; the blow lands ONCE; no freeze',
+    title: 'Grave Call (attack_undead, Legendary) is "Soul Rip": tendrils drag the struck hero\x27s soul out across the table and let it snap back into them',
     statement:
-      'attack_undead ("Grave Call", a placeholder name for the owner to rename; Legendary, crate, account-wide, style undead) '
-      + 'plays a necromantic attack in sickly spectral green and teal over a deep purple-black, with bone white, drawn FLAT '
-      + '(every circle, hole, rift and crack is a top-down shape; no sprite is skewed or tilted). After the shared damage '
-      + 'formation (R-PROG-ATTACK-08) the striking hero RAISES the dead (a necrotic grave circle turns under it, grave smoke '
-      + 'circles its rim, ghost wisps spiral in) and the circle flares. It escalates on exactly the tiers every other hero '
-      + 'attack uses (one shared tierOf, thresholds 6 / 12 / 20): I 1-5 a spectral SKULL pops out of the hero on the side '
-      + 'facing the target and SHRIEKS (its jaw drops, shriek rings), flies at the target on a slight arc trailing '
-      + 'afterimages and shedding wisps, jaw wide, and BITES as it lands (the jaw snaps shut), bursting into ghost wisps, '
-      + 'bone shards and a spectral echo of itself; II 6-11 TWO skulls on opposite arcs, the first a tick; III 12-19 a grave '
-      + 'circle opens under the struck hero, four skeletal HANDS claw up out of the board round it and DRAG at it (the '
-      + 'portrait sinks and trembles), a SWARM of eight ghost wisps streams from the hero and strikes it in rhythm, then one '
-      + 'big skull finishes it and the hands shatter into bone; IV 20+ a GRAVE RIFT tears open across the board between the '
-      + 'heroes (a jagged void lit green, cracks racing off it), a giant spectral SKULL MAW rises out of it and its eyes '
-      + 'ignite, it SHRIEKS (the jaw drops wide, shriek rings, the view trembles, the struck hero shudders), LUNGES across the '
-      + 'board trailing afterimages and CHOMPS shut on the struck hero, then a wave of necrotic MIST washes out and the rift '
-      + 'closes. The maw is always whole on screen: its chomp slides toward the middle of the screen (still over the struck '
-      + 'hero) far enough that the maw and the camera punch fit, and a view too short makes it smaller, never cropped. The '
-      + 'consequence (the damage, Armor, Resolve) lands exactly ONCE: on the last skull\x27s bite (every earlier skull, every '
-      + 'grip and every wisp is a tick with FX and sound only) or, at IV, on the chomp (never on the rift, the rise, the '
-      + 'shriek or the lunge). No hit-stop or freeze anywhere (R-PROG-ATTACK-10). Every anchor is the round portrait art at '
-      + 'rest (R-PROG-ATTACK-04). Sound reuses existing clips only. Presentation only; reduced motion is fades only; an '
-      + 'unknown or retired id plays Classic.',
+      'attack_undead ("Grave Call"; Legendary, crate, account-wide, style undead) plays "Soul Rip" in the Undead teal: '
+      + 'tendrils hook the struck hero, drag a ghost of their own portrait picture out across the table and let go, and '
+      + 'it snaps back into them. A bigger hit has more tendrils (2 / 3 / 5 / 7) and drags it further, to the middle of '
+      + 'the table at the top tier. The blow is the snap back. The consequence (the damage, Armor, Resolve) lands exactly '
+      + 'ONCE, on that blow; every earlier hit is a tick. It uses the shared damage formation (R-PROG-ATTACK-08) and the '
+      + 'shared tiers (6 / 12 / 20; a knockout plays the top one), never freezes the clock (R-PROG-ATTACK-10), never '
+      + 'shakes or darkens the board, and looks the same when the foe strikes. Both portraits are the real ones and go '
+      + 'home exactly on every way out. Reduced motion is fades only.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-29 (five more hero attacks)', quote: 'branch off and make some more attack types - we need a fire animation, a bleed/gash animation, some sort of an undead animation, a beast chomp rush animation, and i would love a king oona banana cannon animation. use the same 4 tier strategy we have been.' },
-      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_undead); packages/ui/src/heroUndead/ (heroUndeadConfig undeadPlan / undeadCues / undeadGeo / undeadCameraAt, heroUndead playHeroUndead, heroUndeadScene, heroUndeadTextures)' },
+      { kind: 'owner-chat', ref: 'Hero attack concepts, project thread, 2026-12-30 (the pick)', quote: 'grave calls soul rips great' },
+      { kind: 'owner-chat', ref: 'Hero attack concepts, project thread, 2026-12-30 (the go-ahead to build the picks)', quote: 'yeah i like E a lot, build these updates.' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_undead); packages/ui/src/heroUndead/soulRip.ts; packages/ui/src/heroAttack/paint/ (the shared runner, the drawing and the painter)' },
     ],
-    currentBehaviour: 'Conforms, built 2026-09-29. The item reaches the database on the next deploy of progression-inventory (the catalog sync); the equip SQL already accepts the hero_attack slot. The id is 17 because 15 and 16 are left for the fire and bleed attacks built alongside it.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/heroUndead/heroUndead.test.ts', 'packages/progression/src/cosmetics.test.ts', 'packages/ui/src/progression/CollectionHeroAttack.test.tsx', 'packages/ui/src/heroAttack/damageFormation.test.ts'], lastVerifiedAt: '2026-09-29' },
+    currentBehaviour: 'Conforms since 2026-12-30, when it replaced the attack this cosmetic had before. The cosmetic id, name and rarity are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/heroAttack/paint/paintedAttack.test.ts', 'packages/ui/src/heroAttack/damageFormation.test.ts', 'packages/ui/src/heroAttack/stageCamera.test.ts', 'packages/ui/src/heroAttack/knockoutTier.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: 'R-PROG-ATTACK-18',
@@ -3682,48 +3664,30 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PROG-ATTACK-19',
-    title: 'Oona\x27s Banana Cannon (attack_banana, Legendary) flings King Oona\x27s PAINTED bananas (spinning, backspin) that burst into her painted splats: one / a double / a barrage of eight / a giant golden banana that lands stuck in the target and is slammed in SIX times, on the SAME tiers; the blow lands ONCE; no freeze',
+    title: 'Oona\x27s Banana Cannon (attack_banana, Legendary) is "Full Auto, Jammed In": Oona\x27s painted cannon fires a burst, the last banana sticks in the face, and the hero hammers it in 1 / 2 / 3 / 4 times until it bursts',
     statement:
-      'attack_banana ("Oona\x27s Banana Cannon", a placeholder name for the owner to rename; Legendary, crate, account-wide, '
-      + 'style banana) is built on King Oona\x27s OWN card FX (fx/defs/oona-banana.json): her PAINTED banana (one side-on cell '
-      + 'of her sheet) is every projectile and her PAINTED juice splat sheet is every impact, with her juice palette, her '
-      + 'launch sparks and her clips (fx/oona-launch, fx/oona-splat, fx/oona-powerup). There is no drawn cannon. After the '
-      + 'shared damage formation (R-PROG-ATTACK-08) a golden flourish opens on the striking hero and it flings bananas that '
-      + 'SPIN in the plane with BACKSPIN (never flip through the sheet\x27s frames) along high lobbed arcs, shedding juice '
-      + 'sparkles, and burst on the struck portrait into the painted splat and a juice burst. It escalates on exactly the '
-      + 'tiers every other hero attack uses (one shared tierOf, thresholds 6 / 12 / 20): I 1-5 one banana; II 6-11 a double, '
-      + 'the first a tick; III 12-19 a barrage of eight on varied arcs with layered splats; IV 20+ four warm-up bananas '
-      + '(ticks), the hero blazes gold, then a GIANT GOLDEN BANANA arcs high and HANGS in view (a crown glint flashes on it, '
-      + 'a flat golden target ring locks on) and LANDS stuck in the struck hero\x27s rim as a stake. The striking PORTRAIT '
-      + 'itself dashes across and SLAMS it in SIX times (a tunable count), reeling far back between slams (further each '
-      + 'time, each gap longer than the last, the finisher furthest and wound up longest, the view pushing in over its '
-      + 'wind-up), every slam a harder punch with an escalating impact burst (flash, spike-star impact frame, speed lines, '
-      + 'rings, sparks, debris; screen-edge impact lines on the late slams): each slam drives the stake deeper (the part '
-      + 'driven in disappears into the face, so by the finisher only its end sticks out), squashes it flatter, dents the '
-      + 'struck portrait along the blow, grows a crater ring and cracks at the entry and squirts juice out sideways; from '
-      + 'the fourth slam extra painted juice splats burst off the target, more each slam (no blood: the owner removed it). While it slams, the striking portrait reads ON TOP of '
-      + 'the banana and every banana effect (the overlay is cut by its circle), and the banana covers the struck side\x27s '
-      + 'hero power; the dim lifts as the striker dashes, so both heroes stay bright through the jam; the camera is applied '
-      + 'to the FX exactly once (never mirrored onto a canvas that already rides the camera). The sixth slam bursts it: a massive painted splat, a ring of splats, a golden shockwave, gold rays and '
-      + 'a shower of spinning painted bananas; the crater ring and cracks fade out with the burst (no dark circle is left '
-      + 'after the attack), the splat and the juice fade as designed, and every sprite is released once they have. The consequence (the damage, Armor, Resolve) lands exactly ONCE: on the last '
-      + 'banana (every earlier banana is a tick) or, at IV, on the sixth slam (never on a warm-up, the landing or an earlier '
-      + 'slam). No hit-stop or freeze anywhere (R-PROG-ATTACK-10). Flat 2D. Presentation only; reduced motion is fades only; '
-      + 'an unknown or retired id plays Classic.',
+      'attack_banana ("Oona\x27s Banana Cannon"; Legendary, crate, account-wide, style banana) plays "Full Auto, Jammed '
+      + 'In": Oona\x27s own painted cannon (cut from the King Oona card, never redrawn) swings out in front of the '
+      + 'striking hero and fires a burst of painted bananas (0 / 2 / 5 / 10 by tier), the last and biggest one sticks out '
+      + 'of the struck hero\x27s face, and the striking hero charges in and hammers it deeper, once per tier (1 / 2 / 3 / '
+      + '4 slams), each from further back, on top of the banana. The last slam bursts it in golden juice drawn as real '
+      + 'liquid; the old painted splash picture is not used, and there is no blood. The blow is the last slam. The '
+      + 'consequence (the damage, Armor, Resolve) lands exactly ONCE, on that blow; every earlier hit is a tick. It uses '
+      + 'the shared damage formation (R-PROG-ATTACK-08) and the shared tiers (6 / 12 / 20; a knockout plays the top one), '
+      + 'never freezes the clock (R-PROG-ATTACK-10), never shakes or darkens the board, and looks the same when the foe '
+      + 'strikes. Both portraits are the real ones and go home exactly on every way out. Reduced motion is fades only.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-29 (more hero attacks)', quote: 'branch off and make some more attack types - we need a fire animation, a bleed/gash animation, some sort of an undead animation, a beast chomp rush animation, and i would love a king oona banana cannon animation. use the same 4 tier strategy we have been.' },
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-29 (Banana first review)', quote: 'the banana cannon attack is a 3/10. use oona\x27s animation as a guideline. improve this dramatically.' },
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-29 (Banana Tier IV)', quote: 'is it possible to have the banana almost like look it lands on the hero and then we slam our fist into it 4 times "jamming it into them" kinda? almost like a mortal combat style attack' },
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-29 (Banana second review)', quote: 'the bananas should spin, not flip. ... make sure the attacker hero is on top of it ... slow the hits and reel back further between hits, have it hit 6 times, and show blood splatting on hits 4,5,6 with increasing amounts, then the final banana splat.' },
+      { kind: 'owner-chat', ref: 'Hero attack concepts, project thread, 2026-12-30 (the mix)', quote: 'for banana, i like full auto, but i want the jamming the banana into the enemy hit at the end.' },
+      { kind: 'owner-chat', ref: 'Hero attack concepts, project thread, 2026-12-30 (the old splash is out)', quote: 'part of what I don’t like is that animation from the banana splash which is also in this venom one. Make those more exciting and better looking too' },
+      { kind: 'owner-chat', ref: 'Hero attack concepts, project thread, 2026-12-30 (every size)', quote: 'I need to see the multiple tiers of attacks for each of these' },
+      { kind: 'owner-chat', ref: 'Hero attack concepts, project thread, 2026-12-30 (the go-ahead to build the picks)', quote: 'yeah i like E a lot, build these updates.' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-29 (Banana, no blood)', quote: 'can you remove the blood from the banana attack and just keep the banana splats instead' },
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-29 (Banana, clean end)', quote: 'what\x27s the leftover circle here from the banana final slam? can you remove that?' },
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-29 (Banana, keep the splat)', quote: 'nvm keep the banana splat on the target still' },
-      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_banana); packages/ui/src/heroBanana/ (heroBananaConfig bananaPlan / bananaCues / bananaRig / bananaPos / jamGeo / jamPose / bananaCameraAt, heroBanana playHeroBanana, heroBananaScene, heroBananaTextures); fx/defs/oona-banana.json (the art and clips)' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_banana); packages/ui/src/heroBanana/bananaCannon.ts; packages/ui/src/heroAttack/paint/ (the shared runner, the drawing and the painter)' },
     ],
-    currentBehaviour: 'Conforms, built 2026-09-29. The item reaches the database on the next deploy of progression-inventory (the catalog sync); the equip SQL already accepts the hero_attack slot.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/heroBanana/heroBanana.test.ts', 'packages/progression/src/cosmetics.test.ts', 'packages/ui/src/progression/CollectionHeroAttack.test.tsx', 'packages/ui/src/heroAttack/damageFormation.test.ts'], lastVerifiedAt: '2026-09-29' },
+    currentBehaviour: 'Conforms since 2026-12-30, when it replaced the attack this cosmetic had before. The cosmetic id, name and rarity are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/heroAttack/paint/paintedAttack.test.ts', 'packages/ui/src/heroAttack/damageFormation.test.ts', 'packages/ui/src/heroAttack/stageCamera.test.ts', 'packages/ui/src/heroAttack/knockoutTier.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: 'R-PRESENT-24',
@@ -4299,17 +4263,27 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PROG-ATTACK-41',
-    title: 'Top Rope (attack_wrestle, Legendary): BOTH portraits wrestle: a chop / a body slam / an elbow drop from the top of the screen / ring ropes, a clothesline, the pin and a three count',
+    title: 'Top Rope (attack_wrestle, Legendary) is "Slingshot": the struck hero is whipped into a glowing rope, flung back and clotheslined',
     statement:
-      'attack_wrestle ("Top Rope", a working name; Legendary, crate, account-wide, style wrestle): the striking portrait walks over, stands beside the struck one and throws it about; both portraits\x27 DOM elements move, turn and squash. Four looks on the shared tiers (a knockout plays IV): I a chop; II a lift and a body slam; III an elbow drop from off the top of the screen under a spotlight; IV ring ropes, an Irish whip into a clothesline, the pin, a three count and the bell. No slow motion. The consequence (the damage, Armor, Resolve) lands exactly ONCE, on the impact named; nothing before it touches the target. Every portrait it moves is restored exactly (transform, opacity, the .duel-attacker-* z-order class) and every sprite drained on every exit (the end, finish, cancel, the safety timer, an unmount). Any variation is rolled from the stable per-blow seed (the run seed and the round), so a replay rolls the same. No hit-stop or freeze (R-PROG-ATTACK-10); presentation only; reduced motion is fades only.',
+      'attack_wrestle ("Top Rope"; Legendary, crate, account-wide, style wrestle) plays "Slingshot": the striking hero '
+      + 'whips the struck one across the table into a glowing rope, it bends, flings them back, and a clothesline is '
+      + 'waiting; they fly home. A bigger hit throws them further (a third of the way up to the whole table) and adds '
+      + 'ropes (1 / 2 / 3 / 3). The blow is the clothesline, and its number lands there. The thrown portrait passes over '
+      + 'the board\x27s rails and buttons, and its name and health stay up. It has one look per tier (no rolled '
+      + 'variation). The consequence (the damage, Armor, Resolve) lands exactly ONCE, on that blow; every earlier hit is '
+      + 'a tick. It uses the shared damage formation (R-PROG-ATTACK-08) and the shared tiers (6 / 12 / 20; a knockout '
+      + 'plays the top one), never freezes the clock (R-PROG-ATTACK-10), never shakes or darkens the board, and looks the '
+      + 'same when the foe strikes. Both portraits are the real ones and go home exactly on every way out. Reduced motion '
+      + 'is fades only.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-13 (the batch of eight made cosmetics, relayed by the coordinator)', quote: 'merge the attack animations and run w/e you need to to get them and the new art pieces added to shop' },
-      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_wrestle); packages/ui/src/heroWrestle/ (the plan, cues, scene, textures and runner); packages/ui/src/HeroWrestleTuner.tsx; packages/ui/src/audio/fx/wrestle-*.mp3; docs/devlog/2026-11-12-hero-attack-wrestle.md' },
+      { kind: 'owner-chat', ref: 'Hero attack concepts, project thread, 2026-12-30 (the pick)', quote: 'top rope - slingshots good' },
+      { kind: 'owner-chat', ref: 'Hero attack concepts, project thread, 2026-12-30 (the go-ahead to build the picks)', quote: 'yeah i like E a lot, build these updates.' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_wrestle); packages/ui/src/heroWrestle/slingshot.ts; packages/ui/src/heroAttack/socketShade.ts; packages/ui/src/heroAttack/paint/ (the shared runner, the drawing and the painter)' },
     ],
-    currentBehaviour: 'Conforms, built 2026-11-12, a crate cosmetic since 2026-11-13. The item reaches the database on the next deploy of progression-inventory (the catalog sync); the equip SQL already accepts the hero_attack slot.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/heroWrestle/heroWrestle.test.ts', 'packages/progression/src/cosmetics.test.ts', 'packages/ui/src/progression/CollectionHeroAttack.test.tsx', 'packages/ui/src/heroAttack/damageFormation.test.ts', 'packages/ui/src/heroAttack/stageCamera.test.ts', 'packages/ui/src/heroAttack/knockoutTier.test.ts'], lastVerifiedAt: '2026-11-13' },
+    currentBehaviour: 'Conforms since 2026-12-30, when it replaced the attack this cosmetic had before. The cosmetic id, name and rarity are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/heroAttack/paint/paintedAttack.test.ts', 'packages/ui/src/heroAttack/damageFormation.test.ts', 'packages/ui/src/heroAttack/stageCamera.test.ts', 'packages/ui/src/heroAttack/knockoutTier.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: 'R-PROG-ATTACK-42',

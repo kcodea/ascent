@@ -2429,22 +2429,26 @@ export const ORDERING_RULES: GameRule[] = [
   },
   {
     id: 'R-FX-SALE-GIVER-01',
-    title: 'A minion that buffs others when you Sell is shown as the giver',
+    title: 'A minion that buffs others is shown as the giver, and one that buffs its allies and itself plays only its tribe effect',
     statement:
       'When a sale makes a minion on your board buff other minions, each of them is shown receiving it from that minion, with its own buff effect. '
+      + 'So is every buff a minion gives because a Shout went off, at End of Turn too: it belongs to that minion, not to the one whose Shout it was. '
       + 'The effect for a minion that buffs itself plays only on a minion that raised its own stats. '
-      + 'Sailsey buffs herself along with your other Dwarves, so all of it is one Dwarf tribe effect and she plays no self-buff effect. With no other Dwarf there, she does.',
+      + 'A minion that buffs its allies and itself at once plays its tribe effect for all of it, with no self-buff effect of its own on top, in the Shop, at End of Turn and in a fight. '
+      + 'Where that effect shows nothing on the giver (Dragons and Undead), the giver is lit like the minions it buffs, and its number goes up with that light. '
+      + 'With no ally to give to, it does play the self-buff effect. A minion with a self-buff effect of its own keeps it, and Kobolds and Celestials, whose ribbon shows nothing on the giver, keep the shared one.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code project thread, 2026-12-29', quote: 'it seems like the buff itself effect is going off when selling a unit with sailsey with other dwarves on the board' },
       { kind: 'owner-chat', ref: 'Claude Code project thread, 2026-12-29', quote: 'it shoudl be the tribe buff animation, the shine one' },
-      { kind: 'code', ref: 'packages/ui/src/tribeBuff/tribeGift.ts sharesTribeGift' },
-      { kind: 'code', ref: 'packages/sim/src/recruit.ts (the minionSold watchers run inside captureBuffFx); packages/ui/src/Recruit.tsx (the self-buff cue skips every recorded target)' },
+      { kind: 'owner-chat', ref: 'Project chat, 2026-12-29, asked about the other minions that buff their tribe and themselves', quote: 'Yes to removing self buff from others like salesy' },
+      { kind: 'code', ref: 'packages/ui/src/tribeBuff/tribeGift.ts sharesTribeGift, sharesTribeCast, tribeGiftBeats; packages/ui/src/choreo/score.ts' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (the minionSold watchers run inside captureBuffFx; fireBattlecryTriggered opens a trigger for each watcher); packages/ui/src/Recruit.tsx (the self-buff cue skips every recorded target)' },
     ],
     contentIds: ['s6_dw3_salezarsails', 'dw3_hankpepe'],
-    currentBehaviour: 'Conforms since 2026-12-29. Before, sale watchers left no record of what they gave, so every Dwarf Sailsey or Hank Pepe raised played the self-buff effect. Other minions that buff their tribe and themselves still add the self-buff effect on themselves.',
+    currentBehaviour: 'Conforms since 2026-12-29. Before, sale watchers left no record of what they gave, so every Dwarf Sailsey or Hank Pepe raised played the self-buff effect. Since 2026-12-30 every minion like her does the same, in every phase. That Kobolds and Celestials keep the rings was the build\'s reading, reported to the owner.',
     example: 'You Sell a minion with Sailsey and three other Dwarves on the board. The Dwarf shine runs from Sailsey to the three, and none of the four plays the self-buff effect.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/saleGiverFx.test.ts', 'packages/ui/src/tribeBuff/saleShine.test.ts'], lastVerifiedAt: '2026-12-29' },
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/saleGiverFx.test.ts', 'packages/ui/src/tribeBuff/saleShine.test.ts', 'packages/ui/src/choreo/score.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
 ];

@@ -84,8 +84,10 @@ import { clearPops, playPop } from './shopStir/fightFx';
 import { CARD_FRAME, popHoldMs, popsIn } from './shopStir/fightPlan';
 import { popRuneOf } from './shopStir/shopNote';
 import { POP, POP_HOME_MS, POP_SWING } from './shopStir/stirTiming';
-import { clearTribeBuffs, tribeReach, type TribeEnd } from './tribeBuff/tribeFx';
-import type { TribeLook } from './tribeBuff/tribeTiming';
+import { clearTribeBuffs, lightGiver, tribeReach, type TribeEnd } from './tribeBuff/tribeFx';
+import { TRIBE_ART } from './tribeBuff/tribeDraw';
+import { stockSelfBuff } from './tribeBuff/tribeGift';
+import { tribeHitAt, type TribeLook } from './tribeBuff/tribeTiming';
 import { rachelFiresByTick, rowFar } from './rachelHorns/hornsPlan';
 import { clearWraiths, playWraiths, type WraithPlan } from './overflow/overflowFx';
 import { clearWhips, playWhip, type WhipPlan } from './spinWhip/whipFx';
@@ -3684,6 +3686,13 @@ export function useCombatReplay(
     }
   }, [findEl, cardIds, scheduleRoll, scheduleSteppedRoll, settleTarget, swingThane, blowHorns, tribeEnds]);
 
+  /** A giver that raised itself with its allies is lit like them (R-FX-SALE-GIVER-01): when (ms at 1x), or null when it is not. Asked
+   *  right after its gifts are. */
+  const lightOwn = useCallback((s: SelfBuff): number | null => {
+    if (s.spellId !== undefined || !stockSelfBuff(cardIds.get(s.uid) ?? '')) return null;
+    return lightGiver(tribeEnds(s.uid, s.uid));
+  }, [cardIds, tribeEnds]);
+
   /**
    * ONE TICK PER TRIGGER FIRE (R-DEMON-DMG-BEATS-02, owner 2026-10-13: *"every trigger of the effect should get its own
    * beat ... the buffs should per tick if possible."*). Plays `ticks` (contiguous slices of one moment, one per fire
@@ -3725,7 +3734,7 @@ export function useCombatReplay(
       const casts = k === 0 || plan.everyTick ? castsPerTick[k]! : castsPerTick[k]!.filter(always);
       const grinning = new Set(castsPerTick[k]!.filter(grins).map((c) => c.target));
       if (casts.length) {
-        const fire = (): void => fireBuffCasts(casts, false, intensity);
+        const fire = (): void => { fireBuffCasts(casts, false, intensity); for (const s of groupSelfBuffs(tk as Moment, events, skulls)) lightOwn(s); };
         if (at <= 0) fire();
         else srcCascadeTimersRef.current.push(window.setTimeout(fire, at));
       }
@@ -3739,7 +3748,8 @@ export function useCombatReplay(
       for (const [uid, g] of gain) {
         const list = steps.get(uid) ?? [];
         const gift = castsPerTick[k]!.find((c) => c.target === uid && lookOfCast(c) !== null);
-        const reach = gift ? tribeReach({ look: lookOfCast(gift)!, ...tribeEnds(gift.source, uid) }) : null;
+        const mine = gift ? undefined : castsPerTick[k]!.find((c) => c.source === uid && lookOfCast(c) !== null), own = mine ? lookOfCast(mine)! : null; // it gave this tick
+        const reach = gift ? tribeReach({ look: lookOfCast(gift)!, ...tribeEnds(gift.source, uid) }) : own && TRIBE_ART[own].land ? tribeHitAt(own, 0) : null;
         let landMs = seeded ? seedStepAt(k) : k * strideMs + (reach ?? TENDRIL_LAND_MS);
         if (grinning.has(uid)) { // the same answer the picture gets (`grinStep`), so the number and the ring agree
           const f = faces.get(uid), step = grinStep(f ? k * strideMs - f.from : null, f?.last);
@@ -3757,7 +3767,7 @@ export function useCombatReplay(
       if (!unitOf(uid)) continue;
       scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
     }
-  }, [breakSkulls, stormRachels, payOverflow, events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane, blowHorns, tribeEnds]);
+  }, [breakSkulls, stormRachels, payOverflow, events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane, blowHorns, tribeEnds, lightOwn]);
 
   // Fire a moment's SELF-buffs (a unit empowering ITSELF): one in-place pulse per unit, then after its own
   // hold time, roll its badge from the pre-buff value to the new one — the blast "causes" the tick. Shared by
@@ -3829,10 +3839,10 @@ export function useCombatReplay(
       if (!tgt) continue; // no frame entry → nothing to release
       // Hold installed pre-paint by the layout effect below (see the note in `fireBuffCasts`); release only
       // — and the release is a roll now (Task 3): `driveRoll` walks the store's hold on the pulse's clock.
-      const pulseHoldMs = cfg.holdMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
+      const pulseHoldMs = (lightOwn(s) ?? cfg.holdMs) / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
       scheduleRoll(s.uid, pulseHoldMs);
     }
-  }, [findEl, cardIds, scheduleRoll]);
+  }, [findEl, cardIds, scheduleRoll, lightOwn]);
 
   /** He has fallen: his card burns away as the purple skull over it bursts. */
   const burnGrimCard = useCallback((uid: string): void => {

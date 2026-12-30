@@ -8,6 +8,7 @@ import { handoffsIn, playHandoffFx } from './channels/duosHandoff';
 import { spawnFloats, type Float, type DeathFloat } from './channels/float';
 import { groupBuffCasts } from './channels/buffCast';
 import { groupSelfBuffs } from './channels/buffSelf';
+import { sharesTribeCast, STOCK_SELF_BUFF } from '../tribeBuff/tribeGift';
 import { wraithGivers } from '../overflow/overflowPlan';
 import { rubiedLandsIn, RUBY_BEAT_MS, RUBY_GAP_MS } from './channels/rubyLanded';
 import { bouncesIn } from './channels/bounce';
@@ -1194,7 +1195,9 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
           // Both ends are the same unit: a self-buff has no pair to travel between, so `source` and `target`
           // resolve to the same card and a travelling layer simply stays put on it.
           const waves = wraithGivers(moment, ctx.events, ctx.cardIds); // an Overflow card's own effect lifts it too (R-SQUATIMUS-WRAITHS-01)
+          const gifts = binding.def === STOCK_SELF_BUFF ? groupBuffCasts(moment, ctx.events) : [];
           for (const sb of groupSelfBuffs(moment, ctx.events)) {
+            if (sb.spellId === undefined && sharesTribeCast(sb.uid, ctx.cardIds, gifts)) continue; // its own gain is in the tribe effect it plays (R-FX-SALE-GIVER-01)
             if (waves.has(sb.uid)) continue;
             if (moment.whip?.beat === 'gain' && moment.whip.giver === sb.uid) continue; // his own +1/+1 is his spines bursting (R-SPINETAIL-WHIP-01)
             const selfAnchors = anchorsForUnits(sb.uid, sb.uid);

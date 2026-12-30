@@ -1,5 +1,5 @@
 /** What one tribe's look is made of, and the few moves they share (R-TRIBE-BUFF-01). One file per look: `looks/`. */
-import { bump, lerp, type Row, sst } from './tribeKit';
+import { bump, lerp, type Node, type Row, sst } from './tribeKit';
 import type { CardLight, Pen } from './tribeMesh';
 import { TRIBE_SETS } from './tribeTiming';
 
@@ -14,6 +14,8 @@ export interface TribeArt {
   glass?: 'shard' | 'copy';
   /** Light that goes OVER the cards. It lies on the numbers too, so it is cut out round every Attack and Health of the row. */
   over?: (e: Pen, t: number, X: Row) => void;
+  /** How it lands on a card, `b` ms after: also drawn on a giver that raised itself too, in a look that otherwise shows nothing on it. */
+  land?: (e: Pen, b: number, c: Node, lite: boolean) => void;
   /** Its light passes through the card like a ripple in water, and the card's own picture bends with it. */
   bends?: true;
   /** An ally's light at `b` ms after it is reached; the giver's at `t`. */

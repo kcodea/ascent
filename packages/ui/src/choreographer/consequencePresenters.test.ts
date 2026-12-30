@@ -113,7 +113,7 @@ describe('presenters read the EVENT, not the card definition', () => {
   it('a SELF-buff (the beat\'s own minion gains the stats) plays the self-buff def, not the burst', () => {
     // beat.source is minion 'src'; a stats change ON 'src' is a self-buff → the authored def.
     const ctx = run({ type: 'statsChanged', id: 's', sequence: 0, step: 1, target: { zone: 'board', uid: 'src' }, attack: 2, health: 2, permanent: true, channel: 'ordinary' } as ConsequenceEvent);
-    expect(ctx.selfBuff).toHaveBeenCalledWith('src');
+    expect(ctx.selfBuff).toHaveBeenCalledWith('src', expect.any(String), { attack: 2, health: 2 }); // …and its beat: an ally raised on the same one is its tribe effect's
     expect(ctx.statGain).not.toHaveBeenCalled();
   });
 

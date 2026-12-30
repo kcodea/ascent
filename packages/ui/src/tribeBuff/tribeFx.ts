@@ -46,13 +46,13 @@ export const FULL = 2, MOST = 6;
 /** One end of a buff. `x`, `y`: the centre of `el`'s box where it RESTS (screen px), so a card mid-lunge or mid-slide is still met at
  *  its slot. `el` null: a minion that has left the board (a fallen Echo); the effect leaves from its last place. */
 export interface TribeEnd { uid: string | null; el: Element | null; x: number; y: number }
-export interface TribeAsk { look: TribeLook; from: TribeEnd; to: TribeEnd; enemy?: boolean; speed?: number; shop?: boolean; /** Nobody gives it: nothing is drawn where it starts. */ quiet?: boolean }
+export interface TribeAsk { look: TribeLook; from: TribeEnd; to: TribeEnd; enemy?: boolean; speed?: number; shop?: boolean; /** Nobody gives it: nothing is drawn where it starts. */ quiet?: boolean; /** The giver's own gain, beside its gifts (`lightGiver`): `to` is `from`. */ own?: boolean }
 
 /** `follow`: where its card is right now (null: it has left the board, and its light stays where it stood). */
 interface Member { node: Node; el: Element | null; follow: CardFollow | null; mesh: CardLightMesh | null; painted: boolean; pictured: boolean; moved: boolean }
 /** An Attack or a Health on a card: where it is from the card's middle, at the card's own size. Light that crosses over cards leaves it out. */
 export interface Num { follow: CardFollow; x: number; y: number; r: number }
-interface Run { look: TribeLook; key: string; from: number; asked: number; end: number; first: number; row: Row; giver: Member; allies: Map<string, Member>; gone: boolean; begun: boolean; sound: SfxHandle | null }
+interface Run { look: TribeLook; key: string; from: number; asked: number; end: number; first: number; row: Row; giver: Member; allies: Map<string, Member>; /** The giver raised itself too, and is lit like the rest at its `hit`. */ shares: boolean; gone: boolean; begun: boolean; sound: SfxHandle | null }
 interface Play { shop: boolean; stage: TribeStage; t: number; scale: number; speed: number; runs: Run[]; rows: Set<Element>; numbers: Num[]; pictures: Map<Element, HTMLCanvasElement | null>; arm: () => void; end: () => void }
 
 /** One row's drawing surface: the light under the cards, the light on them, and what crosses over them. Pooled. */
@@ -139,6 +139,7 @@ function open(scale: number, speed: number, shop: boolean): Play {
       pen.on(r.row.S);
       if (r.gone) { halo(pen, r.row.S, 1.6, 0.4, 0.6 * Math.exp(-t * 0.008)); pulse(pen, t, r.row.S, 1.5, 300, 0.6); }
       art.draw(pen, t, r.row);
+      if (r.shares) art.land?.(pen, t - r.row.S.hit, r.row.S, r.row.lite);
       if (art.over) { pen.buf = over.buf; art.over(pen, t, r.row); }
       for (const m of [r.giver, ...r.allies.values()]) {
         const { mesh, follow: at, node } = m;
@@ -152,12 +153,12 @@ function open(scale: number, speed: number, shop: boolean): Play {
           let pic = play.pictures.get(card);
           if (pic === undefined) { pic = paintCard(card, true, levelBox(card, at.now.tilt), shape === 'loading' ? null : shape); play.pictures.set(card, pic); }
           mesh.setCard(pic, pixiFx.renderer);
-        } else if (painting && !m.pictured && m !== r.giver) { // the card's own picture, to bend: if it is not decoded in time, only light passes
+        } else if (painting && !m.pictured && (m !== r.giver || r.shares)) { // the card's own picture, to bend: if it is not decoded in time, only light passes
           const art = frameShape(at.card), own = artPicture(at.card);
           if (own !== 'loading' && art !== 'loading') { painting = false; m.pictured = true; mesh.setPicture(paintCard(at.card, false, levelBox(at.card, at.now.tilt), art, own), pixiFx.renderer); }
           else if (t > node.hit) m.pictured = true;
         }
-        const l = noLight(), self = m === r.giver;
+        const l = noLight(), self = m === r.giver && !(r.shares && t >= node.hit); // a giver that shares is one of them from its hit on
         if (self) art.giver?.(l, t); else art.ally(l, t - node.hit);
         const b = t - node.hit, p: Pose = self ? { s: art.src.at(t), y: 0 } : b < art.pose.from || b > art.pose.to ? HOME : art.pose.at(b);
         const { off } = node;
@@ -214,12 +215,12 @@ function follow(play: Play, r: Run): void {
 function beats(play: Play, r: Run, t: number): void {
   if (!r.begun) {
     r.begun = true;
-    r.sound = sfx.tribeBuff(r.look, play.speed, r.first);
+    r.sound = sfx.tribeBuff(r.look, play.speed, Number.isFinite(r.first) ? r.first : r.giver.node.hit);
     const el = r.giver.el, art = TRIBE_ART[r.look];
     if (el && art.glass) playCoreGlass(el, art.glass, [...r.allies.values()].map((m) => ({ el: m.el, d: m.node.d })), play.speed);
     if (el && TRIBE_ART[r.look].src.to > 0) { const m = moveOf(r.look, true, play.scale, isSliding(el)); r.giver.follow?.own(moveCard(el, m.frames, m.ms, play.speed)); }
   }
-  for (const m of r.allies.values()) {
+  for (const m of r.shares ? [r.giver, ...r.allies.values()] : r.allies.values()) {
     if (m.moved || t < m.node.hit + TRIBE_ART[r.look].pose.from) continue;
     m.moved = true;
     if (!m.el) continue;
@@ -247,7 +248,7 @@ function reach(look: TribeLook, a: Spot, b: Spot): { hit: number; scale: number 
 export function tribeReach(o: TribeAsk): number | null { return reach(o.look, spotOf(o.from), spotOf(o.to))?.hit ?? null; }
 
 /** The runs asked for lately, newest last: the gains of one moment join the one their giver already has. */
-interface Asked { key: string; at: number; given: Set<string>; join: ((o: TribeAsk, to: Spot, hit: number) => void) | null }
+interface Asked { key: string; look: TribeLook; from: string | null; shop: boolean; at: number; given: Set<string>; join: ((o: TribeAsk, to: Spot, hit: number) => void) | null }
 const asked: Asked[] = [];
 /**
  * One gain from a giver to an ally. Returns when the ally is reached (ms at 1x from now): the number goes up then. Null when the two
@@ -255,6 +256,7 @@ const asked: Asked[] = [];
  */
 export function askTribe(o: TribeAsk): number | null {
   if (typeof document === 'undefined') return null;
+  if (o.own && (!TRIBE_ART[o.look].land || !o.to.el)) return null;
   const speed = o.speed !== undefined && o.speed > 0 && Number.isFinite(o.speed) ? o.speed : 1;
   const a = spotOf(o.from), b = spotOf(o.to), got = reach(o.look, a, b);
   if (!got) return null;
@@ -262,12 +264,20 @@ export function askTribe(o: TribeAsk): number | null {
   while (asked.length && now - asked[0]!.at > 1000) asked.shift();
   let run = [...asked].reverse().find((r) => r.key === key && now - r.at < JOIN_MS && !r.given.has(to));
   if (!run) {
-    run = { key, at: now, given: new Set(), join: speed > MAX_SPEED || pixiFx.renderer === null ? null : start(o, a, b, got.scale, speed, now) };
+    run = { key, look: o.look, from: o.from.uid, shop: o.shop === true, at: now, given: new Set(), join: speed > MAX_SPEED || pixiFx.renderer === null ? null : start(o, a, b, got.scale, speed, now) };
     asked.push(run);
   }
   run.given.add(to);
   run.join?.(o, b, got.hit);
   return Math.max(0, got.hit - (now - run.at) * speed);
+}
+
+/** A giver that raised itself in the moment it is giving to its allies (R-FX-SALE-GIVER-01): it is lit like them. Answers when, or null
+ *  when it is playing no tribe effect right now, or one that already shows on its giver. */
+export function lightGiver(ask: Omit<TribeAsk, 'look'>): number | null {
+  const { uid } = ask.from, now = performance.now();
+  const run = uid === null ? undefined : [...asked].reverse().find((r) => r.from === uid && r.shop === (ask.shop === true) && now - r.at < JOIN_MS && !r.given.has(uid));
+  return run ? askTribe({ ...ask, to: ask.from, look: run.look, own: true }) : null;
 }
 
 /** Open a run for this giver, and answer how an ally joins it. Null: there is nothing to draw it on, or it would lie over `MOST`. */
@@ -286,7 +296,7 @@ function start(o: TribeAsk, a: Spot, b: Spot, scale: number, speed: number, now:
   const giver = member(o.from, a, 9, 0, 1, art.set);
   if (giver.follow && art.giver) giver.mesh = play.stage.take();
   const run: Run = {
-    look: o.look, key: '', from: play.t, asked: now, end: 0, first: Infinity, giver, allies: new Map(), gone: o.from.el === null && o.quiet !== true, begun: false, sound: null,
+    look: o.look, key: '', from: play.t, asked: now, end: 0, first: Infinity, giver, allies: new Map(), shares: false, gone: o.from.el === null && o.quiet !== true, begun: false, sound: null,
     row: { S: giver.node, T: [], ln: o.enemy ? 1 : -1, lite: play.runs.length >= FULL, key: 0 },
   };
   play.runs.push(run);
@@ -294,6 +304,14 @@ function start(o: TribeAsk, a: Spot, b: Spot, scale: number, speed: number, now:
   const cross = (el: Element | null): void => { if (art.over) readNumbers(play, el); };
   cross(o.from.el);
   return (t, spot, hit) => {
+    if (t.own) {
+      if (run.shares || !play.runs.includes(run)) return;
+      run.shares = true;
+      giver.node.hit = hit;
+      if (giver.follow) giver.mesh ??= play.stage.take();
+      run.end = Math.max(run.end, tribeEndAt(o.look, hit));
+      return;
+    }
     const uid = t.to.uid ?? `${Math.round(spot.x)}`;
     if (run.allies.has(uid) || !play.runs.includes(run)) return;
     const m = member(t.to, spot, 0, hit, spot.x >= a.x ? 1 : -1, o.look === 'paragon' ? setOf(TRIBE_ATTR(t.to.el)) : art.side?.(spot.x >= a.x ? 1 : -1) ?? art.set);
@@ -333,6 +351,21 @@ export function tribeHold(from: { cardId: string; uid: string; core?: CoreGift }
   if (at === null) return false;
   bringToHorn(uid, { attack: a, health: h }, at);
   hornNumber(uid, [at], a + h);
+  return true;
+}
+/** `lightGiver` for your board, `at` its resting centre. */
+export function lightGiverShop(uid: string, at: { x: number; y: number }): number | null {
+  const end = boardEnd(uid, boardUnit(uid), at);
+  return lightGiver({ from: end, to: end, shop: true });
+}
+/** `tribeHold` for the giver's own gain, on a beat where it gives to an ally too. It may be told before the ally is. */
+export function tribeHoldOwn(from: { cardId: string; uid: string }, at: { x: number; y: number } | null, attack: number, health: number): boolean {
+  const look = buffLookOf(from.cardId, true), a = Math.max(0, attack), h = Math.max(0, health);
+  if (!look || !at || a + h <= 0) return false;
+  const end = boardEnd(from.uid, boardUnit(from.uid), at), ms = askTribe({ look, from: end, to: end, shop: true, own: true });
+  if (ms === null) return false;
+  bringToHorn(from.uid, { attack: a, health: h }, ms);
+  hornNumber(from.uid, [ms], a + h);
   return true;
 }
 // Rapid Shop input (R-PERF-APM-01): a play of an earlier action that has not started does not.

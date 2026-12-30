@@ -37,7 +37,7 @@ export const TribeFlags = memo(function TribeFlags(): JSX.Element | null {
     <div className="tribeflags" role="group" aria-label="Tribes in this game">
       {flags.map((t, i) => (
         <button key={t} type="button" className="tribeflag gtip gtip-down" data-tip={POSTER_NAME[t] ?? t} aria-label={`${POSTER_NAME[t] ?? t}. Open the Compendium on them.`} style={{ '--i': i } as CSSProperties} onClick={() => open(t)}>
-          <span className="tribeflag-drop"><img className="tribeflag-art" src={publicArt(`tribe-flags/${t}.webp`)} alt="" draggable={false} decoding="async" /></span>
+          <span className="tribeflag-drop"><img className="tribeflag-art" src={publicArt(`tribe-flags/${t}.webp`)} alt="" draggable={false} decoding="sync" /></span>
         </button>
       ))}
     </div>

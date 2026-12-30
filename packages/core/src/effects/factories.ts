@@ -539,11 +539,13 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
     isUniversalTribe: (t) => (t as Minion).universalTribe === true || !!ctx.getCard(t.cardId)?.universalTribe,
     improveReps: () => ctx.improveRepsFor(self.side),
     conductorTally: () => ctx.conductorTally(self.side),
-    growConductor: (step) => {
-      ctx.growConductor(step, self.side);
-      // Logged on the beat: `conductor` + `side` is what the replay folds into that side's Conductor text, so
-      // every Conductor's printed grant climbs the moment a combat Shout improves them (owner 2026-10-24).
-      ctx.log({ type: 'improve', target: self.uid, amount: 0, display: step, conductor: step, side: self.side });
+    orchestralImproves: () => ctx.orchestralImproves(self.side),
+    improveOrchestral: (times) => {
+      ctx.improveOrchestral(times, self.side);
+      // Logged on the beat: `orchestral` + `side` is what the replay folds into that side's Orchestral text, so every one's
+      // printed grant climbs the moment a combat Shout improves them. `display` narrates the improver's own amount.
+      const own = Number(ctx.getCard(self.cardId)?.effects.find((e) => typeof e.params?.improve === 'number')?.params?.improve ?? 1);
+      ctx.log({ type: 'improve', target: self.uid, amount: 0, display: own * times, orchestral: times, side: self.side });
     },
     matriarchReps: () => ctx.matriarchRepsFor(self.side),
     sendTeam: (effect, toSelf, toMate) => ctx.sendTeam?.(effect, toSelf, toMate, self.side, self.uid),

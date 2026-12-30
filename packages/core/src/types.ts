@@ -1449,8 +1449,8 @@ export interface CardDef {
   /** Counts as EVERY non-neutral tribe simultaneously: receives all tribe buffs and can Magnetize onto
    *  any non-neutral minion (Chaos Attachment). Absent = normal tribe matching. */
   universalTribe?: boolean;
-  /** ORCHESTRAL (Season 1, R-S6-ORCHESTRAL-01): one of the neutral musicians that share one run-wide improvement
-   *  (`conductorBuff`). A group, not a tribe: only text that names Orchestral minions reads it. */
+  /** ORCHESTRAL (Season 1, R-S6-ORCHESTRAL-01): one of the neutral musicians that share one run-wide count of improves
+   *  (`orchestralImproves`), each growing by its own amount. A group, not a tribe: only text that names Orchestral minions reads it. */
   orchestral?: boolean;
   /** An "Imp" — the target of imp-buff effects (Fodder Feeder, Imp King, Brood Matron, Ritualist, Bane).
    *  Currently the 1/1 Imp token only. Run-wide imp buffs accrue into `RunState.impBuff` and apply to these
@@ -4169,7 +4169,7 @@ export type CombatEvent = (
   // `spell-bounce` ribbon from `bounce.from` to `target`. Only stamped for CROSS-target hops (a same-target
   // recast — Mirrorwing, Resonance's extra Ruby — carries none; owner ruling 2026-09-15). Never read by the sim.
   | { type: 'buff'; target: string; attack: number; health: number; source: string; ruby?: true; spellId?: string; bounce?: BounceProvenance; /** PRESENTATION ONLY (R-FX-ANCIENT-ORIGIN-01): the body a LABEL-sourced grant visibly comes from (the minion that set an Ancient's grant off; the recipient itself for a self-buff). `source` keeps the label (Engraved rows, tallies). Absent on every other buff. */ from?: string; /** PRESENTATION ONLY (R-FX-SUNMANE-WAVE-01): this buff is the spreading Rally (Sunmane, a carrier, Rune of the Sunpony), drawn as the Solar Wave. Absent on every other buff, and on logs from before 2026-12-18. */ rallySpread?: true } // `spellId` = the spell whose cast produced this buff, when one did. Same purpose as the field on `sc`: a buff WAVE is its own presentation moment (the tendril channel lives there), so without this the wave is attributed to the BODY that cast — and an authored spell effect could not replace the stock tendril for the spell that caused it (owner report 2026-09-01: Dragonflame's casters "are triggering tendrils instead").
-  | { type: 'improve'; target: string; amount: number; display?: number; scout?: number; conductor?: number; side?: Side } // an Improve accrual ticked: `amount` = the accrual-field delta (what the replay folds into `summonBonus`); `display` = the magnitude to NARRATE when it differs (Mammoth: amount 1 proc, display +3)
+  | { type: 'improve'; target: string; amount: number; display?: number; scout?: number; conductor?: number; orchestral?: number; side?: Side } // `orchestral` = Orchestral improves counted (`conductor`, in stats, only in logs before 2026-12-30); an Improve accrual ticked: `amount` = the accrual-field delta (what the replay folds into `summonBonus`); `display` = the magnitude to NARRATE when it differs (Mammoth: amount 1 proc, display +3)
   | { type: 'epicFire'; source: string } // PRESENTATION ONLY (R-FX-EPIC-FIRE-01): an EPIC multiplier on the board (Drakko, Sylus, Uron, Zyff, Elderhorn, Orivax, Echo Warden, Deepdelve) just added fires / scaled a Ruby: `source` = that minion, which plays its On Watcher effect. No RNG, no step, no state.
   | { type: 'overflow'; side: Side; cardId: string; golden?: true; source?: string } // PRESENTATION ONLY (R-SQUATIMUS-WRAITHS-01): a body with no room on `side`'s full board, logged right before what the board's Overflow watchers do about it. `cardId` / `golden` = that body, `source` = the body that summoned it (itself, for a return that did not fit). No RNG, no step, no state.
   | { type: 'echoAgain'; source: string; target: string } // PRESENTATION ONLY (R-SYLUS-ECHO-AGAIN-01): `source` (a Sylus) is about to make `target`'s Echo go off one more time. One event per repeat, logged right before that repeat's own events, so each repeat is its own counted moment. No RNG, no step, no state.
@@ -4281,6 +4281,8 @@ export interface CombatSideState {
   /** CONDUCTOR's run-wide improvement N (owner 2026-10-24), carried in so a Shout RE-FIRED mid-fight grants
    *  +(3+N)/+(3+N) of THIS side's run. A combat re-fire steps it too; the growth carries back at settle. */
   conductorBuff: number;
+  /** ORCHESTRAL (R-S6-ORCHESTRAL-01): how many times this side has improved its Orchestral minions. A count, not stats. */
+  orchestralImproves: number;
   /** Fodder consumed this turn (Abhorrent Horror's Start-of-Combat payoff). */
   fodderConsumedAtk: number;
   fodderConsumedHp: number;
@@ -4457,6 +4459,8 @@ export interface EnemyScalers {
   beastsPlayed: number;
   deathrattles: number;
   conductorBuff: number;
+  /** Orchestral improves so far (a count). Absent = none, or a fight recorded before 2026-12-30. */
+  orchestralImproves?: number;
   spellsCast: number;
   rubyCasts: number;
   spiritsPlayed: number;
@@ -5019,6 +5023,8 @@ export interface ShoutCarry {
   squirlScoutBuff?: number;
   /** Conductor: the run-wide improvement's growth this fight (`conductorBuff`) — permanent (owner 2026-10-24). */
   conductorBuff?: number;
+  /** Orchestral: improves counted this fight (`orchestralImproves`), permanent. */
+  orchestralImproves?: number;
   /** Contract Butcher / Malphas: permanent "minions in the Shop" buffs, in fire order. */
   runShopBuffs?: { source: string; cardId?: string; attack: number; health: number }[];
   /** Crypt Broker: indices into `handGrants` whose arrived card's Echo fires out of combat at settle. */
@@ -5490,12 +5496,13 @@ export interface CombatContext {
   /** The side's LIVE Imp Aura this fight (seeded from run state, advanced by in-combat Imp buffs). Chef Raag
    *  reads it to give your minions stats equal to it. */
   impAura(side: Side): { attack: number; health: number };
-  /** CONDUCTOR's run-wide improvement for a side: the carried value (`CombatSideState.conductorBuff`) plus
-   *  this fight's growth. */
+  /** CONDUCTOR's run-wide improvement for a side: the carried value (`CombatSideState.conductorBuff`). */
   conductorTally(side: Side): number;
-  /** CONDUCTOR: step the side's run-wide improvement — live for the rest of this fight, carried back
-   *  PERMANENTLY at settle via `ShoutCarry.conductorBuff` (owner 2026-10-24). */
-  growConductor(step: number, side: Side): void;
+  /** ORCHESTRAL (R-S6-ORCHESTRAL-01): the side's improves so far, this fight's included. A count: each card has its own amount. */
+  orchestralImproves(side: Side): number;
+  /** Count `times` more improves: live for the rest of this fight, carried back PERMANENTLY at settle via
+   *  `ShoutCarry.orchestralImproves`. */
+  improveOrchestral(times: number, side: Side): void;
   /** DUOS (owner design 2026-10-30): a team effect from a combat body. `self` lands on this side's run at settle,
    *  `mate` goes to the teammate; both ride `ShoutCarry.teamEffects`. Optional: a context without it drops it. */
   sendTeam?(effect: TeamEffect, self: boolean, mate: boolean, side: Side, srcUid?: string): void;

@@ -158,10 +158,13 @@ export interface EffectArena {
   /** CONDUCTOR's run-wide improvement for THIS side (owner 2026-10-24): the shop reads `RunState.conductorBuff`;
    *  combat reads the side's carried value plus this fight's growth. */
   conductorTally(): number;
-  /** Step the side's run-wide Conductor improvement. The shop writes `RunState.conductorBuff`; combat grows the
-   *  side's live value, logs it for the replay's live text, and carries the growth back PERMANENTLY at settle
-   *  (owner 2026-10-24: "the stats won't be permanently granted, but the improvement would be"). */
-  growConductor(step: number): void;
+  /** ORCHESTRAL (R-S6-ORCHESTRAL-01): how many times THIS side has improved its Orchestral minions. A COUNT, not stats: each
+   *  card multiplies it by its own improve amount. The shop reads `RunState.orchestralImproves`; combat adds this fight's. */
+  orchestralImproves(): number;
+  /** Count `times` more improves. The shop writes the run; combat grows the side's live count, logs it for the replay's live
+   *  text, and carries it back PERMANENTLY at settle (owner 2026-10-24: "the stats won't be permanently granted, but the
+   *  improvement would be"). */
+  improveOrchestral(times: number): void;
   /** DUOS (owner design 2026-10-30, R-DUOS-CARDS-01): a team effect. `self` applies it to THIS side's run, `mate` sends
    *  it to the teammate. The shop writes the run at once and queues the teammate's half on the pass channel; combat
    *  carries both halves back to settle (`ShoutCarry.teamEffects`). Outside a Duos run the `mate` half is dropped. */
@@ -506,12 +509,17 @@ export function oneOfEachType(arena: EffectArena, pool: readonly ArenaBody[]): A
   return pool.filter((f) => out.has(f));
 }
 
-/** ORCHESTRAL (R-S6-ORCHESTRAL-01): raise the side's run-wide improvement, which every Orchestral minion adds to its grant, by
- *  the `improve` of the card that says so: doubled when Gilded, x Rune of Mastery. No `improve` = nothing. */
+/** ORCHESTRAL (R-S6-ORCHESTRAL-01): "Improve your Orchestral minions" counts one improve for the side (Gilded two, x Rune of
+ *  Mastery). It says nothing about HOW MUCH: every Orchestral minion grows by its OWN `improve` (`orchestralBonus`), so Phil
+ *  Harmonic sold raises Conductor by +2/+2, and Conductor played raises Phil Harmonic by +1/+1. No `improve` = nothing. */
 export function improveOrchestral(arena: EffectArena, params: Record<string, unknown>): void {
-  const step = (typeof params.improve === 'number' ? params.improve : 0) * (arena.self.golden ? 2 : 1) * arena.improveReps();
-  if (step > 0) arena.growConductor(step);
+  if (typeof params.improve === 'number' && params.improve > 0) arena.improveOrchestral((arena.self.golden ? 2 : 1) * arena.improveReps());
 }
+
+/** What the improves so far add to THIS card's printed amount, before Gilded doubles the whole. `conductorTally` is stats: the
+ *  older sets' Conductor, and Orchestral games recorded before 2026-12-30, which keep what they had. */
+export const orchestralBonus = (arena: EffectArena, params: Record<string, unknown>): number =>
+  arena.conductorTally() + (typeof params.improve === 'number' ? params.improve : 0) * arena.orchestralImproves();
 
 export const ARENA_EFFECTS = {
   /** Lastlight — Echo: give `count` friendly minions Ward (golden doubles). Distinct targets, drawn one
@@ -1656,7 +1664,7 @@ export const ARENA_EFFECTS = {
    *  `summonBonus` is the LEGACY per-copy accrual of the 2026-09-23 design (no longer written): a copy that
    *  accrued one before this change, or an old recorded board, keeps paying it on top. */
   battlecryConductorAdjacent(arena: EffectArena, params: Record<string, unknown>): void {
-    const n = arena.conductorTally() + (arena.self.summonBonus ?? 0);
+    const n = orchestralBonus(arena, params) + (arena.self.summonBonus ?? 0);
     const g = gold(arena);
     const a = ((typeof params.attack === 'number' ? params.attack : 3) + n) * g;
     const h = ((typeof params.health === 'number' ? params.health : 3) + n) * g;

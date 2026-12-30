@@ -10,8 +10,8 @@ import { artFor, equipmentArtFor, runeArt } from './art';
 describe('Season 1 runes, what the player reads', () => {
   it('Symphony prints what its Shout gives now, Gilded doubled', () => {
     expect(conductorText('s6_n_symphony', false, 0)).toBeNull();
-    expect(conductorText('s6_n_symphony', false, 4)).toBe('**Orchestral.** **Shout:** give **3** minions of different types **{{+6/+6}}**. Improve your **Orchestral** minions.');
-    expect(conductorText('s6_n_symphony', true, 4)).toContain('{{+12/+12}}');
+    expect(conductorText('s6_n_symphony', false, 0, 2)).toBe('**Orchestral.** **Shout:** give **3** minions of different types **{{+6/+6}}**. Improve your **Orchestral** minions.');
+    expect(conductorText('s6_n_symphony', true, 0, 2)).toContain('{{+12/+12}}');
   });
   it('Golden Handshake prints the next Gild', () => {
     const id = 's6_rune_golden_handshake';

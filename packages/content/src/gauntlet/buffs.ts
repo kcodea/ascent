@@ -52,6 +52,7 @@ export interface GauntletBuffs {
   // Counters
   deathrattles: number;
   conductorBuff: number;
+  orchestralImproves: number;
 }
 
 export type GauntletBuffKey = keyof GauntletBuffs;
@@ -96,6 +97,7 @@ const FIELD_TABLE: Record<GauntletBuffKey, Omit<GauntletBuffField, 'key'>> = {
   revelerX: { label: 'Reveler value', group: 'Spirit', kind: 'number', hint: 'Revelers / Luminary' },
   deathrattles: { label: 'Deathrattles (run)', group: 'Counters', kind: 'number', hint: 'Deathrattles triggered so far (Grim)' },
   conductorBuff: { label: 'Conductor', group: 'Counters', kind: 'number', hint: "Conductor's snowball N" },
+  orchestralImproves: { label: 'Orchestral improves', group: 'Counters', kind: 'number', hint: 'Times Orchestral minions were improved (each grows by its own amount)' },
 };
 
 export const GAUNTLET_BUFF_FIELDS: readonly GauntletBuffField[] =

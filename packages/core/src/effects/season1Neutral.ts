@@ -1,11 +1,11 @@
-import { improveOrchestral, oneOfEachType, randomClaimOrder, type EffectArena } from './arena';
+import { improveOrchestral, orchestralBonus, oneOfEachType, randomClaimOrder, type EffectArena } from './arena';
 
 const num = (v: unknown, fallback = 0): number => (typeof v === 'number' ? v : fallback);
 
-/** ORCHESTRAL (R-S6-ORCHESTRAL-01): what an Orchestral minion gives right now: its printed amount plus the side's run-wide
- *  improvement, doubled when Gilded. `improveOrchestral` (arena.ts) raises that improvement. */
+/** ORCHESTRAL (R-S6-ORCHESTRAL-01): what an Orchestral minion gives right now: its printed amount plus its OWN improve
+ *  amount for every time the side improved them, doubled when Gilded (`orchestralBonus`, arena.ts). */
 const orchestralGrant = (arena: EffectArena, params: Record<string, unknown>): { a: number; h: number } => {
-  const g = arena.self.golden ? 2 : 1, n = arena.conductorTally();
+  const g = arena.self.golden ? 2 : 1, n = orchestralBonus(arena, params);
   return { a: (num(params.attack) + n) * g, h: (num(params.health) + n) * g };
 };
 

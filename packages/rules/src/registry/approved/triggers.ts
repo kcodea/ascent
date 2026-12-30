@@ -2360,23 +2360,24 @@ export const TRIGGERS_RULES: GameRule[] = [
   },
   {
     id: 'R-S6-ORCHESTRAL-01',
-    title: 'Orchestral minions (Season 1) share one improvement, and every "Improve your Orchestral minions" raises it',
+    title: 'Orchestral minions (Season 1) improve together, each by its OWN amount',
     statement:
-      'Orchestral is a group of neutral minions, not a tribe: Conductor, Symphony and Phil Harmonic. What each one gives is its printed amount plus one improvement they all share for the whole game, in the Shop, in hand, on the board and in combat. '
-      + 'A card that says "Improve your Orchestral minions" pays its own effect first, then raises that improvement by the amount it prints: Conductor and Symphony +2/+2, Phil Harmonic +1/+1. It does so every time the effect triggers, not only when the card is played. A Shout triggered in combat gives combat stats, but the improvement stays. '
-      + 'Gilded doubles what the card gives and what it improves by. Each card prints what it gives right now. Chamber hands out a random Orchestral minion at End of Turn (Gilded 2) and is not one itself. In card text the word Orchestral is white fading to light violet with a small purple glow. '
+      'Orchestral is a group of neutral minions, not a tribe: Conductor, Symphony and Phil Harmonic. They improve together for the whole game, in the Shop, in hand, on the board and in combat. '
+      + 'A card that says "Improve your Orchestral minions" pays its own effect first, then improves every one of them once. Each grows by its OWN amount, whichever card said it: Conductor and Symphony give +2/+2 more, Phil Harmonic +1/+1 more. So Phil Harmonic sold improves Conductor by +2/+2, and Conductor played improves Phil Harmonic by +1/+1. It does so every time the effect triggers, not only when the card is played. A Shout triggered in combat gives combat stats, but the improvement stays. '
+      + 'A Gilded one gives double and improves them twice. Each card prints what it gives right now. Chamber hands out a random Orchestral minion at End of Turn (Gilded 2) and is not one itself. In card text the word Orchestral is white fading to light violet with a small purple glow. '
       + 'The horn player\'s name is Phil Harmonic, never just Phil: that is the Season 1 Beast.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29 (planner text for all four cards)', quote: 'orchestra stuff looks good. i committed live, branch and build' },
       { kind: 'owner-chat', ref: 'Mike on Discord, 2026-12-29, passed on by Kevin as the request (the name)', quote: 'oh and his name shoudl be Phil Harmonic not just Phil' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude project thread, 2026-12-30 (each by its own amount)', quote: "the phil harmonic sell improve should improve conductor etc by THEIR improve amount, so 2/2 instead of phil's 1/1. whereas, playing a conductor would improve phil harmonic's buff by 1/1 and so on" },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-21 (an improve with no number)', quote: 'it improves +2/+2, like other improve effects do, it imprOves by the same amount.' },
-      { kind: 'code', ref: 'packages/core/src/effects/arena.ts improveOrchestral + battlecryConductorAdjacent; packages/core/src/effects/season1Neutral.ts; packages/content/src/cards/set6/neutral.ts; packages/ui/src/cardText.ts conductorText' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts improveOrchestral + orchestralBonus + battlecryConductorAdjacent (RunState.orchestralImproves, a count); packages/core/src/effects/season1Neutral.ts; packages/content/src/cards/set6/neutral.ts; packages/ui/src/cardText.ts conductorText' },
     ],
-    currentBehaviour: 'Conforms since 2026-12-29. Assumed from the text and older rulings, not asked: every trigger improves (the wording left "for every Conductor played"), the amount is the improving card\'s own, and Gilded doubles it. The Conductor of the older sets keeps R-CONDUCTOR-PER-PLAYED-01.',
+    currentBehaviour: 'Conforms since 2026-12-30. Until then (v0.2.45) the amount was the improving card\'s own, so Phil Harmonic raised Conductor by only +1/+1. Games and boards recorded on that version keep the stats they had. Assumed, not asked: every trigger improves (the wording left "for every Conductor played"), and a Gilded one improves twice. The Conductor of the older sets keeps R-CONDUCTOR-PER-PLAYED-01.',
     contentIds: ['s6_n2_conductor', 's6_n_symphony', 's6_n_phil', 's6_n_chamber'],
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/orchestral.test.ts', 'packages/ui/src/season1RunesText.test.ts'], lastVerifiedAt: '2026-12-29' },
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/orchestral.test.ts', 'packages/ui/src/season1RunesText.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: 'R-GAIN-CARD-EOT-02',

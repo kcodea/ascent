@@ -91,7 +91,7 @@ function Bar(): JSX.Element {
       <b>Equipment</b>
       {(['sockets', ...EQ_LAYOUTS.filter((l) => !isWorn(l) && l !== 'sockets')] as const).map((l) => <button key={l} type="button" aria-pressed={l === on} onClick={() => setEquipLayout(l)}>{EQ_LAYOUT_LABELS[l]}</button>)}
       <b>On the minion</b>
-      {EQ_LAYOUTS.filter(isWorn).map((l) => <button key={l} type="button" aria-pressed={l === on} onClick={() => setEquipLayout(l)}>{EQ_LAYOUT_LABELS[l]}</button>)}
+      {(['wornEmblem', ...EQ_LAYOUTS.filter((l) => isWorn(l) && l !== 'wornEmblem')] as const).map((l) => <button key={l} type="button" aria-pressed={l === on} onClick={() => setEquipLayout(l)}>{EQ_LAYOUT_LABELS[l]}</button>)}
       <b>Give me</b>
       {[1, 3, 4, 7].map((n) => <button key={n} type="button" onClick={() => give(n)}>{n}</button>)}
       <button type="button" onClick={giveStates}>Greyed out</button>

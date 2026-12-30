@@ -51,8 +51,8 @@ body.dragging .statusbar .eqnew .eqt { pointer-events: none; }
 .eqsockets .eqt.ready:active { transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))) scale(calc(var(--g, 1) * 0.94)); }
 
 /* The ring and the ready light are the board frame's own warm gold, not the lighter pill gold. */
-.eqsockets .eqt-pic { border-width: calc(4 * var(--u)); background: linear-gradient(var(--pill-navy-bot), var(--pill-navy-bot)) padding-box, linear-gradient(180deg, #ffdca0 0%, #dd9a50 32%, #8f5a2a 58%, #cf8d48 82%, #f0bd78 100%) border-box; }
-.eqsockets .eqt:not(.amp) .eqt-light { box-shadow: 0 0 calc(12 * var(--u)) calc(4 * var(--u)) #ffae42; }
+:is(.eqsockets, .wornEmblem) .eqt-pic { border-width: calc(3.5 * var(--u)); background: linear-gradient(var(--pill-navy-bot), var(--pill-navy-bot)) padding-box, linear-gradient(180deg, #ffdca0 0%, #dd9a50 32%, #8f5a2a 58%, #cf8d48 82%, #f0bd78 100%) border-box; }
+:is(.eqsockets, .wornEmblem) .eqt:not(.amp) .eqt-light { box-shadow: 0 0 calc(12 * var(--u)) calc(4 * var(--u)) #ffae42; }
 
 /* The description: beside a socket, over everything else. */
 .eqnew .eq-at { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 60; transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))); }
@@ -125,10 +125,15 @@ body.dragging .statusbar .eqnew .eqt { pointer-events: none; }
 .eqw-glow { position: absolute; inset: calc(var(--ccw) * -0.31) calc(var(--ccw) * -0.17); z-index: -1; opacity: 0; background: radial-gradient(closest-side, var(--ui-edge-hi) 78%, var(--pill-gold) 84%, transparent 100%); } /* behind every card in the row */
 .wornPress.on .eqw-glow { opacity: 0.85; }
 .wornPress.aim .eqw-glow { opacity: 1; animation: eqtbreathe 0.8s ease-in-out infinite; }
-.eqw.wornEmblem { top: calc(107% - var(--ccw) * 0.215); --d: calc(var(--ccw) * 0.43); }
+.eqw.wornEmblem { top: calc(107% - var(--ccw) * 0.165); --d: calc(var(--ccw) * 0.33); }
+/* The emblem's own size at rest; under the pointer, or while it is aimed, it grows over the stat badges. Used ones grow too, to be read. */
+.wornEmblem .eqt { transform-origin: 50% 35%; transition: transform 150ms cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+.eqw.wornEmblem .eqt:hover, .eqw.wornEmblem .eqt.armed, .eqw.wornEmblem .eqt.tt-on { z-index: 5; transform: scale(1.65); }
+.eqw.wornEmblem .eqt.ready:active { transform: scale(1.55); }
 .card:has(> .eqw.wornEmblem) .cgem { visibility: hidden; } /* its box stays: effects still land there */
 /* Between the two stat badges there is room for the picture only, so the cost sits under it. */
-.wornEmblem .eqt .eqt-cost { left: 50%; top: auto; bottom: calc(-15 * var(--u)); margin-left: calc(-14.5 * var(--u)); }
+.wornEmblem .eqt .eqt-cost { --coin-d: 25; left: 50%; top: auto; bottom: calc(-15 * var(--u)); margin-left: calc(-12.5 * var(--u)); border-width: calc(2 * var(--u)); }
+.wornEmblem .eqt .eqt-cost .costn { font-size: calc(var(--coin-d) * 0.62 * var(--u)); }
 .wornEmblem .eqt-uses { right: calc(-10 * var(--u)); bottom: calc(-9 * var(--u)); }
 :is(.eqworn, .eqdrawers) .eqw-anchor { pointer-events: none; }
 .eqw-at { position: fixed; z-index: 72; width: 0; height: 0; pointer-events: none; }

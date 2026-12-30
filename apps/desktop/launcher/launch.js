@@ -246,6 +246,7 @@
       install: function () { if (!launching) api.install(); },
       enter: function () { launch(true); },
       'try-again': function () { if (!launching) api.tryAgain(); },
+      'open-major': function () { if (!launching && api.openMajor) api.openMajor(); },
       'replay-launch': function () { launch(false); },
       'open-note': function (target) {
         if (!launching && shared.openNote) shared.openNote(root, Number(target.getAttribute('data-note')));

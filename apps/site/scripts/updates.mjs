@@ -80,26 +80,29 @@ const chip = (label, was, now) => `<span class="chip">${label} <s>${was}</s> <b>
 /** The figures a card changed, or one plain chip where its words did. */
 export function chips({ now, was = {} }) {
   const out = [];
+  if (was.armor !== undefined) out.push(chip('Armor', was.armor, now.armor));
   if (was.tier !== undefined) out.push(chip('Tier', was.tier, now.tier));
   if (was.cost !== undefined) out.push(chip('Cost', was.cost, now.cost));
   if (was.a !== undefined || was.h !== undefined) out.push(chip('Stats', `${was.a ?? now.a}/${was.h ?? now.h}`, `${now.a}/${now.h}`));
-  if (was.x !== undefined) out.push('<span class="chip"><b>New text</b></span>');
+  if (was.x !== undefined) out.push(`<span class="chip"><b>${now.k === 'hero' ? 'Hero power' : 'New text'}</b></span>`);
   return out;
 }
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const kindOf = (now) => {
+  if (now.k === 'hero') return now.power;
   if (now.k !== 'minion') return now.k === 'spell' ? `Tier ${now.tier} spell` : cap(now.k);
   return `Tier ${now.tier} ${now.all ? 'All types' : now.t && now.t !== 'neutral' ? cap(now.t) : 'minion'}`;
 };
-const side = (cls, label, tier, a, h, text) =>
-  `<span class="side side--${cls}"><span class="side__label">${label}${a === undefined ? '' : `<span>Tier ${tier}, ${a}/${h}</span>`}</span><span class="side__text">${text}</span></span>`;
+const side = (cls, label, fig, text) =>
+  `<span class="side side--${cls}"><span class="side__label">${label}${fig ? `<span>${fig}</span>` : ''}</span><span class="side__text">${text}</span></span>`;
 const changeTile = (card) => {
   const { now, was = {} } = card;
   const oldText = was.x ?? now.x;
+  const fig = (c) => (now.armor !== undefined ? `Armor ${c.armor ?? now.armor}` : now.a === undefined ? '' : `Tier ${c.tier ?? now.tier}, ${c.a ?? now.a}/${c.h ?? now.h}`);
   return `<li><button type="button" class="change" data-change aria-expanded="false">
 ${img(`/art/patch/card-${now.id}.webp`, [400, 400], { cls: 'change__art' })}
 <span class="change__head"><span class="change__name">${escapeHtml(now.n)}</span><span class="change__kind">${kindOf(now)}</span><span class="change__chips">${chips(card).join('')}</span></span>
-<span class="change__detail"><span class="change__name">${escapeHtml(now.n)}</span>${side('was', 'Before', was.tier ?? now.tier, now.a === undefined ? undefined : was.a ?? now.a, was.h ?? now.h, markChanged(oldText, now.x))}${side('now', 'Now', now.tier, now.a, now.h, markChanged(now.x, oldText))}</span>
+<span class="change__detail"><span class="change__name">${escapeHtml(now.n)}</span>${side('was', 'Before', fig(was), markChanged(oldText, now.x))}${side('now', 'Now', fig(now), markChanged(now.x, oldText))}</span>
 </button></li>`;
 };
 
@@ -174,12 +177,14 @@ ${s.groups.map((g) => `${g.title ? `<h3 class="tiers__title">${escapeHtml(g.titl
 <ul class="forge__runes" role="list">${s.runes.map((r) => `<li data-reveal>${img(r.art, [300, 300])}<div><h4>${escapeHtml(r.name)}</h4><p>${rich(r.text)}</p></div></li>`).join('\n')}</ul>
 </section>`,
 
-  /** Balance: every card the named notes changed, before and after. */
+  /** Balance: every card or hero the named notes changed, before and after. `pairs`: heroes whose Ancient changed. */
   changes: (s) => `${open(s, 'changes')}${heading(s)}
 ${hint('Point at a card to see it before and after.', 'Tap a card to see it before and after.')}
-<ul class="changes__grid" role="list">${s.notes.flatMap(cardsOf).map(changeTile).join('\n')}</ul></section>`,
+<ul class="changes__grid" role="list">${s.notes.flatMap(cardsOf).map(changeTile).join('\n')}</ul>
+${s.pairs ? `<h3 class="pairs__title">${escapeHtml(s.pairsTitle)}</h3><ul class="boons" role="list">${s.pairs.map((p) => `<li class="boon boon--${p.ancient}">${img(`/art/patch/ancient-${p.ancient}.webp`, [360, 360])}<div><h4>${escapeHtml(p.hero)}, Ancient of ${cap(p.ancient)}</h4><p>${rich(p.text)}</p><p class="boon__was">Before: ${rich(p.was)}</p></div></li>`).join('')}</ul>` : ''}</section>`,
 
-  tiles: (s) => `${open(s, 'tiles')}${heading(s)}<ul class="tiles__grid" role="list">${s.items.map((t) => `<li data-reveal>${img(t.art, [128, 128])}<div><h3>${escapeHtml(t.title)}</h3><p>${rich(t.text)}</p></div></li>`).join('\n')}</ul></section>`,
+  /** Short notes with a small picture each. `flags`: the game's tribe flags hung in a row above them. */
+  tiles: (s) => `${open(s, 'tiles')}${heading(s)}${s.flags ? `<div class="flags" aria-hidden="true">${s.flags.map((t, i) => img(`/art/patch/flag-${t}.webp`, [210, 354], { attrs: `style="--i:${i}"` })).join('')}</div>` : ''}<ul class="tiles__grid" role="list">${s.items.map((t) => `<li data-reveal>${img(t.art, [128, 128])}<div><h3>${escapeHtml(t.title)}</h3><p>${rich(t.text)}</p></div></li>`).join('\n')}</ul></section>`,
 
   list: (s) => `${open(s, 'list')}${heading(s)}<ul class="list__items">${s.items.map((t) => `<li>${rich(t)}</li>`).join('\n')}</ul></section>`,
 };

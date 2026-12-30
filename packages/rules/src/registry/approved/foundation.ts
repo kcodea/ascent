@@ -24494,4 +24494,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Built 2026-12-30. That the Tutorial and phones leave them out is the choice of the build, not a ruling.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/tribeFlags.test.tsx'], lastVerifiedAt: '2026-12-30' },
   },
+  {
+    id: 'R-LAUNCHER-12',
+    title: 'The launcher links the current major update\'s page as a parchment pinned by a sword',
+    statement:
+      'When an update is big enough to have its own page on the website, the desktop launcher shows a parchment with a sword stabbed into it that names the update. Pressing it opens that page '
+      + 'in the player\'s own browser and leaves the launcher as it was. It opens only the address built into the app. With no major update there is no parchment.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2026-12-30', quote: 'Can you also add a link to the major update page in like a parchment with a sword stabbed into the updater ?' },
+      { kind: 'code', ref: 'apps/desktop/launcher/majorUpdate.cjs; apps/desktop/launcher/render.js (drawMajor); apps/desktop/launcher/launcherShell.cjs (launcher:open-major)' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-30 for Shards & Stories. The place (right of the heroes), the words on it and the use of Thane\'s greatsword are choices of the build, not rulings. '
+      + 'The name, address and picture are changed by hand for the next major update; a test checks that the page exists on the site under that name.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherShell.test.ts', 'apps/desktop/launcher/render.test.ts', 'apps/desktop/launcher/launch.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
 ];

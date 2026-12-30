@@ -24,6 +24,7 @@ const T = require('./launchTiming.cjs');
 const { launcherView } = require('./launcherView.cjs');
 const { cleanProgress, cleanNews, cleanNotes, cleanFriends } = require('./launcherInput.cjs');
 const { createLauncherWindow, fitZoom } = require('./launcherWindow.cjs');
+const { MAJOR_UPDATE } = require('./majorUpdate.cjs');
 const { isFullscreen, setFullscreen } = require('../fullscreen.cjs');
 
 const TICK_MS = 1000;
@@ -76,12 +77,13 @@ function freshLoad(at) {
 /**
  * @param {object} deps see the task brief; plus optional `fullscreen` (default true; false in the launcher smoke),
  *   `autoEnter` (launcher smoke: click Enter as soon as it lights), `icon`, `onLauncherWindow(win)` and
- *   `onState(state)` (smoke observers).
+ *   `onState(state)` (smoke observers), and `openExternal(url)` (the system browser; without it there is no parchment).
  */
 function createLauncherShell(deps) {
   const { BrowserWindow, ipcMain, app, updater } = deps;
   const fullscreen = deps.fullscreen !== false;
   const clock = () => finite(deps.now());
+  const canOpenMajor = !!MAJOR_UPDATE && typeof deps.openExternal === 'function';
 
   let opened = false;
   let launcherWin = null;
@@ -138,6 +140,7 @@ function createLauncherShell(deps) {
       news,
       notes,
       friends,
+      major: canOpenMajor ? { name: MAJOR_UPDATE.name } : null,
       timing: { fadeMs: T.FADE_MS, reducedFadeMs: T.REDUCED_FADE_MS, light: T.LIGHT },
       replay: deps.replay === true,
     };
@@ -397,6 +400,8 @@ function createLauncherShell(deps) {
     ipcMain.on('launcher:close', (e) => { if (fromLauncher(e)) launcherWin.close(); });
     ipcMain.on('launcher:install', (e) => { if (fromLauncher(e) && view && view.install === 'lit') startInstall(); });
     ipcMain.on('launcher:enter', (e) => { if (fromLauncher(e)) onEnterClicked(); });
+    // The parchment: always our own address, never one the page sends.
+    ipcMain.on('launcher:open-major', (e) => { if (fromLauncher(e) && canOpenMajor) callHook(() => deps.openExternal(MAJOR_UPDATE.url)); });
     ipcMain.on('launcher:try-again', (e) => { if (fromLauncher(e)) tryAgain(); });
 
     ipcMain.on('ascent:load-progress', (e, done, total) => {

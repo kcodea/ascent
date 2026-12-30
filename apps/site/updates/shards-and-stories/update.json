@@ -1,8 +1,7 @@
 {
   "live": true,
-  "soon": "Coming in the next update. Numbers can still change before then.",
   "order": 1,
-  "date": "Coming soon",
+  "date": "December 30, 2026",
   "name": "Shards & Stories",
   "title": [
     {
@@ -14,10 +13,10 @@
       "tone": "story"
     }
   ],
-  "tag": "Coming soon",
+  "tag": "Out now",
   "scene": "cascades",
   "summary": "Two heroes walk into the Shop. Six more walk back in.",
-  "lede": "The Shard Weaver, The Storyteller, six returning heroes, a Runeforge that breaks through the board, minions who play in time, and a new night for the Undead.",
+  "lede": "The Shard Weaver, The Storyteller, six returning heroes, a Runeforge that breaks through the board, minions who play in time, a new night for the Undead, and balance changes for eight heroes.",
   "share": "Two new heroes, six returning heroes, a Runeforge that breaks through the board, Orchestral minions and new Undead.",
   "cast": [
     {
@@ -819,7 +818,7 @@
       "tone": "orch",
       "kicker": "Take your seats for",
       "title": "The Orchestral minions",
-      "lede": "When one of them improves your Orchestral minions, all of them give more for the rest of the game.",
+      "lede": "When one of them improves your Orchestral minions, every one of them gives more for the rest of the game, each by its own amount.",
       "note": "2026-12-29-orchestral",
       "names": {
         "s6_n_phil": "Phil Harmonic"
@@ -833,7 +832,7 @@
       "scene": "emberforge",
       "kicker": "Mind your board",
       "title": "The Runeforge ==breaks through==",
-      "lede": "The board cracks open and the runes rise out of it. The rune you take flies to its slot, and the board puts itself back together.",
+      "lede": "The board cracks open and the runes rise out of it. The rune you take flies to its slot, and the board puts itself back together. Need another look first? Inspect the board clears the runes away in half a second.",
       "clip": "runeforge-break",
       "clipAlt": "The board cracks and falls away, four runes rise out of the fire, one is taken, and the board rebuilds",
       "runesTitle": "Runes to look for",
@@ -898,17 +897,106 @@
     },
     {
       "type": "changes",
+      "id": "hero-balance",
+      "nav": "Hero balance",
+      "tone": "story",
+      "kicker": "Eight heroes, eight new openings",
+      "title": "Hero ==balance==",
+      "notes": [
+        "2026-12-30-hero-balance"
+      ],
+      "pairsTitle": "And with an Ancient at their side",
+      "pairs": [
+        {
+          "hero": "Ayse",
+          "ancient": "bonds",
+          "was": "Lucky Seat needs only **2** Enchanted cards.",
+          "text": "When you complete Lucky Seat, give your left-most and right-most minions **+5/+6**."
+        },
+        {
+          "hero": "Underdweller",
+          "ancient": "bonds",
+          "was": "Both copies gain **+2/+2**, improving by **+2/+2**.",
+          "text": "When you get a copy of a minion you control, give both copies **+8/+8** and improve this by **+8/+8**."
+        },
+        {
+          "hero": "Gorr",
+          "ancient": "bonds",
+          "was": "The cards gain **+2/+2**, improving by **+2/+2**.",
+          "text": "Every **3** cards you buy, give those minions **+5/+5** and improve this by **+5/+5**."
+        },
+        {
+          "hero": "Membrance",
+          "ancient": "war",
+          "was": "The exact copies cost **6 Gold**.",
+          "text": "Memory minions are **exact** copies, but cost **4 Gold**."
+        },
+        {
+          "hero": "Pete",
+          "ancient": "genesis",
+          "was": "Contrabanana upgrades your **2** right-most Shop minions.",
+          "text": "Get an **Indy**. Your Indys need only **4** Refreshes."
+        },
+        {
+          "hero": "Pete",
+          "ancient": "time",
+          "was": "Your **2** right-most Shop minions are from the tier above your Shop tier.",
+          "text": "**End of Turn:** upgrade each minion in a frozen Shop to a random minion **1** tier higher. The Shop stays frozen."
+        },
+        {
+          "hero": "Pete",
+          "ancient": "war",
+          "was": "Stealth was one of the keywords.",
+          "text": "Contrabanana minions gain a random keyword: **Taunt**, **Ward**, **Rise**, **Flurry**, **Critical Strike**, **Execute** or **Engraved**."
+        }
+      ]
+    },
+    {
+      "type": "changes",
       "id": "balance",
-      "nav": "Balance",
+      "nav": "Card balance",
       "tone": "plain",
       "kicker": "The Undead had a long night",
-      "title": "Balance changes",
+      "title": "Card balance",
       "notes": [
         "2026-12-28-undead-balance",
         "2026-12-28-paragon-fatecarver",
         "2026-12-26-devour-soul-destroys",
         "2026-12-27-bounty-board-evolve",
         "2026-12-27-everything-disperse"
+      ]
+    },
+    {
+      "type": "tiles",
+      "id": "shop",
+      "nav": "The Shop",
+      "tone": "plain",
+      "flags": [
+        "dwarf",
+        "beast",
+        "dragon",
+        "kobold",
+        "demon"
+      ],
+      "kicker": "Look up and to the right",
+      "title": "Every tribe ==flies its flag==",
+      "lede": "Small flags in the top right corner of the Shop show which tribes are in your game. Click one to see its cards in the Compendium.",
+      "items": [
+        {
+          "art": "/art/patch/card-s6_n_phil.webp",
+          "title": "Orchestral count",
+          "text": "Click your hero portrait. The Buffs panel counts how many times your Orchestral minions have improved, and it shows on your opponent's panel too."
+        },
+        {
+          "art": "/art/patch/hero-tobin.webp",
+          "title": "New voices",
+          "text": "The Storyteller, The Shard Weaver and Priestess now speak when you pick them."
+        },
+        {
+          "art": "/art/patch/med-shout.webp",
+          "title": "Quicker drops",
+          "text": "A minion you play lands faster, its Shout goes off sooner, and you can pick it up again almost at once."
+        }
       ]
     },
     {
@@ -961,7 +1049,11 @@
         "Damage your minions take in the Shop now shows its numbers, as it does in combat.",
         "Patch Notes in the game show the old card and the new card side by side.",
         "You can choose the location in God Mode.",
-        "Subject 1 now shows its real stats in a buffed Shop.",
+        "Subject 1 now shows its real stats in a buffed Shop, and a Gilded one keeps its doubled stats.",
+        "The Runeforge draws its runes and their text at full resolution. The scenery and your hand blur a little behind them.",
+        "Equipment tooltips have a title bar, and your charges and \"Not enough Gold\" sit in a strip along the bottom.",
+        "A minion that buffs your other minions and itself plays one tribe effect, without extra rings on top.",
+        "Watching a player pick a hero shows their game's location behind the heroes.",
         "Fixed a crash in Duos when you switched to your teammate's board and back."
       ]
     }

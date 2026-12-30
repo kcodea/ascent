@@ -25,7 +25,8 @@
 .pncard-text .pnnew, .pncard-text .pnnew * { color: #fff; font-weight: 900; }
 .pnsr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.pnpair { position: fixed; z-index: 700; display: flex; align-items: flex-start; gap: calc(116px * var(--k)); pointer-events: none; animation: pnpairin 0.12s ease-out both; }
+/* Over the update window too (.updpanel-scrim, 2500), which lists the same rows (R-PATCHNOTES-CARDS-02). */
+.pnpair { position: fixed; z-index: 2600; display: flex; align-items: flex-start; gap: calc(116px * var(--k)); pointer-events: none; animation: pnpairin 0.12s ease-out both; }
 .pnpair.runes { gap: calc(28px * var(--k)); }
 @keyframes pnpairin { from { opacity: 0; } }
 .pnpair-card { zoom: var(--k); position: relative; flex: 0 0 auto; }

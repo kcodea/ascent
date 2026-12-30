@@ -24511,4 +24511,19 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'The name, address and picture are changed by hand for the next major update; a test checks that the page exists on the site under that name.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherShell.test.ts', 'apps/desktop/launcher/render.test.ts', 'apps/desktop/launcher/launch.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
+  {
+    id: 'R-PATCHNOTES-CARDS-02',
+    title: 'The card preview is always in front of the window it was opened from',
+    statement:
+      'The card preview on a changed card\x27s row is drawn at full brightness in front of everything on the screen it was opened from, on the Patch Notes page and in the "Updated to vX" window alike, for every row that has a preview. In the "Updated to vX" window it starts to the right of the window where the screen has room, and otherwise as far right as fits.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-30, answering a player\x27s report on Discord ("noticed that its buggy in the release notes window", with Chamber\x27s preview dimmed and cut off behind the window)', quote: 'Yeah good call' },
+      { kind: 'code', ref: 'packages/ui/src/patchCards.css (.pnpair), packages/ui/src/PatchCardRows.tsx (Pair, Row), packages/ui/src/updatedPanel.css (.updpanel-scrim)' },
+    ],
+    currentBehaviour: 'Built 2026-12-30. The preview sat on layer 700, under the window and its dimmer on layer 2500; it is now on 2600. An old and new pair is wider than the space beside the window at 16:9, so it still covers the window\x27s right edge.',
+    example: 'After an update, pointing at Chamber in the "Updated to vX" window shows the Chamber card bright and whole, just right of the window.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/patchCards.test.tsx'], lastVerifiedAt: '2026-12-30' },
+  },
 ];

@@ -1903,11 +1903,11 @@ body.tvb-glow-preview .tvbwrap:not(:disabled) .tvb-glow {
    the cost chip for the equipment". They used to be two hand-copied rules that drifted (the card coin grew bigger,
    with a smaller numeral and a different discount green), so the look now lives in these shared rules and each
    anchor only sets its seat and its diameter `--coin-d` (in --u). The numeral is always half the diameter. */
-.hpcost, .cost, .runecard-cost { position: absolute; width: calc(var(--coin-d) * var(--u)); height: calc(var(--coin-d) * var(--u)); z-index: 6; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 38% 30%, #ffe293, #eab63f 58%, #b9821f); border: calc(3 * var(--u)) solid #1b1d22; box-shadow: 0 3px 7px rgba(0, 0, 0, 0.45), inset 0 2px 2px rgba(255, 255, 255, 0.55), inset 0 -3px 4px rgba(120, 80, 10, 0.4); pointer-events: none; }
-.hpcost .costn, .cost .costn, .runecard-cost .costn { font-family: var(--font-ui); font-weight: 900; font-size: calc(var(--coin-d) * 0.5 * var(--u)); color: #4a3208; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); line-height: 1; }
+.hpcost, .cost, .runecard-cost, .eqt-cost { position: absolute; width: calc(var(--coin-d) * var(--u)); height: calc(var(--coin-d) * var(--u)); z-index: 6; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 38% 30%, #ffe293, #eab63f 58%, #b9821f); border: calc(3 * var(--u)) solid #1b1d22; box-shadow: 0 3px 7px rgba(0, 0, 0, 0.45), inset 0 2px 2px rgba(255, 255, 255, 0.55), inset 0 -3px 4px rgba(120, 80, 10, 0.4); pointer-events: none; }
+.hpcost .costn, .cost .costn, .runecard-cost .costn, .eqt-cost .costn { font-family: var(--font-ui); font-weight: 900; font-size: calc(var(--coin-d) * 0.5 * var(--u)); color: #4a3208; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); line-height: 1; }
 /* Cheaper than printed: the green re-tint with white numerals (the Rune pivot coin's cue too). */
-.hpcost.discounted, .cost.discount, .runecard-cost.discounted { background: radial-gradient(circle at 38% 30%, #8fe3a4, #3ea45c 58%, #1f6b38); border-color: #123; }
-.hpcost.discounted .costn, .cost.discount .costn, .runecard-cost.discounted .costn { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
+.hpcost.discounted, .cost.discount, .runecard-cost.discounted, .eqt-cost.less { background: radial-gradient(circle at 38% 30%, #8fe3a4, #3ea45c 58%, #1f6b38); border-color: #123; }
+.hpcost.discounted .costn, .cost.discount .costn, .runecard-cost.discounted .costn, .eqt-cost.less .costn { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
 .hpcost { --coin-d: 44; top: calc(-14 * var(--u)); left: calc(-12 * var(--u)); }
 /* The pivot discount — a cheaper-than-printed price renders green, same cue as every other discount. */
 /* The pivot discount: the coin itself goes GREEN with white text (owner sizing 2026-07-31) — the same

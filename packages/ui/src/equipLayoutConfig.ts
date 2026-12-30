@@ -15,7 +15,7 @@ export const EQ_LAYOUT_LABELS: Record<EqLayout, string> = {
 };
 
 const LIVE = !!import.meta.env.DEV || !!import.meta.env.VITE_PERF_BENCH;
-const DEFAULT: EqLayout = LIVE && import.meta.env.MODE !== 'test' ? 'drawers' : 'slot';
+const DEFAULT: EqLayout = LIVE && import.meta.env.MODE !== 'test' ? 'sockets' : 'slot';
 const KEY = 'ascent.equipLayout';
 const isLayout = (v: unknown): v is EqLayout => (EQ_LAYOUTS as readonly unknown[]).includes(v);
 

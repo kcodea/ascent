@@ -59,7 +59,7 @@ export function Token({ it, anchor, armed, live, k, style, onUse, onHover }: {
       {anchor
         ? <span className="hpwrap" data-ping={PING_EQUIP}><span className="heropowerbtn" data-spec="equipment"><span className="hpb-art">{pic}</span></span></span>
         : pic}
-      {it.uses > 0 && <span className={`eqt-cost${it.discounted ? ' less' : ''}${it.tooDear ? ' dear' : ''}`}>{it.cost}</span>}
+      {it.uses > 0 && <span className={`eqt-cost${it.discounted ? ' less' : ''}${it.tooDear ? ' dear' : ''}`}><span className="costn">{it.cost}</span></span>}
       {it.uses > 1 && <span className={`eqt-uses${it.shared > 0 ? ' more' : ''}`}>×{it.uses}</span>}
       {k !== undefined && <span className="eqt-key" aria-hidden="true">{k}</span>}
     </button>
@@ -68,25 +68,31 @@ export function Token({ it, anchor, armed, live, k, style, onUse, onHover }: {
 
 // ── SOCKETS ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** A socket under the pointer (or being aimed) grows to this, and its neighbours step aside by `SOCKET_ROOM` (u). */
+export const SOCKET_BIG = 88;
+const SOCKET_ROOM = 15;
+
 /** Seat of socket `i` of `n` on the frame's left rail (u from the slot's seat), and its size. The first is the top one. */
 export function socketSeat(i: number, n: number): { x: number; y: number; d: number } {
-  const pitch = Math.min(92, 372 / n);
-  return { x: 186, y: -72 + (i - (n - 1) / 2) * pitch, d: Math.min(78, pitch - 4) };
+  const pitch = Math.min(66, 372 / n);
+  return { x: 186, y: -72 + (i - (n - 1) / 2) * pitch, d: Math.min(56, pitch - 4) };
 }
 
 function Sockets({ items, selectedId, armed, live, children }: Props): JSX.Element {
   const [hover, setHover] = useState<string | null>(null);
   const at = armed ? undefined : items.find((it) => it.id === hover);
   const seatOf = (it: EquipItem) => socketSeat(items.indexOf(it), items.length);
+  const big = items.findIndex((it) => it.id === (armed ? selectedId : hover));
   return (
     <div className={`heropanel equipslot entering eqnew eqsockets${armed ? ' armed' : ''}`}>
       <div className="eq-box">
-        {items.map((it) => {
+        {items.map((it, i) => {
           const s = seatOf(it);
-          return <Token key={it.id} it={it} anchor={it.id === selectedId} armed={armed && it.id === selectedId} live={live} onHover={setHover} style={{ '--x': s.x, '--y': s.y, '--d': s.d } as CSSProperties} />;
+          const y = s.y + (big < 0 ? 0 : Math.sign(i - big) * (items.length > 5 ? SOCKET_ROOM + 6 : SOCKET_ROOM));
+          return <Token key={it.id} it={it} anchor={it.id === selectedId} armed={armed && it.id === selectedId} live={live} onHover={setHover} style={{ '--x': s.x, '--y': y, '--d': s.d, '--g': i === big ? SOCKET_BIG / s.d : 1, zIndex: i === big ? 3 : undefined } as CSSProperties} />;
         })}
       </div>
-      {at && <div className="eq-at" style={{ '--x': seatOf(at).x + seatOf(at).d / 2 + 14, '--y': seatOf(at).y } as CSSProperties}><Tip it={at} /></div>}
+      {at && <div className="eq-at" style={{ '--x': seatOf(at).x + SOCKET_BIG / 2 + 14, '--y': seatOf(at).y } as CSSProperties}><Tip it={at} /></div>}
       {children}
     </div>
   );

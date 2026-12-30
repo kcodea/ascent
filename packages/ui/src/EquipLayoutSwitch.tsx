@@ -89,7 +89,7 @@ function Bar(): JSX.Element {
   return createPortal(
     <div className="eqtest" role="group" aria-label="Equipment test controls">
       <b>Equipment</b>
-      {(['drawers', ...EQ_LAYOUTS.filter((l) => !isWorn(l) && l !== 'drawers')] as const).map((l) => <button key={l} type="button" aria-pressed={l === on} onClick={() => setEquipLayout(l)}>{EQ_LAYOUT_LABELS[l]}</button>)}
+      {(['sockets', ...EQ_LAYOUTS.filter((l) => !isWorn(l) && l !== 'sockets')] as const).map((l) => <button key={l} type="button" aria-pressed={l === on} onClick={() => setEquipLayout(l)}>{EQ_LAYOUT_LABELS[l]}</button>)}
       <b>On the minion</b>
       {EQ_LAYOUTS.filter(isWorn).map((l) => <button key={l} type="button" aria-pressed={l === on} onClick={() => setEquipLayout(l)}>{EQ_LAYOUT_LABELS[l]}</button>)}
       <b>Give me</b>

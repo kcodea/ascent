@@ -4,7 +4,7 @@
  */
 import { EQUIPMENT_INDEX } from '@game/content';
 import {
-  equipmentAimLegal, equipmentChargesOf, equipmentCostOf, equipmentHasLegalAim, equipmentPool, equipmentPrintedCost, equipmentState, equipmentText,
+  equipmentAimLegal, equipmentChargesOf, equipmentCostOf, equipmentHasLegalAim, equipmentSourceAlive, equipmentPool, equipmentPrintedCost, equipmentState, equipmentText,
   equipmentWillAmplify, playedThisTurnFor, selectedEquipment, type RunState,
 } from '@game/sim';
 import { equipmentArtFor } from './art';
@@ -22,6 +22,8 @@ export interface EquipItem {
   aimed: boolean;
   /** The board minions that give it. Empty for a rune's Equipment, and once its minion has left the board. */
   from: readonly string[];
+  /** Something still gives it: a minion on the board, or a rune. */
+  stays: boolean;
   /** May it be used on this minion right now? */
   on: (uid: string) => boolean;
 }
@@ -47,6 +49,7 @@ export function equipItems(run: RunState, clockLocked: boolean, eotAmplified?: R
       ready,
       tooDear: cost > 0 && run.embers < cost, aimed: def.targetMode !== 'none',
       from: g.sourceUids.filter((uid) => run.board.some((c) => c.uid === uid)),
+      stays: equipmentSourceAlive(run, g),
       on: (uid) => ready && def.targetMode !== 'none' && equipmentAimLegal(asPicked, uid),
     }];
   });

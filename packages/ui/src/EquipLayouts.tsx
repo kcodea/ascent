@@ -23,6 +23,7 @@ import { sfx } from './sfx';
 import { rectToStage, stageHost, xToStage, yToStage } from './stage';
 import { useGame } from './store';
 import { renameTerms } from './terms';
+import { EquipDrawers } from './EquipDrawers';
 import { EquipWorn } from './EquipWorn';
 import './equipLayouts.css';
 
@@ -372,6 +373,7 @@ export function EquipLayoutView({ layout, ...p }: Props & { layout: EqLayout }):
   if (layout === 'belt') return <Belt {...p} />;
   if (layout === 'minion') return <MinionFirst {...p} />;
   if (layout === 'pickup') return <PickUp {...p} />;
+  if (layout === 'drawers') return <EquipDrawers {...p} />;
   if (isWorn(layout)) return <EquipWorn look={layout} {...p} />;
   return null;
 }

@@ -6,16 +6,16 @@
  */
 import { useSyncExternalStore } from 'react';
 
-export const EQ_LAYOUTS = ['slot', 'sockets', 'belt', 'minion', 'pickup', 'wornTop', 'wornCharm', 'wornTag', 'wornPress'] as const;
+export const EQ_LAYOUTS = ['slot', 'sockets', 'belt', 'minion', 'pickup', 'wornTop', 'wornCharm', 'wornTag', 'wornPress', 'wornEmblem', 'drawers'] as const;
 export type EqLayout = (typeof EQ_LAYOUTS)[number];
 export const isWorn = (l: EqLayout): boolean => l.startsWith('worn');
 export const EQ_LAYOUT_LABELS: Record<EqLayout, string> = {
   slot: 'Today', sockets: 'Sockets', belt: 'Belt', minion: 'Minion first', pickup: 'Pick up',
-  wornTop: 'Badge', wornCharm: 'Charm', wornTag: 'Name tag', wornPress: 'Glowing minion',
+  wornTop: 'Badge', wornCharm: 'Charm', wornTag: 'Name tag', wornPress: 'Glowing minion', wornEmblem: 'Emblem', drawers: 'Drawers',
 };
 
 const LIVE = !!import.meta.env.DEV || !!import.meta.env.VITE_PERF_BENCH;
-const DEFAULT: EqLayout = LIVE && import.meta.env.MODE !== 'test' ? 'wornTop' : 'slot';
+const DEFAULT: EqLayout = LIVE && import.meta.env.MODE !== 'test' ? 'drawers' : 'slot';
 const KEY = 'ascent.equipLayout';
 const isLayout = (v: unknown): v is EqLayout => (EQ_LAYOUTS as readonly unknown[]).includes(v);
 

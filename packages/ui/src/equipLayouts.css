@@ -113,13 +113,40 @@ body.dragging .statusbar .eqnew .eqt { pointer-events: none; }
 .eqw-glow { position: absolute; inset: calc(var(--ccw) * -0.31) calc(var(--ccw) * -0.17); z-index: -1; opacity: 0; background: radial-gradient(closest-side, var(--ui-edge-hi) 78%, var(--pill-gold) 84%, transparent 100%); } /* behind every card in the row */
 .wornPress.on .eqw-glow { opacity: 0.85; }
 .wornPress.aim .eqw-glow { opacity: 1; animation: eqtbreathe 0.8s ease-in-out infinite; }
-.equipslot.eqworn .eqw-anchor { pointer-events: none; }
+.eqw.wornEmblem { top: calc(107% - var(--ccw) * 0.215); --d: calc(var(--ccw) * 0.43); }
+.card:has(> .eqw.wornEmblem) .cgem { visibility: hidden; } /* its box stays: effects still land there */
+/* Between the two stat badges there is room for the picture only, so the cost sits under it. */
+.wornEmblem .eqt-cost { left: 50%; top: auto; bottom: calc(-13 * var(--u)); margin-left: calc(-12 * var(--u)); }
+.wornEmblem .eqt-uses { right: calc(-10 * var(--u)); bottom: calc(-9 * var(--u)); }
+:is(.eqworn, .eqdrawers) .eqw-anchor { pointer-events: none; }
 .eqw-at { position: fixed; z-index: 72; width: 0; height: 0; pointer-events: none; }
 .eqw-at > .herotip { left: 0; right: auto; bottom: auto; top: 0; opacity: 1; transform: translateY(-50%); animation: eqfade 90ms ease-out both; }
 .eqw-at.flip > .herotip { left: auto; right: 0; }
 
+/* ── DRAWERS (EquipDrawers.tsx) ── four tabs that slide out from under the frame's left rail. The box is cut off at the rail, so a
+   drawer comes out from beneath it; only transform moves. */
+.eqd-rail { position: absolute; left: calc(50% + 184 * var(--u)); top: 50%; width: 0; height: 0; }
+.eqd { position: absolute; right: 0; top: calc((var(--i) * 90 - 249) * var(--u)); width: calc(96 * var(--u)); height: calc(84 * var(--u)); clip-path: inset(calc(-14 * var(--u)) 0 calc(-14 * var(--u)) calc(-40 * var(--u))); }
+.eqd-box { position: absolute; inset: 0; transform: translateX(calc(74 * var(--u))); transition: transform 210ms cubic-bezier(0.2, 0.9, 0.3, 1.08); }
+.eqd.shut .eqd-box { transition: transform 150ms ease-in; }
+.eqd.out .eqd-box { transform: translateX(calc(12 * var(--u))); }
+.eqd.out:hover .eqd-box, .eqd.armed .eqd-box, .eqd.out:has(.tt-on) .eqd-box { transform: none; }
+.eqd.used:hover .eqd-box, .eqd.used:has(.tt-on) .eqd-box { transform: translateX(calc(40 * var(--u))); }
+:root:root .statusbar .equipslot.eqdrawers .eqw-anchor { transform: translate(calc(140 * var(--u)), calc(var(--ay) * var(--u))); }
+/* The tab reaches past the rail, so its square end never shows. */
+.eqd .eqt, .eqd-blank { position: absolute; left: 0; top: 0; margin: 0; width: calc(110 * var(--u)); height: 100%; transform: none; border-radius: calc(16 * var(--u)) 0 0 calc(16 * var(--u)); }
+.eqd .eqt.ready:hover, .eqd .eqt.ready:active, .eqd .eqt.armed, .eqd .eqt.ready.tt-on { transform: none; }
+.eqd .eqt-pic > img { width: calc(92 * var(--u)); }
+.eqd-blank { box-sizing: border-box; border: calc(3.5 * var(--u)) solid var(--ui-edge-deep); background: var(--pill-navy-bot); box-shadow: 0 0 0 calc(1.5 * var(--u)) rgba(0, 0, 0, 0.5), inset 0 0 calc(12 * var(--u)) rgba(0, 0, 0, 0.8); opacity: 0.75; }
+.eqd .eqt-cost { left: calc(-15 * var(--u)); top: 50%; width: calc(30 * var(--u)); height: calc(30 * var(--u)); margin-top: calc(-15 * var(--u)); font-size: calc(18 * var(--u)); }
+.eqd .eqt-uses { right: auto; left: calc(10 * var(--u)); bottom: calc(-5 * var(--u)); }
+.eqd-wait { position: absolute; left: calc(50% + 62 * var(--u)); top: calc(50% + 50 * var(--u)); transform: translateX(-100%); padding: calc(5 * var(--u)) calc(10 * var(--u)); border-radius: 999px; white-space: nowrap; background: var(--pill-plate); border: 1px solid var(--pill-hair); color: var(--ui-muted); font: 700 calc(13 * var(--u))/1 var(--pill-font), sans-serif; }
+@media (prefers-reduced-motion: reduce) { .eqd-box { transition: none; } }
+
 /* The test bar (EquipLayoutSwitch.tsx), dev builds only. */
 .eqtest { position: fixed; z-index: 95; left: 420px; top: 10px; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px; background: var(--pill-plate); border: 1px solid var(--pill-edge); font: 700 14px/1 var(--pill-font); color: var(--ui-muted); }
-.eqtest > b:not(:first-child) { margin-left: 10px; }
-.eqtest > button { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--pill-hair); background: rgba(255, 255, 255, 0.06); color: var(--pill-text); font: inherit; }
-.eqtest > button[aria-pressed="true"] { background: var(--pill-gold); color: var(--pill-navy-bot); }
+.eqtest b:not(:first-child) { margin-left: 10px; }
+.eqtest button { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--pill-hair); background: rgba(255, 255, 255, 0.06); color: var(--pill-text); font: inherit; }
+.eqtest button[aria-pressed="true"] { background: var(--pill-gold); color: var(--pill-navy-bot); }
+.eqtest-more { display: contents; }
+.eqtest { flex-wrap: wrap; max-width: 1100px; }

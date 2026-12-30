@@ -4,8 +4,9 @@
  * not for a real game.
  */
 import { createPortal } from 'react-dom';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, EQUIPMENT_INDEX } from '@game/content';
 import type { BoardCard, RunState } from '@game/sim';
+import { setEvictOrder, useEvictOrder } from './equipDrawers';
 import { EQ_LAYOUTS, EQ_LAYOUT_LABELS, isWorn, setEquipLayout, useEquipLayout } from './equipLayoutConfig';
 import { stageHost } from './stage';
 import { useGame } from './store';
@@ -38,16 +39,57 @@ function give(n: number): void {
   });
 }
 
+/** Every Equipment and a card that gives it, the seven above first: what "Play one" and "Cycle one" deal from. */
+const ALL: [string, string][] = [...SETS, ...Object.values(CARD_INDEX).flatMap((c): [string, string][] => {
+  const id = c.effects?.find((e) => e.do === 'grantEquipment')?.params?.equipmentId;
+  return typeof id === 'string' && EQUIPMENT_INDEX[id] && !SETS.some(([e]) => e === id) ? [[id, c.id]] : [];
+})];
+let serial = 0;
+/** Play an Equip minion for an Equipment you don't hold yet. The run is written the way the real play leaves it. */
+function playOne(): string | null {
+  const { run } = useGame.getState();
+  const held = run.equipment?.available ?? [];
+  const next = ALL.find(([id]) => !held.some((a) => a.equipmentId === id));
+  if (run.phase !== 'recruit' || run.board.length >= 7 || !next) return null;
+  const c = CARD_INDEX[next[1]]!;
+  const uid = `eqtestplay${serial++}`;
+  const body = { uid, cardId: c.id, tribe: c.tribe, attack: c.attack, health: c.health, keywords: [...(c.keywords ?? [])], golden: false } as BoardCard;
+  useGame.setState({ equipArmed: false, run: { ...run, board: [...run.board, body], equipment: {
+    bonusActivations: 0, bonusSpent: 0, temporaryCostReduction: 0, selectedEquipmentId: next[0], lastUsedEquipmentId: next[0], ...run.equipment,
+    available: [...held, { equipmentId: next[0], version: 'plain', sourceUids: [uid], grantedTurn: run.wave, ownChargeSpent: false }],
+  } } as RunState });
+  return uid;
+}
+/** Take minions off the board as a sale does: their Equipment is kept for the turn. */
+const take = (gone: (c: BoardCard) => boolean): void => {
+  useGame.setState((s) => (s.run.phase === 'recruit' ? { equipArmed: false, run: { ...s.run, board: s.run.board.filter((c) => !gone(c)) } } : {}));
+};
+function cycleOne(): void {
+  const uid = playOne();
+  if (uid) window.setTimeout(() => { take((c) => c.uid === uid); }, 650);
+}
+
 function Bar(): JSX.Element {
   const on = useEquipLayout();
+  const order = useEvictOrder();
   return createPortal(
     <div className="eqtest" role="group" aria-label="Equipment test controls">
       <b>Equipment</b>
-      {EQ_LAYOUTS.filter((l) => !isWorn(l)).map((l) => <button key={l} type="button" aria-pressed={l === on} onClick={() => setEquipLayout(l)}>{EQ_LAYOUT_LABELS[l]}</button>)}
+      {(['drawers', ...EQ_LAYOUTS.filter((l) => !isWorn(l) && l !== 'drawers')] as const).map((l) => <button key={l} type="button" aria-pressed={l === on} onClick={() => setEquipLayout(l)}>{EQ_LAYOUT_LABELS[l]}</button>)}
       <b>On the minion</b>
       {EQ_LAYOUTS.filter(isWorn).map((l) => <button key={l} type="button" aria-pressed={l === on} onClick={() => setEquipLayout(l)}>{EQ_LAYOUT_LABELS[l]}</button>)}
       <b>Give me</b>
-      {[1, 3, 7].map((n) => <button key={n} type="button" onClick={() => give(n)}>{n}</button>)}
+      {[1, 3, 4, 7].map((n) => <button key={n} type="button" onClick={() => give(n)}>{n}</button>)}
+      {on === 'drawers' && (
+        <span className="eqtest-more">
+          <button type="button" onClick={() => { playOne(); }}>Play one</button>
+          <button type="button" onClick={cycleOne}>Play one, sell it</button>
+          <button type="button" onClick={() => { const b = useGame.getState().run.board; take((c) => c === b[0]); }}>Sell the first</button>
+          <b>When full</b>
+          <button type="button" aria-pressed={order === 'newest'} onClick={() => setEvictOrder('newest')}>Newest leaves</button>
+          <button type="button" aria-pressed={order === 'oldest'} onClick={() => setEvictOrder('oldest')}>Oldest leaves</button>
+        </span>
+      )}
     </div>,
     stageHost(),
   );

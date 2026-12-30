@@ -1,10 +1,11 @@
 /**
- * EQUIPMENT ON THE MINION THAT GIVES IT (Casey 2026-12-30: "how could it look if we did have it tied to the minion"). Four looks
+ * EQUIPMENT ON THE MINION THAT GIVES IT (Casey 2026-12-30: "how could it look if we did have it tied to the minion"). Five looks
  * of one idea, behind the switch in equipLayoutConfig.ts:
  *
  *   wornTop    a round badge on the top edge of the minion.
  *   wornCharm  the same badge hanging under it on a short cord.
  *   wornTag    a plate under the minion with the picture, the name and the cost.
+ *   wornEmblem in place of the little Equip emblem at the foot of the minion (Casey: "replaces the equipment icon with their equipment").
  *   wornPress  the minion itself glows: click it to use its Equipment, drag it to move it as always.
  *
  * Each piece is a portal INSIDE the minion's own card, so it moves, shrinks and lifts with it for free. Equipment with no minion

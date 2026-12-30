@@ -12,6 +12,7 @@ import { useGame } from './store';
 import { mount, type Mounted } from './renderedText.mount';
 import { nextReady, socketSeat } from './EquipLayouts';
 import { equipCarry } from './equipCarry';
+import { DRAWERS, EMPTY_SEATING, seatDrawers, type EvictOrder, type Seating } from './equipDrawers';
 import { wornPieces } from './EquipWorn';
 import { equipItems } from './equipItems';
 import { setEquipLayout } from './equipLayoutConfig';
@@ -49,7 +50,7 @@ const card = (uid: string): HTMLElement => {
 };
 afterEach(() => { document.querySelectorAll('[data-zone]').forEach((z) => z.remove()); });
 
-describe.each(['sockets', 'belt', 'minion', 'pickup'] as const)('%s', (layout) => {
+describe.each(['sockets', 'belt', 'minion', 'pickup', 'drawers'] as const)('%s', (layout) => {
   beforeEach(() => { act(() => { setEquipLayout(layout); }); });
 
   it('keeps one anchor, and one press on an aimed Equipment picks and arms it for free', () => {
@@ -174,7 +175,7 @@ describe('Pick up', () => {
   });
 });
 
-describe.each(['wornTop', 'wornCharm', 'wornTag', 'wornPress'] as const)('on the minion: %s', (layout) => {
+describe.each(['wornTop', 'wornCharm', 'wornTag', 'wornPress', 'wornEmblem'] as const)('on the minion: %s', (layout) => {
   const on = (uid: string, id: string): HTMLElement | null => document.querySelector(`.card[data-uid="${uid}"] [data-equip="${id}"]`);
   const holdBoth = (): RunState => {
     const run = holding(['titan_hammer', 'summons']);
@@ -231,4 +232,52 @@ it('two copies share one count: the last goes dark first, and extra charges show
   expect(of(1)).toEqual([1, 0]);
   expect(of(2)).toEqual([1, 1]);
   expect(of(4)).toEqual([1, 3]);
+});
+
+describe('who sits in the four drawers', () => {
+  const eq = (id: string, stays = true, n = 1) => ({ id, stays, uses: n });
+  const run = (order: EvictOrder, ...steps: ReturnType<typeof eq>[][]): Seating => steps.reduce((s, items) => seatDrawers(s, items, 1, order), EMPTY_SEATING);
+  const ids = (s: Seating): (string | null)[] => s.slots.map((x) => x?.id ?? null);
+
+  it('there are four, and Equipment with its minion on the board never leaves for a new one', () => {
+    const s = run('newest', ['a', 'b', 'c', 'd', 'e'].map((x) => eq(x)));
+    expect(DRAWERS).toBe(4);
+    expect(ids(s)).toEqual(['a', 'b', 'c', 'd']);
+    expect(s.waiting).toEqual(['e']);
+  });
+
+  it('with no minion, the newest or the oldest leaves, a used one before either, and the others keep their place', () => {
+    const four = ['a', 'b', 'c', 'd'].map((x) => eq(x));
+    const sold = [eq('a', false), eq('b', false), eq('c', false), eq('d')];
+    expect(ids(run('newest', four, sold, [...sold, eq('e')]))).toEqual(['a', 'b', 'e', 'd']);
+    expect(ids(run('oldest', four, sold, [...sold, eq('e')]))).toEqual(['e', 'b', 'c', 'd']);
+    const used = [eq('a', false), eq('b', false, 0), eq('c', false), eq('d')];
+    expect(ids(run('newest', four, used, [...used, eq('e')]))).toEqual(['a', 'e', 'c', 'd']);
+  });
+
+  it('one that left stays away this turn, unless its minion comes back', () => {
+    const start = [eq('a', false), eq('b'), eq('c'), eq('d')];
+    const left = run('newest', ['a', 'b', 'c', 'd'].map((x) => eq(x)), start, [...start, eq('e')]);
+    expect(left.gone).toEqual(['a']);
+    expect(ids(seatDrawers(left, [eq('a', false), eq('b'), eq('c'), eq('d')], 1, 'newest'))).toEqual([null, 'b', 'c', 'd']);
+    expect(ids(seatDrawers(left, [eq('a'), eq('b'), eq('c'), eq('d')], 1, 'newest'))).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('when all four have a minion a used one steps aside, and does not push back in', () => {
+    const items = [eq('a'), eq('b', true, 0), eq('c'), eq('d'), eq('e')];
+    const s = run('newest', items.slice(0, 4), items);
+    expect(ids(s)).toEqual(['a', 'e', 'c', 'd']);
+    expect(s.gone).toEqual([]);
+    expect(seatDrawers(s, items, 1, 'newest')).toEqual(s);
+  });
+});
+
+it('a used drawer closes, a new Equipment opens the next one', () => {
+  act(() => { setEquipLayout('drawers'); });
+  const run = holding(['bloodpot', 'titan_hammer']);
+  run.equipment!.available[1]!.ownChargeSpent = true;
+  show(run);
+  const state = (): string[] => [...ui.container.querySelectorAll('.eqd')].map((d) => d.className.split(' ')[1]!);
+  expect(state()).toHaveLength(4);
+  expect(state()[3]).toBe('empty');
 });

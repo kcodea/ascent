@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { shopActionEpoch, shopInputRapid } from './fx/actionPressure';
 import { shopFxLater } from './fx/shopFxQueue';
+import { hurryShop } from './fx/shopHurry';
 import { playCoalesceDrift, warmCoalesceDrift } from './coalesceDrift';
 import { fallLandMs, fallMotion, getFallConfig, poseTransform, REF_W, sampleTimes } from './freeFallMotion';
 import { rectToStage, toStage } from './stage';
@@ -19,7 +20,10 @@ import { prefersReducedMotion } from './heroAttack/easing';
  *   on-play     `playMs` after release (its own clock, tuned apart from the landing): what the play set off, a Shout's burst,
  *               buffs, summons and offers, waits for it through `fallLeadMs`, `afterFall`, `onPlayed` and `useFallHold`
  *
- * It cannot be hovered or picked up while it falls, and can the moment it lands (`data-falling`, styles.css).
+ *   grab        `grabMs` after release (its own clock too): until then it cannot be hovered or picked up (`data-nograb`,
+ *               styles.css). It can come before the landing: a minion picked up in the air is simply in the hand again.
+ *               The grab itself sets off whatever its play is still waiting to do (`grabbed`).
+ *
  * Every path ends in a landing: a play whose card never reaches the board, a cancelled animation and a missed commit
  * all land at once or on the backstop, so no sound, effect or offer can be lost with it.
  */
@@ -53,8 +57,10 @@ interface Fall {
 /** Released and not down yet, by uid. */
 const falls = new Map<string, Fall>();
 /** WHAT A PLAY SETS OFF, by uid: when it starts, and what waits for it. Outlives the fall when it starts after the landing. */
-interface OnPlay { at: number; epoch: number; rapid: boolean; waiting: (() => void)[]; again: (() => void)[]; timer: number }
+interface OnPlay { at: number; since: number; epoch: number; rapid: boolean; waiting: (() => void)[]; again: (() => void)[]; timer: number }
 const plays = new Map<string, OnPlay>();
+/** Just dropped and not to be picked up yet, by uid: the timer that lets go of it. */
+const locks = new Map<string, number>();
 /** The light still on a minion after it landed, by uid (`endFallLight`). */
 const lights = new Map<string, () => void>();
 const watchers = new Set<() => void>();
@@ -115,10 +121,11 @@ export function armFall(uid: string, held: HeldMinion): boolean {
     shell: !rapid && held.plate && held.el ? plateShell(held.el) : null,
     backstop: window.setTimeout(() => land(uid), landsIn + 400),
   });
-  const play: OnPlay = { at: 0, epoch: shopActionEpoch(), rapid, waiting: [], again: [], timer: 0 };
+  const play: OnPlay = { at: 0, since: now(), epoch: shopActionEpoch(), rapid, waiting: [], again: [], timer: 0 };
   plays.set(uid, play);
   if (import.meta.env?.DEV) lastPlay = play;
   startPlayClock(uid);
+  startGrabClock(uid);
   tell();
   return true;
 }
@@ -141,6 +148,22 @@ function startPlayClock(uid: string): void {
   p.at = now() + ms;
   p.timer = window.setTimeout(() => setOff(uid), ms);
 }
+
+/** (Re)start the wait before it can be picked up again: `grabMs` from now, or the landing in a fast drop. */
+function startGrabClock(uid: string, card?: HTMLElement): void {
+  const F = getFallConfig(), ms = (falls.get(uid)?.rapid ? fallLandMs(true) : F.grabMs) / F.speed;
+  window.clearTimeout(locks.get(uid));
+  if (ms <= 0) { letGrab(uid); return; }
+  card?.setAttribute('data-nograb', '');
+  locks.set(uid, window.setTimeout(() => letGrab(uid, card), ms));
+}
+function letGrab(uid: string, card?: HTMLElement): void {
+  window.clearTimeout(locks.get(uid));
+  locks.delete(uid);
+  card?.removeAttribute('data-nograb');
+}
+/** Was it dropped too recently to be picked up again? */
+export function isGrabLocked(uid: string): boolean { return locks.has(uid); }
 
 /** Its moment has come: everything waiting on it runs, in the order it asked. */
 function setOff(uid: string): void {
@@ -210,10 +233,22 @@ export function replayLastFall(): boolean {
 }
 
 /** The play's card never reached the board (it was merged or destroyed in the same action): land it at once. */
-export function abandonFall(uid: string): void { land(uid); setOff(uid); }
+export function abandonFall(uid: string): void { land(uid); setOff(uid); letGrab(uid); }
 
-/** Put out the light still on a minion that has landed: it was picked up again, and light travels with its minion. */
-export function endFallLight(uid: string): void { lights.get(uid)?.(); }
+/** Put out the light still on a minion: light travels with its minion. */
+function endFallLight(uid: string): void { lights.get(uid)?.(); }
+
+/**
+ * It was picked up again. Whatever its play has not shown yet goes off NOW (owner 2026-12-30: "the effects should go off the
+ * moment it is grabbed"): its landing sounds if it was still in the air, and its on-play effects, however long they had left.
+ */
+export function grabbed(uid: string): void {
+  endFallLight(uid);
+  land(uid);
+  const p = plays.get(uid), left = p ? p.at - now() : 0;
+  setOff(uid);
+  if (p && !p.rapid) hurryShop(left, p.epoch + 1, p.since);
+}
 
 /** A soft oval: static paint, only ever moved, scaled and faded. */
 const SHADOW = 'radial-gradient(closest-side, rgba(18,10,6,1) 34%, rgba(18,10,6,.9) 45%, rgba(18,10,6,.5) 58%, rgba(18,10,6,.14) 70%, transparent 82%)';
@@ -300,7 +335,9 @@ export function startFall(uid: string, card: HTMLElement): boolean {
   row.appendChild(layer);
   row.setAttribute('data-fallrow', '');
   card.setAttribute('data-falling', '');
-  startPlayClock(uid); // from here the drop is seen, so its effects count from here too
+  // From here the drop is seen, so its effects and its grab count from here too.
+  startPlayClock(uid);
+  startGrabClock(uid, card);
 
   let down = false, timer = 0;
   const putOut = (): void => {
@@ -343,5 +380,6 @@ if (FREE_FALL_ON && typeof window !== 'undefined') {
 export function resetFallsForTests(): void {
   for (const f of falls.values()) window.clearTimeout(f.backstop);
   for (const p of plays.values()) window.clearTimeout(p.timer);
-  falls.clear(); lights.clear(); plays.clear();
+  for (const t of locks.values()) window.clearTimeout(t);
+  falls.clear(); lights.clear(); plays.clear(); locks.clear();
 }

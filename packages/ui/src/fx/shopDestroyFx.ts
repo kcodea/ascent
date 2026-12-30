@@ -29,6 +29,8 @@
 
 import { DESTROY_BEAT, destroyWindowMs } from '../choreographer/destroyBeat';
 import { shopFxLater } from './shopFxQueue';
+import { shopActionEpoch } from './actionPressure';
+import { onShopHurry } from './shopHurry';
 import { fallLeadMs } from '../freeFall';
 
 /** Timings, in ms. `struckMs` + `popMs` is the whole beat; the smoke tail runs a little past it. */
@@ -109,10 +111,12 @@ export function shopDestroyBeatMs(count: number, opts: ShopDestroyOptions = {}):
  * which runs before every watcher that reads it (a child's layout effects run before its parent's, and every passive
  * effect after them). One number, not a queue: a later action's window replaces it.
  */
-let beatEndsAt = 0;
+let beatEndsAt = 0, beatSetAt = 0, beatEpoch = 0;
+onShopHurry((ms, mine) => { if (mine(beatEpoch, beatSetAt)) beatEndsAt = Math.max(nowMs(), beatEndsAt - ms); });
 const nowMs = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 export function startShopDestroyBeat(ms: number): void {
-  beatEndsAt = ms > 0 ? nowMs() + ms : 0;
+  beatSetAt = nowMs(); beatEpoch = shopActionEpoch();
+  beatEndsAt = ms > 0 ? beatSetAt + ms : 0;
 }
 /** How much of the current destroy window is left (0 when none is running). */
 export function shopDestroyBeatRemainingMs(): number {

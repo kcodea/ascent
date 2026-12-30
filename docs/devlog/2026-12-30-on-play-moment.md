@@ -8,3 +8,9 @@ Mike asked for a tuner "that determines how long after letting go the "on-play" 
   `onPlayed` read it. The thump, the card's voice and the dust still use `onTouchdown`.
 - It counts from release (the frame the drop is first seen), so changing the hang or the fall does not move it.
 - "Drop it again" repeats the Shout's burst too, so the timing can be judged without playing a new card.
+- **The sell window** (Mike: "we need to be able to change that separate from when it hits the ground"): `grabMs`, "Sell window opens" in the tuner, also 130 ms to
+  start. Hover and pick-up are locked by `data-nograb` / `isGrabLocked` until then, no longer by `data-falling`. Picked up in the air, the
+  minion is simply in the hand again: no dust at the empty slot.
+- **Grabbed early, it goes off early** (Mike: "the effects should go off the moment it is grabbed"): `grabbed()` lands it, runs what waited and calls
+  `hurryShop` (`fx/shopHurry.ts`), which takes the rest of the wait off everything that action scheduled. The wait is baked into each delay at the
+  commit, so a NEW timer that includes `fallLeadMs()` must be a `shopTimeout` / `shopFxLater`, and a new clock of its own must ask with `onShopHurry`.

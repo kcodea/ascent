@@ -19,6 +19,8 @@ export const FREE_FALL = {
   fallMs: 60,
   /** When what the play sets off starts (its Shout, buffs, summons, offers), ms after release. 130 is the landing, at the hang and fall above. */
   playMs: 130,
+  /** When it can be hovered and picked up again (to sell it, say), ms after release. 130 is the landing, at the hang and fall above. */
+  grabMs: 130,
   /** How much it swells toward you as it hangs. */
   height: 0.04,
   /** How far the TOP lifts toward you, degrees (below 0 it dips away). */
@@ -49,7 +51,7 @@ export type FallConfig = typeof FREE_FALL;
 
 /** Slider bounds of the DEV tuner (`FreeFallTuner.tsx`): [min, max, step], in the config's own units. */
 export const FALL_RANGES: Record<keyof FallConfig, [number, number, number]> = {
-  hangMs: [0, 600, 5], fallMs: [60, 500, 5], playMs: [0, 1500, 10], rapidMs: [60, 300, 5], height: [0, 0.6, 0.01], shadow: [0, 220, 1],
+  hangMs: [0, 600, 5], fallMs: [60, 500, 5], playMs: [0, 1500, 10], grabMs: [0, 1500, 10], rapidMs: [60, 300, 5], height: [0, 0.6, 0.01], shadow: [0, 220, 1],
   tilt: [-60, 60, 1], tiltStart: [0, 1, 0.05], sideLift: [0, 50, 1], throw: [0, 2.5, 0.05], pull: [0, 4, 0.05],
   brakePast: [0, 120, 1], brake: [0, 1, 0.05], press: [0, 0.15, 0.005], pressMs: [40, 300, 5], speed: [0.1, 1, 0.05],
 };

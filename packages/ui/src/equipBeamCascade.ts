@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type MutableRefObject 
 import { EQUIPMENT_INDEX } from '@game/content';
 import type { RunState } from '@game/sim';
 import { LASSO_STAGGER_MS } from './lassoHolds';
+import { clearShopTimeout, shopTimeout } from './fx/shopHurry';
 import { DEFAULT_ROLL_MS, holdStat } from './fx/statHold';
 import { useScreenSwapped, useSwapRef } from './screenSwap';
 import { canPlayDefs, playDef } from './fx/playDef';
@@ -207,8 +208,8 @@ export function useEquipBeamCascade(opts: EquipBeamCascadeOpts): EquipBeamCascad
       const { launchAt } = schedule[i]!;
       // The launch timer lives with the def, never in a per-action list (owner 2026-09-09).
       if (launchAt > 0) {
-        const t = window.setTimeout(fire, launchAt);
-        stopsRef.current.push(() => window.clearTimeout(t));
+        const t = shopTimeout(fire, launchAt);
+        stopsRef.current.push(() => clearShopTimeout(t));
       } else fire();
     });
     // THE BEAM CAUSES THE NUMBERS (owner ask 2026-09-22). The reducer already committed every buff, so without a

@@ -26,8 +26,9 @@
  * codebase keeps re-learning is that a silent wrong answer costs more than a loud absence.
  */
 
-import { shopInputRapid } from './actionPressure';
+import { shopActionEpoch, shopInputRapid } from './actionPressure';
 import { RAPID_FX, STAT_ROLL } from './rapidConfig';
+import { onShopHurry } from './shopHurry';
 
 export interface StatDelta {
   /** How much of the unit's CURRENT attack has not been shown yet. */
@@ -91,6 +92,8 @@ interface Hold extends StatDelta {
   /** `now()` at which this hold was placed — `startAt` is an offset, and the ticker needs the origin point
    *  to know when "later" has arrived. */
   placedAt: number;
+  /** The Shop action it belongs to (`shopActionEpoch`), for `hurryShop`. */
+  epoch: number;
 }
 
 /**
@@ -213,6 +216,7 @@ export function holdStat(
     rollMs,
     until: placedAt + lifetimeMs,
     placedAt,
+    epoch: shopActionEpoch(),
   });
   // Restart the clock, never inherit the old deadline: a fresh hold is a fresh change, and letting it die
   // on the previous one's timer would cut a just-started roll short.
@@ -488,6 +492,12 @@ function anyRollOver(t: number): boolean {
   }
   return false;
 }
+
+// A play brought forward: its numbers start as much earlier as its effects do.
+onShopHurry((ms, mine) => {
+  const t = now();
+  for (const h of holds.values()) if (h.origin !== 'effect' && mine(h.epoch, h.placedAt)) h.startAt -= Math.min(ms, Math.max(0, h.placedAt + h.startAt - t));
+});
 
 /** Start the loop if it isn't already running. Called whenever a hold is placed. */
 function ensureTicking(): void {

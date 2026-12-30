@@ -19,6 +19,7 @@ const SPECS: Record<Key, [string, TunerUnit, string, string]> = {
   hangMs:     ['Hang', 'ms', 'How long it hangs in the air after you let go. The card burns off just after this ends.', 'Timing'],
   fallMs:     ['Fall time', 'ms', 'From the end of the hang to touchdown. The thump and the dust start on touchdown.', 'Timing'],
   playMs:     ['On-play effect', 'ms', 'How long after you let go its Shout and everything else the play sets off starts. The landing is Hang plus Fall time.', 'Timing'],
+  grabMs:     ['Sell window opens', 'ms', 'How long after you let go you can grab it again, to sell or move it. Below the landing (Hang plus Fall time) you can grab it in the air.', 'Timing'],
   rapidMs:    ['Fast play drop', 'ms', 'Switched off for now (FAST_DROP_ON): the whole drop when you play cards quickly, with no hang and no Coalesce.', 'Timing'],
   height:     ['Height', '%', 'How much it swells toward you while it hangs.', 'Look'],
   shadow:     ['Shadow distance', 'px', 'How far off its shadow sits while it hangs. Further reads as higher.', 'Look'],

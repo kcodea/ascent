@@ -1,4 +1,5 @@
 import { fallLeadMs } from '../freeFall';
+import { shopTimeout } from './shopHurry';
 import type { CombatEvent } from '@game/core';
 import type { Moment } from '../choreo/compile';
 import { givesRise, risesGivenIn, type RiseGiven } from '../choreo/channels/riseGiven';
@@ -61,11 +62,11 @@ const rememberSlot = (uid: string, r: Rect): void => {
 export function launchRise(
   target: string,
   from: () => Rect | null,
-  opts: { speed: number; launchAt: number; sound: boolean; index?: number; dead?: boolean; register: (id: number) => void; onLand?: (() => void) | undefined },
+  opts: { speed: number; launchAt: number; sound: boolean; index?: number; dead?: boolean; register: (id: number) => void; onLand?: (() => void) | undefined; /** The Shop's timers (`shopTimeout`). */ later?: typeof shopTimeout },
 ): void {
   const s = opts.speed > 0 ? opts.speed : 1, index = opts.index ?? 0;
   const lead = Math.min(opts.launchAt, opts.dead ? RISE_GIVEN.dead : RISE_GIVEN.glow);
-  const after = (ms: number, f: () => void): void => { if (ms <= 0) f(); else opts.register(window.setTimeout(f, ms / s)); };
+  const after = (ms: number, f: () => void): void => { if (ms <= 0) f(); else opts.register((opts.later ?? window.setTimeout)(f, ms / s)); };
   holdRise(target, (opts.launchAt + RISE_GIVEN.fly) / s + 50); // safety net; the landing releases it on time
   after(opts.launchAt - lead, () => { sendSouls({ to: () => document.querySelector(unitSelector(target)), from, lead, speed: s, index, dead: opts.dead === true }); });
   after(opts.launchAt, () => {
@@ -81,7 +82,7 @@ export function launchRise(
 /** ONE grant of a minion, in either phase: from `from` (else the giver's live box, else where it last stood). `k`: which of several. */
 export function launchRiseGiven(
   g: RiseGiven,
-  opts: { speed: number; launchAt: number; sound: boolean; from: Rect | null; k: number; register: (id: number) => void },
+  opts: { speed: number; launchAt: number; sound: boolean; from: Rect | null; k: number; register: (id: number) => void; later?: typeof shopTimeout },
 ): void {
   if (!isTravelledRise(g)) return;
   launchRise(g.target, () => {
@@ -89,7 +90,7 @@ export function launchRiseGiven(
     const el = document.querySelector(unitSelector(g.source)), live = el?.getBoundingClientRect() ?? null;
     const gone = !el || (el.classList.contains('dying') && !el.classList.contains('rising'));
     return opts.from ?? (gone ? lastSlot.get(g.source) ?? live : live);
-  }, { speed: opts.speed, launchAt: opts.launchAt, sound: opts.sound, index: opts.k, dead: g.died, register: opts.register });
+  }, { speed: opts.speed, launchAt: opts.launchAt, sound: opts.sound, index: opts.k, dead: g.died, register: opts.register, ...(opts.later ? { later: opts.later } : {}) });
 }
 
 /** One cascade: every grant in order, a gap apart, the first after `firstMs`. */
@@ -174,6 +175,6 @@ export function launchShopRiseGiven(g: Omit<RiseGiven, 'died'>, beatId: string):
   if (shopCounts.size > 64) shopCounts.clear(); // beats are long past; never grows with a run
   const k = shopCounts.get(key) ?? 0;
   shopCounts.set(key, k + 1);
-  launchRiseGiven(grant, { speed: 1, launchAt: riseLaunchAtMs(k, wait), sound: k < RISE_GIVEN_SOUND_MAX, from: null, k, register: () => {} });
+  launchRiseGiven(grant, { speed: 1, launchAt: riseLaunchAtMs(k, wait), sound: k < RISE_GIVEN_SOUND_MAX, from: null, k, register: () => {}, later: shopTimeout });
   return true;
 }

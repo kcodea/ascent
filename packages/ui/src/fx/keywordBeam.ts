@@ -1,3 +1,4 @@
+import type { shopTimeout } from './shopHurry';
 import { anchorsForUnits, combatAnchorsFromRects, unitSelector } from './combatAnchors';
 import { trackSettledSlot } from './settledSlot';
 import { CRIT_HIT, FLURRY_HIT } from '../moveFx/combatLooks';
@@ -87,7 +88,7 @@ export function launchKeywordBeam(
   kw: BeamKeyword,
   from: Point | (() => Point | null),
   targetUid: string,
-  opts: { launchAt?: number; /** Which of several at once (Rise: the later ones are quieter). */ index?: number; speed?: number; sound?: boolean; onLand?: () => void; register?: (id: number) => void; def?: string; gain?: number } = {},
+  opts: { launchAt?: number; /** Which of several at once (Rise: the later ones are quieter). */ index?: number; speed?: number; sound?: boolean; onLand?: () => void; register?: (id: number) => void; def?: string; /** The Shop's timers (`shopTimeout`). */ later?: typeof shopTimeout; gain?: number } = {},
 ): boolean {
   if (kw === 'R') {
     if (!document.querySelector(unitSelector(targetUid))) return false;
@@ -150,6 +151,6 @@ export function launchKeywordBeam(
     if (kw === 'T' && ringAt < landAt) { if (ringAt <= 0) ringTaunt(); else register(window.setTimeout(ringTaunt, ringAt / s)); }
     if (landAt <= 0) land(); else register(window.setTimeout(land, landAt / s));
   };
-  if (launchAt <= 0) launch(); else register(window.setTimeout(launch, launchAt / s));
+  if (launchAt <= 0) launch(); else register((opts.later ?? window.setTimeout)(launch, launchAt / s));
   return true;
 }

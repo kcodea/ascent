@@ -23799,8 +23799,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'minion free falls into its slot and lands flat. It keeps some of the speed of the hand toward its slot, and nothing pulls it before it '
       + 'is let go. The play counts at the moment of release; its landing dust and sounds '
       + 'start when it touches down, and what it sets off (Shout, buffs, summons, destroys, Discover) starts at its on-play moment, a set time after '
-      + 'release that is tuned apart from the landing. While it is in the air it cannot be hovered or picked up, and it can '
-      + 'be the moment it lands. It never holds the player up: other cards can be played while it falls. Every drop '
+      + 'release that is tuned apart from the landing. It cannot be hovered or picked up until its grab moment, also '
+      + 'a set time after release and tuned apart from both, so it may come before or after the landing. Picking it up sets off, that moment, whatever its play '
+      + 'has not shown yet. It never holds the player up: other cards can be played while it falls. Every drop '
       + 'is the same full one, however quickly cards are played. A flick is never a big drop: the card falls from the same height as one held first and from where it was let go, never carried further from its slot, and one let go far off is never snapped down in a jump. It falls in front of every other minion on the board. A fall that is cut short lands at once and loses nothing. Minions moved on '
       + 'the board, spells, Rubies and Magnetic merges do not fall.',
     domain: 'foundation',
@@ -23817,6 +23818,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat, with the final settings: hang 70, fall 60, throw 55%, slot pull 165%, the rest unchanged)', quote: 'here are the drop speed values' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-29 (project chat)', quote: 'can we remove the "fast drop" functionality for now? just toggle it off?' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'lets add another tuner that determines how long after letting go the "on-play" effect occurs, like shout as an example' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat; replaces "the MOMENT it hits the ground" above)', quote: 'it cannot be selected until it hits the ground, but we need to be able to change that separate from when it hits the ground' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'if the unit is grabbed in the time of the animation and before it lands, the effects should go off the moment it is grabbed' },
       { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, coalesceDrift.ts; packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:

@@ -130,7 +130,7 @@ function stake(e: PaintList, p: Vec, a: number, L: number, depth: number, o: { f
 
 export function drawBanana(e: PaintList, t: number, d: World, q: BananaTier & TierBase): void {
   const { shots: T, giant: G, stick: KT, slams: Z, length: L } = q, N = Z.length, S = q.cannon / 430, b = t - q.hit;
-  // The cannon: it swings in from behind the hero, kicks on every shot, and tucks away once the big one has left.
+  // The cannon: it swings up in front of the hero, kicks on every shot, and tucks away once the big one has left.
   const inn = back(t / (q.n < 3 ? 260 : 380), 1.5), gone = io((t - G - 190) / 300);
   let rec = 0;
   for (const z of T) if (t >= z) rec += Math.exp(-(t - z) * 0.02) * 20 * S;
@@ -236,8 +236,9 @@ export function drawBanana(e: PaintList, t: number, d: World, q: BananaTier & Ti
   }
 
   let tip: Vec | null = null;
-  if (pu > 0.01) tip = cannon(e, cx, cy, q.cannon * lerp(0.25, 1, pu), ca, { sq: rec * 0.0022 - load * 0.1, flash: load * 0.1, full: t < G ? 1 : clamp(1 - (t - G) / 60), al: sst(0, 0.12, pu) });
   portrait(e, d, 'me', P, { s, h, rot, sq, sa });
+  // After the portrait, so the whole cannon stands in front of the hero (owner 2026-12-30).
+  if (pu > 0.01) tip = cannon(e, cx, cy, q.cannon * lerp(0.25, 1, pu), ca, { sq: rec * 0.0022 - load * 0.1, flash: load * 0.1, full: t < G ? 1 : clamp(1 - (t - G) / 60), al: sst(0, 0.12, pu) });
   if (tip) {
     const at = tip;
     e.use('juice');

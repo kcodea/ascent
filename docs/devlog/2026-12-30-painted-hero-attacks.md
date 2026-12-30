@@ -25,4 +25,5 @@ Things worth knowing:
   lobby rail; its name and health stay up.
 - `DamageFormationOptions.hitAt` puts the hit number where the blow lands, for a blow away from the struck hero's seat.
 - Art: Oona's cannon is cut from the King Oona card and the banana is a cell of her card effect's own sheet. Nothing was redrawn.
+- The cannon is drawn over the hero's portrait, not behind it as in the concept (owner, after seeing it in the game).
   Every sound is a recorded clip the game already had.

@@ -46,6 +46,25 @@ describe('what each damage tier adds', () => {
       expect(q.slams[0]).toBeGreaterThan(q.stick);
     }
   });
+  it('Banana Cannon: the cannon is drawn over the hero portrait on every frame it shows, from both sides', () => {
+    for (const [, d] of WORLDS) for (let i = 0; i < 4; i++) {
+      const q = tierOf(BANANA as unknown as AnyDef, i), e = new PaintList();
+      let seen = 0;
+      for (let t = 0; t < q.hit; t += 50) {
+        e.begin();
+        (BANANA as unknown as AnyDef).draw(e, t, d, q);
+        const im = e.commands.map((c, n) => ({ c, n })).filter((x) => x.c.k === 'im') as { c: Extract<PaintCommand, { k: 'im' }>; n: number }[];
+        const gun = im.filter((x) => x.c.id === 'cannon' || x.c.id === 'cannonFired');
+        if (!gun.length) continue;
+        seen++;
+        // Two portraits are cut out per frame: the foe's first, then the striking hero's.
+        const holes = im.filter((x) => x.c.mode === 'cut');
+        expect(holes).toHaveLength(2);
+        expect(Math.min(...gun.map((x) => x.n))).toBeGreaterThan(holes[1]!.n);
+      }
+      expect(seen).toBeGreaterThan(5);
+    }
+  });
   it('Soul Rip drags the soul further with more tendrils; Bad Blood beats more; Slingshot throws further', () => {
     expect(UNDEAD.tiers.map((q) => q.drag)).toEqual([0.17, 0.28, 0.39, 0.5]);
     expect(UNDEAD.tiers.map((q) => q.tendrils)).toEqual([2, 3, 5, 7]);

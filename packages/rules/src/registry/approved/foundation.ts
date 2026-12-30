@@ -3667,8 +3667,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Oona\x27s Banana Cannon (attack_banana, Legendary) is "Full Auto, Jammed In": Oona\x27s painted cannon fires a burst, the last banana sticks in the face, and the hero hammers it in 1 / 2 / 3 / 4 times until it bursts',
     statement:
       'attack_banana ("Oona\x27s Banana Cannon"; Legendary, crate, account-wide, style banana) plays "Full Auto, Jammed '
-      + 'In": Oona\x27s own painted cannon (cut from the King Oona card, never redrawn) swings out in front of the '
-      + 'striking hero and fires a burst of painted bananas (0 / 2 / 5 / 10 by tier), the last and biggest one sticks out '
+      + 'In": Oona\x27s own painted cannon (cut from the King Oona card, never redrawn) swings up on top of the '
+      + 'striking hero\x27s portrait (never behind it) and fires a burst of painted bananas (0 / 2 / 5 / 10 by tier), the last and biggest one sticks out '
       + 'of the struck hero\x27s face, and the striking hero charges in and hammers it deeper, once per tier (1 / 2 / 3 / '
       + '4 slams), each from further back, on top of the banana. The last slam bursts it in golden juice drawn as real '
       + 'liquid; the old painted splash picture is not used, and there is no blood. The blow is the last slam. The '
@@ -3683,6 +3683,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Hero attack concepts, project thread, 2026-12-30 (the old splash is out)', quote: 'part of what I don’t like is that animation from the banana splash which is also in this venom one. Make those more exciting and better looking too' },
       { kind: 'owner-chat', ref: 'Hero attack concepts, project thread, 2026-12-30 (every size)', quote: 'I need to see the multiple tiers of attacks for each of these' },
       { kind: 'owner-chat', ref: 'Hero attack concepts, project thread, 2026-12-30 (the go-ahead to build the picks)', quote: 'yeah i like E a lot, build these updates.' },
+      { kind: 'owner-chat', ref: 'Hero attack concepts, project thread, 2026-12-30 (the cannon goes over the portrait)', quote: 'the oona cannon should be on top of the hero art i think' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-29 (Banana, no blood)', quote: 'can you remove the blood from the banana attack and just keep the banana splats instead' },
       { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (attack_banana); packages/ui/src/heroBanana/bananaCannon.ts; packages/ui/src/heroAttack/paint/ (the shared runner, the drawing and the painter)' },
     ],

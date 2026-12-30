@@ -126,6 +126,22 @@ describe('Shards & Stories says what the game says', () => {
     for (const it of returning) expect(new Set(it.ancients.map((a) => a.ancient)).size, it.id).toBe(2);
   });
 
+  it('the hero balance: every hero\'s numbers and Ancient, word for word', () => {
+    const heroes = words('packages/sim/src/heroes.ts');
+    const game = words('packages/sim/src/ancients.ts');
+    const sec = section(slug, (s) => s.id === 'hero-balance');
+    const changed = (sec.notes as string[]).flatMap(cardsOf) as unknown as { now: { id: string; armor: number; x: string } }[];
+    expect(changed).toHaveLength(8);
+    for (const { now } of changed) {
+      const at = heroes.indexOf(`    id: '${now.id}',`);
+      const def = heroes.slice(at, heroes.indexOf('\n  },\n', at));
+      expect(def, now.id).toContain(`armor: ${now.armor},`);
+      expect(def.replace(/\\"/g, '"'), now.id).toContain(now.x);
+    }
+    for (const p of sec.pairs as { hero: string; text: string }[]) expect(game, p.hero).toContain(p.text);
+    expect(chips(cardsOf('2026-12-30-hero-balance').find((c) => c.now.n === 'Hunch')!).join('')).toContain('Armor <s>25</s> <b>15</b>');
+  });
+
   it('goes live only once the heroes and Undead on it are in the game, or while it says it is coming soon', () => {
     const update = all.find((u) => u.slug === slug)!;
     const live = update.live && !update.soon;

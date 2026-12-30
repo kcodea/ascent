@@ -149,6 +149,7 @@
 
     return {
       version: version, news: news, tiles: tiles, newsKey: null, newsList: [], openNote: null, friendsKey: null, friendsTile: null,
+      major: null, majorName: '',
       note: note, noteBody: noteBody, noteClose: noteClose, notes: [], notesKey: null,
       load: load, tryAgain: tryAgain, enter: enter, enterWrap: enterWrap,
       updateRow: updateRow, update: update, install: install, installWrap: installWrap,
@@ -192,6 +193,32 @@
     tile.appendChild(pic);
     tile.appendChild(body);
     return tile;
+  }
+
+  /** The parchment pinned by a sword: the major update's page. Drawn once per name, and gone when there is none. */
+  function drawMajor(page, root, major) {
+    var name = major && typeof major === 'object' && major.name ? String(major.name) : '';
+    if (name === page.majorName) return;
+    page.majorName = name;
+    if (page.major && page.major.parentNode) page.major.parentNode.removeChild(page.major);
+    page.major = null;
+    if (!name) return;
+    var doc = root.ownerDocument;
+    var btn = button(doc, 'major', 'major', 'open-major', '');
+    btn.setAttribute('aria-label', name + ', major update. Opens in your browser.');
+    ['major-paper', 'major-sword'].forEach(function (cls) {
+      var part = el(doc, 'span', cls);
+      part.setAttribute('aria-hidden', 'true');
+      btn.appendChild(part);
+    });
+    var paper = btn.firstChild;
+    [['major-tag', 'Major update'], ['major-name', name], ['major-go', 'Read it']].forEach(function (t) {
+      var line = el(doc, 'span', t[0]);
+      line.textContent = t[1];
+      paper.appendChild(line);
+    });
+    page.major = btn;
+    root.insertBefore(btn, page.note); // under the patch notes panel
   }
 
   function plural(n, one, many) {
@@ -398,6 +425,7 @@
     setButton(page.install, page.installWrap, view.install === 'lit' || view.install === 'dim' ? view.install : 'hidden');
 
     drawTiles(page, state.news, state.friends);
+    drawMajor(page, root, state.major);
     // The full notes arrive a moment after the tiles; a panel that is already open is filled in place.
     var notesKey = JSON.stringify(state.notes || []);
     if (notesKey !== page.notesKey) {

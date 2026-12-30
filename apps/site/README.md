@@ -49,7 +49,7 @@ showing the support address.
    `npm run site:preview`, never in a production build.
 2. `sections` is the page from top to bottom. `type` picks the layout (`scripts/updates.mjs` describes each one):
    `spotlight` (one hero or big thing), `core` (a pinned scene that plays as you scroll), `picker` (point at or tap a tile to
-   see its card), `heroes` (one scene each, with the hero power as a button that plays it), `cards`, `tiers` (a Shop Tier slider over numbers that grow), `roster` (minions joining and leaving), `forge` (a recorded clip from `public/captures`, then the runes), `changes` (balance, before and after), `tiles` and
+   see its card), `heroes` (one scene each, with the hero power as a button that plays it), `cards`, `tiers` (a Shop Tier slider over numbers that grow), `roster` (minions joining and leaving), `forge` (a recorded clip from `public/captures`, then the runes), `changes` (balance, before and after, with `pairs` for a hero whose Ancient changed), `tiles` (with `flags` for a row of tribe flags) and
    `list`. `scene` puts a painted location above a section, `tone` gives it its colour (`tone-*` in `src/styles/patch.css`).
 3. Art goes in `src/artManifest.json` under `patch/`. Balance numbers are never typed: `changes` and `cards` name the game's
    own files in `packages/ui/src/patch-notes/cards`.
@@ -57,6 +57,7 @@ showing the support address.
    `node apps/site/scripts/share-card.mjs <its address> <name>`. It photographs the cover, so do it again if the title or cast changes.
 5. Set `live` to `true` for the production deploy that goes with the release. To announce it earlier, keep a `soon` line, which
    the cover shows; take it out (and set `date` and `tag`) at the release. `src/updates.test.ts` checks the page.
+6. Point the desktop launcher's parchment at it: `apps/desktop/launcher/majorUpdate.cjs` and its picture, `launcher/art/major-update.webp`.
 
 ## Before the first production deploy
 

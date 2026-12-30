@@ -50,7 +50,9 @@ describe('the game window never leaves the bundle (R-DESKTOP-NAV-01)', () => {
   it('main.cjs opens external links only through the guard', () => {
     const main = readFileSync(join(__dirname, 'main.cjs'), 'utf8');
     const calls = main.split('\n').filter((l) => l.includes('shell.openExternal('));
-    expect(calls.length).toBe(1);
+    expect(calls.length).toBe(2);
     expect(calls[0]).toContain('guardGameWindow(win.webContents');
+    // The launcher's parchment (R-LAUNCHER-12): the shell's own address, through the same check.
+    expect(calls[1]).toContain('if (isSafeExternalUrl(url)) void shell.openExternal(url)');
   });
 });

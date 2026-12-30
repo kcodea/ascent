@@ -30,7 +30,7 @@ html:has(.patch) { overflow-x: clip; }
 /* -- Shared pieces -- */
 .flag { display: inline-block; padding: 0.42em 0.85em; font: 900 clamp(0.95rem, 0.8rem + 0.5vw, 1.25rem) / 1 var(--font-title); text-transform: uppercase; letter-spacing: 0.03em; color: var(--night-deep); background: var(--tone); transform: rotate(-3deg); clip-path: polygon(0 9%, 98.5% 0, 100% 88%, 1.5% 100%); }
 .flag--small { font-size: var(--fs-small); }
-.flagged { display: inline-block; margin-bottom: -0.1em; padding: 0 0.22em 0.1em; color: var(--night-deep); background: var(--tone); transform: rotate(-2deg); clip-path: polygon(0 7%, 99% 0, 100% 93%, 1% 100%); }
+.flagged { display: inline-block; margin-bottom: -0.17em; padding: 0 0.22em 0.17em; color: var(--night-deep); background: var(--tone); transform: rotate(-2deg); clip-path: polygon(0 7%, 99% 0, 100% 93%, 1% 100%); }
 .head { text-align: center; }
 .head h2, .spot__title h2 { font-size: clamp(2.1rem, 1.1rem + 4vw, 4.2rem); font-weight: 900; line-height: 1.04; letter-spacing: -0.015em; color: var(--ivory); }
 .head__kicker, .spot__kicker { margin-bottom: 0.35em; font: 700 clamp(1.05rem, 0.9rem + 0.6vw, 1.45rem) / 1.2 var(--font-title); color: color-mix(in srgb, var(--ivory) 62%, var(--ground)); }
@@ -280,7 +280,12 @@ html:has(.patch) { overflow-x: clip; }
 .side--was mark { color: inherit; text-decoration: line-through; }
 .side--now mark { color: var(--now); }
 
+.pairs__title { margin: var(--s6) 0 var(--s4); text-align: center; font: 800 1.6rem / 1.2 var(--font-title); color: var(--ivory); }
+.boon p.boon__was { margin-top: 0.4em; font-size: var(--fs-small); color: var(--muted); }
+
 /* -- Tiles and the closing list -- */
+.flags { display: flex; justify-content: center; gap: clamp(8px, 1.6vw, 1.4rem); margin-top: var(--s5); }
+.flags img { width: min(8.5rem, 17%); height: auto; transform-origin: 50% 0; }
 .tiles__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5) var(--s6); margin-top: var(--s6); }
 .tiles__grid li { display: grid; grid-template-columns: 5.25rem 1fr; gap: var(--s3); align-items: start; }
 .tiles__grid h3 { font-size: 1.35rem; font-weight: 800; color: var(--ivory); }
@@ -394,6 +399,9 @@ html:has(.patch) { overflow-x: clip; }
 
 /* -- Motion -- */
 @media (prefers-reduced-motion: no-preference) {
+  .flags img { animation: flag-sway 4.6s calc(var(--i) * -1.3s) ease-in-out infinite alternate; }
+  @keyframes flag-sway { from { transform: rotate(-1.7deg); } to { transform: rotate(1.7deg); } }
+  .is-far .flags img { animation-play-state: paused; }
   /* Depth: each piece travels its own distance while its scene crosses the screen. Runs on the scroll itself where the
      browser can (scroll.ts does it elsewhere), so it keeps up with a finger. */
   @supports (animation-timeline: view()) {

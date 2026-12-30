@@ -576,6 +576,52 @@
   "patch/med-rebirth.webp": "apps/web/public/medallions/rebirth.webp",
   "patch/med-spell.webp": "apps/web/public/medallions/spell.webp",
   "patch/med-rally.webp": "apps/web/public/medallions/rally.webp",
+  "patch/med-shout.webp": "apps/web/public/medallions/shout.webp",
+  "patch/flag-dwarf.webp": "apps/web/public/tribe-flags/dwarf.webp",
+  "patch/flag-beast.webp": "apps/web/public/tribe-flags/beast.webp",
+  "patch/flag-dragon.webp": "apps/web/public/tribe-flags/dragon.webp",
+  "patch/flag-kobold.webp": "apps/web/public/tribe-flags/kobold.webp",
+  "patch/flag-demon.webp": "apps/web/public/tribe-flags/demon.webp",
+  "patch/card-hunch.webp": {
+    "src": "packages/ui/src/art/heroes/hunch.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-merrin.webp": {
+    "src": "packages/ui/src/art/heroes/merrin.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-cia.webp": {
+    "src": "packages/ui/src/art/heroes/cia.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-brackus.webp": {
+    "src": "packages/ui/src/art/heroes/brackus.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-underdweller.webp": {
+    "src": "packages/ui/src/art/heroes/underdweller.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-gorr.webp": {
+    "src": "packages/ui/src/art/heroes/gorr.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-membrance.webp": {
+    "src": "packages/ui/src/art/heroes/membrance.webp",
+    "width": 400,
+    "format": "webp"
+  },
+  "patch/card-pete.webp": {
+    "src": "packages/ui/src/art/heroes/pete.webp",
+    "width": 400,
+    "format": "webp"
+  },
   "patch/med-power.webp": "apps/web/public/medallions/power.webp",
   "patch/rune-actioned.webp": {
     "src": "packages/ui/src/art/runes/rune_actioned_beasts.webp",

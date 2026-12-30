@@ -5931,4 +5931,20 @@ export const HEROES_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-29. A Mimic or other hero using Buyout gets the normal animation too.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/buyoutRefreshFx.test.tsx'], lastVerifiedAt: '2026-12-29' },
   },
+  {
+    id: 'R-HERO-LINE-01',
+    title: 'Every playable hero speaks a line when picked in Hero Select',
+    statement:
+      'Every hero a player can be offered, Duos heroes included, has its own spoken selection line, and it plays when that hero is picked in Hero Select. '
+      + 'A new hero ships with one, and nobody hears it for the first time in the game: Kevin or Mike picks it from drafts.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, project thread, 2026-12-29 (hero selection lines)', quote: 'what heroes dont have selection voicelines? please make them' },
+      { kind: 'owner-chat', ref: 'Same thread, 2026-12-30 (the picks, from three voices with two lines each)', quote: 'The Storyteller: voice 2, "Gather round! Have I got a story for you."' },
+      { kind: 'code', ref: 'packages/ui/src/audio/heroes/<heroId>.mp3, played by sfx.heroSelect (packages/ui/src/sfx.ts)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-30. The Storyteller, The Shard Weaver and Priestess had none before. The test checks that the file exists; that a person heard it first is by convention.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/heroSelectLines.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
 ];

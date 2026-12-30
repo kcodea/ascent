@@ -29,6 +29,8 @@
 .heroselect:is(.hss, .hsb):not(:has(.hsback)) .hs-eyebrow { left: calc(30px + var(--safe-l)); }
 /* Watching: my own spectator plate stands in that corner (versus.css `.vsself`), so the line starts beside it. */
 .heroselect.hswatch:is(.hss, .hsb):not(:has(.hsback)) .hs-eyebrow { left: calc(130 * var(--u) + var(--safe-l)); }
+/* The Versus stands: the players' switcher runs along the top from there, so the line gives way to it. */
+.heroselect.hswatch:is(.hss, .hsb):has(~ .vswatchbar) .hs-eyebrow { display: none; }
 .heroselect:is(.hss, .hsb):has(.hsback.armed) .hs-eyebrow { opacity: 0; }
 
 /* ── THE BODY ── */

@@ -238,9 +238,9 @@
                 3,
                 4,
                 6,
-                8,
                 10,
-                14
+                15,
+                20
               ],
               "art": "/art/patch/shard-stone.webp"
             },
@@ -253,9 +253,9 @@
                 1,
                 2,
                 3,
-                4,
                 5,
-                6
+                7,
+                9
               ],
               "art": "/art/patch/shard-pulse.webp"
             },
@@ -263,7 +263,7 @@
               "id": "ember",
               "name": "Ember Shard",
               "cost": 2,
-              "text": "Give the Core \"**Echo:** give your minions **+{N}/+{N}**\".",
+              "text": "Give the Core \"**Echo:** give all friendly and summoned minions **+{N}/+{N}**\".",
               "num": [
                 1,
                 2,
@@ -293,7 +293,7 @@
               "id": "surge",
               "name": "Surge Shard",
               "cost": 2,
-              "text": "Give the Core **+2/+2** for each Shard bought this game.",
+              "text": "Give the Core **+4/+4** for each Shard bought this game.",
               "art": "/art/patch/shard-surge.webp"
             }
           ]
@@ -356,9 +356,9 @@
                 10,
                 10,
                 10,
-                15,
                 20,
-                25
+                30,
+                40
               ],
               "art": "/art/patch/shard-giant.webp"
             }

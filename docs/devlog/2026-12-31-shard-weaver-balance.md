@@ -9,3 +9,4 @@
   fights a tribe, minions summoned after the Core died were about 0.6 a fight for Beasts, 0.4 Undead, 0.3 Demons and almost none for the rest.
 - A minion summoned later gets the plain ribbon, not a green light: the Core's lights are long gone by then (same as Armadiyo).
 - The exact numbers are our proposal. There was one recorded player game with her when they were picked, so read them again once there are more.
+- The public page "Shards & Stories" prints these numbers and a test keeps it equal to the game, so its source changed too. The live page changes only at the next site deploy, which needs an owner's yes.

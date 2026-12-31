@@ -4,10 +4,9 @@
 .rfb-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 159; pointer-events: none; }
 .rfb-canvas.rfb-fade { opacity: 0; transition: opacity 0.15s ease-out; }
 .rfb-shield { position: fixed; inset: 0; z-index: 161; }
-/* the clock and your Gold stay lit over the dimmed table, through the whole scene */
+/* the clock stays lit over the dimmed table, through the whole scene; the Gold counter dims with the rest (owner 2026-12-31) */
 body.rfbreak .app, body.rfbreak .shopbar { z-index: auto; }
 body.rfbreak .statcell.time { position: relative; z-index: 160; }
-body.rfbreak .goldpill { z-index: 160; }
 /* the minion rows stand over the scene for as long as any of it shows; one that is sliding is cut off at the hole's edge */
 .zone.rfb-row { z-index: 160; }
 .zone.rfb-cut { clip-path: var(--rfb-clip); pointer-events: none; }

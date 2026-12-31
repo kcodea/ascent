@@ -127,6 +127,11 @@ describe('the breaking Runeforge (R-RUNEFORGE-BREAK-01)', () => {
     expect(two.look[1]).toBeGreaterThan(741 + 22); // below "Choose one rune to keep"
     expect(pills({ spent: true }).look[0]! + 100).toBeCloseTo(806, 1);
   });
+  it('the Gold counter dims with the rest of the table; only the clock stays lit', () => {
+    const css = readFileSync(join(__dirname, 'runeforgeBreak.css'), 'utf8');
+    expect(css).not.toContain('.goldpill');
+    expect(css).toContain('body.rfbreak .statcell.time { position: relative; z-index: 160; }');
+  });
   it('a phone, whose screen ends under the title, keeps both pills beside the clock', () => {
     const p = pills({ tall: 760 });
     expect(p).toEqual({ reroll: [627 - 20 - 160, 68], look: [993, 68] });

@@ -689,7 +689,7 @@ export const RUNES_RULES: GameRule[] = [
       + 'A re-roll starts to turn on the press, and a new rune is never seen before its card has turned. '
       + 'Inspect the board and Back to the runes each take about half a second. While the runes are up the scenery and the hand are a little blurred; the game board, its fittings, the heroes and their numbers stay sharp. '
       + 'Nothing is cut in half: a card\'s light runs behind its price, the pills stand clear of the clock\'s bar, the light along the rim follows the Freeze gem, and the Tier up price, which hangs over the hole, fades out. '
-      + 'Re-roll, gold like the Gold counter\'s coin, and Inspect the board, navy, are the same size and sit side by side under "Choose one rune to keep", centred; once the re-roll is spent, Inspect takes the middle. Back to the runes stands beside the clock, so it never covers the hand you are looking at. On a screen with no room below the title (a phone) both pills stand either side of the clock. '
+      + 'While the runes are up the Gold counter darkens with the rest of the background; only the clock stays lit. Re-roll, gold like the Gold counter\'s coin, and Inspect the board, navy, are the same size and sit side by side under "Choose one rune to keep", centred; once the re-roll is spent, Inspect takes the middle. Back to the runes stands beside the clock, so it never covers the hand you are looking at. On a screen with no room below the title (a phone) both pills stand either side of the clock. '
       + 'The runes are drawn at the screen\'s own pixels, so their words are as sharp as the page\'s. With reduced motion, or on a machine that cannot draw it in time, the plain forge opens instead with the same choices.',
     domain: 'runes',
     status: 'approved',
@@ -703,6 +703,7 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin, 2026-12-30, on the background', quote: 'the background should be a bit blurred, but not the game board' },
       { kind: 'owner-chat', ref: 'Michael, 2026-12-31, on a screenshot with arrows from the two pills to under the title', quote: 'i want to move these buttons to below' },
       { kind: 'owner-chat', ref: 'Michael, 2026-12-31, on the first build', quote: 'lower them a little and  make the buttons both wider and the same size. make reroll a gold color instead of navy. use the gold coin as reference.' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-31, on the second build', quote: 'can you make sure the new gold coin is also darkened like the rist of the background?' },
       { kind: 'code', ref: 'packages/ui/src/runeforgeBreak/ (scene.ts, stage.ts, timing.ts, useForgeBreak.ts); packages/ui/src/Recruit.tsx (RuneforgeOverlay, forgeBusy); packages/ui/src/replay/replayPlayer.ts' },
     ],
     contentIds: [],

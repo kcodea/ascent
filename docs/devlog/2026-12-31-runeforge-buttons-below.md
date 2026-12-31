@@ -9,3 +9,4 @@ Code: `placePills` in `packages/ui/src/runeforgeBreak/stage.ts` (R-RUNEFORGE-BRE
 - A phone's screen ends about 10 px under the title, so there the pills keep their old place by the clock. The rule is "does it fit",
   not "is it a phone".
 - Second round (owner): both pills are one fixed width, a little lower, and Re-roll wears the Gold counter's coin colours.
+- Third round (owner): the Gold counter no longer stands above the scene, so it darkens with the background. The clock stays lit.

@@ -24591,4 +24591,39 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Built 2026-12-31. A Tier gained while the fight is still closing plays nothing: that Shop opens at the new numbers. With reduced motion only the new number shows.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/shardFeed.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
+  {
+    id: 'R-CORE-SPELLS-01',
+    title: 'The Shard Weaver has two Shop spells of her own: Shardfall and Matching Cut',
+    statement:
+      'Shardfall (Tier 5, 2 Gold) refreshes the Shop with 4 different Shards. Matching Cut (Tier 3, 1 Gold) adds 2 copies of the last Shard you bought to the Shop; in a full row each takes the place of a minion from the right, never a kept or Gilded one, and buying it brings a minion back. '
+      + 'Only her own Shop offers them, in its spell slot, once her Shop Tier is high enough and, for Matching Cut, once she has bought a Shard: on a fresh Shop the slot has a 1 in 6 chance to be one of hers. No other hero, Discover or random spell ever holds one. '
+      + 'In every other rule they are Shop spells: they count as one cast, and can be copied and repeated. '
+      + 'Cast in combat or at End of Turn, where there is no Shop to fill, they pay in the first Shop of the next turn. If that Shop was frozen, Matching Cut still adds its Shards and Shardfall waits for the next Shop that is not frozen. '
+      + 'With no Core, or no Shard bought yet for Matching Cut, the card stays in hand and costs nothing. When the Core is gone, hers leave the Shop with the Shards.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2026-12-31', quote: 'I also think shard weaver should get bespoke shop spells, maybe 2? That add shards to the shop or something. Like one could be a t5 refresh the shop with 4 shards or something idk' },
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2026-12-31, on five playable concepts (A Shardfall, B Matching Cut)', quote: 'And yeah I like a and b for spells but animations should be simple and quick nothing crazy' },
+      { kind: 'code', ref: 'packages/content/src/nexus.ts CORE_SPELLS, CORE_SPELL_ONE_IN; packages/sim/src/nexusOffer.ts (rollCoreSpell, shardfall, matchingCut, oweCoreSpell)' },
+    ],
+    example: 'You buy a Battle Shard, then cast Matching Cut with 3 minions in the Shop: the Shop now holds 3 minions and 2 Battle Shards.',
+    currentBehaviour: 'Built 2026-12-31. The 1 in 6 chance, the full row and what a cast in combat or at End of Turn does are ours, not yet confirmed by the owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/coreSpells.test.ts'], lastVerifiedAt: '2026-12-31' },
+  },
+  {
+    id: 'R-FX-CORE-SPELL-01',
+    title: 'Shardfall and Matching Cut deal their Shards in, simple and quick',
+    statement:
+      'Shardfall and Matching Cut deal their new cards into the Shop with the same motion as a Refresh, and each new Shard lands in its own colour with one ring. Matching Cut also sends a short streak of light from the Core into each new Shard. '
+      + 'There is one sound however many Shards there are, everything is over in under a second, and the rules never wait for it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2026-12-31', quote: 'animations should be simple and quick nothing crazy' },
+      { kind: 'code', ref: 'packages/ui/src/coreShard/coreShardDraw.ts (drawDealt), coreShardFx.ts (playDealtShards); packages/ui/src/Recruit.tsx (lightDealtShards)' },
+    ],
+    currentBehaviour: 'Built 2026-12-31. Shards owed from a cast in combat or at End of Turn are simply in the next Shop, with no light of their own. With reduced motion there is no light.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/dealtShards.test.ts'], lastVerifiedAt: '2026-12-31' },
+  },
 ];

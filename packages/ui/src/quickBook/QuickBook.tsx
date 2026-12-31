@@ -10,7 +10,7 @@
  */
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { inRunTribes, type CardDef, type Tribe } from '@game/core';
-import { CORE_SHARD_CARDS, duosPoolFor, EPIC_RUNES, poolFor, RUNES, setPlaceName, SETS, type SetId } from '@game/content';
+import { CORE_BOOK_CARDS, duosPoolFor, EPIC_RUNES, poolFor, RUNES, setPlaceName, SETS, type SetId } from '@game/content';
 import { runTribesForSeed } from '@game/sim';
 import { GameScroll } from '../GameScroll';
 import { LazyCell, LazyRootProvider } from '../bookLazy';
@@ -136,8 +136,8 @@ export function QuickBook(): JSX.Element {
   const shown: CardDef[] = useMemo(() => {
     const m = makeSearchMatcher(q);
     // A search looks through the whole game, whatever the tab: in a game the question is "where is that card".
-    const from = query ? [...cards.minions, ...cards.spells, ...(shards ? CORE_SHARD_CARDS : [])].filter((c) => m(c.name) || m(c.text ?? '') || m(c.goldenText ?? ''))
-      : tab === 'runes' ? [] : tab === 'shards' ? CORE_SHARD_CARDS : tab === 'spells' ? cards.spells : cards.minions.filter((c) => matchesTab(c, tab));
+    const from = query ? [...cards.minions, ...cards.spells, ...(shards ? CORE_BOOK_CARDS : [])].filter((c) => m(c.name) || m(c.text ?? '') || m(c.goldenText ?? ''))
+      : tab === 'runes' ? [] : tab === 'shards' ? CORE_BOOK_CARDS : tab === 'spells' ? cards.spells : cards.minions.filter((c) => matchesTab(c, tab));
     const seen = new Set<string>();
     return from.filter((c) => !seen.has(c.id) && !!seen.add(c.id)).filter((c) => tiers.size === 0 || tiers.has(c.tier))
       .sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));

@@ -5,7 +5,7 @@ import { TOKENS } from './cards/set1/tokens';
 import { HENCHMEN } from './cards/henchmen';
 import { GIFTS } from './cards/gifts';
 import { HERO_MINIONS } from './cards/heroMinions';
-import { CORE_SHARD_CARDS } from './nexus';
+import { CORE_SHARD_CARDS, CORE_SPELLS } from './nexus';
 import { SET3_HAND_SPELLS } from './cards/set3/handSpells';
 import { SET3_WHISPERS as RAW_SET3_WHISPERS } from './cards/set3/whispers';
 import { SET2_TOKENS } from './cards/set2/tokens';
@@ -63,6 +63,7 @@ const RAW_ALL_CARDS: CardDef[] = [
   ...DUOS_WHISPERS,
   ...HERO_MINIONS, // Fable, his legends, the Core: reachable only through their heroes
   ...CORE_SHARD_CARDS,
+  ...CORE_SPELLS, // the Shard Weaver's own Shop spells: in no set, offered by her Shop alone
 ].filter((card, i, arr) => arr.findIndex((c) => c.id === card.id) === i); // a shared card appears once
 
 /**

@@ -4,7 +4,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as 
 import { keyLabelOf } from './keybinds/keybinds';
 import { inRunTribes, type CardDef, type Tribe } from '@game/core';
 import { pendingSetId } from './locationReveal/pendingLocation';
-import { CARD_INDEX, CORE_SHARD_INDEX, shardCardText, CORE_SHARD_CARDS, DUOS_WHISPERS, EPIC_RUNES, GIFTS, QUEST_DEFS, RUNES, SETS, setListName, setPlaceName, activeSet, liveSets, duosPoolFor, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
+import { CARD_INDEX, CORE_SHARD_INDEX, shardCardText, CORE_BOOK_CARDS, DUOS_WHISPERS, EPIC_RUNES, GIFTS, QUEST_DEFS, RUNES, SETS, setListName, setPlaceName, activeSet, liveSets, duosPoolFor, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
 import { questRewardCardsFor, runeRewardCardsFor } from './compendiumRewards';
 import { HEROES, chooseBothActive, coreOf, isArchivedHero, rubyStatBonus, type RunState } from '@game/sim';
 import { Card, inspectViewOf, type CardView } from './Card';
@@ -150,7 +150,7 @@ export const CAT_META: Record<Category, { label: string; icon: string }> = {
 
 /** Left-rail categories that are NOT tribes — used to derive the selected-tribe subset from `cats`. */
 const NON_TRIBE_CATS = new Set<Category>(['spells', 'gifts', 'rewards', 'quests', 'runes', 'runeRewards', 'heroes', 'shards']);
-const SHARD_IDS: ReadonlySet<string> = new Set(CORE_SHARD_CARDS.map((c) => c.id));
+const SHARD_IDS: ReadonlySet<string> = new Set(CORE_BOOK_CARDS.map((c) => c.id));
 
 const TIERS = [1, 2, 3, 4, 5, 6, 7] as const;
 const NOOP = (): void => {};
@@ -570,7 +570,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     for (const t of [...tribes, 'neutral' as Tribe]) m.set(t, best(pool.buyable.filter((c) => c.tribe === t && !c.spell)));
     m.set('spells', best(pool.spells));
     m.set('gifts', best(GIFTS));
-    m.set('shards', best(CORE_SHARD_CARDS));
+    m.set('shards', best(CORE_BOOK_CARDS));
     m.set('runeRewards', best(runeRewardCardsFor(setId)));
     const rune = [...RUNES, ...EPIC_RUNES].find((r) => !r.duos && runeOfferedIn(r, setId) && !!runeArt(r.id));
     m.set('runes', rune ? runeArt(rune.id) : undefined);
@@ -673,7 +673,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     // Rune rewards are not tribe-scoped (the Runeforge isn't tribe-bound; `grantRune` ignores the gate) but ARE
     // set-scoped (`runeRewardCardsFor`) — added like spells. The set's
     // Rubies ride with its spells (un-scoped too: Ruby spells are neutral, so a Ruby is findable in any run of it).
-    for (const c of [...minions, ...evolutions, ...pool.spells, ...(shardsShown ? CORE_SHARD_CARDS : []), ...RUBIES, ...rewards, ...RUNE_REWARD_CARDS, ...gifts]) {
+    for (const c of [...minions, ...evolutions, ...pool.spells, ...(shardsShown ? CORE_BOOK_CARDS : []), ...RUBIES, ...rewards, ...RUNE_REWARD_CARDS, ...gifts]) {
       if (!seen.has(c.id)) { seen.add(c.id); out.push(c); }
     }
     return out;

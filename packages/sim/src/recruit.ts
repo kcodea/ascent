@@ -36,7 +36,9 @@ import { ancientGrantOriginOf, isAncientBuffLabel } from './ancientBuffFx'; // R
 import type { AncientId } from './ancients';
 import { runSpells } from './spellPool';
 import { firstEchoThisTurn, openEquipmentOffer, storyOnPlay } from './story'; // The Storyteller (Fable)
-import { coreMirrorOf, coreOnBoard, coreOnPlay, coreOnSale, coreOnSpell, corePulse, coreResonance, isCore } from './nexusCore'; // Nexus (the Core)
+import { MATCHING_CUT, SHARDFALL } from '@game/content';
+import { matchingCut, oweCoreSpell, shardfall } from './nexusOffer';
+import { coreMirrorOf, coreOf, coreOnBoard, coreOnPlay, coreOnSale, coreOnSpell, corePulse, coreResonance, isCore } from './nexusCore'; // Nexus (the Core)
 import { HERO_MINION_EFFECTS } from '@game/core';
 import { duosDraft, queueTeamEffect, recordSpellPass, type DuosPassSource } from './duosPass';
 import { magicHatView } from './magicHat';
@@ -11503,6 +11505,22 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     for (const o of ctx.state.shop) if (CARD_INDEX[o.cardId]?.spell) o.cartCut = true;
     applyShopRefreshed(ctx.state); // "Refresh the tavern": the same refresh tail as every refresh (see Sigil of Kinship)
     ancientOnEffectRefresh(ctx.state); // the text says Refresh: the meter + the Refresh pairings count it (R-ANCSYS-03)
+  },
+
+  /** Shardfall (the Shard Weaver): refresh the Shop with 4 different Shards. The Shop at End of Turn is over, so that cast is owed to the next one. */
+  spellRefreshToShards: (ctx) => {
+    if (!ctx.state.nexus || !coreOf(ctx.state)) return;
+    if (endOfTurnDepth > 0) { oweCoreSpell(ctx.state, SHARDFALL); return; }
+    shardfall(ctx.state, (id) => returnToPool(ctx.state, id));
+    applyShopRefreshed(ctx.state); // a refresh like every other (see Spell Cart)
+    ancientOnEffectRefresh(ctx.state);
+  },
+
+  /** Matching Cut (the Shard Weaver): 2 copies of the last Shard you bought join the Shop. */
+  spellAddLastShard: (ctx) => {
+    if (!ctx.state.nexus) return;
+    if (endOfTurnDepth > 0) { oweCoreSpell(ctx.state, MATCHING_CUT); return; }
+    matchingCut(ctx.state, (id) => returnToPool(ctx.state, id));
   },
 
   /** Steward of Spells — End of Turn: add a copy of the most recent spell cast this run to your hand (golden:

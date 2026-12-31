@@ -458,6 +458,16 @@ describe('Hot Hands: every 4th Ruby you cast from your hand is cast on all your 
       expect(at(play(s0, 'r1', offer.uid), 'h').rubyCastTick).toBe(2);
     });
   });
+  // R-RUBY-ALSO-CASTS-01
+  it('a Ruby that also casts on another minion counts those casts: Redirection and Distillation', () => {
+    const r = play({ ...run(board(), rubies(1)), rubyExtraCasts: 1, runeRedirection: true }, 'r1', 'h');
+    expect([rubyOn(r, 'n'), at(r, 'h').rubyCastTick]).toEqual([2, 4]);
+    expect([rubyOn(r, 'h'), rubyOn(r, 'k1')]).toEqual([3, 1]);
+    const s0 = { ...run(board(), rubies(1)), runeDistillation: true };
+    const offer = s0.shop.find((o) => !CARD_INDEX[o.cardId]?.spell && !CARD_INDEX[o.cardId]?.ruby)!;
+    const d = play(s0, 'r1', offer.uid);
+    expect([rubyOn(d, 'h'), rubyOn(d, 'n'), at(d, 'h').rubyCastTick]).toEqual([1, 1, 3]);
+  });
   it('a Hot Hands in hand does not count, and a copy played later starts its own count at 0', () => {
     let s = run([card('k_chipwick', 'k1')], [card('k_hothands', 'h'), ...rubies(5)]);
     s = castAll(s, 3, 'k1');
@@ -593,7 +603,7 @@ describe('Loose Change: every 4th Ruby you cast from your hand gives you 1 Gold'
   });
   it('a Ruby that casts twice is still one Ruby', () => {
     const s = withFlag(run([card('sandbag', 'n')], [ruby('r1')]), 'runeLooseChange');
-    handRubyCastCascades(s, s.hand[0]!, CARD_INDEX.ruby!, 2, at(s, 'n'));
+    handRubyCastCascades(s, s.hand[0]!, CARD_INDEX.ruby!, [at(s, 'n'), at(s, 'n')]);
     expect(s.runeLooseChangeTick).toBe(1);
   });
   it('without the rune there is no Gold', () => {

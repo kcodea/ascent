@@ -7,6 +7,7 @@ import { auraIsLive } from './kwfx';
 import { FLURRY } from '../flurryConfig';
 import { RISE_RAMPS } from '../riseReturn/riseDraw';
 import { EXECUTE_RAMPS } from '../executeFx/executeDraw';
+import { REBIRTH_FUEL } from '../rebirthReturn/rebirthDraw';
 
 /**
  * THE BAKED KEYWORD AURAS (R-PERF-KEYWORD-AURA-01). Players see a capture of the authored Rise / Flurry / Execute /
@@ -65,8 +66,10 @@ describe('baked keyword auras', () => {
     const rules = css.split('}').filter((r) => /\.kwfx\b/.test(r.split('{')[0] ?? ''));
     expect(rules.length).toBeGreaterThan(10);
     for (const r of rules) {
-      // The one exception, and never a loop: a Rise just given fades in once (R-FX-RISE-SOULS-01), while its card is `riseborn`.
+      // One exception, and never a loop: a Rise just given fades in once (R-FX-RISE-SOULS-01), while its card is `riseborn`.
       if (r.includes('.riseborn .kwfx-rise')) { expect(r.split('{').slice(1).join('{')).toMatch(/^ animation: (none|riseborn calc\(1s \/ var\(--combat-speed, 1\)\) linear backwards); $|^\s*\.card\.compact\.riseborn/); continue; }
+      // The other: the fade that keeps Rebirth's glow off a card's name, on cards with their text showing (R-REBIRTH-FX-01).
+      if (r.includes('.card.compact.showtext :is(.rebirthlive, .kwfx-rebirth)')) { expect(r).not.toMatch(/animation|mix-blend-mode|filter/); continue; }
       const body = r.split('{').slice(1).join('{');
       expect(/animation|mix-blend-mode|filter|mask/.test(body), `a .kwfx rule animates or blends: ${r.trim().slice(0, 90)}`).toBe(false);
     }
@@ -89,6 +92,23 @@ describe('baked keyword auras', () => {
     const paint = look.executePainter(look.EXECUTE_RAMP, 68, 80, 0.225, new Float32Array(68 * 80));
     expect(Buffer.compare(paint(6000), paint(0))).toBe(0);
     expect(Buffer.compare(paint(3000), paint(0))).not.toBe(0);
+  });
+
+  it('Rebirth is drawn too, for the oval and the shield: its loop closes exactly, it wears the white of its death and return, and no edge cuts it', async () => {
+    const look = (await import(/* @vite-ignore */ `file://${join(root, 'scripts/kwfx/rebirthLook.mjs').replace(/\\/g, '/')}`)) as { REBIRTH_RAMP: string[]; LOOP: number; rebirthPainter: (ramp: string[], w: number, h: number, px: number, card: Float32Array, shield?: boolean) => (t: number) => Uint8Array };
+    expect(look.REBIRTH_RAMP).toEqual(REBIRTH_FUEL.ramp);
+    const W = 72, H = 84;
+    for (const shield of [false, true]) {
+      const a = auras[shield ? 'rebirth-shield' : 'rebirth']!;
+      expect([a.maxSpeedChangePct, a.frames]).toEqual([0, (look.LOOP / 1000) * 60]);
+      const paint = look.rebirthPainter(look.REBIRTH_RAMP, W, H, 0.225, new Float32Array(W * H), shield), first = paint(0);
+      expect(Buffer.compare(paint(look.LOOP), first)).toBe(0);
+      expect(Buffer.compare(paint(look.LOOP / 2), first)).not.toBe(0);
+      // R-REBIRTH-VEIL-EDGE-01: next to nothing is left where the picture ends (of 255).
+      let edge = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!x || !y || x === W - 1 || y === H - 1) edge = Math.max(edge, first[(y * W + x) * 4 + 3]!);
+      expect(edge, shield ? 'shield' : 'oval').toBeLessThanOrEqual(6);
+    }
   });
 
   it('plays at 60 pictures a second, never above 90 (Chromium holds a frame of 10 ms or less for 100 ms)', () => {

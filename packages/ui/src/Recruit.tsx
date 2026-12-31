@@ -405,7 +405,8 @@ import { chooseOneHeldSlot } from './chooseOneHold';
 import { chooseKey, questOfferKey } from './pings/pingKeys';
 import { heroOfferView } from './heroOfferView';
 import { StoryScrolls, warmStoryScrolls } from './storyScroll/StoryScrolls';
-import { useCoreSettled } from './coreShard/coreShardFx';
+import { playShardFeeds, useCoreSettled } from './coreShard/coreShardFx';
+import { shardsRaised } from './coreShard/shardFeed';
 import { playOutOfCore } from './coreShard/coreCard';
 import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMoment, recruitMomentsSince, recruitSeqsOf, selfBuffMoment, shoutMoment, spellCastMoment } from './choreo/recruitMoments';
 import { runRecruitMomentCues } from './choreo/recruitCues';
@@ -7523,6 +7524,17 @@ export function Recruit() {
     playShopStirs(cues.map((c) => (beatAt(all.indexOf(c.rec)) === null ? { ...c, at: c.at + waits(c.rec) } : c)));
   }, [run.shopStirFxSeq]);
   useEffect(() => clearStirs, [screenId]);
+  // THE SHOP WENT UP A TIER, whatever raised it: light runs from the Upgrade button into each Shard for sale that gives more now (R-FX-SHARD-UP-01).
+  const shardShopRef = useSwapRef({ tier: run.tier, shop: run.shop }, swapped);
+  useLayoutEffect(() => {
+    const was = shardShopRef.current;
+    shardShopRef.current = { tier: run.tier, shop: run.shop };
+    if (run.tier <= was.tier || !run.nexus || run.phase !== 'recruit' || inCombat || wipe !== 'idle') return;
+    playShardFeeds(shardsRaised(was.shop, run.shop, was.tier, run.tier).flatMap((up) => {
+      const card = document.querySelector<HTMLElement>(`[data-zone="tavern"] .row .card[data-uid="${CSS.escape(up.uid)}"]`);
+      return card ? [{ up, card }] : [];
+    }));
+  }, [run.tier, run.shop]);
 
   const prevSotSeq = useSwapRef(run.sotBeatFxSeq ?? 0, swapped); // inits to current: a resumed save never replays a stale beat
   const sotQueueRef = useSwapRef<NonNullable<RunState['sotBeatFx']>>([], swapped);

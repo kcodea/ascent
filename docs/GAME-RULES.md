@@ -3306,9 +3306,9 @@ best two (rule R-GILD-SUM-01). Say if you want it.", the owner answered *"yes"*.
 
 ### A minion played from the hand free falls onto the board (owner 2026-12-23, off until 2026-12-29, R-PLAY-FREE-FALL-01)
 
-Let a minion go and its card drifts away while the minion hangs in the air (0.04 s), keeping some of the speed of the hand toward its slot,
-then it falls into its slot (0.04 s). The play counts at once. Its landing sound and dust come when it lands. What it sets off (Shout,
-buffs, summons, destroys and Discover) shows 0.04 s after you let go, it can be hovered and picked up again (to sell it, say) from 0.04 s too, and it lands at 0.08 s; the three are tuned apart. Picking it up before its on-play effect has shown sets that effect off at once, and its landing dust, its Shout's burst and whatever leaves it for another minion stay on the spot where it came down (R-FX-PICKED-UP-01). Dragged out of the row to be sold, it leaves its slot empty and the others hold their places until the sale has gone through (R-SELL-HOLD-01). One line, the top of your row, divides reordering from selling: held below it the row makes room, let go above it the minion sells (R-SELL-LINE-01). While letting go would sell it, a white hot edge with a gold glow lights around its frame (R-SELL-SIGNAL-01). What it set off still plays to its end after the sale, from where it stood (R-FX-SOLD-PLAYS-ON-01). Other cards can be played
+Let a minion go and its card drifts away while the minion hangs in the air (0.064 s), keeping a little of the speed of the hand toward its slot,
+then it falls into its slot (0.056 s). The play counts at once. Its landing sound and dust come when it lands. What it sets off (Shout,
+buffs, summons, destroys and Discover) shows 0.06 s after you let go, it can be hovered and picked up again (to sell it, say) from 0.04 s, and it lands at 0.12 s; the three are tuned apart. Picking it up before its on-play effect has shown sets that effect off at once, and its landing dust, its Shout's burst and whatever leaves it for another minion stay on the spot where it came down (R-FX-PICKED-UP-01). Dragged out of the row to be sold, it leaves its slot empty and the others hold their places until the sale has gone through (R-SELL-HOLD-01). One line, the top of your row, divides reordering from selling: held below it the row makes room, let go above it the minion sells (R-SELL-LINE-01). While letting go would sell it, a white hot edge with a gold glow lights around its frame (R-SELL-SIGNAL-01). What it set off still plays to its end after the sale, from where it stood (R-FX-SOLD-PLAYS-ON-01). Other cards can be played
 while it falls, and every drop is the same full one however quickly they come (a shorter one for quick plays is switched off for now). Reduced motion slides it into place instead.
 
 ### A spell leaves your hand before it resolves (player report 2026-12-15, R-SPELL-FREES-SLOT-01)
@@ -3557,8 +3557,8 @@ a Rise-vs-Rebirth parity fixture whose flow of deaths, returns and Avenge payout
   (Rebirth spent), counters — with a fresh uid for the departure diff; Rise's `onRise` payout does not fire.
 - **Snapshot fidelity:** a Rebirth granted mid-combat is a plain `keyword` event, folded into the SoC board like
   any keyword grant.
-- **Presentation:** the return reuses the Rise beat and FX (`reborn { rebirth: true }`; the Card's Rise dome and
-  the `rise` glyph) as PLACEHOLDERS until the owner authors a Rebirth cue.
+- **Presentation:** the return uses the Rise beat (`reborn { rebirth: true }`) with its own white fire. A living Rebirth card holds the
+  ember it comes back from at the foot of its frame, in the same white (R-REBIRTH-FX-01, owner 2026-12-31).
 
 ---
 
@@ -3759,6 +3759,8 @@ keeps the roster and the rune pool it had.
 - **Suulomades** adds a cast to a targeted spell, Ruby, or aimed Whisper or Gift cast from hand on a Dragon.
 - **Danny** repeats each cast of a Ruby on him once (Gilded: twice). With Resonance, a Ruby from hand casts 4 times on him.
 - **Hot Hands** counts every cast of a Ruby from your hand, not every Ruby card. Extra casts carry over to the next 4 (R-HOT-HANDS-01).
+- **A Ruby from hand that also casts on another minion** (Fibbsy with the Ancient of Bonds, Redirection, Distillation) casts there
+  as many times as the Ruby casts, and Hot Hands counts those casts too (R-RUBY-ALSO-CASTS-01).
 - **Isaac and Two-Tusk** summon their Decoy the moment an attack is aimed at them, so the Decoy takes that same attack.
 - **Black Ice** has Taunt only while it has Ward. **Shelly Shields** throws back the first hit it takes each combat.
 - **Grand Architect** makes your Equipment free while it is on your board.

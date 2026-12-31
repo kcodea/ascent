@@ -110,6 +110,43 @@ describe('FIBBSY', () => {
     const q = reduce(shop, { type: 'play', uid: 'r', targetUid: 'o0' } as never);
     expect(q.shop.map((o) => o.atk)).toEqual([1, 1]);
   });
+  // R-RUBY-ALSO-CASTS-01 (owner 2026-12-31): the neighbour gets the right number of casts, and every one is counted.
+  describe('BONDS: the casts on the neighbour', () => {
+    const HOT = 'k_hothands', DANNY = 's6_k_danny', FIEND = 'k_gemgorge';
+    const rubyOn = (s: RunState, u: string): number => at(s, u).buffs?.find((b) => b.source === 'Ruby')?.attack ?? 0;
+    const cast = (ids: string[], target: string, extra: number, over: Partial<RunState> = {}): RunState => reduce(
+      run('fibbsy', 'bonds', { board: ids.map((id) => body(id, id)), hand: [body('r', 'ruby')], rubyExtraCasts: extra, ...over }),
+      { type: 'play', uid: 'r', targetUid: target } as never);
+    it('one Ruby is 2 casts: 1 on the target, 1 on the neighbour', () => {
+      const s = cast([N(0), HOT], N(0), 0);
+      expect([rubyOn(s, N(0)), rubyOn(s, HOT), at(s, HOT).rubyCastTick, s.rubyCasts]).toEqual([1, 1, 2, 2]);
+    });
+    it('with Resonance: 2 and 2, so Hot Hands counts 4 and fires', () => {
+      const s = cast([N(0), HOT, 's6_k_rookieminer'], N(0), 1);
+      expect([rubyOn(s, N(0)), at(s, HOT).rubyCastTick, s.rubyCasts]).toEqual([2, 4, 4]);
+      expect(rubyOn(s, 's6_k_rookieminer'), 'the 4th cast reached the Kobold').toBe(1);
+      expect(rubyOn(s, HOT), 'the 4th cast was on Hot Hands itself, which takes it once').toBe(2);
+    });
+    it('Danny as the target or as the neighbour, with Resonance: 4 on him, 2 on the other, 6 counted', () => {
+      const t = cast([DANNY, N(0)], DANNY, 1);
+      expect([rubyOn(t, DANNY), rubyOn(t, N(0)), t.rubyCasts]).toEqual([4, 2, 6]);
+      const n = cast([N(0), DANNY], N(0), 1);
+      expect([rubyOn(n, DANNY), rubyOn(n, N(0)), n.rubyCasts]).toEqual([4, 2, 6]);
+    });
+    it('Hot Hands counts all 6, Danny takes the 4th cast\'s copy only when it was not his', () => {
+      const s = cast([N(0), DANNY, HOT], N(0), 1); // neutral, Danny x2, neutral, Danny x2: the 4th is the neutral's
+      expect([rubyOn(s, N(0)), at(s, HOT).rubyCastTick, rubyOn(s, HOT)]).toEqual([2, 6, 1]);
+      expect(rubyOn(s, DANNY), '4 of his own + the Hot Hands copy, which repeats on him').toBe(6);
+    });
+    it('Cavern Fiend hears the neighbour\'s cast', () => {
+      expect(at(cast([N(0), FIEND], N(0), 0), FIEND).rubyCastTick).toBe(2);
+    });
+    it('in the Shop row the neighbour\'s casts count too', () => {
+      const s = cast([HOT], 'o0', 1, { shop: [offer('o0', N(0)), offer('o1', N(1))] });
+      expect(s.shop.map((o) => o.atk)).toEqual([2, 2]);
+      expect([at(s, HOT).rubyCastTick, s.rubyCasts]).toEqual([4, 4]);
+    });
+  });
 });
 
 describe('TIFF', () => {

@@ -2769,12 +2769,17 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // DANNY: "Rubies cast on this cast an additional time" is a CAST, not a bounce, so everything that counts casts
         // counts it (R-RUBY-EXTRA-CAST-COUNTS-01). `fireOnRubyPlayed` makes the extra landings; this is only the tally.
         // Each of the Ruby's casts repeats on him: Resonance's 2 on Danny is 4 (owner 2026-12-31).
-        const castsMade = landings * (1 + (boardTarget ? rubyOnSelfExtraCasts(boardTarget, CARD_INDEX[boardTarget.cardId]) : 0));
+        const castsOn = (m: BoardCard): number => 1 + rubyOnSelfExtraCasts(m, CARD_INDEX[m.cardId]);
+        let castsMade = landings * (boardTarget ? castsOn(boardTarget) : 1);
+        // Every cast of THIS Ruby in order, by the board minion it landed on (undefined: a Shop minion). Hot Hands reads it. An
+        // effect that says the Ruby "also casts" on another minion (Bonds, Redirection, Distillation) adds its casts too.
+        const handCasts: (BoardCard | undefined)[] = [];
+        const noteCast = (m: BoardCard): void => { for (let k = 0; k < castsOn(m); k++) handCasts.push(m); };
         const riderTargetUid = boardTarget?.uid ?? offer?.uid;
         if (ripple && riderTargetUid) for (let n = 0; n < casts; n++) recordRubyRiderFx(s, riderTargetUid, 'ripple');
         // ANCIENT OF BONDS × Fibbsy (a no-op unless picked): "Rubies you cast on a minion also cast on a minion next to it."
         // The neighbour (same row) is chosen BEFORE the cast and takes each cast right after the target does, its own Kobold
-        // rider included. It is the same play: no second Ruby is counted (Kindness × Bonds' rule).
+        // rider included. It is one Ruby PLAYED, but each cast on the neighbour is a cast and is counted (R-RUBY-ALSO-CASTS-01).
         const beside = boardTarget ? ancientRubyAdjacent(s, s.board, boardTarget, casts) : undefined;
         const besideOffer = !boardTarget && offer ? ancientRubyAdjacent(s, s.shop, offer, casts) : undefined;
         const besideKobold = !!def.rubyRider && (beside ? isTribe(beside, 'kobold') : besideOffer ? defIsTribe(CARD_INDEX[besideOffer.cardId], 'kobold', s) : false);
@@ -2785,6 +2790,8 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           for (let r = 0; r < besideLandings; r++) {
             addBuff(beside, 'Ruby', card.attack, card.health);
             fireOnRubyPlayed(s, beside, card.attack, card.health, kw, 1, true);
+            castsMade += castsOn(beside);
+            noteCast(beside);
           }
           if (besideKobold && besideLandings === 1) applyRubyRiderAction(s, beside, def, card.attack, card.health);
         };
@@ -2794,6 +2801,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
               addBuff(boardTarget, 'Ruby', card.attack, card.health);
               // Set 2 — the target's "when a Ruby is played on this" effects (Ruby Broker → Gold, Resonance → bounce).
               fireOnRubyPlayed(s, boardTarget, card.attack, card.health, kw, 1, true); // counted below, after the whole play
+              noteCast(boardTarget);
             }
             // The action rider, once per cast, after the stats landed (Dark Ruby: "Grant the Ruby, then consume").
             if (riderKobold && !ripple) applyRubyRiderAction(s, boardTarget, def, card.attack, card.health);
@@ -2810,12 +2818,13 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
               addBuff(tail, 'Ruby', card.attack, card.health);
               recordBounceFx(s, 'ruby', boardTarget.uid, tail.uid); // the hop: left-most → right-most
               fireOnRubyPlayed(s, tail, card.attack, card.health, kw);
+              noteCast(tail);
             }
           }
         } else if (offer) {
-          for (let n = 0; n < landings; n++) addOfferBuff(offer, 'Ruby', card.attack, card.health);
+          for (let n = 0; n < landings; n++) { addOfferBuff(offer, 'Ruby', card.attack, card.health); handCasts.push(undefined); }
           if (besideOffer) { // ANCIENT OF BONDS × Fibbsy, in the Shop row
-            for (let n = 0; n < casts * besideLandings; n++) addOfferBuff(besideOffer, 'Ruby', card.attack, card.health);
+            for (let n = 0; n < casts * besideLandings; n++) { addOfferBuff(besideOffer, 'Ruby', card.attack, card.health); castsMade += 1; handCasts.push(undefined); }
             roseyHearsRubies(s, casts * besideLandings);
             if (besideKobold && def.rubyRider === 'gold') for (let n = 0; n < casts; n++) { gainGold(s, 2); recordRubyRiderFx(s, besideOffer.uid, 'gold'); }
           }
@@ -2834,6 +2843,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
             addBuff(edge, 'Ruby', card.attack, card.health);
             recordBounceFx(s, 'ruby', offer.uid, edge.uid); // the hop: the Shop offer → your edge minion
             fireOnRubyPlayed(s, edge, card.attack, card.health);
+            noteCast(edge);
           }
         }
         else return state;
@@ -2883,7 +2893,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         if (def) for (let n = 0; n < castsMade; n++) noteSpellForCountRunes(s, def.id);
         fireOnRubyCast(s, umbrellaBefore, s.spellsCast + s.rubyCasts); // Gemgorge Fiend: every 3 → Consume a Shop minion
         runeMightOnCast(s, castsMade); // Rune of Might says "a spell", so a Ruby wakes it, once per cast
-        if (def) handRubyCastCascades(s, card, def, castsMade, boardTarget); // Cascades: one Ruby CARD cast from hand (Hot Hands, Sleight of Hand, Loose Change)
+        if (def) handRubyCastCascades(s, card, def, handCasts); // Cascades: one Ruby CARD cast from hand (Hot Hands, Sleight of Hand, Loose Change)
         return s;
       }
 

@@ -23802,7 +23802,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, coalesceDrift.ts; packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-12-29; since 2026-12-30 it lands 80 ms after release, its effects start at 40 and it can be grabbed from 40 too. Turned off between those dates: a minion slid into its '
+      'Conforms from 2026-12-29; since 2026-12-31 ("lock these in") it lands 120 ms after release, its effects start at 60 and it can be grabbed from 40. Turned off between those dates: a minion slid into its '
       + 'slot in about 0.12 s and everything it did started at once (FREE_FALL_ON in freeFall.ts is the switch). The shorter drop for quick plays is built but switched off for now (FAST_DROP_ON, same file). Under reduced motion it still slides.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
@@ -24548,5 +24548,41 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms since 2026-12-30. Before, the row stopped reacting about 60 px above rest while a release still reordered up to about 170 px (at 1080p). The release point did not move.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/sellSignal.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-MOBILE-SDK-01',
+    title: 'The iPhone app is built with an iOS SDK Apple still accepts, on a machine named for it',
+    statement:
+      'The iPhone app is built and tested on a build machine chosen by its Xcode version, never on whatever the default machine carries that day. '
+      + 'A release stops before it builds, signs or uploads anything when the iOS SDK is older than the one Apple requires. '
+      + 'A change to the app is also opened in a simulator of that iOS version and must stay open, because a new SDK can compile an app that iOS then closes at launch.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude project thread, 2026-12-30, about Apple\'s notice that uploads need the iOS 27 SDK from April 2027 (ITMS-90725, build 29)', quote: 'i think we should start on this now' },
+      { kind: 'code', ref: '.github/workflows/mobile-release.yml and .github/workflows/mobile.yml (the ios jobs); docs/mobile-release.md (The Xcode version)' },
+    ],
+    currentBehaviour:
+      'Since 2026-12-30 both phone workflows run their iOS job on GitHub\'s `xcode-27` machine; before that `macos-latest` gave Xcode 26 and the iOS 26.5 SDK. '
+      + 'PARTIAL: the pull request run proves the unsigned build and the launch; signing and the TestFlight upload with Xcode 27 are proven only by a release run.',
+    enforcement: { kind: 'scenario', refs: ['apps/mobile/release.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-FX-SHARD-UP-01',
+    title: 'When the Shop Tier goes up, the Shards for sale that give more now show it',
+    statement:
+      'When your Shop Tier goes up, by the Upgrade button or anything else, light runs from the Upgrade button into each Shard for sale whose number it raised, left to right. The Shard fills with its own colour and its new number stands on it for about a second. '
+      + 'A Shard whose number did not change stays still (Surge, Twin, Frothing, Spellbound, Resonant, or an Awakening\'s Shard below Tier 4), and so do the Shards already in the Core: their numbers are fixed when bought. '
+      + 'There is one sound however many Shards there are. The rules never wait for it: a Shard can be bought while the light is still on its way, and the light goes with it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2026-12-31', quote: 'when upgrading the shop, the shards should pulse / animate to show that they were upgraded in shop' },
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2026-12-31, on four playable concepts', quote: 'i like fed by the shop here' },
+      { kind: 'code', ref: 'packages/ui/src/coreShard/shardFeed.ts, coreShardDraw.ts (drawFeed), coreShardFx.ts (playShardFeeds); packages/ui/src/Recruit.tsx' },
+    ],
+    example: 'Shop Tier 3 to 4 with a Stone and a Surge Shard for sale: light runs into the Stone Shard and it shows +8/+8. The Surge Shard does nothing.',
+    currentBehaviour: 'Built 2026-12-31. A Tier gained while the fight is still closing plays nothing: that Shop opens at the new numbers. With reduced motion only the new number shows.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/shardFeed.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
 ];

@@ -117,7 +117,9 @@ jobs:
 
   ios:
     if: ${{ github.event_name == 'pull_request' || inputs.platform == 'both' || inputs.platform == 'ios' }}
-    runs-on: macos-latest
+    # Named, not `macos-latest`: Apple decides which iOS SDK an upload must be built with (iOS 27 from April 2027), and
+    # `macos-latest` still carries Xcode 26. When Apple raises it again, move this label, the check below and mobile.yml.
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -135,6 +137,14 @@ jobs:
           missing=""
           for n in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do [ -n "${!n}" ] || missing="$missing $n"; done
           [ -z "$missing" ] || { echo "Missing repository secrets:$missing (see docs/mobile-release.md)"; exit 1; }
+      # First, so a machine with too old an SDK stops here and not in Apple's inbox after the upload.
+      - name: Toolchain (the iOS 27 SDK or newer)
+        run: |
+          sw_vers
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "iOS SDK $sdk" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "${sdk%%.*}" -ge 27 ] || { echo "Apple needs the iOS 27 SDK or newer from April 2027; this machine has $sdk (see docs/mobile-release.md)"; exit 1; }
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci --no-audit --no-fund
@@ -144,10 +154,6 @@ jobs:
         run: npm run build -w apps/mobile
       - run: npx cap sync ios
         working-directory: apps/mobile
-      - name: Toolchain
-        run: |
-          sw_vers
-          xcodebuild -version
 
       # Pull requests: prove the Release configuration compiles, unsigned, for a device.
       - name: Build (unsigned)

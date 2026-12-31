@@ -2799,11 +2799,13 @@ export function simulate(
           if (pick) ctx.buff(pick, DRAGON_RUNES_BASIC.spellFedScales.attack, DRAGON_RUNES_BASIC.spellFedScales.health, 'Spell-Fed Scales');
         }
       }
-      // BOARD: the living bodies' own factories (permanent self-growth), in board order.
+      // BOARD: the living bodies' own factories (Goldilox's permanent self-growth, Livewire's Rubies), in board order.
       for (const m of living(side)) {
         for (const eff of m.effects) {
-          if (eff.on !== 'spellCast' || eff.do !== 'shopSpellCastGrowSelf') continue;
-          FACTORIES[eff.do]?.(ctx, m, eff.params ?? {}, { side, spellId });
+          if (eff.on !== 'spellCast') continue;
+          if (eff.do === 'shopSpellCastGrowSelf') FACTORIES[eff.do]?.(ctx, m, eff.params ?? {}, { side, spellId });
+          // LIVEWIRE (R-LIVEWIRE-COMBAT-01, owner 2026-12-31): the same Shop-spell test; Rubies on itself and 2 others.
+          else if (eff.do === 'onSpellCastPlayRubiesSelfAndRandomTribe') withEffect(m, eff, () => FACTORIES[eff.do]?.(ctx, m, eff.params ?? {}, { side, spellId }));
         }
       }
       // HAND: "Gains 2x while in hand" — the hand card grows through `buffHand`, which is permanent (R-HAND-02),

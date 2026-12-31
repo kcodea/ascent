@@ -94,7 +94,7 @@ export function poseAt(p: Plan, ms: number, o: Pose): Pose {
 // ── the burn's own shape, shared with `formMask.ts` ─────────────────────────
 /** The kinds of burn the builds use: which way it runs and how big its teeth are. */
 export interface Cut { rim: boolean; detail: number }
-export const CUTS: readonly Cut[] = [{ rim: false, detail: 1.95 }, { rim: true, detail: 1.95 }, { rim: true, detail: 2.5 }];
+export const CUTS: readonly Cut[] = [{ rim: false, detail: 1.95 }, { rim: true, detail: 1.95 }];
 /** Two patterns of each, so cards side by side do not burn alike. */
 export const PATTERNS = 2;
 export const cutOf = (p: Plan): number => Math.max(0, CUTS.findIndex((c) => c.rim === p.rim && c.detail === p.b.detail));
@@ -115,7 +115,7 @@ const vec4 RAY[${RAYS.length}] = vec4[](${RAYS.map((r) => `vec4(${r.map(f4).join
 float ray(int i, int s) { return RAY[(i + ${RAYS.length}) % ${RAYS.length}][s]; }
 /** How far inside the card's edge, in 1/190ths of its box. */
 float inside(vec2 q, int s) { float t = fract(atan(q.x, -q.y) / 6.28318 + 1.) * ${RAYS.length}., i = floor(t), u = t - i; int k = int(i); float a = ray(k, s), b = ray(k + 1, s), r = mix(a, b, u), m = (ray(k + 2, s) - ray(k - 1, s)) * ${f4(RAYS.length / (3 * TAU))} / r; return (r - length(q)) * 190. / sqrt(1. + m * m); }
-float burn(vec2 q, int c, int v) { bool rim = c > 0; float sc = c == 0 ? ${f4(cutScale(CUTS[0]!))} : c == 1 ? ${f4(cutScale(CUTS[1]!))} : ${f4(cutScale(CUTS[2]!))}, n = texture(uNz, q * sc + (v == 0 ? ${g2(cutFrom(0))} : ${g2(cutFrom(1))})).r - .5, r = length(q);
+float burn(vec2 q, int c, int v) { bool rim = c > 0; float sc = c == 0 ? ${f4(cutScale(CUTS[0]!))} : ${f4(cutScale(CUTS[1]!))}, n = texture(uNz, q * sc + (v == 0 ? ${g2(cutFrom(0))} : ${g2(cutFrom(1))})).r - .5, r = length(q);
   return rim ? .06 + r * 1.02 + n * .225 : 1.02 - r * 1.05 + n * .255; }
 float soft8(vec2 g) { return .5 + (texture(uNz, g * .125).r - .5) * .8; }`;
 /** kind 11: a card's light. p = the burn's front, what to draw and on what, and that thing's own dial; `heat` its second one.

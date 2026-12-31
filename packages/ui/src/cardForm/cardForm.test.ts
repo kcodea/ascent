@@ -67,12 +67,12 @@ const seen = (el: HTMLElement): boolean => el.style.opacity === '' && !/mask/.te
 describe('the builds', () => {
   it('each moment is as he sent it', () => {
     expect(BUILDS.hand).toMatchObject({ way: 'out', edge: 1.25, art: 100, artMs: 195, speed: 1, smoke: { amt: 0.95, reach: 1.25, wild: 0.05, end: 730 } });
-    expect(BUILDS.drop).toMatchObject({ way: 'out', edge: 1.9, detail: 2.5, art: 0, artMs: 10, speed: 0.9, smoke: { amt: 1.35, at: -90, end: 865, fade: 315, dir: -55 } });
-    expect(BUILDS.aimed).toMatchObject({ way: 'in', edge: 2, pulse: { amt: 0.1, size: 2.2 } });
-    expect(BUILDS.whisper).toEqual(BUILDS.aimed);
+    expect(BUILDS.drop).toMatchObject({ way: 'in', edge: 1.9, detail: 1.95, art: 0, artMs: 65, speed: 0.9, smoke: { amt: 1.35, at: -90, end: 865, fade: 315, dir: -55 } });
+    expect(BUILDS.aimed).toMatchObject({ way: 'in', edge: 2, art: 0, artMs: 150, pulse: { amt: 0.1, size: 2.2 } });
+    expect(BUILDS.whisper).toEqual({ ...BUILDS.aimed, art: 100, artMs: 195 });
     expect(BUILDS.pass).toMatchObject({ way: 'in', edge: 1.85, pulse: { amt: 0.15 } });
     expect(formMs()).toBeCloseTo(295); // "art starts 100 ms, art fade 195 ms"
-    expect(burnMs('drop')).toBeCloseTo(10 / 0.9);
+    expect(burnMs('drop')).toBeCloseTo(65 / 0.9);
   });
   it('a card that forms ends all there, one that burns ends all gone, and no light is left at the end', () => {
     for (const [names, dir, end] of [[INTO, 1, ALL], [AWAY, -1, NOTHING]] as const) for (const n of names) {
@@ -85,13 +85,16 @@ describe('the builds', () => {
       if (dir > 0) expect(o.grow, n).toBeCloseTo(1, 2);
     }
   });
+  it('every build burns in a pattern that is painted, none falls back to another', () => {
+    for (const [names, dir] of [[INTO, 1], [AWAY, -1]] as const) for (const n of names) { const p = planForm(BUILDS[n], dir); expect(CUTS[cutOf(p)], n).toEqual({ rim: p.rim, detail: p.b.detail }); }
+  });
   it('which way it runs: Center outward shows the middle first, and burns it first', () => {
     const middleFirst = (n: Name, dir: 1 | -1): boolean => {
       const c = CUTS[cutOf(planForm(BUILDS[n], dir))]!, mid = cutAt(c.rim, 0, 0.5), side = cutAt(c.rim, 0.6, 0.5);
       return dir > 0 ? mid > side : mid < side; // `front` falls as a card forms and climbs as it burns
     };
     expect([middleFirst('hand', 1), middleFirst('pass', 1)]).toEqual([true, false]);
-    expect([middleFirst('drop', -1), middleFirst('cast', -1), middleFirst('aimed', -1), middleFirst('whisper', -1)]).toEqual([true, true, false, false]);
+    expect([middleFirst('drop', -1), middleFirst('cast', -1), middleFirst('aimed', -1), middleFirst('whisper', -1)]).toEqual([false, true, false, false]);
   });
   it('works its smoke and specks out once: a card costs the same however many frames it is shown in, and looks the same', () => {
     const spot = () => ({ x: 500, y: 500, w: 248, tilt: 0, shape: 'plate' as const, set: FORM_BLUE, seed: 0.3, pattern: 0 });

@@ -22,3 +22,4 @@ plays them, and replaces four effects that did the same job: `plateCoalesce`, `c
   next card. "Play it again" repeats the last drop or plays the moment on a hand card, Slow motion slows the effects and the drop together, and
   "Copy my builds" copies the same list the page does. Players always get `BUILDS`.
 - 2026-12-30, 10:57 PM ET: the drop was retuned after he played with it. The plate now goes at once (art 0 / 10 ms) and thicker smoke, starting 90 ms early, is what is left.
+- 2026-12-30, 11:48 PM ET: retuned in the game with the Card Effects panel ("these look decent"). The drop now burns edges inward over 65 ms; both kinds of spell start to go at once (205 ms and 150 ms). The third burn pattern (detail 2.5) is gone: nothing uses it, and the panel had silently drawn 1.95 for it.

@@ -16426,7 +16426,6 @@ body.playline-preview .playline-guides { display: block; }
 .cshard-pop { position: fixed; z-index: 461; width: max-content; max-width: 250px; transform: translateX(-50%); pointer-events: none; animation: cshard-pop 0.12s ease-out; }
 @keyframes cshard-pop { from { opacity: 0; } }
 .coreshards.many { flex-wrap: wrap; width: calc(var(--ccw, 100px) * 1.2); }
-.unit.foe .card:not(.plated) .coreshards { top: calc(100% + var(--ccw, 100px) * 0.1); }
 .card.plated.corecard .plate-tribe { display: none; } /* the Core has no type */
 .cshard { position: relative; flex: none; box-sizing: border-box; width: calc(var(--ccw, 100px) * 0.215); height: calc(var(--ccw, 100px) * 0.215); border-radius: 50%; border: max(1px, calc(var(--ccw, 100px) * 0.014)) solid #d9a441; background: #0b1730; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
 .cshard img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }

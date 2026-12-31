@@ -625,6 +625,7 @@ export const Card = memo(function Card({
   plated,
   onBoard,
   shopWarband,
+  inFight,
   autoRoll = true,
   own = true,
   mine,
@@ -734,6 +735,8 @@ export const Card = memo(function Card({
    *  the only board card the "Board tier medallions" setting dresses (R-TIER-BADGE-BOARD-02, owner 2026-12-02: "just in
    *  shop on the players warband when they play them"). Combat, the foe and the end screens keep the bare seat. */
   shopWarband?: boolean;
+  /** A body in a fight (`Unit`): the Core draws no Shard sockets under it there (R-CORE-SHEET-01, owner 2026-12-31). */
+  inFight?: boolean;
   /** Off switch for the intrinsic roll below (default on, so every existing `<Card>` is unaffected). Combat
    *  passes `false`: a combat badge's changes are either damage (instant by decision) or buffs (driven by the
    *  replay's own `effect` holds), so an intrinsic roll on top would double-drive damage. */
@@ -1249,8 +1252,8 @@ export const Card = memo(function Card({
         </>
       )}
       {/* NEXUS: the Core's Shards, set into its bottom edge on the table. Never on the hover or inspect card (owner
-          2026-12-27). On a socket, only that Shard's own tip shows. */}
-      {card.core && !usePlate && (
+          2026-12-27), and never in a fight (owner 2026-12-31). On a socket, only that Shard's own tip shows. */}
+      {card.core && !usePlate && !inFight && (
         <CoreShards core={card.core} low={!!liveStep && !!card.core.awake[0]} off={dragging} onTip={(on) => { if (on) hideRefTip(); }} />
       )}
       {/* Step-progress counter below step-based scalers — either "X/N to next step" (Guel 1/4, Monk 2/5, …) or a

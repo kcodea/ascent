@@ -22,10 +22,12 @@ import { CARD_INDEX } from '@game/content';
 import { CONFIG, createRun, reduce, type Action, type BoardCard, type BoardSnapshot, type RunState } from '@game/sim';
 import { FireBuf, MAX_PICTURES } from '../felFire/fireMesh';
 import { heldFor, holdStat, releaseAllStats } from '../fx/statHold';
-import { buffOriginOf, type BuffCast } from '../choreo/channels/buffCast';
+import { buffOriginOf, groupBuffCasts, type BuffCast } from '../choreo/channels/buffCast';
+import { groupSelfBuffs } from '../choreo/channels/buffSelf';
+import type { Moment } from '../choreo/compile';
 import { drawFlare, drawFuse, flarePose, FUSE, type Fused } from './fuseDraw';
 import { claimFuseNumber, clearFuses, flashoverFuse, fuseLater, fuseOwnsRoll, fusesLive, showAllButAttack } from './fuseFx';
-import { FLASHOVER_ID, hasFuseGiver, isFuseCast, shopFuseShare } from './fuseShare';
+import { FLASHOVER_ID, fuseGiversOf, hasFuseGiver, isFuseCast, shopFuseShare } from './fuseShare';
 
 // ───────────────────────────────────────────── fixtures ─────────────────────────────────────────────
 const FIXTURES: CardDef[] = [
@@ -129,15 +131,15 @@ describe('the Fuse picture (R-FX-FLASHOVER-FUSE-01)', () => {
 // ───────────────────────────────────────────── which gains ─────────────────────────────────────────────
 describe('which gains are the fuse', () => {
   const growthThenFuse = (s: RunState, side: 'player' | 'enemy'): Array<{ health: number; fuses: Array<BuffCast & { i: number }> }> => {
-    const { all, cardOf, events, side: sideOf } = casts(s);
+    const { all, cardOf, events, side: sideOf } = casts(s), givers = fuseGiversOf(s.lastCombat!);
     // Read the gains made while every body still stands: a Flashover that has died no longer counts (the engine's rate).
     const firstDeath = events.findIndex((e) => e.type === 'death');
     const out: Array<{ health: number; fuses: Array<BuffCast & { i: number }> }> = [];
     for (const c of all) {
-      if ((firstDeath >= 0 && c.i > firstDeath) || sideOf(c.target) !== side || cardOf.get(c.target) !== 'd2_sparkscale' || !(c.health > 0) || isFuseCast(c, cardOf)) continue;
+      if ((firstDeath >= 0 && c.i > firstDeath) || sideOf(c.target) !== side || cardOf.get(c.target) !== 'd2_sparkscale' || !(c.health > 0) || isFuseCast(c, givers)) continue;
       // Every Flashover buff answering THIS Health gain: the ones before the next Health gain on the same Dragon.
       const next = all.find((x) => x.i > c.i && x.target === c.target && x.health > 0)?.i ?? Infinity;
-      out.push({ health: c.health, fuses: all.filter((x) => x.i > c.i && x.i < next && x.target === c.target && isFuseCast(x, cardOf)) });
+      out.push({ health: c.health, fuses: all.filter((x) => x.i > c.i && x.i < next && x.target === c.target && isFuseCast(x, givers)) });
     }
     return out;
   };
@@ -159,13 +161,13 @@ describe('which gains are the fuse', () => {
   }
 
   it("a Health gain itself, another minion's buff or a label grant is never the fuse", () => {
-    const cardOf = new Map([['f', FLASHOVER_ID], ['k', 'd2_sparkscale'], ['p', 'fz_plain']]);
-    expect(isFuseCast({ source: 'f', target: 'k', attack: 3, health: 0 }, cardOf)).toBe(true);
-    expect(isFuseCast({ source: 'f', target: 'k', attack: 3, health: 0, spellId: 'growth' }, cardOf), 'a spell gave the Health').toBe(true);
-    expect(isFuseCast({ source: 'f', target: 'k', attack: 0, health: 3 }, cardOf)).toBe(false);
-    expect(isFuseCast({ source: 'p', target: 'k', attack: 3, health: 0 }, cardOf)).toBe(false);
-    expect(isFuseCast({ source: 'f', target: 'k', attack: 3, health: 0, label: 'Aegis' }, cardOf)).toBe(false);
-    expect(isFuseCast({ source: 'f', target: 'k', attack: 3, health: 2 }, cardOf)).toBe(false);
+    const givers = new Set(['f']);
+    expect(isFuseCast({ source: 'f', target: 'k', attack: 3, health: 0 }, givers)).toBe(true);
+    expect(isFuseCast({ source: 'f', target: 'k', attack: 3, health: 0, spellId: 'growth' }, givers), 'a spell gave the Health').toBe(true);
+    expect(isFuseCast({ source: 'f', target: 'k', attack: 0, health: 3 }, givers)).toBe(false);
+    expect(isFuseCast({ source: 'p', target: 'k', attack: 3, health: 0 }, givers)).toBe(false);
+    expect(isFuseCast({ source: 'f', target: 'k', attack: 3, health: 0, label: 'Aegis' }, givers)).toBe(false);
+    expect(isFuseCast({ source: 'f', target: 'k', attack: 3, health: 2 }, givers)).toBe(false);
   });
 
   it("the Shop: Flashover's share is read out of the Health gain's record, one fuse with the full amount", () => {
@@ -183,6 +185,46 @@ describe('which gains are the fuse', () => {
     expect(shopFuseShare([bc('dr', 'fz_drake')], 'dr', { attack: 8, health: 4 }), 'no Flashover').toBeNull();
     expect(hasFuseGiver(one.board)).toBe(true);
     expect(hasFuseGiver([bc('f', 'd2_flashover')]), 'the unlit Suulo is not Flashover').toBe(false);
+  });
+});
+
+describe('a Flashover that lights mid-fight, and its own gains (R-FX-FLASHOVER-FUSE-03)', () => {
+  const wall: Foe[] = [{ cardId: 'fz_wall', attack: 1, health: 400 }, { cardId: 'fz_wall', attack: 1, health: 400 }];
+  const smolder = (uid: string): BoardCard => bc(uid, 'd2_flashover', { attack: 7, health: 300, minionQuestOwner: uid, minionQuestProgress: 11 } as Partial<BoardCard>);
+
+  it('Smolder that evolves during the fight lights a fuse for every Dragon it gives Attack to, exactly like one that started as Flashover', () => {
+    const s = fight(run({ tier: 3, board: [bc('k', 'd2_sparkscale', { health: 300 }), smolder('f'), bc('k2', 'd2_sparkscale', { health: 300 })] }), wall);
+    const events = s.lastCombat!.events as CombatEvent[], evolved = events.findIndex((e) => e.type === 'ascend' && e.into === FLASHOVER_ID);
+    expect(evolved, 'it evolves in the fight').toBeGreaterThan(0);
+    const uid = (events[evolved] as { target: string }).target;
+    expect(s.lastCombat!.initial.player.find((m) => m.uid === uid)?.cardId, 'and started it as Smolder').toBe('d2_flashover');
+    const givers = fuseGiversOf(s.lastCombat!);
+    expect([...givers]).toEqual([uid]);
+    const { all } = casts(s), given = all.filter((c) => c.source === uid && c.target !== uid);
+    expect(given.length).toBeGreaterThan(0);
+    for (const c of given) { expect(c.i).toBeGreaterThan(evolved); expect(isFuseCast(c, givers)).toBe(true); }
+  });
+
+  it("Flashover's answer to its own Health gain is lit with the other Dragons', once, and never also pulsed as a self-buff", () => {
+    const s = fight(run({ tier: 3, board: [bc('k', 'd2_sparkscale', { health: 300 }), bc('f', FLASHOVER_ID, { health: 300 })] }), wall);
+    const events = s.lastCombat!.events as CombatEvent[], givers = fuseGiversOf(s.lastCombat!), uid = [...givers][0]!;
+    const at = events.findIndex((e) => e.type === 'buff' && e.source === uid && e.target === uid);
+    expect(at).toBeGreaterThan(0);
+    let end = at; while (events[end]?.type === 'buff') end++;
+    let start = at; while (events[start - 1]?.type === 'buff') start--;
+    const m = { start, end } as Moment, own = groupBuffCasts(m, events, undefined, givers).filter((c) => c.source === uid && c.target === uid);
+    expect(own).toHaveLength(1);
+    expect(isFuseCast(own[0]!, givers)).toBe(true);
+    expect(groupSelfBuffs(m, events, undefined, givers).some((b) => b.uid === uid)).toBe(false);
+    expect(groupSelfBuffs(m, events, undefined, givers).some((b) => b.uid !== uid), "Sparkscale's own Growth stays a self-buff").toBe(true);
+    expect(groupBuffCasts(m, events).some((c) => c.source === c.target), 'without the set nothing changes').toBe(false);
+  });
+
+  it('a Flashover given Health by itself lights with no spark and no flare', () => {
+    const f = unit(0, 500);
+    expect(flashoverFuse(f, f)).toBe(FUSE.ignite);
+    runFor(FUSE.flare + 40);
+    expect((f.querySelector('.card') as HTMLElement).animate).not.toHaveBeenCalled();
   });
 });
 

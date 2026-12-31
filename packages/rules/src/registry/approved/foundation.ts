@@ -5156,8 +5156,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-CORE-SHEET-01',
     title: 'The Core has no window beside it: pointing at a Shard under it says what that Shard gives',
     statement:
-      'The Core\'s card prints its End of Turn and, once awake, its Awakening. Hovering or inspecting it opens no panel and no glossary beside it. The round Shard sockets are on the Core on the table only, '
-      + 'never on its hover or inspect card. Pointing at a socket (or tapping it) puts the hover card away and says what all the Shards of that kind give, with the numbers of now; an empty one says how many Shards are left to the Awakening. '
+      'The Core\'s card prints its End of Turn and, once awake, its Awakening. Hovering or inspecting it opens no panel and no glossary beside it. The round Shard sockets are under the Core on the Shop table only, '
+      + 'never on its hover or inspect card, and never in a fight, on either side. Pointing at a socket (or tapping it) puts the hover card away and says what all the Shards of that kind give, with the numbers of now; an empty one says how many Shards are left to the Awakening. '
       + 'An Awakening that counts something has a counter under the Core like any other minion: Frothing the Gold, Hungry the minions sold, Spellbound the Shop spells. While The Shard Weaver is being played the Compendium has a Shards section with all of them.',
     domain: 'foundation',
     status: 'approved',
@@ -5166,10 +5166,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27, same message', quote: 'shatter isnt removing taunt here.' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, on the stone panel', quote: 'this panel on the right looks absolutely abysmal' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29', quote: 'i want to nix the mouse over window. The shards below it give us good enough as to how much our echo and whatnot give. Allow the player to mouseover that to see the specific buff the shards are giving as well. Make sure the core also gets a tally or whatever it needs for specific awakenings.' },
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2026-12-31', quote: 'the core in combat probably doesnt need to show its cores below it cause it looks kinda funky.' },
+      { kind: 'code', ref: 'packages/ui/src/Card.tsx (inFight), packages/ui/src/Unit.tsx' },
     ],
     example: 'Two Ember Shards bought at Shop Tiers 3 and 5: their socket reads "2 Ember Shards. Echo: give your minions +12/+12."',
-    currentBehaviour: 'Conforms as of 2026-12-29.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreSheet.test.tsx', 'packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-29' },
+    currentBehaviour: 'Conforms as of 2026-12-31; until then the sockets were drawn in a fight too.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreSheet.test.tsx', 'packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
   {
     id: 'R-CORE-SHARDS-01',

@@ -2,6 +2,7 @@
 import type { CombatEvent } from '@game/core';
 import { CORE_ID, type CoreGift } from '@game/sim';
 import { fromImpBuff } from '../impBuffs';
+import { isOwnFuse } from '../../flashoverFuse/fuseShare';
 import type { Moment } from '../compile';
 
 /** One tendril to fire: a buffer (`source`) empowering another unit (`target`) by the summed delta this moment.
@@ -42,8 +43,10 @@ function justArrived(events: readonly CombatEvent[], i: number, uid: string): bo
 }
 
 /** Collect this moment's buff events into per-(source,target) casts, EXCLUDING self-buffs (source === target),
- *  summing repeated buffs to the same pair. Order: first appearance of each (source,target) pair. Pure. */
-export function groupBuffCasts(moment: Moment, events: CombatEvent[], skip?: ReadonlySet<number>): BuffCast[] {
+ *  summing repeated buffs to the same pair. Order: first appearance of each (source,target) pair. Pure.
+ *  `fuseGivers` (this fight's Flashovers): a Flashover's answer to its own Health gain is a cast too, so its fuse is lit and
+ *  timed with the other Dragons' (R-FX-FLASHOVER-FUSE-03). Pass the same set to `groupSelfBuffs`, which then leaves it out. */
+export function groupBuffCasts(moment: Moment, events: CombatEvent[], skip?: ReadonlySet<number>, fuseGivers?: ReadonlySet<string>): BuffCast[] {
   const order: string[] = [];
   const byKey = new Map<string, BuffCast>();
   for (let i = moment.start; i < moment.end; i++) {
@@ -51,7 +54,7 @@ export function groupBuffCasts(moment: Moment, events: CombatEvent[], skip?: Rea
     if (!e || e.type !== 'buff') continue;
     if (skip?.has(i)) continue; // delivered by its own channel (the Solar Wave, `sunWave/wavePlan.ts`)
     const source = buffOriginOf(e);
-    if (source === e.target) continue; // self-buff: keeps its +N float, no tendril
+    if (source === e.target && !isOwnFuse(e, fuseGivers)) continue; // self-buff: keeps its +N float, no tendril
     if (e.ruby) continue; // a Ruby is TOLD BY THE GEM — see the note above `groupSelfBuffs`
     const core = coreGiftOf(e), key = `${source} ${e.target}${core ? ` ${core}` : ''}`;
     const cur = byKey.get(key);

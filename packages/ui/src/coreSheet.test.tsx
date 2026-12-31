@@ -9,6 +9,8 @@ import { liveCardText } from './instView';
 import { coreText, socketTip } from './heroMinionText';
 import { stepProgress } from './cardText';
 import { Card } from './Card';
+import { Unit } from './Unit';
+import type { UnitFrame } from './useCombatReplay';
 import { KeywordDefs } from './KeywordDefs';
 import { MinionBook } from './MinionBook';
 import { mount } from './renderedText.mount';
@@ -57,6 +59,15 @@ describe('the Shard sockets', () => {
     const view = { cardId: 'nexuscore', name: 'Core', tribe: 'neutral' as const, attack: 0, health: 2, keywords: [], text: '', tier: 1, core: core({ shards: { shard_ember: 2 }, given: { shard_ember: 4 } }) };
     const sockets = (plated: boolean): number => { const m = mount(<Card card={view as never} plated={plated} />); const n = m.container.querySelectorAll('.cshard').length; m.unmount(); return n; };
     expect([sockets(false), sockets(true)]).toEqual([6, 0]);
+  });
+  it('are not drawn under the Core in a fight, on either side, before or after its Awakening', () => {
+    for (const side of ['you', 'foe'] as const) for (const awake of [[], ['frothing']]) {
+      const u = { uid: 'k', cardId: 'nexuscore', name: 'Core', tribe: 'neutral', attack: 1, health: 5, maxHealth: 5, baseAttack: 1, baseHealth: 5, keywords: [], golden: false, alive: true, core: core({ shards: { shard_ember: 2 }, given: { shard_ember: 4 }, awake }) } as unknown as UnitFrame;
+      const m = mount(<Unit u={u} side={side} />);
+      expect(m.container.querySelector('.card')).not.toBeNull();
+      expect(m.container.querySelectorAll('.coreshards, .cshard'), `${side} ${awake}`).toHaveLength(0);
+      m.unmount();
+    }
   });
   it('open their own tip under the pointer and close it as it leaves', () => {
     const view = { cardId: 'nexuscore', name: 'Core', tribe: 'neutral' as const, attack: 0, health: 2, keywords: [], text: '', tier: 1, core: core({ shards: { shard_ember: 2 }, given: { shard_ember: 4 } }) };

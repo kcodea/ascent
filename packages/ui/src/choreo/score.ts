@@ -359,6 +359,8 @@ export interface CueContext {
   onExecuteFx: (uids: string[]) => void;
   /** This moment's buff-OTHER casts (source !== target), grouped per (source,target). The replay fires a
    *  tendril per cast (Task 4 adds the held-value release / badge flash at the strike). */
+  /** This fight's Flashovers: one that answers its own Health gain is handed to `onBuffCasts` (R-FX-FLASHOVER-FUSE-03). */
+  fuseGivers?: ReadonlySet<string>;
   onBuffCasts: (casts: import('./channels/buffCast').BuffCast[]) => void;
   /** A moment whose buffs are several trigger fires (`moment.ticks > 1`, R-DEMON-DMG-BEATS-02) → the replay plays ONE
    *  TICK PER FIRE (tendrils + a badge step each) instead of `onBuffCasts` + `onSelfBuffs`. Optional: a context without
@@ -692,12 +694,12 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       // SEVERAL TRIGGER FIRES → one tick per fire (R-DEMON-DMG-BEATS-02): the chain plays every tendril and every
       // badge step, self-buffs included, so the `buffSelf` cue below stands down for the same moment.
       if ((moment.ticks ?? 1) > 1 && ctx.onBuffChain) { ctx.onBuffChain(moment); return; }
-      const casts = groupBuffCasts(moment, ctx.events);
+      const casts = groupBuffCasts(moment, ctx.events, undefined, ctx.fuseGivers);
       if (casts.length) ctx.onBuffCasts(casts);
     });
     else if (cue.ch === 'buffSelf') at(cue, () => {
       if ((moment.ticks ?? 1) > 1 && ctx.onBuffChain) return; // the chain owns these steps (see `buffCast`)
-      const selfBuffs = groupSelfBuffs(moment, ctx.events);
+      const selfBuffs = groupSelfBuffs(moment, ctx.events, undefined, ctx.fuseGivers);
       if (selfBuffs.length) ctx.onSelfBuffs(selfBuffs);
     });
     else if (cue.ch === 'bankedCastFx') at(cue, () => {

@@ -117,6 +117,9 @@ export interface StatsChangedConsequence extends ConsequenceBase {
   overflows?: { uid: string; cardId: string; n: number; body: string; to: string; golden?: true; from?: string }[];
   /** Shop damage took this much Health (R-FX-SHOP-STRIKE-01): it is delivered as its volley (`shopStrike`) lands. Absent otherwise. */
   struck?: number;
+  /** The part of this gain the minion gave ITSELF because another minion gained Attack (Tankerchief, R-TANKERCHIEF-GOLD-01): the
+   *  beat's own source is whatever raised that other minion, and never gave this. Absent otherwise. */
+  own?: { attack: number; health: number };
 }
 export interface KeywordChangedConsequence extends ConsequenceBase {
   type: 'keywordChanged';

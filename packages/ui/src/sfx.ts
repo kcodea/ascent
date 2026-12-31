@@ -57,6 +57,7 @@ import { WARD_GROUP_MS, WARD_MIX, WARD_MIXES, wardGroupLevel, type WardCue } fro
 import { WRAP_MIX } from './dawnclawWrap/wrapMix';
 import { WHIP_CLIPS, type WhipCue } from './spinWhip/whipMix';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
+import { GOLD_MIX } from './goldRush/goldMix';
 import { AXE_THROW } from './gallowsAxe/axeMix';
 import { STUDY_CLIPS, studyMix } from './studyCast/studyMix';
 import { PICKY_MIX } from './pickyChoice/pickyMix';
@@ -1953,6 +1954,7 @@ export const CHARGE_DECOY_MIX: { charge: Record<'build' | 'flare' | 'swish' | 'd
 };
 // FLASHOVER'S FUSE (R-FX-FLASHOVER-FUSE-01): its mix is `FLASHOVER_FUSE_MIX` (flashoverFuse/fuseSound.ts).
 let lastFlashoverFuseAt = -Infinity;
+let goldRushTopAt = -Infinity; // when the last sounded one reaches the top
 let lastDawnclawCallAt = -Infinity;
 
 export const sfx = {
@@ -2158,6 +2160,19 @@ export const sfx = {
       const v = playFxSound(clip, { gain, delayMs: at / speed });
       if (v) voices.push(v);
     }
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  /** Boot: have Tankerchief's two sounds decoded before the first one. A phone does it when he is in play. */
+  warmGoldRush: (): void => { if (!LITE_ART) for (const m of GOLD_MIX) loadSample(m[1]); },
+  /** Tankerchief's gold rush, at the top `topIn` ms (wall) from now (R-TANKERCHIEF-GOLD-01). Two of him on one trigger sound once. */
+  goldRush: (topIn: number, speed = 1): SfxHandle | null => {
+    const top = (typeof performance !== 'undefined' ? performance.now() : 0) + topIn;
+    if (Math.abs(top - goldRushTopAt) < 120) return null;
+    goldRushTopAt = top;
+    const voices = GOLD_MIX.map(([at, clip, gain, rate]) => {
+      const ms = topIn + at / speed; // asked for late, it starts part way in, so the pulse is still on the numbers
+      return playFxSound(clip, { gain, rate, delayMs: Math.max(0, ms), startOffsetMs: Math.max(0, -ms) * rate });
+    }).filter((v) => v !== null);
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
   /** One Echo of Grim's, from the moment the purple skull bursts. `lands`: his shards have someone to strike. */

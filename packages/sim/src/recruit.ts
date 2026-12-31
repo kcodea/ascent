@@ -1,6 +1,6 @@
 import { rosslerActiveFace, rosslerPowerText } from './rossler'; // Rossler (owner 2026-12-03)
 import { ancientRosslerEotExtra, ancientRosslerGenesisLive, ancientRunRosslerGenesis } from './ancients'; // Rossler's Ancients
-import { DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
+import { isCardOrFork, DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 import { SEASON1_RUNES, SEASON1_NEUTRAL_EFFECTS, soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, drakkoOfFire, chronosOfFire, echoRepeatSources, SYLUS_ID, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe, takesTargetAway } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { isQuestMinion } from '@game/core'; // Quest / Evolve split (owner 2026-12-19): Questie Discovers Quest minions only
@@ -7285,7 +7285,11 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const a = num(params.attack, 0) * gold(self);
     const h = num(params.health, 0) * gold(self);
     if (a <= 0 && h <= 0) return;
+    const was = { a: self.attack, h: self.health };
     addBuff(self, nameOf(self), a, h);
+    // Tankerchief's gain is told on himself (R-TANKERCHIEF-GOLD-01), so no enclosing capture may record it as a gift from the Dwarf
+    // that set it off, or from whatever raised that Dwarf. Kneel keeps his record: the owner asked for Tankerchief.
+    if (CAPTURE_DEPTH > 0 && isCardOrFork(self.cardId, 'dw3_tankerchief')) SELF_SHARES.push({ uid: self.uid, a: self.attack - was.a, h: self.health - was.h });
   },
 
   /**
@@ -14755,6 +14759,13 @@ function eotRepeatTick(state: RunState, self: BoardCard, targets: readonly Board
  * payload and assume the gainer is `self`; broadcasting to them would misfire.
  */
 const GAIN_ATTACK_WATCHERS: ReadonlySet<string> = new Set(['onTribeGainAttackBuffSelf']);
+/** Does this minion raise itself when another one gains Attack? */
+const watchesGains = (c: Pick<BoardCard, 'cardId'>): boolean => CARD_INDEX[c.cardId]?.effects.some((e) => e.on === 'onGainAttack' && GAIN_ATTACK_WATCHERS.has(e.do)) ?? false;
+/** Everything such a minion has given itself so far: its own row of its buff list. `count` goes up by one each time it triggers. */
+export const ownLedger = (c: Pick<BoardCard, 'cardId' | 'buffs'>): { attack: number; health: number; count: number } => {
+  const row = c.buffs?.find((b) => b.source === CARD_INDEX[c.cardId]?.name);
+  return { attack: row?.attack ?? 0, health: row?.health ?? 0, count: row?.count ?? 0 };
+};
 /** `onGainAttack` reactors dispatched PER GAIN INSTANCE from `addBuff` (Vaultkeeper, owner 2026-10-10: "every separate
  *  Attack buff must count"). The per-action diff below skips them, or one gain would pay twice. */
 const PER_GAIN_INSTANCE: ReadonlySet<string> = new Set(['onGainAttackBuffAdjacentTribe']);
@@ -19140,6 +19151,7 @@ function withRecruitTrigger(
     const castStart = (state.castFx ?? []).length; // a spell THIS beat's minion casts tags its buffs (see below)
     const stirStart = (state.shopStirFx ?? []).length; // what a RUNE gave the Shop inside THIS beat (see below)
     const buffStart = state.recruitBuffFx.length; // the Shouts THIS beat set off mark what they gave (see below)
+    const ownBefore = new Map(state.board.filter(watchesGains).map((c) => [c.uid, ownLedger(c)])); // what a watcher gave itself (R-TANKERCHIEF-GOLD-01)
     // END OF TURN ECONOMY (owner 2026-10-02, R-EOT-ECON-01: "make sure when we have end of turn things that they have
     // beats"): the Shop resources an End-of-Turn trigger moves, diffed like everything else so ANY source (a card, a
     // rune recurrence, an Ancient of Time entry) carries its own `resourceChanged` on its own beat. Before this, a
@@ -19199,7 +19211,8 @@ function withRecruitTrigger(
           const castByUid = castSpellId && castActor?.kind === 'minion' ? castActor.uid : undefined;
           const shouts = state.recruitBuffFx.slice(buffStart).flatMap((r) => (r.targetUid === uid && r.shoutFires && r.sourceUid ? [{ uid: r.sourceUid, cardId: r.sourceCardId, fires: r.shoutFires }] : []));
           const overflows = overflowGifts.some((o) => o.to === uid) ? overflowGifts : [];
-          collector.emit({ type: 'statsChanged', target: { zone: was.zone, uid, cardId: now.cardId, side: 'player' }, attack: da, health: dh, permanent: true, channel: 'ordinary', ...(castSpellId ? { spellId: castSpellId } : {}), ...(castByRune ? { castByRune } : {}), ...(castByUid ? { castByUid } : {}), ...(shouts.length ? { shouts } : {}), ...(overflows.length ? { overflows } : {}), ...(struck ? { struck } : {}) });
+          const had = ownBefore.get(uid), has = had && ownLedger(now), own = had && has && has.count > had.count ? { attack: has.attack - had.attack, health: has.health - had.health } : undefined;
+          collector.emit({ type: 'statsChanged', target: { zone: was.zone, uid, cardId: now.cardId, side: 'player' }, attack: da, health: dh, permanent: true, channel: 'ordinary', ...(castSpellId ? { spellId: castSpellId } : {}), ...(castByRune ? { castByRune } : {}), ...(castByUid ? { castByUid } : {}), ...(shouts.length ? { shouts } : {}), ...(overflows.length ? { overflows } : {}), ...(struck ? { struck } : {}), ...(own ? { own } : {}) });
         }
         // Cards this trigger put in hand (conjures / grants), in arrival order.
         for (const c of state.hand) {

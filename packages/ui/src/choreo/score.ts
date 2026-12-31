@@ -9,6 +9,7 @@ import { spawnFloats, type Float, type DeathFloat } from './channels/float';
 import { groupBuffCasts } from './channels/buffCast';
 import { groupSelfBuffs } from './channels/buffSelf';
 import { sharesTribeCast, STOCK_SELF_BUFF } from '../tribeBuff/tribeGift';
+import { raisesHimself } from '../goldRush/goldWho';
 import { wraithGivers } from '../overflow/overflowPlan';
 import { rubiedLandsIn, RUBY_BEAT_MS, RUBY_GAP_MS } from './channels/rubyLanded';
 import { bouncesIn } from './channels/bounce';
@@ -1198,9 +1199,10 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
           // resolve to the same card and a travelling layer simply stays put on it.
           const waves = wraithGivers(moment, ctx.events, ctx.cardIds); // an Overflow card's own effect lifts it too (R-SQUATIMUS-WRAITHS-01)
           const gifts = binding.def === STOCK_SELF_BUFF ? groupBuffCasts(moment, ctx.events) : [];
+          const golden = raisesHimself(moment, ctx.events, (uid) => ctx.cardIds?.get(uid)); // Tankerchief's light is his whole effect (R-TANKERCHIEF-GOLD-01)
           for (const sb of groupSelfBuffs(moment, ctx.events)) {
             if (sb.spellId === undefined && sharesTribeCast(sb.uid, ctx.cardIds, gifts)) continue; // its own gain is in the tribe effect it plays (R-FX-SALE-GIVER-01)
-            if (waves.has(sb.uid)) continue;
+            if (waves.has(sb.uid) || golden.has(sb.uid)) continue;
             if (moment.whip?.beat === 'gain' && moment.whip.giver === sb.uid) continue; // his own +1/+1 is his spines bursting (R-SPINETAIL-WHIP-01)
             const selfAnchors = anchorsForUnits(sb.uid, sb.uid);
             if (selfAnchors) playDef(binding.def, selfAnchors, { uids: { source: sb.uid, target: sb.uid }, gain: binding.gain });

@@ -2492,4 +2492,30 @@ export const ORDERING_RULES: GameRule[] = [
       + 'mid-fight never lit a fuse, and Flashover\'s own gain was sorted as a self-buff and drew nothing. Other effects looked up by card still read the starting card.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/flashoverFuse/fuse.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
+  {
+    id: 'R-TANKERCHIEF-GOLD-01',
+    title: 'When Tankerchief raises himself, a quick rush of golden light goes up through his art and his stats go up as it reaches the top',
+    statement:
+      'Each time Tankerchief gives himself Attack and Health because another Dwarf gained Attack, one quick rush of golden light runs from the bottom of his '
+      + 'art to the top of it, and his numbers go up as it gets there. It stays inside his art: over the picture, under the frame, the badges and any Ward, in the '
+      + 'oval or the Taunt shield. Nothing else is drawn, on him or on the Dwarf that set it off, and no line runs to him from whatever raised that Dwarf. One '
+      + 'Dwarf or six at once is one rush of the same size, and quick triggers in a row share rushes. It reaches the top no sooner than the gain that set '
+      + 'it off lands. It is the same in the Shop, at End of Turn and in combat, on both sides, Gilded or not. Something else that raises him in the same '
+      + 'moment keeps its own effect.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Project thread, 2026-12-31', quote: 'create a concept artifact for tankerchief triggering his animation in a new thread' },
+      { kind: 'owner-chat', ref: 'Project thread, 2026-12-31, on the first ideas', quote: 'id rather it be something he does, but it needs to be way simpler than the other ideas' },
+      { kind: 'owner-chat', ref: 'Project thread, 2026-12-31, on the third round', quote: 'I want a quick rush of gold from the bottom of his art to the top of his art as the animation' },
+      { kind: 'owner-chat', ref: 'Project thread, 2026-12-31, choosing between Molten gold and Gold light', quote: 'I like gold light' },
+      { kind: 'code', ref: 'packages/ui/src/goldRush/ (goldTiming.ts, goldDraw.ts, goldFx.ts); packages/ui/src/useCombatReplay.ts (goldRef); packages/ui/src/Recruit.tsx (ownGain); packages/sim/src/recruit.ts (ownLedger)' },
+    ],
+    contentIds: ['dw3_tankerchief', 's6_dw3_tankerchief'],
+    currentBehaviour:
+      'From 2026-12-31. The light takes 230 ms to reach the top and is gone by 520 ms, at 1x. Before, he played the stock self-buff rings (in a fight, the blue and gold watcher rings), and at End of Turn '
+      + 'the Dwarf effect ran to him from the minion that had raised the other Dwarf. Not drawn on a Skip. With reduced motion his art glows once instead. '
+      + 'Kneel, who works the same way, keeps the stock effect: the owner asked for Tankerchief only.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/goldRush/gold.test.ts', 'packages/ui/src/choreographer/consequencePresenters.test.ts', 'packages/ui/src/choreo/channels/watcherPulse.test.ts', 'packages/ui/src/choreo/score.test.ts'], lastVerifiedAt: '2026-12-31' },
+  },
 ];

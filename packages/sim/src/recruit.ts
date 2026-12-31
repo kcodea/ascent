@@ -13959,12 +13959,11 @@ export function applyRubyRiderAction(state: RunState, target: BoardCard, def: Ca
  *  times (x2 Gilded), each a real cast with its own watchers. The re-cast never multiplies again (`dannyRecasting`). */
 /** `tallied`: the caller counts these casts toward "when you cast N spells" itself (the hand Ruby branch, which pays after the
  *  whole play). Every other Shop cast, by a minion, a rune or a spell, is counted here as it lands (R-RUBY-CAST-SHOP-TALLY-01). */
-/** `addsExtra`: false for the 2nd and later landings of ONE hand Ruby. Danny adds his casts to that Ruby once (R-RUBY-DANNY-ADDS-01). */
 let dannyRecasting = false;
-export function fireOnRubyPlayed(state: RunState, card: BoardCard, rubyAttack: number, rubyHealth: number, rubyKeyword?: Keyword, rubies = 1, tallied = false, addsExtra = true): void {
+export function fireOnRubyPlayed(state: RunState, card: BoardCard, rubyAttack: number, rubyHealth: number, rubyKeyword?: Keyword, rubies = 1, tallied = false): void {
   fireOnRubyPlayedOnce(state, card, rubyAttack, rubyHealth, rubyKeyword, rubies, tallied);
   if (!tallied) runeMightOnCast(state, rubies);
-  const extra = addsExtra && !dannyRecasting && rubies > 0 ? rubyOnSelfExtraCasts(card, CARD_INDEX[card.cardId]) : 0;
+  const extra = !dannyRecasting && rubies > 0 ? rubyOnSelfExtraCasts(card, CARD_INDEX[card.cardId]) : 0;
   if (extra <= 0) return;
   dannyRecasting = true;
   try {

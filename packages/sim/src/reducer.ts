@@ -2767,9 +2767,9 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         const ripple = riderKobold && def.rubyRider === 'ripple';
         const landings = ripple ? casts * 2 : casts; // resolved Ruby casts — Ripple's echo is one per cast
         // DANNY: "Rubies cast on this cast an additional time" is a CAST, not a bounce, so everything that counts casts
-        // counts it (R-RUBY-EXTRA-CAST-COUNTS-01). It ADDS to the play's casts, never multiplies them (owner 2026-12-31:
-        // Resonance's 2 on Danny is 3). `fireOnRubyPlayed` makes the extra landings, on the first landing only.
-        const castsMade = landings + (boardTarget ? rubyOnSelfExtraCasts(boardTarget, CARD_INDEX[boardTarget.cardId]) : 0);
+        // counts it (R-RUBY-EXTRA-CAST-COUNTS-01). `fireOnRubyPlayed` makes the extra landings; this is only the tally.
+        // Each of the Ruby's casts repeats on him: Resonance's 2 on Danny is 4 (owner 2026-12-31).
+        const castsMade = landings * (1 + (boardTarget ? rubyOnSelfExtraCasts(boardTarget, CARD_INDEX[boardTarget.cardId]) : 0));
         const riderTargetUid = boardTarget?.uid ?? offer?.uid;
         if (ripple && riderTargetUid) for (let n = 0; n < casts; n++) recordRubyRiderFx(s, riderTargetUid, 'ripple');
         // ANCIENT OF BONDS × Fibbsy (a no-op unless picked): "Rubies you cast on a minion also cast on a minion next to it."
@@ -2793,7 +2793,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
             for (let r = 0; r < (ripple ? 2 : 1); r++) {
               addBuff(boardTarget, 'Ruby', card.attack, card.health);
               // Set 2 — the target's "when a Ruby is played on this" effects (Ruby Broker → Gold, Resonance → bounce).
-              fireOnRubyPlayed(s, boardTarget, card.attack, card.health, kw, 1, true, n === 0 && r === 0); // counted below, after the whole play
+              fireOnRubyPlayed(s, boardTarget, card.attack, card.health, kw, 1, true); // counted below, after the whole play
             }
             // The action rider, once per cast, after the stats landed (Dark Ruby: "Grant the Ruby, then consume").
             if (riderKobold && !ripple) applyRubyRiderAction(s, boardTarget, def, card.attack, card.health);

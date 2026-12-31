@@ -405,16 +405,17 @@ export const TRIGGERS_RULES: GameRule[] = [
       'Danny: "Rubies cast on this cast an additional time." The additional cast is a cast, not a bounce. One Ruby from hand on '
       + 'Danny counts as 2 casts (Gilded: 3) for everything that counts spells or Rubies cast: Cavern Fiend, Forsaken Mage, the '
       + 'run\'s Ruby count, Ruby and spell runes, and Spellstone. A bounce still counts for none of them (R-RUBY-01). It is '
-      + 'still one Ruby played from your hand.',
+      + 'still one Ruby played from your hand. A Ruby that already casts more than once repeats each cast on him: with Resonance, 4.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23', quote: 'casting a ruby on danny odesnt trigger 2 casts and it should as this is casts again, not a "bounce" which is different' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude project thread, 2026-12-31 (picked "4 casts" on a decision card)', quote: 'Danny keeps today\'s 4 Rubies, because each of the 2 casts repeats on him. Hot Hands counts 4.' },
       { kind: 'code', ref: 'packages/sim/src/reducer.ts (castsMade in the hand Ruby branch)' },
     ],
     contentIds: ['s6_k_danny', 'k_gemgorge', 'forsakenweaver'],
     currentBehaviour: 'Conforms as of 2026-12-23. Before it the extra Ruby gave its stats, but only the first was counted.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Kobolds.test.ts'], lastVerifiedAt: '2026-12-23' },
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Kobolds.test.ts', 'packages/sim/src/cascadesDwarvesKobolds.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
   {
     id: 'R-RUBY-CAST-SHOP-TALLY-01',
@@ -2402,35 +2403,19 @@ export const TRIGGERS_RULES: GameRule[] = [
     title: 'Hot Hands counts every cast of a Ruby from your hand, not every Ruby card',
     statement:
       'Hot Hands: "Every 4th Ruby you cast from your hand is cast on all your Kobolds." Each cast counts, whatever added it '
-      + '(Resonance, Danny, a Ripple Ruby, a next-spell charge). A Ruby that casts 3 times counts 3. Casts past the 4th carry '
+      + '(Resonance, Danny, a Ripple Ruby, a next-spell charge). With Resonance, a Ruby on Danny is 4 casts and counts 4. Casts past the 4th carry '
       + 'over, and one Ruby can finish the count more than once. Each 4th cast lands once on every Kobold on your board '
       + '(Gilded: twice), and the minion it was aimed at already has its own. The copies it casts do not count toward it.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin, Claude project thread, 2026-12-31', quote: 'i have rubies cast twice from hand rune and casting on danny, which is an additional time, this should count as 3 casts in this case for hot hands per ruby cast' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude project thread, 2026-12-31 (picked "4 casts" on a decision card)', quote: 'Danny keeps today\'s 4 Rubies, because each of the 2 casts repeats on him. Hot Hands counts 4.' },
       { kind: 'code', ref: 'packages/sim/src/cascadesDwarvesKobolds.ts handRubyCastCascades' },
     ],
     currentBehaviour: 'Conforms since 2026-12-31. Before it, each Ruby card counted 1 and the 4th card landed once per time it cast. Sleight of Hand and Loose Change still count Ruby cards.',
     example: 'With Resonance, 2 Rubies on a minion are 4 casts, so the 2nd one also lands on all your Kobolds.',
     contentIds: ['k_hothands'],
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/cascadesDwarvesKobolds.test.ts'], lastVerifiedAt: '2026-12-31' },
-  },
-  {
-    id: 'R-RUBY-DANNY-ADDS-01',
-    title: 'Danny adds 1 cast to a Ruby from your hand, he does not double its casts',
-    statement:
-      'Danny: "Rubies cast on this cast an additional time." A Ruby from your hand that already casts more than once gets 1 '
-      + 'more cast on Danny (Gilded: 2 more), added to its total. With Resonance a Ruby casts 3 times on him, not 4. Each '
-      + 'separate Ruby cast on him by a minion, rune or spell still gets its own additional cast.',
-    domain: 'triggers',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Kevin, Claude project thread, 2026-12-31', quote: 'i have rubies cast twice from hand rune and casting on danny, which is an additional time, this should count as 3 casts in this case for hot hands per ruby cast' },
-      { kind: 'code', ref: 'packages/sim/src/reducer.ts (castsMade in the hand Ruby branch); packages/sim/src/recruit.ts fireOnRubyPlayed (addsExtra)' },
-    ],
-    currentBehaviour: 'Conforms since 2026-12-31. Before it, each of the casts repeated on Danny, so Resonance gave him 4 Rubies.',
-    contentIds: ['s6_k_danny', 'rune_resonance'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/cascadesDwarvesKobolds.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
 ];

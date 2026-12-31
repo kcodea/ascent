@@ -1,4 +1,5 @@
 import { fallLeadMs } from '../freeFall';
+import { giverRect } from '../landingSpot';
 import { shopTimeout } from './shopHurry';
 import type { CombatEvent } from '@game/core';
 import type { Moment } from '../choreo/compile';
@@ -87,7 +88,7 @@ export function launchRiseGiven(
   if (!isTravelledRise(g)) return;
   launchRise(g.target, () => {
     // A giver still collapsing out of its row is measured where its skull fired, not at its shrinking box.
-    const el = document.querySelector(unitSelector(g.source)), live = el?.getBoundingClientRect() ?? null;
+    const el = document.querySelector(unitSelector(g.source)), live = giverRect(g.source, el);
     const gone = !el || (el.classList.contains('dying') && !el.classList.contains('rising'));
     return opts.from ?? (gone ? lastSlot.get(g.source) ?? live : live);
   }, { speed: opts.speed, launchAt: opts.launchAt, sound: opts.sound, index: opts.k, dead: g.died, register: opts.register, ...(opts.later ? { later: opts.later } : {}) });

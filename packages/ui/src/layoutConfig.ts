@@ -146,12 +146,9 @@ export const LAYOUT_VARS: LayoutVarDef[] = [
   { key: 'glyphX', cssVar: '--charge-x', label: 'X offset', group: 'Crystal Fuse', min: -600, max: 600, step: 1, def: -14, fmt: 'px' },
   { key: 'glyphY', cssVar: '--charge-yoff', label: 'Y offset', group: 'Crystal Fuse', min: -400, max: 400, step: 1, def: -77, fmt: 'px' },
 
-  // The drag-to-BUY / drag-to-SELL drop regions. Unlike the other groups these aren't pure CSS — the boundary is
-  // computed in JS at drag start (sell = above the warband top; buy = below the board midline) and drives BOTH the
-  // gradient overlay AND the actual drop hit-test. These px offsets nudge that boundary (read via getLayout() in
-  // Recruit): +Sell edge lowers the sell line (bigger sell region); −Buy edge raises the buy line (bigger buy
-  // region). Default 0 = no-op, so production (tuner unmounted, getLayout → defaults) is unchanged.
-  { key: 'sellZoneY', cssVar: '--z-sellzone-y', label: 'Sell edge', group: 'Buy/Sell zones', min: -400, max: 400, step: 1, def: -136, fmt: 'px' },
+  // The drag-to-BUY line isn't pure CSS: it is computed in JS at drag start (the board midline plus this offset, read via
+  // getLayout() in Recruit) and drives BOTH the gradient overlay AND the actual drop hit-test. A lower value raises the
+  // line (a bigger buy region). The SELL line is Drag Feel's `sellLift` (R-SELL-LINE-01).
   { key: 'buyZoneY', cssVar: '--z-buyzone-y', label: 'Buy edge', group: 'Buy/Sell zones', min: -400, max: 400, step: 1, def: 79, fmt: 'px' },
 ];
 

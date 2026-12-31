@@ -277,6 +277,16 @@ export function dragDecisionEqual(a: DragDecision, b: DragDecision): boolean {
 /** A measured zone box (screen px), the subset of a DOMRect the play lines read. */
 export interface LineRect { top: number; bottom: number; height: number }
 
+/**
+ * Where a dragged BOARD minion is (R-SELL-LINE-01). One line decides: above it letting go sells, anywhere below it the
+ * minion is still over its own row. The Shop's box reaches down behind the top of the row, so a plain hit test said
+ * "Shop" about 100 px before a release would really have sold. `hit` is what lies under the pointer.
+ */
+export function boardDropZone<Z extends string>(y: number, sellLine: number, canSell: boolean, hit: Z | null): Z | 'tavern' | 'warband' | null {
+  if (y < sellLine) return canSell ? 'tavern' : hit;
+  return hit === 'tavern' ? 'warband' : hit;
+}
+
 /** PHONE: how far above the resting hand cards a finger must be for a release to play a minion (screen px). */
 export const PHONE_PLAY_LIFT = 6;
 

@@ -17,7 +17,7 @@ const LAND = FREE_FALL.hangMs + FREE_FALL.fallMs;
 
 describe('the motion', () => {
   it('plays the settings the owner signed off on', () => {
-    expect(FREE_FALL).toMatchObject({ hangMs: 40, fallMs: 40, height: 0.04, tilt: 29, tiltStart: 0.2, sideLift: 12, shadow: 121, throw: 0.55, pull: 1.65, brakePast: 10, brake: 0.9, press: 0.03, pressMs: 110, rapidMs: 60, playMs: 40, grabMs: 40, speed: 1 });
+    expect(FREE_FALL).toMatchObject({ hangMs: 64, fallMs: 56, height: 0.04, tilt: 29, tiltStart: 0.2, sideLift: 12, shadow: 121, throw: 0.05, pull: 0.4, brakePast: 10, brake: 0.9, press: 0.03, pressMs: 110, rapidMs: 60, playMs: 60, grabMs: 40, speed: 1 });
   });
   it('starts exactly where it was let go, and lands flat, at board size, on its slot', () => {
     for (const o of [{}, { x: 500, y: 120, vx: 2, vy: -3 }, { x: -700, rapid: true }]) {
@@ -43,7 +43,7 @@ describe('the motion', () => {
   });
   it('keeps the hand\'s speed toward the slot, and never carries a flick away from it or sideways past it', () => {
     const mid = FREE_FALL.hangMs / 2, still = fallMotion(drop({ x: 150 }))(mid).x, thrown = fallMotion(drop({ x: 150, vx: -1 }))(mid).x;
-    expect(thrown).toBeLessThan(still - 5);
+    expect(thrown).toBeLessThan(still - 1); // a light throw since 2026-12-31 (5%)
     for (const rapid of [false, true]) for (const [x, y] of [[150, -200], [-150, -20], [0, -300], [40, 120]] as const) for (const [vx, vy] of [[60, -60], [-60, -60], [3, -5], [-3, 4]] as const) {
       const at = fallMotion(drop({ x, y, vx, vy, rapid })), end = fallLandMs(rapid, Math.hypot(x, y));
       for (const t of sampleTimes(end)) {

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { shopActionEpoch, shopInputRapid } from './fx/actionPressure';
 import { shopFxLater } from './fx/shopFxQueue';
 import { hurryShop } from './fx/shopHurry';
+import { forgetLandingSpots, noteLandingSpot } from './landingSpot';
 import { formPace } from './cardForm/formConfig';
 import { burnCopy, burnMs, type Clear } from './cardForm/formFx';
 import { fallLandMs, fallMotion, getFallConfig, poseTransform, REF_W, sampleTimes } from './freeFallMotion';
@@ -276,7 +277,7 @@ export function startFall(uid: string, card: HTMLElement): boolean {
   if (!f) return false;
   // The fall is its entrance: the mount pop ends here, or it would fade in over the first frames (see `buySlide.ts`).
   for (const a of card.getAnimations()) if (/^(cardpop|handpop)/.test((a as { animationName?: string }).animationName ?? '')) a.finish();
-  const seat = rectToStage(card.getBoundingClientRect()), seatFrame = rectToStage(minionFrameRect(card));
+  const seatAt = card.getBoundingClientRect(), frameAt = minionFrameRect(card), seat = rectToStage(seatAt), seatFrame = rectToStage(frameAt);
   if (!row || seat.width <= 0) { abandonFall(uid); return true; }
   const rowBox = rectToStage(row.getBoundingClientRect());
   const heldFrame = rectToStage(f.held.frame), W = seat.width, scale = heldFrame.width / seatFrame.width;
@@ -348,6 +349,7 @@ export function startFall(uid: string, card: HTMLElement): boolean {
   // From here the drop is seen, so its effects and its grab count from here too.
   startPlayClock(uid);
   startGrabClock(uid, card);
+  noteLandingSpot(uid, { x: seatAt.left + seatAt.width / 2, y: seatAt.top + seatAt.height / 2, fx: frameAt.left + frameAt.width / 2, fy: frameAt.top + frameAt.height / 2 }, F.playMs / rate);
 
   let down = false;
   const begun = now(), lift = (): void => { lifted = true; shadow.remove(); };
@@ -382,4 +384,5 @@ export function resetFallsForTests(): void {
   for (const p of plays.values()) window.clearTimeout(p.timer);
   for (const t of locks.values()) window.clearTimeout(t);
   falls.clear(); lifts.clear(); plays.clear(); locks.clear();
+  forgetLandingSpots();
 }

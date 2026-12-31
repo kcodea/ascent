@@ -23808,7 +23808,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, cardForm/ (its plate burning away); packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-12-29; since 2026-12-30 it lands 80 ms after release, its effects start at 40 and it can be grabbed from 40 too. Turned off between those dates: a minion slid into its '
+      'Conforms from 2026-12-29; since 2026-12-31 ("lock these in") it lands 120 ms after release, its effects start at 60 and it can be grabbed from 40. Turned off between those dates: a minion slid into its '
       + 'slot in about 0.12 s and everything it did started at once (FREE_FALL_ON in freeFall.ts is the switch). The shorter drop for quick plays is built but switched off for now (FAST_DROP_ON, same file). Under reduced motion it still slides.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
@@ -24495,6 +24495,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherShell.test.ts', 'apps/desktop/launcher/render.test.ts', 'apps/desktop/launcher/launch.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
+    id: 'R-SELL-HOLD-01',
+    title: 'Your minions hold their places while you drag one out to sell it, and close the gap once it is sold',
+    statement:
+      'Dragging a minion out of your row leaves its slot empty and moves nobody. The others slide together once, when the sale has gone through. '
+      + 'Brought back before that, it finds its slot still there. Over your own row the gap follows the card, to reorder. Buying is not part of this: the Shop closes up behind a card lifted out of it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat, on selling a minion)', quote: "do the units hold their current slot or fill in to replace while dragging? im thinking with this we'd want them to hold their place until the unit is sold." },
+      { kind: 'code', ref: 'packages/ui/src/rowSlides.ts (warbandSlide), used by the warband row in Recruit.tsx' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-30. Before, the row closed up as soon as the card was 50 px out of it, sold or not.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowSlides.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
     id: 'R-PATCHNOTES-CARDS-02',
     title: 'The card preview is always in front of the window it was opened from',
     statement:
@@ -24508,6 +24523,37 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Built 2026-12-30. The preview sat on layer 700, under the window and its dimmer on layer 2500; it is now on 2600. An old and new pair is wider than the space beside the window at 16:9, so it still covers the window\x27s right edge.',
     example: 'After an update, pointing at Chamber in the "Updated to vX" window shows the Chamber card bright and whole, just right of the window.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/patchCards.test.tsx'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-SELL-SIGNAL-01',
+    title: 'A held minion\x27s frame is lit from behind exactly while letting go would sell it',
+    statement:
+      'While you hold one of your minions and letting go right now would sell it, a white hot edge with a gold glow around it shows right around its frame. It lies behind the frame and covers none of the minion. It comes on fast as you cross the sell line, pulses, and fades out when you come back. '
+      + 'It never shows when a release would not sell: over your own row, after time is up, on a stray press, or on the way back to the slot.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'lets great an effect that signals the unit will be sold upon being released. lets have it fade on and off. lets also increase the height a dragged minion can be when reordering the board, just a little bit' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (thread, after trying a first look in front of the frame)', quote: 'can we make the glow just the edge right around the frames? ... lets have it fade in faster too.' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (thread, a minute later)', quote: 'i want it to live behind the  minion frames ... so theres just a white hot edge and then a nice glow around it' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (willSell), Card.tsx (sellSignal), styles.css (.sellsig)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-30 in the Shop. Its colours, width, fades and pulse are the values Mike sent back from the tuning page ("i like these"). The Versus room draws its own drag and has no signal yet.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/sellSignal.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-SELL-LINE-01',
+    title: 'One line divides reordering from selling, and the row reacts right up to it',
+    statement:
+      'A minion held from your row reorders anywhere below the sell line and sells anywhere above it. What the board shows while you hold it and what letting go does are read from the same line, so the row never stops reacting at a height where a release would still reorder.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'lets also increase the height a dragged minion can be when reordering the board, just a little bit' },
+      { kind: 'code', ref: 'packages/ui/src/dragDecision.ts (boardDropZone), dragFeel.ts (sellLift)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-30. Before, the row stopped reacting about 60 px above rest while a release still reordered up to about 170 px (at 1080p). The release point did not move.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/sellSignal.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: 'R-MOBILE-SDK-01',

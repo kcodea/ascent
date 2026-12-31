@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { commitFlipDeltas, type CommitSweep } from './commitFlip';
-import { commitSlidePlan } from './rowSlides';
+import { commitSlidePlan, warbandSlide } from './rowSlides';
 
 const sweep = (key: string, entries: [string, number][]): CommitSweep => ({ key, lefts: new Map(entries) });
 /** The whole commit decision as RowFlip runs it: how far (R-PRESENT-14), then which row (R-SLIDE-01). */
@@ -43,5 +43,18 @@ describe('commitSlidePlan', () => {
 
   it('with no previous sweep there is nothing to slide from', () => {
     expect(plan(null, sweep('a', [['a', 5]]), [{ uid: 'a', inDropRow: false }], true)).toEqual([]);
+  });
+});
+
+describe('R-SELL-HOLD-01: the warband while one of its minions is dragged', () => {
+  const row = (from: number, gap: number, board = true) => [0, 1, 2, 3, 4].map((i) => warbandSlide(i, from, board, gap));
+  it('nobody moves while it is carried off to be sold, whichever slot it left', () => {
+    for (let from = 0; from < 5; from++) expect(row(from, -1)).toEqual([0, 0, 0, 0, 0]);
+  });
+  it('over its own row the gap still follows it, and a card from the hand still opens one', () => {
+    expect(row(1, 1)).toEqual([0, 0, 0, 0, 0]);
+    expect(row(1, 3)).toEqual([0, 0, -1, -1, 0]);
+    expect(row(3, 0)).toEqual([1, 1, 1, 0, 0]);
+    expect(row(-1, 2, false)).toEqual([-0.5, -0.5, 0.5, 0.5, 0.5]);
   });
 });

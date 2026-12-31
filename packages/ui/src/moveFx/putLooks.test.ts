@@ -15,6 +15,7 @@ vi.mock('../felFire/fireStage', async () => {
 });
 vi.mock('./lights', () => ({ lightCard: () => null, lightPicture: () => null, lightPictures: () => null }));
 const { playLook } = await import('./moveFx');
+const { forgetLandingSpots, leftSpotOf, noteLandingSpot, standingRect } = await import('../landingSpot');
 
 const W = 190, H = 230;
 function card(): HTMLElement {
@@ -42,7 +43,7 @@ const drawn = (): { n: number; x: number } => {
   return { n, x: x / n };
 };
 const SLOT = 100 + W / 2;
-afterEach(() => { document.body.innerHTML = ''; });
+afterEach(() => { document.body.innerHTML = ''; forgetLandingSpots(); });
 
 describe('R-FX-PICKED-UP-01: Pimm\'s coins stay in the slot', () => {
   it('when he is picked up, and to the end when he is sold', () => {
@@ -74,5 +75,51 @@ describe('R-FX-PICKED-UP-01: Pimm\'s coins stay in the slot', () => {
     at.tick!(150);
     expect(drawn().x).toBeGreaterThan(1200);
     stop();
+  });
+});
+
+describe('R-FX-PICKED-UP-01: what a minion just played shows on itself belongs to the spot where it came down', () => {
+  const spot = { x: SLOT, y: 615, fx: SLOT, fy: 615 };
+  it.each([['started before the grab', false], ['starts after it', true]] as const)('an effect that %s stays there', (_, late) => {
+    const el = card();
+    el.dataset.uid = 'a';
+    noteLandingSpot('a', spot, 40);
+    if (late) pickUp(el);
+    const stop = playLook('coins', { to: [{ x: SLOT, y: 600, card: el }] })!;
+    at.tick!(50);
+    if (!late) pickUp(el);
+    at.tick!(100);
+    expect(drawn().n).toBeGreaterThan(0);
+    expect(Math.abs(drawn().x - SLOT)).toBeLessThan(60);
+    el.classList.remove('dragsrc'); // put down somewhere else: it does not jump after it
+    at.tick!(20);
+    expect(Math.abs(drawn().x - SLOT)).toBeLessThan(60);
+    stop();
+  });
+  it('answers only once the minion is not standing there any more', () => {
+    const el = card();
+    noteLandingSpot('a', spot, 40);
+    expect(leftSpotOf('a', el)).toBeNull();
+    pickUp(el);
+    expect(leftSpotOf('a', el)).toMatchObject(spot);
+    expect(leftSpotOf('a', null)).toMatchObject(spot); // sold
+    expect(leftSpotOf('b', null)).toBeNull();
+  });
+  it('is where a beam, a buff trail, the horn or a burst leaves from, though the emptied slot has slid', () => {
+    vi.stubGlobal('DOMRect', class { right: number; bottom: number; constructor(public left: number, public top: number, public width: number, public height: number) { this.right = left + width; this.bottom = top + height; } });
+    const el = card(), slid = { ...spot, x: spot.x + 130 };
+    el.dataset.uid = 'a';
+    noteLandingSpot('a', slid, 40);
+    expect(standingRect(el).left).toBe(100); // still standing there: its own box
+    pickUp(el);
+    expect(standingRect(el)).toMatchObject({ left: 230, top: 500, width: W, height: H });
+    el.classList.remove('dragsrc');
+    el.setAttribute('data-falling', ''); // not down yet, and its effect has already begun
+    expect(standingRect(el).left).toBe(230);
+    el.removeAttribute('data-falling');
+    el.classList.add('dragsrc');
+    forgetLandingSpots(); // a card picked up later in the turn
+    expect(standingRect(el).left).toBe(100);
+    vi.unstubAllGlobals();
   });
 });

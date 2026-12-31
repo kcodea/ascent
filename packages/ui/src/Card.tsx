@@ -623,6 +623,7 @@ export const Card = memo(function Card({
   plated,
   onBoard,
   shopWarband,
+  sellSignal,
   inFight,
   autoRoll = true,
   own = true,
@@ -733,6 +734,8 @@ export const Card = memo(function Card({
    *  the only board card the "Board tier medallions" setting dresses (R-TIER-BADGE-BOARD-02, owner 2026-12-02: "just in
    *  shop on the players warband when they play them"). Combat, the foe and the end screens keep the bare seat. */
   shopWarband?: boolean;
+  /** The held copy of a minion from your row: carries the gold "letting go sells" layer (R-SELL-SIGNAL-01). */
+  sellSignal?: boolean;
   /** A body in a fight (`Unit`): the Core draws no Shard sockets under it there (R-CORE-SHEET-01, owner 2026-12-31). */
   inFight?: boolean;
   /** Off switch for the intrinsic roll below (default on, so every existing `<Card>` is unaffected). Combat
@@ -1126,6 +1129,9 @@ export const Card = memo(function Card({
   // the existing hover-glow layers (`.cglow` / `.plateglow`), so it sits behind the opaque art and can never wash over
   // the card, and costs no particles. Styles: "(BOTH) MARKER" in styles.css.
   const bothGlow = !!card.chooseBothKey;
+  /* LETTING GO SELLS IT (R-SELL-SIGNAL-01): a white hot edge and a gold glow right around the frame. Always mounted on the held copy, so it can
+     fade both ways; `.dragcard.willsell` turns it on. Behind the frame like the hover glow, so only the edge shows. */
+  const sellEdge = sellSignal ? <div className="sellsig" aria-hidden="true"><div className="cglow sellglow"><span className="cglow-rim" /></div></div> : null;
   const bothFrameGlow = bothGlow ? <div className="cglow bothglow" aria-hidden="true"><span className="cglow-rim" /></div> : null;
   return (
     <div
@@ -1430,7 +1436,7 @@ export const Card = memo(function Card({
             {/* hover glow (see styles.css ".cglow"): a pure-teal SILHOUETTE of the frame seated behind the art
                 (z0) — a masked child (the bright rim) inside a parent that casts the soft bloom. Not a frame-PNG
                 copy, so it's always teal and W/H-scalable with no gold/silver frame ever showing. */}
-            {bothFrameGlow}<div className="cglow" aria-hidden="true"><span className="cglow-rim" /></div>
+            {sellEdge}{bothFrameGlow}<div className="cglow" aria-hidden="true"><span className="cglow-rim" /></div>
             <img decoding="sync"
               className={`tframe tframe-img${frameFade.cls}`}
               src={tauntFrameSrc}
@@ -1461,7 +1467,7 @@ export const Card = memo(function Card({
             {/* hover glow (see styles.css ".cglow"): a pure-teal SILHOUETTE of the frame seated behind the art
                 (z0) — a masked child (the bright rim) inside a parent that casts the soft bloom. Not a frame-PNG
                 copy, so it's always teal and W/H-scalable with no gold/silver frame ever showing. */}
-            {bothFrameGlow}<div className="cglow" aria-hidden="true"><span className="cglow-rim" /></div>
+            {sellEdge}{bothFrameGlow}<div className="cglow" aria-hidden="true"><span className="cglow-rim" /></div>
             <img decoding="sync"
               className={`cframe cframe-img${frameFade.cls}`}
               src={stdFrameSrc}

@@ -104,7 +104,8 @@ import { beginDragTrace, cancelDragTrace, endDragTrace, sampleDragTrace } from '
 import { SYM_KINDS } from './choreo/channels/float';
 import { cardViewEqual, stabilizeViewMap, stabilizeRefMap, stabilizeView } from './cardViewEqual';
 import { buildShopViews, type ShopViewCacheEntry } from './shopViewCache';
-import { deriveDragDecision, dragDecisionEqual, computeCastingSpell, handDragLines, handMinionCommits, handReleaseKind, NO_DRAG_DECISION, INSERT_FRAC, indexFromSlots, reorderIndexFromSlots, type DragGeo, type DragDecision } from './dragDecision';
+import { boardDropZone, deriveDragDecision, dragDecisionEqual, computeCastingSpell, handDragLines, handMinionCommits, handReleaseKind, NO_DRAG_DECISION, INSERT_FRAC, indexFromSlots, reorderIndexFromSlots, type DragGeo, type DragDecision } from './dragDecision';
+import { giverRect, landingSpotOf, leftAt, leftSpotOf, noteSoldSpot } from './landingSpot';
 import { LIVE_DRAG } from './liveDrag';
 import { dragStore, useDragSlice, type DragSnapshot, type DragState } from './dragStore';
 import { QuestCard } from './QuestCard';
@@ -309,7 +310,7 @@ import { awakeningWaits, useAwakeningHoldsForge } from './ancients/awakeningLead
 import { pickInScene, useForgeBreak, useForgeBusy, useForgeStage } from './runeforgeBreak/useForgeBreak';
 import { braidGoldMs, braidHoldMs, clearBraids } from './gildBraid/braidFx';
 import { playGildTrail } from './gildTrail';
-import { commitSlidePlan } from './rowSlides';
+import { commitSlidePlan, warbandSlide } from './rowSlides';
 import { freshGilds, gildSets, snapshotGildCandidates, type GildCopy, type GildSnap, type GildSource, type Pt } from './gildTrailSources';
 import { holdSlides, slideHome } from './rowSlide';
 import { playBuySlide, type BuyFrom } from './buySlide';
@@ -421,7 +422,7 @@ import { clearShopTimeout, shopTimeout } from './fx/shopHurry';
 import { runeCastTrailLeadMs } from './fx/runeCastFlourish';
 import { goneToken } from './moveFx/goneToken';
 import { TRAIL_HIT } from './moveFx/runeLooks';
-import { shopInputRapid } from './fx/actionPressure';
+import { justSold, saleLeavesPlaying, shopInputRapid } from './fx/actionPressure';
 import { planShopDestroys, playShopDestroyGhost, SHOP_DESTROY_FX, shopDestroyGhostOf, clearShopDestroyGhosts, shopDestroyBeatMs, startShopDestroyBeat, shopDestroyBeatRemainingMs, type ShopDestroyBox } from './fx/shopDestroyFx';
 import { DESTROY_BEAT } from './choreographer/destroyBeat';
 import { RAPID_FX } from './fx/rapidConfig';
@@ -701,6 +702,9 @@ function questBoxOf(el: HTMLElement): QuestFxBox | null {
 }
 
 function restingCenterOf(el: HTMLElement): { x: number; y: number } | null {
+  // Played a moment ago and in the hand again: its effects start from where it came down (R-FX-PICKED-UP-01).
+  const down = el.classList.contains('dragsrc') ? landingSpotOf(el.dataset.uid) : null;
+  if (down) return { x: down.x, y: down.y };
   const transform = getComputedStyle(el).transform;
   if (transform === 'none' || transform === '') {
     const r = el.getBoundingClientRect();
@@ -2305,13 +2309,13 @@ export function Recruit() {
       cardIdOf: (uid) => runRef.current.board.find((c) => c.uid === uid)?.cardId ?? null,
       measure: (uid) => {
         const el = document.querySelector<HTMLElement>(`[data-uid="${uid}"]`);
-        return el ? restingCenterOf(el) : null;
+        return leftSpotOf(uid, el) ?? (el ? restingCenterOf(el) : null);
       },
       // The gem sound. On a board `rubyLanded` cascade this fires per gem, matching the sweep the eye sees;
       // on a `shopRubied` span the cue calls it ONCE, so the whole shop volley is a single gem sound.
       onLand: m.kind === 'rubyLanded' || m.kind === 'shopRubied' ? () => sfx.gemApply() : undefined,
     })));
-    return () => { for (const stop of stops) stop(); for (const t of late) window.clearTimeout(t); };
+    return () => { if (saleLeavesPlaying()) return; for (const stop of stops) stop(); for (const t of late) window.clearTimeout(t); }; // (R-FX-SOLD-PLAYS-ON-01)
     // ONLY the moment counters. Depending on `run` would re-run this on every dispatch — buy, sell, freeze,
     // refresh, drop — to discover it had nothing to do, which is strictly worse than the per-effect code it
     // replaced (that watched its own seq). The board is read through `runRef` instead, so it is not a dep.
@@ -2344,7 +2348,7 @@ export function Recruit() {
         }));
       }, GOLDEN_RUBY_COIN_DELAY_MS + i * GOLDEN_RUBY_COIN_GAP_MS));
     });
-    return () => { for (const t of timers) clearTimeout(t); for (const s of stops) s(); };
+    return () => { if (saleLeavesPlaying()) return; for (const t of timers) clearTimeout(t); for (const s of stops) s(); }; // (R-FX-SOLD-PLAYS-ON-01)
     // Keyed on the seq only — the payload is read at the moment it moved (the `bounceFx` watcher's contract).
   }, [run.rubyRiderFxSeq]);
   // ANCIENT OF FORTUNE × HUNCH (2026-09-30): each Rounded Spellbook use raises max Gold by 1. The coin burst out of
@@ -3773,6 +3777,7 @@ export function Recruit() {
     });
     const sweep = window.setTimeout(() => { for (const f of retire.splice(0)) f(); }, 1600 + lead);
     return () => {
+      if (saleLeavesPlaying()) return; // it plays on, and `sweep` clears it (R-FX-SOLD-PLAYS-ON-01)
       window.clearTimeout(sweep);
       for (const t of timers) clearShopTimeout(t);
       for (const f of retire.splice(0)) f();
@@ -5514,7 +5519,8 @@ export function Recruit() {
     // Dev Layout Lab "Buy/Sell zones": nudge the sell/buy boundaries (both the overlay + the drop hit-test).
     // getLayout() is a cheap singleton read (defaults → 0 in prod, so a no-op there). Read once per drag start.
     const zoneCfg = getLayout();
-    const wbTop = (document.querySelector('[data-zone="warband"]')?.getBoundingClientRect().top ?? 0) + toScreen(zoneCfg.sellZoneY ?? 0); // tuned offsets are layout px (stage.ts)
+    // THE sell line (R-SELL-LINE-01): above it letting go sells, below it the row reorders. The preview and the release both read this one number.
+    const wbTop = (document.querySelector('[data-zone="warband"]')?.getBoundingClientRect().top ?? 0) - toScreen(getDragFeel().sellLift); // tuned offsets are layout px (stage.ts)
     // The board's horizontal midline (background divider): the .app's vertical centre, since the board art is
     // cover-centred so its centre split maps there. Buying requires releasing a shop card BELOW this line.
     const appR = document.querySelector('.app')?.getBoundingClientRect();
@@ -5593,7 +5599,7 @@ export function Recruit() {
     prevWarbandGapRef.current = -1;
     prevShopGapRef.current = -1;
     prevHandGapRef.current = -1;
-    const inSellRegion = (y: number): boolean => drag.source === 'board' && !drag.view.spell && !timeUp && y < wbTop;
+    const boardMinion = drag.source === 'board' && !drag.view.spell;
     // ONE store write for the pickup — the drag, its zone geometry and the hand spacing land as a single snapshot
     // (the rows and the overlay see a consistent pickup, and React batches the one notification).
     dragStore.set({
@@ -5674,7 +5680,7 @@ export function Recruit() {
       if (castAimRef.current.casting && d0) {
         pixiFx.setAimLine({ x: d0.startX, y: d0.startY }, { x: e.clientX, y: e.clientY }, castAimRef.current.onTarget, getAimFxConfig(), castAimRef.current.defId);
       }
-      const zone = inSellRegion(e.clientY) ? 'tavern' : inBuyRegion(e.clientY) ? 'hand' : zoneAtCached(e.clientX, e.clientY);
+      const zone = boardMinion ? boardDropZone(e.clientY, wbTop, !timeUp, zoneAtCached(e.clientX, e.clientY)) : inBuyRegion(e.clientY) ? 'hand' : zoneAtCached(e.clientX, e.clientY);
       // VERSUS DUOS: over the teammate's portrait? (the cached rect; the pass's refusal reason when it would be refused)
       if (d0 && duosMateRectRef.current) {
         const over = overMateFrame(duosMateRectRef.current, e.clientX, e.clientY);
@@ -5798,7 +5804,7 @@ export function Recruit() {
       // hero) stay click-through and a card can land on the hand tucked behind them.
       // A board minion released anywhere above the warband sells (the whole upper screen); a shop card
       // released anywhere below the warband line buys (the whole lower screen).
-      const zone = inSellRegion(e.clientY) ? 'tavern' : inBuyRegion(e.clientY) ? 'hand' : zoneAt(e.clientX, e.clientY);
+      const zone = boardMinion ? boardDropZone(e.clientY, wbTop, !timeUp, zoneAt(e.clientX, e.clientY)) : inBuyRegion(e.clientY) ? 'hand' : zoneAt(e.clientX, e.clientY);
       // Snapshot the row's live positions BEFORE it reflows (and before body.dragging removal snaps their
       // transforms) so a hand-play / board-reorder / shop-reorder commit can FLIP each neighbour from where it
       // actually sits to its final slot — no jump when a fast "land it far over" release outran the throttled
@@ -5809,9 +5815,9 @@ export function Recruit() {
         && handMinionCommits(e.clientY, playFloorRef.current, commitFloorRef.current);
       const boardReorderDrop = d.source === 'board' && zone === 'warband';
       const shopReorderDrop = d.source === 'shop' && zone === 'tavern' && d.uid !== run.spell?.uid;
-      // A SELL (board→tavern) re-centres the WARBAND; a BUY (shop→hand) re-centres the TAVERN. During the
-      // pull-out drag the source row already slid its survivors to the closed-gap (re-centred) spots via
-      // boardSlide/shopSlide, so snapshot their LIVE positions here too and route them through the same
+      // A SELL (board→tavern) re-centres the WARBAND; a BUY (shop→hand) re-centres the TAVERN. The warband held its
+      // places for the whole drag (R-SELL-HOLD-01) and closes from there; during a buy's pull-out the shop already
+      // slid its survivors to the closed-gap (re-centred) spots via shopSlide. So snapshot their LIVE positions here too and route them through the same
       // drop-time FLIP as a reorder. The commit then glides each survivor from where it visually sits (already
       // re-centred) → its final slot ≈ zero motion — instead of the commit-branch FLIP snapping them back to
       // the full-row layout and re-sliding (the reported "replay the sliding motion after a sell/buy").
@@ -6540,7 +6546,7 @@ export function Recruit() {
           cardIdOf: (u) => runRef.current.board.find((c) => c.uid === u)?.cardId ?? null,
           measure: (u) => {
             const el = document.querySelector<HTMLElement>(`[data-uid="${u}"]`);
-            return el ? restingCenterOf(el) : null;
+            return leftSpotOf(u, el) ?? (el ? restingCenterOf(el) : null);
           },
         });
       }
@@ -6635,7 +6641,7 @@ export function Recruit() {
       for (const g of playedFlurryGrants(prevW, run.board)) {
         const b = bindingFor(g.cardId, 'flurryGiven');
         const giver = (): { x: number; y: number } | null => {
-          const r = document.querySelector(unitSelector(g.source))?.getBoundingClientRect();
+          const r = giverRect(g.source, document.querySelector(unitSelector(g.source)));
           return r && (r.width > 0 || r.height > 0) ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
         };
         if (b && launchKeywordBeam('W', giver, g.target, { def: b.def, gain: b.gain, launchAt: fallLeadMs(), later: shopTimeout })) { claimedW.add(g.target); pairs.push(`${g.source}|${g.target}`); }
@@ -6773,7 +6779,7 @@ export function Recruit() {
     const wraiths = all.filter(isWraithGift), whips = all.filter(isWhipRecord), struck = strikeHits(all), events = wraiths.length || whips.length || struck.length ? all.filter((e) => !isWraithGift(e) && !isWhipRecord(e) && !isShopStrike(e)) : all;
     // Pinned NOW: the departure cache is rebuilt every render, and a staggered wave fires from a timeout after
     // later renders have already replaced it.
-    const departedAtReplay = departedCentreRef.current, owns = ownGiftRef.current;
+    const departedAtReplay = leftAt(departedCentreRef.current), owns = ownGiftRef.current;
     // An action that destroyed something plays its wave when the destroy beat ends (`choreographer/destroyBeat.ts`);
     // the departures stay pinned from NOW, so an Echo's tendril still leaves the slot its body died in.
     const body = (): void => {
@@ -7027,7 +7033,7 @@ export function Recruit() {
     prevStrikeSeq.current = run.recruitFxSeq;
     const plan = strikePlan;
     if (!plan) return;
-    const rapid = shopInputRapid(), here = new Set(run.board.map((c) => c.uid)), departed = departedCentreRef.current, slot = (uid: string) => departed.get(uid);
+    const rapid = shopInputRapid(), here = new Set(run.board.map((c) => c.uid)), departed = leftAt(departedCentreRef.current), slot = (uid: string) => departed.get(uid);
     const later = (fn: () => void, ms: number): void => { if (ms <= 0) fn(); else shopFxLater(fn, ms); };
     if (!rapid) {
       startShopDestroyBeat(Math.max(shopDestroyBeatRemainingMs(), plan.landedAt + STRIKE.read));
@@ -7194,7 +7200,7 @@ export function Recruit() {
     if (all.length) grimPlayedRef.current = run.recruitFxSeq;
     // An Echo a Sylus or a Drakko made go off again has its own moment, and that plan holds its numbers: only the mask is raised here.
     const { gifts, later, held } = splitShopGifts(all, echoPlan, drakkoPlan, drakkoPlan ? shopDestroyBeatRemainingMs() : 0);
-    playShopSkulls(gifts, (uid) => departedCentreRef.current.get(uid), (uid) => {
+    playShopSkulls(gifts, (uid) => leftAt(departedCentreRef.current).get(uid), (uid) => {
       const a = was.get(uid), b = grimStatsRef.current.get(uid);
       if (!a || !b) return null;
       const theirs = held(uid);
@@ -7298,7 +7304,7 @@ export function Recruit() {
     prevShoutLinkSeq.current = run.shoutLinkFxSeq;
     const links = run.shoutLinkFx ?? [];
     if (links.length === 0 || inCombat || wipe !== 'idle') return;
-    const departedAtLink = departedCentreRef.current;
+    const departedAtLink = leftAt(departedCentreRef.current);
     const beatsLead = drakkoPlan ? shopDestroyBeatRemainingMs() : fallLeadMs();
     // DAWNCLAW CALLS BOTH NEIGHBOURS AT ONCE (R-DAWNCLAW-WRAP-01): one call per pair of links, instead of a tendril each. A destroyed
     // one calls as a spirit of its card, from where it stood: its picture is taken now, while its ghost is still on the board.
@@ -7402,7 +7408,7 @@ export function Recruit() {
   }, [drakkoLeftRef, setSotHolds]);
   const beatEndOf = useCallback((uid: string): BeatEnd => {
     const unit = document.querySelector<HTMLElement>(`[data-zone="warband"] .row .card[data-uid="${CSS.escape(uid)}"]`);
-    const gone = unit ? undefined : departedCentreRef.current.get(uid); // it left the board: where it last stood
+    const gone = unit ? undefined : leftAt(departedCentreRef.current).get(uid); // it left the board: where it last stood
     return { unit, slot: gone ? { cx: gone.x, cy: gone.y, w: gone.w } : null };
   }, []);
   useLayoutEffect(() => {
@@ -7411,7 +7417,7 @@ export function Recruit() {
     const { run: acted, plan } = drakkoAct, lead = shopDestroyBeatRemainingMs(), impWave = (acted.auraFx ?? []).some((a) => a.tribe === 'demon');
     const ctx = {
       cardIdOf: (uid: string) => runRef.current.board.find((c) => c.uid === uid)?.cardId ?? null,
-      measure: (uid: string) => { const el = document.querySelector<HTMLElement>(`[data-uid="${uid}"]`); return el ? restingCenterOf(el) : null; },
+      measure: (uid: string) => { const el = document.querySelector<HTMLElement>(`[data-uid="${uid}"]`); return leftSpotOf(uid, el) ?? (el ? restingCenterOf(el) : null); },
     };
     const play = (c: ShopBeatCue): void => {
       if (c.kind === 'stir') playSecondBeat({ drakko: beatEndOf(c.repeat.sourceUid), minion: beatEndOf(c.repeat.targetUid), speed: plan.speed });
@@ -7441,7 +7447,7 @@ export function Recruit() {
   }, [drakkoAct]);
   // The player is acting fast, or has left the Shop: nothing waits.
   useEffect(() => {
-    if (drakkoLeftRef.current.length === 0 || (run.phase === 'recruit' && !(shopInputRapid() && drakkoAct?.run !== run))) return;
+    if (drakkoLeftRef.current.length === 0 || (run.phase === 'recruit' && !(shopInputRapid() && !saleLeavesPlaying() && drakkoAct?.run !== run))) return;
     flushDrakkoBeats();
     clearSecondBeats();
   }, [run]);
@@ -7476,7 +7482,7 @@ export function Recruit() {
     bodies.clear();
     for (const c of echoAct.plan.cues) {
       if (c.kind !== 'stir' || bodies.has(c.repeat.targetUid) || echoAct.run.board.some((b) => b.uid === c.repeat.targetUid)) continue;
-      const at = departedCentreRef.current.get(c.repeat.targetUid), el = shopDestroyGhostOf(c.repeat.targetUid);
+      const at = leftAt(departedCentreRef.current).get(c.repeat.targetUid), el = shopDestroyGhostOf(c.repeat.targetUid);
       bodies.set(c.repeat.targetUid, { slot: at ? { cx: at.x, cy: at.y, w: at.w } : null, picture: el && cardReady(el) ? paintCard(el) : null });
     }
     echoLeftRef.current = echoAct.plan.cues;
@@ -7497,7 +7503,7 @@ export function Recruit() {
   }, [echoAct]);
   // The player is acting fast, or has left the Shop: nothing waits.
   useEffect(() => {
-    if (echoLeftRef.current.length === 0 || (run.phase === 'recruit' && !(shopInputRapid() && echoAct?.run !== run))) return;
+    if (echoLeftRef.current.length === 0 || (run.phase === 'recruit' && !(shopInputRapid() && !saleLeavesPlaying() && echoAct?.run !== run))) return;
     flushShopEchoes();
     clearEchoAgain();
   }, [run]);
@@ -7508,7 +7514,7 @@ export function Recruit() {
   const castAtRef = useSwapRef<{ x: number; y: number } | null>(null, swapped); // where the player let the last spell go
   const playShopStirs = useCallback((cues: readonly StirCueAt[], speed = 1): ReadonlyMap<string, number>[] => {
     const landed = cues.map(({ rec, at }) => {
-      const giver = rec.sourceUid ? findEl(rec.sourceUid) as HTMLElement | null : null, gone = rec.sourceUid && !giver ? departedCentreRef.current.get(rec.sourceUid) : undefined;
+      const giver = rec.sourceUid ? findEl(rec.sourceUid) as HTMLElement | null : null, gone = rec.sourceUid && !giver ? leftAt(departedCentreRef.current).get(rec.sourceUid) : undefined;
       const hits = playStir({
         from: rec.sourceUid ? null : rec.runeId ? runeNodeCentre(rec.runeId) : rec.kind === 'heroPower' ? heroPowerPoint() : castAtRef.current,
         giver, giverAt: giver ? restingCenterOf(giver) : gone ?? null, all: rec.all, speed, delayMs: at,
@@ -7879,7 +7885,7 @@ export function Recruit() {
           cardIdOf: (u) => runRef.current.board.find((c) => c.uid === u)?.cardId ?? null,
           measure: (u) => {
             const el = document.querySelector<HTMLElement>(`[data-uid="${u}"]`);
-            return el ? restingCenterOf(el) : null;
+            return leftSpotOf(u, el) ?? (el ? restingCenterOf(el) : null);
           },
           // The Shout burst keeps its visuals but drops its own sound when this card's Shout raised Ruby strength.
           muteSound: uid === rubyUid,
@@ -7936,7 +7942,7 @@ export function Recruit() {
           cardIdOf: (u) => runRef.current.board.find((b) => b.uid === u)?.cardId ?? null,
           measure: (u) => {
             const el = document.querySelector<HTMLElement>(`[data-uid="${u}"]`);
-            return el ? restingCenterOf(el) : null;
+            return leftSpotOf(u, el) ?? (el ? restingCenterOf(el) : null);
           },
         },
       ));
@@ -8636,8 +8642,8 @@ export function Recruit() {
   }, [heldConsume]);
 
   // --- Live warband drag: a dragged board minion is *lifted out* of the row entirely
-  // (the floating copy IS the card) for the whole drag; the rest physically close up,
-  // and an empty drop-slot opens at the live insertion point while over the warband.
+  // (the floating copy IS the card) for the whole drag; the rest hold their places until it is sold
+  // (R-SELL-HOLD-01), and an empty drop-slot opens at the live insertion point while over the warband.
   // Dropping lands the card straight into that slot — no post-drop "swap". A played
   // hand card opens the same slot. ---
   // Everything the drag draws as the pointer moves — the drop-gap indices, the magnetize/cast highlights, the
@@ -9166,7 +9172,7 @@ export function Recruit() {
         return played;
       },
       // AN OVERFLOW PAID OUT (R-SQUATIMUS-WRAITHS-01), whatever set the summon off: the number waits for its wave or ribbon.
-      overflowGain: (overflows, uid, gain) => { const his = wraithGain(overflows, uid, gain, (u) => departedCentreRef.current.get(u)); if (his) clangHeld = true; return his; },
+      overflowGain: (overflows, uid, gain) => { const his = wraithGain(overflows, uid, gain, (u) => leftAt(departedCentreRef.current).get(u)); if (his) clangHeld = true; return his; },
       statGain: (uid, _zone, attack, health, from) => {
         const fuse = shopFuse(runRef.current.board, uid, attack, health); // Flashover's fuse (R-FX-FLASHOVER-FUSE-01)
         // SPINETAIL'S SPIN WHIP (R-SPINETAIL-WHIP-01), his own gain included: the number waits for that minion's spines to burst.
@@ -9257,8 +9263,8 @@ export function Recruit() {
         }
       },
       // SHOP DAMAGE AT END OF TURN (R-FX-SHOP-STRIKE-01): the volley leaves on its delivery, and what it took lands with it.
-      shopStrike: (v, speed) => playStrikeVolley({ ...v, travelMs: strikeTravelMs(v.cardId) }, (u) => departedCentreRef.current.get(u), speed * (recorded?.speed ?? 1)),
-      strikeLand: (uid, damage) => floatShopDamage(uid, damage, (u) => departedCentreRef.current.get(u), recorded?.speed ?? 1),
+      shopStrike: (v, speed) => playStrikeVolley({ ...v, travelMs: strikeTravelMs(v.cardId) }, (u) => leftAt(departedCentreRef.current).get(u), speed * (recorded?.speed ?? 1)),
+      strikeLand: (uid, damage) => floatShopDamage(uid, damage, (u) => leftAt(departedCentreRef.current).get(u), recorded?.speed ?? 1),
       rubyLanded: (uid, count) => {
         runRecruitMomentCues(
           { kind: 'rubyLanded', recipients: [{ uid, count }] },
@@ -9364,7 +9370,7 @@ export function Recruit() {
       shoutAgain: (drakkoUid, uid, speed) => { playSecondBeat({ drakko: beatEndOf(drakkoUid), minion: beatEndOf(uid), speed }); },
       echoAgain: (sylusUid, uid, speed, cardId) => {
         playEchoAgain({ sylus: echoEndOf(sylusUid), body: echoEndOf(uid), ghost: false, speed });
-        if (isGrim(cardId)) echoSkullAgain(uid, departedCentreRef.current.get(uid), ECHO_AGAIN.payout / speed);
+        if (isGrim(cardId)) echoSkullAgain(uid, leftAt(departedCentreRef.current).get(uid), ECHO_AGAIN.payout / speed);
       },
       cardDestroyed: (uid, zone, cardId, rise) => {
         // A shop offer consumed on its beat (Bob Blart's End of Turn) leaves the row NOW — so the minion
@@ -9562,7 +9568,7 @@ export function Recruit() {
           if (!wrapCalled.has(key)) {
             wrapCalled.add(key);
             const to = timeline.beats.filter((b) => b.chainLink?.from.uid === from && b.startMs === beat.startMs && b.source.uid).map((b) => b.source.uid!);
-            shopWrapCall(from, to, departedCentreRef.current.get(from), null);
+            shopWrapCall(from, to, leftAt(departedCentreRef.current).get(from), null);
           }
         } else if (link && link.from.kind === 'minion' && link.from.uid && uid && link.from.uid !== uid && canPlayDefs()) {
           const from = restingOf(link.from.uid);
@@ -10412,8 +10418,8 @@ export function Recruit() {
     // so the dust lands where the card ends up even while the slide is still running.
     requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(`[data-zone="warband"] .row.warband .card[data-uid="${uid}"]`);
-      const c = el && restingCenterOf(el);
-      if (!el || !c || el.matches('.dragsrc, [data-falling]')) return; // picked up again before it landed: nothing hit the table
+      const c = el && (leftSpotOf(uid, el) ?? restingCenterOf(el)); // picked up again already: the dust still rises where it came down
+      if (!el || !c) return;
       // The authored `landing-dust` def: sized to this card (`scale`, from the layout width so a mid-slide
       // transform can't shrink it) and +50% denser here than the combat-summon poof (`intensity`).
       playDef('landing-dust', { source: c, target: c },
@@ -11513,7 +11519,7 @@ export const selectWarbandDrag = (s: DragSnapshot) => ({
   viewerDrag: s.drag?.active === true && s.drag.ghost !== true,
   dragCardId: s.drag?.view.cardId,
   castingSpell: s.castingSpell, castTargetUid: s.decision.castTargetUid, aimTargetUid: s.aimTargetUid, aimHeldUid: s.aimHeldUid,
-  gapIndex: s.decision.gapIndex, collapsedLift: s.decision.collapsedLift,
+  gapIndex: s.decision.gapIndex,
   dropok: s.decision.overWarband || s.decision.wouldMagnetize, magTargetUid: s.magTargetUid,
 });
 export const selectHandDrag = (s: DragSnapshot) => ({
@@ -11703,7 +11709,7 @@ const WarbandRow = memo(function WarbandRow({
   electrifyUids: ReadonlySet<string>; karwindFlameUids: ReadonlySet<string>;
   returningFromCombat: boolean; hasPendingTarget: boolean; onCardPointerDown: (e: ReactPointerEvent) => void;
 }) {
-  const { dragActive, viewerDrag, dragUid, dragSource, dragCardId, castingSpell, castTargetUid, aimTargetUid, aimHeldUid, gapIndex, collapsedLift, dropok, magTargetUid } = useDragSlice(selectWarbandDrag);
+  const { dragActive, viewerDrag, dragUid, dragSource, dragCardId, castingSpell, castTargetUid, aimTargetUid, aimHeldUid, gapIndex, dropok, magTargetUid } = useDragSlice(selectWarbandDrag);
   // A `targetNoGolden` spell (Handout, CueBee's Pass) lights no Golden minion (R-DUOS-PASS-GOLDEN-TARGET-01).
   // Second Draft (`targetNotCards`) lights no Recaller, through the same shared refusal.
   const castDef = castingSpell ? CARD_INDEX[dragCardId ?? ''] : undefined;
@@ -11714,27 +11720,7 @@ const WarbandRow = memo(function WarbandRow({
   // that's what stops the neighbours re-centring inward the instant you lift it (the "snap in then back out").
   // The gap moves via per-card slide transforms (see `boardSlide`), not by removing the card.
   const draggedBoardIdx = draggingBoard ? boardOrder.indexOf(dragUid ?? '') : -1;
-  const boardSlide = (i: number): number => {
-    if (draggingBoard) {
-      if (gapIndex < 0) {
-        // Not reordering within the warband. Once lifted vertically clear of the row, close the gap. The row
-        // loses a card (N → N-1) and RE-CENTERS, so every survivor moves a HALF slot toward centre — cards
-        // before the lifted one shift right (+0.5), cards after shift left (-0.5). (The mirror of a hand-play
-        // insert.) A full-slot shift would fling them all the way to the lifted card's spot — the reported bug.
-        if (collapsedLift && draggedBoardIdx >= 0)
-          return i === draggedBoardIdx ? 0 : i < draggedBoardIdx ? 0.5 : -0.5;
-        return 0;
-      }
-      // Reordering an existing minion: the dragged card holds its slot (invisible). Every OTHER card shifts by
-      // a whole slot only when the gap crosses it — so nothing moves until the card is dragged clear.
-      if (i === draggedBoardIdx) return 0;
-      const p = i < draggedBoardIdx ? i : i - 1;      // its index among the non-dragged cards
-      return (p < gapIndex ? p : p + 1) - i;          // its index once the dragged card reinserts at the gap
-    }
-    if (gapIndex < 0) return 0;
-    // Playing a new card from hand: open a half-slot gap each side at the insertion point.
-    return i < gapIndex ? -0.5 : 0.5;
-  };
+  const boardSlide = (i: number): number => warbandSlide(i, draggedBoardIdx, draggingBoard, gapIndex);
   const minionRow = useRef<HTMLDivElement>(null);
   useBadgeOrder(minionRow);
   return (
@@ -12308,7 +12294,7 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
     // effect in Recruit, which runs AFTER this layout effect in the same commit and needs the slot the card fell
     // from to stream the tendril. Rebuilt every render, so it only ever holds this commit's departures.
     const departed = new Map<string, { x: number; y: number; w: number }>();
-    for (const [uid, c] of lastCentreRef.current) if (!next.has(uid)) departed.set(uid, c);
+    for (const [uid, c] of lastCentreRef.current) if (!next.has(uid)) { departed.set(uid, c); if (justSold()) noteSoldSpot(uid, c); }
     departedCentreRef.current = departed;
     lastCentreRef.current = next;
   });
@@ -12343,6 +12329,8 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
   // and the card slides sideways instead of pitching cleanly (see `.dragtilt` in styles.css).
   const dragTiltRef = useRef<HTMLDivElement>(null);
   const dragMotionRef = useRef({ rx: 0, ry: 0, ax: 0, ay: 0, vx: 0, vy: 0 }); // rx/ry = smoothed pos; ax/ay = anchor (grab→centre); vx/vy = smoothed travel (drives the dive)
+  // Letting go right now would sell it (R-SELL-SIGNAL-01): the same test as the release, a stray press included.
+  const willSell = !!drag && drag.source === 'board' && overZone === 'tavern' && !drag.view.spell && !timeUp && !drag.strayPress && !snapping;
   const reactDrivesDrag = snapping || magSlide; // these use a CSS transition, not the rAF lean
   const reactDrivesDragRef = useRef(reactDrivesDrag);
   reactDrivesDragRef.current = reactDrivesDrag;
@@ -12494,7 +12482,7 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
   return (
     <>
       {/* Sell zone — the whole screen above the warband lights up while dragging a board minion, and
-          releasing anywhere in it sells (handled by inSellRegion in the drop handler). */}
+          releasing anywhere in it sells (`boardDropZone`, in the drop handler). */}
       {drag?.active && !drag.ghost && drag.source === 'board' && !drag.view.spell && !timeUp && (
         <div className={`sellzone${overZone === 'tavern' ? ' on' : ''}`} style={{ height: toStage(sellTop) } as CSSProperties} aria-hidden="true" />
       )}
@@ -12515,7 +12503,7 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
       {drag?.active && !drag.ghost && !castingSpell && createPortal((
         <div
           ref={dragCardRef}
-          className={`dragcard${snapping ? ' snap' : ''}${wouldMagnetize ? ' electric' : ''}${magSlide ? ' magslide' : ''}${willCommit ? ' willplay' : ''} from${drag.source}${passOver && drag.source === 'hand' ? ` pass-${passOver}` : ''}`}
+          className={`dragcard${snapping ? ' snap' : ''}${wouldMagnetize ? ' electric' : ''}${magSlide ? ' magslide' : ''}${willCommit ? ' willplay' : ''}${willSell ? ' willsell' : ''} from${drag.source}${passOver && drag.source === 'hand' ? ` pass-${passOver}` : ''}`}
           style={{
             width: toStage(drag.w), // drag geometry is screen px -> stage (stage.ts)
             height: toStage(drag.h),
@@ -12545,7 +12533,7 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
             {/* Grab-shrink layer — eases the hover→held size change (hand drags only). Its own layer so the
                 one-shot scale can't fight the rAF's position/tilt writes above. See `.dragshrink` in styles.css. */}
             <div className="dragshrink">
-              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} onBoard={drag.source === 'board'} shopWarband={drag.source === 'board'} />
+              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} onBoard={drag.source === 'board'} shopWarband={drag.source === 'board'} sellSignal={drag.source === 'board'} />
             </div>
           </div>
         </div>

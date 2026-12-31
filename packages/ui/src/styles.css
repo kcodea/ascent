@@ -4126,6 +4126,25 @@ body.modalup .app { z-index: auto; }
   --hg-bloom-filter: drop-shadow(0 0 3px rgba(40, 150, 255, 0.95)) drop-shadow(0 0 3px rgba(40, 150, 255, 0.95))
     drop-shadow(0 0 6px rgba(40, 150, 255, 0.9));
 }
+/* LETTING GO SELLS IT (owner 2026-12-30, R-SELL-SIGNAL-01): a white hot edge right around the held minion's frame and a gold glow
+   around that ("just a white hot edge and then a nice glow around it", "behind the minion frames"), on past the sell line
+   and off below it, pulsing between. Behind the frame, so nothing covers the art or the metal. Two layers so the two opacities never fight: `.sellsig` fades, `.sellglow` pulses.
+   PERF: opacity only; the filter is static and sits ON the pulsing layer, so it is painted once.
+   --sg-line is the edge's width as a fraction of the card's width. Mike's values, 2026-12-30 ("i like these"),
+   from the "Sell glow tuner" page. */
+.sellsig {
+  --sg-line: 0.025; --sg-col: #fffdf2; --sg-in: 80ms; --sg-out: 140ms; --sg-pulse: 800ms; --sg-low: 0.85;
+  --sg-bloom: drop-shadow(0 0 1.4px #ffce47) drop-shadow(0 0 4px #ffce47) drop-shadow(0 0 4px #ffce47);
+  position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity var(--sg-out) ease-out;
+}
+.dragcard.willsell .sellsig { opacity: 1; transition-duration: var(--sg-in); }
+.dragcard .card.compact .sellsig .cglow.sellglow {
+  opacity: 1; transition: none; transform: scale(calc(1 + var(--sg-line) * 1.18), calc(1 + var(--sg-line) * 0.98)); filter: var(--sg-bloom);
+}
+.dragcard.willsell .card.compact .sellsig .cglow.sellglow { animation: sellpulse var(--sg-pulse) ease-in-out infinite alternate; }
+.sellglow .cglow-rim { background: var(--sg-col); filter: none; }
+@keyframes sellpulse { from { opacity: 1; } to { opacity: var(--sg-low); } }
+@media (prefers-reduced-motion: reduce) { .dragcard.willsell .card.compact .sellsig .cglow.sellglow { animation: none; } }
 /* Magnetic: an electric crackle while a Magnetic card hovers a friendly Mech (.electric, the floating drag
    card) and on the host Mech as it's welded (.electrify — drop + Combinator's End of Turn). PERF: a STATIC
    cyan halo on a ::before whose OPACITY breathes — compositor-only, zero per-frame paint. This was an animated

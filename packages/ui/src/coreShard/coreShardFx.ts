@@ -14,10 +14,13 @@ import { pixiFx } from '../pixiFx';
 import { sfx, type SfxHandle } from '../sfx';
 import { canSpellEdge } from '../spellEdge/spellEdgeFx';
 import { toStage } from '../stage';
-import { CORE_FUEL, type CoreAt, drawShard, drawStir, drawWake, PAIR_GAP, type Pt, type Row, SHARD, shardPose, type Sheets, STIR, stirPose, WAKE, wakePose } from './coreShardDraw';
+import { CORE_FUEL, type CoreAt, drawFeed, drawShard, drawStir, drawWake, FEED, feedPose, PAIR_GAP, type Pt, type Row, SHARD, shardColour, shardPose, type Sheets, STIR, stirPose, WAKE, wakePose } from './coreShardDraw';
+import { type ShardUp, wearFeed } from './shardFeed';
 import { GROW, grown, LEARN, type Learned, makeRoom, playLearned } from './coreCard';
-import { shardMix, stirMix, wakeMix } from './coreShardMix';
+import { feedMix, shardMix, stirMix, wakeMix } from './coreShardMix';
 
+/** A Shard for sale: the box its arch is painted in is this wide in the Shop's own px. */
+const SALE_UNIT = 155.2;
 const UNIT = 134, POOL_MAX = 3, GEMS = 6;
 const URLS = import.meta.glob('./gems/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const art = new Map<string, Texture>();
@@ -85,10 +88,10 @@ const frames = (pose: Pose, ms: number, scale: number): Keyframe[] => {
   return Array.from({ length: n + 1 }, (_, i) => { const p = i === n ? { s: 1, y: 0 } : pose((ms * i) / n); return { scale: p.s.toFixed(4), translate: `0px ${toStage(p.y * scale).toFixed(2)}px` }; });
 };
 
-function start(card: Element, end: number, wait: number, pose: Pose, draw: (o: Sheets, t: number, c: CoreAt, scale: number) => void, mix: Parameters<typeof sfx.coreShard>[1]): boolean {
+function start(card: Element, end: number, wait: number, pose: Pose, draw: (o: Sheets, t: number, c: CoreAt, scale: number) => void, mix: Parameters<typeof sfx.coreShard>[1], sale = false): boolean {
   const follow = canSpellEdge() ? CardFollow.of(card) : null;
   if (!follow) return false;
-  const stage = pool.pop() ?? new CoreStage(), scale = follow.w / UNIT, at: CoreAt = { x: 0, y: 0, s: 1, taunt: false };
+  const stage = pool.pop() ?? new CoreStage(), scale = follow.w / (sale ? SALE_UNIT : UNIT), at: CoreAt = { x: 0, y: 0, s: 1, taunt: false, arch: sale };
   stage.fire.mount(scale);
   let t = -wait, over = false, moved = false;
   const sound: SfxHandle | null = sfx.coreShard(wait, mix);
@@ -101,10 +104,11 @@ function start(card: Element, end: number, wait: number, pose: Pose, draw: (o: S
   const stop = pixiFx.addUpdater((dt) => {
     t += dt / Math.max(0.01, pixiFx.getTimeScale());
     if (t > end) { play.end(); return; }
+    if (sale && !follow.card.isConnected) { play.end(); return; } // bought
     if (t < 0) return;
     if (!moved) { moved = true; follow.own(moveCard(follow.card, frames(pose, end, scale), end, 1)); }
     const { now } = follow.update();
-    at.x = now.x / scale; at.y = now.y / scale; at.s = now.s; at.taunt = follow.card.querySelector('.tframe-img') !== null;
+    at.x = now.x / scale; at.y = now.y / scale; at.s = now.s; at.taunt = !sale && follow.card.querySelector('.tframe-img') !== null;
     stage.begin(); draw(stage.sheets, t, at, scale); stage.commit();
   });
   live.add(play);
@@ -170,6 +174,17 @@ export function playAwakening(card: Element, fed: readonly string[], to: string)
   if (!start(card, WAKE.end, 0, (t) => wakePose(t, six.length), (o, t, c) => drawWake(o, t, six, to, c), wakeMix(six.length))) return null;
   hold(WAKE.slam + 700);
   return WAKE.slam;
+}
+/** The Shop went up a Tier and these Shards for sale give more now (R-FX-SHARD-UP-01): light from the Upgrade button into each, left to right. */
+export function playShardFeeds(ups: readonly { up: ShardUp; card: HTMLElement }[]): void {
+  const btn = document.querySelector('.tvbwrap')?.getBoundingClientRect(), hub = btn && btn.width > 0 ? middle(btn) : null, from: Pt = { x: 0, y: 0 };
+  ups.forEach(({ up, card }, i) => {
+    const wait = i * FEED.step, drawn = start(card, FEED.end, wait, feedPose, (o, t, c, scale) => {
+      if (hub) { from.x = hub.x / scale; from.y = hub.y / scale; }
+      drawFeed(o, t, up.id, hub ? from : null, c);
+    }, i === 0 ? feedMix() : [], true);
+    wearFeed(card, up, URLS[`./gems/${up.id}.webp`], shardColour(up.id), wait, !drawn);
+  });
 }
 /** End every play now: a reset, the hard stop. */
 export function clearCoreShards(): void { for (const p of [...live]) { heardStop.get(p)?.stop(); p.end(); } }

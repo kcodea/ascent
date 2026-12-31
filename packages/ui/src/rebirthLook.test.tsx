@@ -1,18 +1,16 @@
 // @vitest-environment jsdom
 /**
- * REBIRTH look v2 (owner 2026-09-26: "improve rebirth effect? its not noticeable and ugly").
- *  · IDLE: every card with Rebirth (`RB`) carries `.rebirthcard` and the flame crown (`.rebirth-crown`, the
- *    pre-rendered frames of `rebirthCrown.ts`); nothing else does.
+ * REBIRTH (R-REBIRTH-FX-01).
+ *  · IDLE: every card with Rebirth (`RB`) carries `.rebirthcard` and the ember at its foot (`.rebirthlive`, or the
+ *    moving picture `.kwfx-rebirth`, pinned in kwfx/kwfx.test.ts); nothing else does.
  *  · Its death and return are `rebirthReturn/` (R-REBIRTH-FX-01), tested there; here, the beat they play on.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import type { CombatEvent } from '@game/core';
 import { Card, type CardView } from './Card';
 import { mount } from './renderedText.mount';
-import { CROWN_FRAMES, VEIL_BLEED, crownSvg, crownTongues, veilSvg } from './rebirthCrown';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { getRebirthConfig } from './rebirthConfig';
 import { animFor, deathConsequenceLead, rebirthSettleLead, REBIRTH_FORM_MS } from './useCombatReplay';
 import { holdMs } from './choreo/clock';
 import { compileMoments, type Moment } from './choreo/compile';
@@ -24,53 +22,29 @@ const view = (keywords: CardView['keywords']): CardView => ({
   name: 'Exgalloper', cardId: 'dw_exgalloper', tribe: 'beast', attack: 6, health: 6, keywords, text: '**Rebirth.**', tier: 5,
 });
 
-describe('Rebirth idle look', () => {
-  it('a Rebirth card wears .rebirthcard and the flame crown (glow + every flame frame + embers)', () => {
-    const m = mount(<Card card={view(['RB'])} uid="u1" />);
+describe('Rebirth idle look (Held ember)', () => {
+  it.each([[['RB'], false], [['RB', 'T'], true]] as const)('a card with %s holds the ember, on the shield when it has Taunt', (kw, shield) => {
+    const m = mount(<Card card={view([...kw])} uid="u1" />);
     const card = m.container.querySelector('.card')!;
-    expect(card.classList.contains('rebirthcard')).toBe(true);
-    const crown = card.querySelector('.archbox > .rebirth-crown');
-    expect(crown, 'the crown lives in the archbox (the overlay layer, like Ward), not inside the clipped art').not.toBeNull();
-    expect(crown!.classList.contains('shield')).toBe(false);
-    expect(crown!.querySelector('.rbc-glow')).not.toBeNull();
-    expect(crown!.querySelectorAll('.rbc-frame')).toHaveLength(CROWN_FRAMES);
-    expect(crown!.querySelectorAll('.rbc-ember')).toHaveLength(getRebirthConfig().emberCount);
+    expect(card.classList.contains('rebirthcard')).toBe(true); // its death and return look for this
+    const ember = card.querySelector('.archbox > .rebirthlive');
+    expect(ember, 'in the archbox, not inside the clipped art').not.toBeNull();
+    expect(ember!.classList.contains('shield')).toBe(shield);
+    expect(ember!.childElementCount, 'one picture, nothing animating in it').toBe(0);
     m.unmount();
   });
 
-  it('a Taunt Rebirth card gets the SHIELD crown, following the heater frame', () => {
-    const m = mount(<Card card={view(['RB', 'T'])} uid="u3" />);
-    const crown = m.container.querySelector('.rebirth-crown')!;
-    expect(crown.classList.contains('shield')).toBe(true);
-    expect((crown.querySelector('.rbc-frame') as HTMLElement).style.backgroundImage).toContain('--rb-crown-s-0');
-    m.unmount();
-  });
-
-  it('no Rebirth, no crown: Rise keeps its own mist and never borrows the flame', () => {
+  it('no Rebirth, no ember: Rise keeps its own look', () => {
     const m = mount(<Card card={view(['R'])} uid="u2" />);
-    expect(m.container.querySelector('.rebirth-crown')).toBeNull();
+    expect(m.container.querySelector('.rebirthlive, .kwfx-rebirth')).toBeNull();
     expect(m.container.querySelector('.card')!.classList.contains('rebirthcard')).toBe(false);
     expect(m.container.querySelector('.archbox > .riselive')).not.toBeNull();
     m.unmount();
   });
 
-  it('the crown frames are distinct pre-rendered SVGs carrying the tuner colours', () => {
-    const c = { deep: '#112233', hot: '#445566', core: '#778899' };
-    const frames = Array.from({ length: CROWN_FRAMES }, (_, k) => crownSvg(k, c));
-    expect(new Set(frames).size).toBe(CROWN_FRAMES); // each frame flickers to a new shape
-    for (const f of frames) {
-      expect(f.startsWith('<svg')).toBe(true);
-      expect(f).toContain('#112233');
-      expect(f).toContain('#445566');
-      expect(f).toContain('#778899');
-    }
-    expect(crownSvg(0, c)).toBe(crownSvg(0, c)); // seeded: identical every load
-    // Flame height scales every tongue.
-    const a = crownTongues(1, 1), b = crownTongues(1, 1.4);
-    expect(b[0]!.l / a[0]!.l).toBeCloseTo(1.4, 5);
-    // The shield variant is its own silhouette; every frame pre-blurs its edges (no live CSS blur).
-    expect(crownSvg(0, c, 1, 'shield')).not.toBe(crownSvg(0, c, 1, 'oval'));
-    for (const f of frames) expect(f).toContain('feGaussianBlur');
+  it('the old blue fire is gone: no crown, no veil, no blue glow on the frame', () => {
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).not.toMatch(/rebirth-crown|rebirth-veil|--rb-|\.rebirthcard/);
   });
 });
 
@@ -153,23 +127,5 @@ describe('Rebirth 1v1 regression (owner 2026-09-26: "the attack truncated and ha
     const hold = holdMs(attack, reborn, 1) + rebirthSettleLead(reborn, events);
     expect(hold).toBeGreaterThan(REBIRTH_FORM_MS);
     expect(hold).toBeGreaterThanOrEqual(holdMs(attack, shown, 1));
-  });
-});
-
-describe('Rebirth veil edge (R-REBIRTH-VEIL-EDGE-01)', () => {
-  it('the veil image bleeds past the window by VEIL_BLEED, and .rbv bleeds out by the same fraction', () => {
-    // owner 2026-10-24: "rebirth cuts off with a horizontal line". The tongues rooted on the window's edge spill
-    // past it; a viewBox of exactly the window sliced them off in a straight line.
-    const svg = veilSvg({ deep: '#112233', hot: '#445566', core: '#778899' });
-    const vb = /viewBox="([^"]+)"/.exec(svg)![1]!.split(' ').map(Number);
-    expect(VEIL_BLEED).toBeGreaterThanOrEqual(0.15);
-    expect(vb[0]).toBeCloseTo(-100 * VEIL_BLEED, 1);
-    expect(vb[1]).toBeCloseTo(-128 * VEIL_BLEED, 1);
-    expect(vb[2]).toBeCloseTo(100 * (1 + 2 * VEIL_BLEED), 1);
-    expect(vb[3]).toBeCloseTo(128 * (1 + 2 * VEIL_BLEED), 1);
-    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8');
-    const rule = /\.card\.compact \.rebirth-veil \.rbv \{([^}]*)\}/.exec(css)![1]!;
-    expect(rule).toContain(`inset: -${Math.round(VEIL_BLEED * 100)}%`);
-    expect(rule, 'the idle veil still animates opacity only').not.toMatch(/filter|box-shadow/);
   });
 });

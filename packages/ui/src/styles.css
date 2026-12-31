@@ -2457,85 +2457,12 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
 .card.compact.risetint-red .riselive { background-image: url('/kwfx/rise-red-still.webp'); }
 /* The blue (Death's regained Rise) and red (War's Undying Rise) of the Risen Ancients are the same picture in another colour.
    The frame itself is not lit: the picture is the whole look. */
-/* REBIRTH (RB) — SOFT BLUE-WHITE FIRE BURNING ON THE FRAME (owner 2026-09-25: "blue and white fire", a phoenix;
-   2026-09-26: v1's thin rim was "not noticeable and ugly", v2's spiky tongues behind the frame "still really bad …
-   blur it … improve its readability … it should be on top of the card"). Rendered by Card.tsx's `RebirthCrown` in
-   the archbox at z4 — OVER the art (z1) and the gold frame (z3), exactly where Ward's glass shell sits, and UNDER
-   the stat badges (z6) and the gem (z7) — so the fire burns along the top of the frame and the numbers stay clean.
-   Few, large, calm tongues; every edge is PRE-BLURRED inside the SVG frames (rebirthCrown.ts), so nothing blurs live.
-   WHAT IT COSTS: plain divs with static background images (`--rb-crown-N`, `--rb-crown-s-N` for a Taunt shield).
-   Only opacity (the frame cross-fade, the glow breathe) and transform (the frame breathe, the ember rise) animate,
-   with constant keyframe values; the tuner's alphas sit on static wrapper opacities. No paint, no layout per frame.
-   Box = 2.0 × --ccw (rebirthCrown's CROWN_BOX), centred on the portrait. */
-/* REBIRTH VEIL — the over-the-card half of the idle look (owner 2026-09-26: "put it over the card a bit more so it
-   looks closer to rise/ward/execute"): soft blue fire licking up over the portrait's lower edge, inside the clipped
-   art at z2 like Rise's dome, transparent through the middle so the art reads through it. */
-.card.compact .rebirth-veil { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: var(--rb-veil-a, 0.75); }
-/* The oval's art box is OVERFILLED under the gold (--fill), so the veil insets to the VISIBLE window; a Taunt's art
-   box IS its window (clipped to --heater). The image is the pre-blurred `--rb-veil` (rebirthCrown.ts veilSvg). */
-.card.compact.stdframe .rebirth-veil { inset: calc(50% * (1 - 1 / var(--fill, 1))); }
-/* `.rbv` BLEEDS past the window by rebirthCrown's VEIL_BLEED (0.18 of the box per side; the SVG's viewBox carries the
-   same margin), so the bottom tongues' bases + blur fade out on their own instead of being sliced off by the image
-   edge in a straight line across the portrait (owner 2026-10-24). The art's oval / heater clip still trims it,
-   under the gold. Static geometry only; the breathe below stays opacity-only. */
-.card.compact .rebirth-veil .rbv {
-  position: absolute; inset: -18%; background: var(--rb-veil) center / 100% 100% no-repeat;
-  animation: rbveil var(--rb-glow-pulse, 2.4s) ease-in-out infinite; will-change: opacity;
-}
-@keyframes rbveil { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
-/* The frame itself glows blue (a STATIC filter on the frame, never animated). */
-.card.compact.stdframe.rebirthcard .cframe,
-.card.compact.taunt.rebirthcard .tframe {
-  filter: var(--frame-tone) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45))
-          drop-shadow(0 0 3px color-mix(in srgb, var(--rb-a, #6fdcff) 85%, transparent))
-          drop-shadow(0 0 10px color-mix(in srgb, var(--rb-b, #2a5cff) 55%, transparent));
-}
-.card.compact .rebirth-crown {
-  position: absolute; z-index: 4; pointer-events: none;
-  width: calc(var(--ccw) * 2); height: calc(var(--ccw) * 2);
-  left: calc(var(--ccw) * -0.5); top: calc(var(--ccw) * (-0.5 + var(--dy, 0)));
-}
-.card.compact .rebirth-crown .rbc-glow { position: absolute; inset: 0; opacity: var(--rb-glow-a, 0.45); }
-/* A faint blue ring of light on the frame (transparent over the portrait's middle), breathing in opacity. */
-.card.compact .rebirth-crown .rbc-glow::before {
-  content: ''; position: absolute; left: 50%; top: 50%; border-radius: 50%;
-  width: calc(var(--ccw) * 1.08); height: calc(var(--ccw) * 1.26); transform: translate(-50%, -52%);
-  background: radial-gradient(closest-side, transparent 72%, color-mix(in srgb, var(--rb-a, #6fdcff) 55%, transparent) 86%, transparent 100%);
-  animation: rbglow var(--rb-glow-pulse, 2.4s) ease-in-out infinite; will-change: opacity;
-}
-@keyframes rbglow { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
-.card.compact .rebirth-crown .rbc-flames { position: absolute; inset: 0; opacity: var(--rb-crown-a, 1); }
-.card.compact .rebirth-crown .rbc-frame {
-  position: absolute; inset: 0; background: center / 100% 100% no-repeat; opacity: 0;
-  animation: rbflick var(--rb-flicker, 0.9s) linear infinite; will-change: transform, opacity;
-}
-/* Three frames a third of a cycle apart: each fades in (0-10%), holds (10-43%) and fades out (43-53%) over the
-   NEXT frame's full hold, so one frame is always at full strength (a pure cross-fade leaves both half-transparent)
-   while the tongues slowly change shape; the slight scale lets them breathe outward. */
-@keyframes rbflick {
-  0%   { opacity: 0; transform: scale(0.985); }
-  10%  { opacity: 1; }
-  43%  { opacity: 1; transform: scale(1.01); }
-  53%  { opacity: 0; transform: scale(1.02); }
-  100% { opacity: 0; transform: scale(1.02); }
-}
-.card.compact .rebirth-crown .rbc-embers { position: absolute; inset: 0; opacity: var(--rb-ember-a, 0.95); }
-.card.compact .rebirth-crown .rbc-ember {
-  position: absolute; width: var(--rb-ember-size, 5%); aspect-ratio: 1; border-radius: 50%; opacity: 0;
-  background: radial-gradient(circle, var(--rb-core, #f4fdff) 0%, var(--rb-a, #6fdcff) 34%,
-    color-mix(in srgb, var(--rb-b, #2a5cff) 55%, transparent) 60%, transparent 72%);
-  animation: rbember 2.2s ease-out infinite; will-change: transform, opacity;
-}
-@keyframes rbember {
-  0%   { transform: translate(-50%, 0) scale(1); opacity: 0; }
-  12%  { opacity: 1; }
-  100% { transform: translate(calc(-50% + var(--ex, 0%) * 6), -620%) scale(0.35); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .card.compact .rebirth-crown .rbc-frame { animation: none; }
-  .card.compact .rebirth-crown .rbc-frame:first-of-type { opacity: 1; }
-  .card.compact .rebirth-crown .rbc-glow::before, .card.compact .rebirth-crown .rbc-ember, .card.compact .rebirth-veil .rbv { animation: none; }
-}
+/* REBIRTH (RB), "Held ember" (owner 2026-12-31: "make it fit the animation we built"): the ember it comes back from is lit at the foot of
+   the card and white fire licks up both sides from it. A picture drawn by scripts/kwfx/rise-bake.mjs from rebirthLook.mjs, for the oval and
+   for a Taunt shield. `.rebirthlive` is its still: a phone, and any browser until the moving picture is in. The picture is the whole
+   look (the frame itself is not lit) and it is centred on the frame: a shield's frame sits a little lower on the card. */
+.card.compact .rebirthlive { position: absolute; left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); transform: translate(-50%, -50%); pointer-events: none; z-index: 4; background: url('/kwfx/rebirth-still.webp') center / 100% 100% no-repeat; }
+.card.compact .rebirthlive.shield { left: calc(50% - var(--ccw) * 0.0083); top: calc(var(--ccw) * 0.4983); background-image: url('/kwfx/rebirth-shield-still.webp'); }
 /* FLURRY (W) — wind blades swirling the card. A ring stack in the archbox (z2: above the art, below the
    frame — so the swirl orbits AROUND the card), sized to the card width. Rendered by Card.tsx from
    flurryConfig (per-ring inline: diameter inset, the comet conic-gradient + band mask, blur, opacity, spin
@@ -2603,8 +2530,8 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
 .card.compact.risetint-red .kwfx-rise { background-image: var(--kwfx-rise-red, url('/kwfx/rise-red.avif')); }
 .card.compact .kwfx-flurry { z-index: 2; background-image: var(--kwfx-flurry, url('/kwfx/flurry.avif')); }
 .card.compact .kwfx-execute { left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); z-index: 4; background-image: var(--kwfx-execute, url('/kwfx/execute.avif')); }
-.card.compact .kwfx-rebirth { z-index: 4; top: calc(var(--ccw) * (0.5 + var(--dy, 0))); background-image: var(--kwfx-rebirth, url('/kwfx/rebirth.avif')); }
-.card.compact .kwfx-rebirth.shield { background-image: var(--kwfx-rebirth-shield, url('/kwfx/rebirth-shield.avif')); }
+.card.compact .kwfx-rebirth { left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); z-index: 4; background-image: var(--kwfx-rebirth, url('/kwfx/rebirth.avif')); }
+.card.compact .kwfx-rebirth.shield { left: calc(50% - var(--ccw) * 0.0083); top: calc(var(--ccw) * 0.4983); background-image: var(--kwfx-rebirth-shield, url('/kwfx/rebirth-shield.avif')); }
 /* STILL while the board is covered by a full-screen choice (Discover, Runeforge, an Ancient's offer, a scouted board:
    Recruit's `body.modalup`), on a menu board that is not pointed at, and for reduced motion. The cards INSIDE the
    overlay are not under `.app .zone`, so their auras keep playing. Named subjects only, never a universal one. */
@@ -4101,9 +4028,9 @@ body.modalup .app { z-index: auto; }
    it sits on the same line; PNG art fills it, an SVG glyph inherits the title's accent colour. */
 .kwbox-ico { flex: none; width: 13px; height: 13px; display: inline-flex; }
 .kwbox-ico img, .kwbox-ico svg { width: 100%; height: 100%; object-fit: contain; display: block; }
-/* Rebirth's pill reads in its blue-and-white fire colours (owner 2026-09-25). */
-.kwbox[data-kw="rebirth"] .kwbox-name { color: var(--rb-a, #9fe6ff); }
-.kwbox[data-kw="rebirth"] { border-color: color-mix(in srgb, var(--rb-b, #2350e6) 60%, #000); }
+/* Rebirth's pill reads in its white fire's colours (owner 2026-12-31). */
+.kwbox[data-kw="rebirth"] .kwbox-name { color: #ecf2ff; }
+.kwbox[data-kw="rebirth"] { border-color: color-mix(in srgb, #9fb8ff 60%, #000); }
 .kwbox-def { margin-top: 2px; }
 /* The source name flexes + ellipsizes if a name is unusually long; the +atk/+hp amount never clips. */
 .ib-src { font-family: var(--font-ui); font-weight: 700; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -6349,8 +6276,8 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
 }
 /* While its pieces are drawn, the fallen card is not; the Shop's new body waits for its landing. */
 .unit.dying[data-riseout] .card, .rbpreview-unit[data-riseout] .card, .shopdestroy-ghost[data-riseout], [data-risewait] { visibility: hidden !important; }
-/* A burning Rebirth's crown and veil go out with the card's own fade, never in one frame. */
-[data-rebirthout] :is(.rebirth-crown, .rebirth-veil, .kwfx-rebirth) { visibility: visible !important; }
+/* A burning Rebirth's ember goes out with the card's own fade, never in one frame. */
+[data-rebirthout] :is(.rebirthlive, .kwfx-rebirth) { visibility: visible !important; }
 @media (prefers-reduced-motion: reduce) { .unit.reborn .card { animation: none; } }
 
 /* Divine Shield gain + break are now the Pixi shield bubble's form-in / break burst (pixiFx) — the old

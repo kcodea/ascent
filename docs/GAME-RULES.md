@@ -3557,8 +3557,8 @@ a Rise-vs-Rebirth parity fixture whose flow of deaths, returns and Avenge payout
   (Rebirth spent), counters — with a fresh uid for the departure diff; Rise's `onRise` payout does not fire.
 - **Snapshot fidelity:** a Rebirth granted mid-combat is a plain `keyword` event, folded into the SoC board like
   any keyword grant.
-- **Presentation:** the return reuses the Rise beat and FX (`reborn { rebirth: true }`; the Card's Rise dome and
-  the `rise` glyph) as PLACEHOLDERS until the owner authors a Rebirth cue.
+- **Presentation:** the return uses the Rise beat (`reborn { rebirth: true }`) with its own white fire. A living Rebirth card holds the
+  ember it comes back from at the foot of its frame, in the same white (R-REBIRTH-FX-01, owner 2026-12-31).
 
 ---
 

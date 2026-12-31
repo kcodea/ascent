@@ -414,11 +414,10 @@ export function StatusBar() {
    * minion … the first equip / going from 0→1 equipment, or when equipment is swapped in the slot."*
    *
    * So it keys on the Equipment ID CURRENTLY SHOWN, and nothing else. A second Alchemist Frank leaves that id
-   * unchanged and is silent — which lands in the same place as the equip cue's own gate (`holdsEquipment`),
-   * but for a different reason and by a different route: that one asks "did you acquire something?", this one
-   * asks "did the picture change?". They agree on a duplicate Frank and disagree elsewhere — swapping the rail
-   * to an Equipment you already held acquires nothing, yet the art changes, so the sheen plays and the equip
-   * burst does not. Keeping them separate is what makes both correct.
+   * unchanged, so there is no sweep, though the equip burst does play (R-FX-EQUIP-COPY-01: the copy adds a charge).
+   * The two ask different questions: the burst "did a minion equip something?", this one "did the picture change?".
+   * Swapping the rail to an Equipment you already held is the other way round: the sheen plays and the burst does
+   * not. Keeping them separate is what makes both correct.
    *
    * The Start-of-Turn rebuild is silent for the same reason: same id, same picture.
    *

@@ -521,7 +521,7 @@ export const ECONOMY_RULES: GameRule[] = [
       { kind: "owner-chat", ref: "Claude Code session, 2026-12-15 (the two follow-up choices)", quote: "1 per copy on board; Leash can't pick its own minion" },
       { kind: "code", ref: "packages/sim/src/equipment.ts grantEquipment (grants), equipmentCapacityOf; packages/sim/src/equipmentAim.ts neverItsGranter; packages/content/src/equipment.ts LEASH" },
     ],
-    currentBehaviour: "Conforms from 2026-12-15. Before, copies collapsed into one entry with one charge. Builder readings the owner has not confirmed: two Houndmasters cannot Leash each other; a body put on the board by a Swap adds a charge, since its Equip fires; the equip animation still does not replay for a plain duplicate (owner 2026-08-28).",
+    currentBehaviour: "Conforms from 2026-12-15. Before, copies collapsed into one entry with one charge. Builder readings the owner has not confirmed: two Houndmasters cannot Leash each other; a body put on the board by a Swap adds a charge, since its Equip fires. The equip effect plays for every copy since 2026-12-30 (R-FX-EQUIP-COPY-01).",
     contentIds: ["e3_frank", "b2_houndmaster", "sp_tuneup"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/equipment.test.ts", "packages/sim/src/cascadesBeasts.test.ts"], lastVerifiedAt: "2026-12-15" },
   },

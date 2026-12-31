@@ -2478,6 +2478,25 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/oonaLob/lob.test.ts', 'packages/ui/src/choreo/oonaBanana.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
+    id: 'R-FX-EQUIP-COPY-01',
+    title: 'Every Equip minion you play plays the equip effect, even when you already hold its Equipment',
+    statement:
+      'Whenever a minion lands on your board in the Shop and its Equip fires, the equip effect and sound play once, on that minion and on the Equipment slot. '
+      + 'It does not matter whether you already hold that Equipment, or whether either copy is Gilded. The Start of Turn re-equip still plays once per Equipment, not once per copy. '
+      + 'A rune that hands you an Equipment you already hold adds nothing and plays nothing. The sweep of light over the slot\'s picture still plays only when the picture changes.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, Ascent project chat, 2026-12-30', quote: 'i noticed that if you have an euqipment equippied, playing a second of the sameequip minion doesnt trigger the equipment effect [...] it should' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-15 (each copy is a charge, so a copy is never nothing)', quote: 'playing more equipment minions of equipment already equipped adds a charge to it.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts fireEquip; packages/sim/src/reducer.ts runeEquip; packages/ui/src/Recruit.tsx (the equip cue effect)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-30. It replaces the owner ruling of 2026-08-28 that a duplicate is silent, made when a duplicate added no charge. The tests pin the cue the screen plays from, not the picture.',
+    contentIds: ['e3_frank'],
+    example: 'You hold a Bloodpot from one Alchemist Frank and play a second: Frank and the slot flare and clang as they did for the first, and the Bloodpot goes to 2 charges.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/equipment.test.ts', 'packages/sim/src/swapEquips.test.ts', 'packages/sim/src/dragonRunes1007.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
     id: 'R-FX-FLASHOVER-FUSE-03',
     title: 'Flashover\'s fuse burns in the same fight it evolves in, and on Flashover itself',
     statement:

@@ -45,7 +45,7 @@ import { receiveLinkEnd, receiveLinkGain } from './duosLinks';
 import { duosCatchFromMate, duosListen, duosOnGild, duosOnPassed, duosOnSoldHandMeDowns, duosSaleShouldPass } from './duosRunes';
 import { runTallyUnions, tribeUnionKey, tribeUnionPlaysOf } from './runTally';
 import { REVELER_IDS, RUNE_INDEX, CARD_INDEX, EQUIPMENT_INDEX, STAR_DESTROYER, equipmentOf, forkedCardId, recurringEotOwner, season1ForkBase, type EquipmentDefinition } from '@game/content';
-import { equipIsNews, equipmentParams as equipmentParamsFor, grantEquipment as grantEquipmentToPlayer, armCalibration, unusedEquipmentCount } from './equipment';
+import { equipmentParams as equipmentParamsFor, grantEquipment as grantEquipmentToPlayer, armCalibration, unusedEquipmentCount } from './equipment';
 import { currentCollector } from './activeCollector';
 import { alignmentOf } from './alignment';
 import { lobbyOpponentBoard } from './lobby/runLobby';
@@ -19407,11 +19407,12 @@ function withPlayTrigger(ctx: RecruitContext, played: BoardCard, effect: EffectD
 }
 
 /**
- * EQUIP — the body's `on: 'equip'` effects: grant its Equipment to the player, and stamp the `equip` cue when what the
- * player holds changes (`equipIsNews`). The single path for a body ARRIVING on the board in the Shop with its Equip:
+ * EQUIP — the body's `on: 'equip'` effects: grant its Equipment to the player, and stamp the `equip` cue. The cue plays
+ * for EVERY copy (R-FX-EQUIP-COPY-01, owner 2026-12-30): each one adds a charge (R-EQUIP-COPIES-01), so none is a
+ * no-op. That replaces the 2026-08-28 "a duplicate is silent" ruling, made when a duplicate added nothing. The single path for a body ARRIVING on the board in the Shop with its Equip:
  * a play from hand (`playCard`) and a Swap (`swapWithTavern`: Darah's Swap and the Displacement spell, owner ruling
- * 2026-11-30 "swapping in an equip minion should equip the equipment", R-EQUIP-SWAP-01). Idempotent on the grant (a
- * duplicate collapses into the held entry), so a body that re-enters never double-grants or re-announces.
+ * 2026-11-30 "swapping in an equip minion should equip the equipment", R-EQUIP-SWAP-01). A duplicate collapses into
+ * the held entry and adds its charge there.
  */
 export function fireEquip(ctx: RecruitContext, played: BoardCard): void {
   const def = CARD_INDEX[played.cardId];
@@ -19420,10 +19421,6 @@ export function fireEquip(ctx: RecruitContext, played: BoardCard): void {
     if (effect.on !== 'equip') continue;
     const fn = RECRUIT_FACTORIES[effect.do];
     if (!fn) continue;
-    // Asked BEFORE the grant, because the grant is what makes it true. See `equipIsNews` for the two rulings
-    // behind it: a duplicate adds nothing and is silent, but a GILDED source over a plain entry upgrades what
-    // sits in the slot and is announced (owner 2026-08-29).
-    const isNews = equipIsNews(ctx.state, str(effect.params?.equipmentId), !!played.golden);
     withRecruitTrigger(
       ctx,
       {
@@ -19436,12 +19433,10 @@ export function fireEquip(ctx: RecruitContext, played: BoardCard): void {
       () => { fn(ctx, played, effect.params ?? {}, { minion: played }); },
     );
     const granted = EQUIPMENT_INDEX[str(effect.params?.equipmentId)];
-    if (isNews) {
-      stampEquipFx(ctx.state, {
-        kind: 'equip', uid: played.uid, cardId: played.cardId,
-        ...(granted ? { equipmentId: granted.id } : {}),
-      });
-    }
+    stampEquipFx(ctx.state, {
+      kind: 'equip', uid: played.uid, cardId: played.cardId,
+      ...(granted ? { equipmentId: granted.id } : {}),
+    });
   }
 }
 

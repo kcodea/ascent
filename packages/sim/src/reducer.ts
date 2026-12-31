@@ -77,7 +77,7 @@ import { discoverOptionCount, hazardPayTurnStart, lateBloomerOnUpgrade, loyalCus
 import { spellFizzles } from './spellFizzle';
 import { godRuneBlocked } from './godMode';
 import { buyStarform, fireStarformGainRemainder, starformFollowShopBuff, starformRefreshTick, starformSnapshot, starformSoulScriptBake, starformSpellAimsToken, starformStandIn, withStarformPinned, buffStarform, createStarform, hasStarform } from './starform';
-import { syncStarDestroyer, overchargeFree, consumeCalibration, equipmentPermanentlyAmplified, equipmentAmplifiedByAura, quickReleaseApplies, grantRuneEquipment, equipIsNews } from './equipment';
+import { syncStarDestroyer, overchargeFree, consumeCalibration, equipmentPermanentlyAmplified, equipmentAmplifiedByAura, quickReleaseApplies, grantRuneEquipment, holdsEquipment } from './equipment';
 import { fireOnBuyWatchers, tribesPlayedThisTurn, fireHandCardEcho, syncSoulFurnace, GEM_STAR_CAP, syncUnity, isTribeNatural, syncRunTribes, stampRunTribes } from './recruit';
 import { HAUNTED_HAND_CAP, runTribesInOrder } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { withWhisperMult, spendNextSpellCharge, spendLastCall, endOfTurnRepeats, stampEpicFire } from './recruit';
@@ -8760,10 +8760,10 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       const list = (s.runeEquipment ??= []);
       if (!list.some((x) => x.equipmentId === r.equipmentId)) list.push({ runeId: def.id, equipmentId: r.equipmentId });
       // THE EQUIP ANIMATION (owner ruling 2026-10-07: "the same animation that an equip unit uses"): the full
-      // `equip` cue, gated by the same "does what you hold change" rule a minion's equip uses (`equipIsNews`), so a
-      // second copy of the rune is silent. The rune has no body: the cue names the RUNE and the UI starts the
+      // `equip` cue. Unlike a minion's, a rune's grant of an Equipment you already hold adds nothing (no charge), so
+      // it is silent. The rune has no body: the cue names the RUNE and the UI starts the
       // animation from its badge in the rune rack.
-      const news = equipIsNews(s, r.equipmentId, false);
+      const news = !holdsEquipment(s, r.equipmentId);
       grantRuneEquipment(s, def.id, r.equipmentId);
       if (news) stampEquipFx(s, { kind: 'equip', uid: `rune:${def.id}`, cardId: def.id, equipmentId: r.equipmentId, runeId: def.id });
       break;

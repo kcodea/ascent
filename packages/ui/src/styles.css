@@ -16398,6 +16398,13 @@ body.playline-preview .playline-guides { display: block; }
 .card.learning { z-index: 30 !important; }
 .corelearn i { font-style: normal; font-weight: 900; font-size: 1.25em; color: #fff; }
 .card.fromcore { z-index: 400 !important; pointer-events: none; }
+/* THE SHOP WENT UP A TIER: a Shard for sale fills with its own colour in its window, and its new number stands on it (R-FX-SHARD-UP-01). */
+.shardfed { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.shardfed > i { position: absolute; inset: 0; will-change: translate, opacity; background: linear-gradient(#fff, color-mix(in srgb, var(--fed) 80%, transparent) 4%, color-mix(in srgb, var(--fed) 35%, transparent) 55%, color-mix(in srgb, var(--fed) 60%, transparent)); opacity: 0; }
+.shardfed > span { position: absolute; top: 0; left: 50%; height: 100%; aspect-ratio: 1; margin-left: calc(var(--ccw, 100px) * -0.4991); will-change: scale; }
+.shardfed img { position: absolute; height: auto; aspect-ratio: 1; opacity: 0; will-change: opacity; }
+.shardfed .lit { filter: brightness(2.6); }
+.shardfed-n { position: absolute; left: 0; right: 0; top: 63%; z-index: 6; text-align: center; pointer-events: none; white-space: nowrap; opacity: 0; will-change: scale, opacity; font-family: var(--font-ui); font-weight: 800; font-size: calc(var(--ccw, 100px) * 0.24); line-height: 1; color: #fff; --ol-r: calc(var(--ccw, 100px) * 0.028); --ol-c: #08131f; --ol-ring: var(--ol-r) 0 0 var(--ol-c), calc(var(--ol-r) * 0.9239) calc(var(--ol-r) * 0.3827) 0 var(--ol-c), calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * 0.7071) 0 var(--ol-c), calc(var(--ol-r) * 0.3827) calc(var(--ol-r) * 0.9239) 0 var(--ol-c), 0 var(--ol-r) 0 var(--ol-c), calc(var(--ol-r) * -0.3827) calc(var(--ol-r) * 0.9239) 0 var(--ol-c), calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * 0.7071) 0 var(--ol-c), calc(var(--ol-r) * -0.9239) calc(var(--ol-r) * 0.3827) 0 var(--ol-c), calc(var(--ol-r) * -1) 0 0 var(--ol-c), calc(var(--ol-r) * -0.9239) calc(var(--ol-r) * -0.3827) 0 var(--ol-c), calc(var(--ol-r) * -0.7071) calc(var(--ol-r) * -0.7071) 0 var(--ol-c), calc(var(--ol-r) * -0.3827) calc(var(--ol-r) * -0.9239) 0 var(--ol-c), 0 calc(var(--ol-r) * -1) 0 var(--ol-c), calc(var(--ol-r) * 0.3827) calc(var(--ol-r) * -0.9239) 0 var(--ol-c), calc(var(--ol-r) * 0.7071) calc(var(--ol-r) * -0.7071) 0 var(--ol-c), calc(var(--ol-r) * 0.9239) calc(var(--ol-r) * -0.3827) 0 var(--ol-c); text-shadow: var(--ol-ring); }
 .card.compact.showtext.fablecard .drawer .desc b { color: #ffcf6e; } /* Fable's own gold, not Neutral's grey */
 .card.compact.showtext.corecard .drawer .desc b { color: #8ff0be; } /* the Core's own green, not Neutral's grey */
 
@@ -16419,7 +16426,6 @@ body.playline-preview .playline-guides { display: block; }
 .cshard-pop { position: fixed; z-index: 461; width: max-content; max-width: 250px; transform: translateX(-50%); pointer-events: none; animation: cshard-pop 0.12s ease-out; }
 @keyframes cshard-pop { from { opacity: 0; } }
 .coreshards.many { flex-wrap: wrap; width: calc(var(--ccw, 100px) * 1.2); }
-.unit.foe .card:not(.plated) .coreshards { top: calc(100% + var(--ccw, 100px) * 0.1); }
 .card.plated.corecard .plate-tribe { display: none; } /* the Core has no type */
 .cshard { position: relative; flex: none; box-sizing: border-box; width: calc(var(--ccw, 100px) * 0.215); height: calc(var(--ccw, 100px) * 0.215); border-radius: 50%; border: max(1px, calc(var(--ccw, 100px) * 0.014)) solid #d9a441; background: #0b1730; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
 .cshard img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }

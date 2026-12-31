@@ -107,7 +107,7 @@ const SELF_EXCLUDING: Record<string, Exclusion> = {
   onOrbitBuffShop: 'buffs SHOP OFFERS, which are a different zone from the board the source sits on',
   onOtherDemonConsumeEcho: 'the consuming Demon arrives in the payload; the shop minion consumed is the target',
   onSpellCastPlayRubiesSelfAndRandomTribe: 'recruit casts the printed self Ruby explicitly, then draws the "2 other" from '
-    + '`othersOnBoard(state, self, …)` — the R-TARGET-03 pool, which never contains the source (Livewire, 2026-09-18)',
+    + '`othersOnBoard(state, self, …)` — the R-TARGET-03 pool, which never contains the source (Livewire, 2026-09-18); the combat half filters `m !== self` (driven in livewireCombat.test.ts)',
   rubySelfCastPerOtherRuby: 'the scan in `playRubyOn` skips `m === target`, so a Ruby landing on Double '
     + 'Trouble itself never triggers it — and its own payout goes through `applyRubyStats` (stats only, no '
     + 'watchers), so a SECOND Trouble cannot see it either. Both halves of the owner ruling',

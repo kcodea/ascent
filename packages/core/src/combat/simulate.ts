@@ -2799,11 +2799,13 @@ export function simulate(
           if (pick) ctx.buff(pick, DRAGON_RUNES_BASIC.spellFedScales.attack, DRAGON_RUNES_BASIC.spellFedScales.health, 'Spell-Fed Scales');
         }
       }
-      // BOARD: the living bodies' own factories (permanent self-growth), in board order.
+      // BOARD: the living bodies' own factories (Goldilox's permanent self-growth, Livewire's Rubies), in board order.
       for (const m of living(side)) {
         for (const eff of m.effects) {
-          if (eff.on !== 'spellCast' || eff.do !== 'shopSpellCastGrowSelf') continue;
-          FACTORIES[eff.do]?.(ctx, m, eff.params ?? {}, { side, spellId });
+          if (eff.on !== 'spellCast') continue;
+          if (eff.do === 'shopSpellCastGrowSelf') FACTORIES[eff.do]?.(ctx, m, eff.params ?? {}, { side, spellId });
+          // LIVEWIRE (R-LIVEWIRE-COMBAT-01, owner 2026-12-31): the same Shop-spell test; Rubies on itself and 2 others.
+          else if (eff.do === 'onSpellCastPlayRubiesSelfAndRandomTribe') withEffect(m, eff, () => FACTORIES[eff.do]?.(ctx, m, eff.params ?? {}, { side, spellId }));
         }
       }
       // HAND: "Gains 2x while in hand" — the hand card grows through `buffHand`, which is permanent (R-HAND-02),
@@ -3935,7 +3937,8 @@ export function simulate(
   // --- Mid-combat ascension (Tara → Taragosa, Spirit Pup → Spirit Worgen): when a minion crosses its
   // threshold it transforms IN PLACE at the next clean beat — swapping to its ascend form's identity + effects
   // and gaining the new form's keywords, while KEEPING its current stats/buffs — and emits an `ascend` event
-  // for the UI to animate. Queued (not applied mid-buff/mid-attack) so the swap lands between actions. ---
+  // for the UI to animate. Queued (not applied mid-buff/mid-attack) so the swap lands between actions; the gap
+  // between a Flurry's two swings is one of those moments (R-EVOLVE-FLURRY-01). ---
   const pendingAscensions: { minion: Minion; into: string }[] = [];
   function queueAscension(minion: Minion, into: string): void {
     if (minion.cardId === into || pendingAscensions.some((p) => p.minion === minion)) return;
@@ -5756,6 +5759,12 @@ export function simulate(
       // its own clean beat: never inside swing 2's lunge. Swing 2 then goes (if the Flurry minion still lives).
       if (s > 0) flushAfterSwing(); // the first swing's "after it attacks" reactions land before the second swing
       if (s > 0 && pendingAttackOnSummon.some((q) => q.summon || q.interrupts)) flushImmediateAttacks(true);
+      // AN EVOLVE EARNED BY THE FIRST SWING HAPPENS NOW (owner 2026-12-31, R-EVOLVE-FLURRY-01: "evolve should happen
+      // mid-flurry attack and effects should take hold then as well, not after a flurry's double attack"). Every queued
+      // transform lands here, whoever earned it, so the second swing is made with (and into) the new forms. Only between
+      // the swings of the outermost attack: a nested Flurry (an "attacks immediately" body inside another's wind-up)
+      // must not transform a minion whose own swing is still under way; it is flushed as soon as that swing settles.
+      if (s > 0 && afterSwingFrames.length === 1) flushAscensions();
       if (attacker.dead || attacker.health <= 0) break;
       if (risesOf(attacker) !== risesAtStart) break; // it died and rose during this exchange
       let target = chooseTarget(defenderSide);

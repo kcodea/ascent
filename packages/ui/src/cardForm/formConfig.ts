@@ -27,11 +27,12 @@ export const BUILDS = {
   hand: { ...BASE, line: LINE, sparks: { ...SPARKS, amt: 0.15 }, motes: MOTES, smoke: { amt: 0.95, reach: 1.25, wild: 0.05, end: 730 } },
   /** The Triple Reward. */
   reward: { ...BASE, line: LINE, sparks: SPARKS, dust: DUST, motes: MOTES, smoke: SMOKE },
-  /** The plate a minion leaves behind as it drops onto the board. */
+  /** The plate a minion leaves behind as it drops onto the board. Mike, once he had played with it in the game (2026-12-30, 10:57 PM ET): the
+   *  plate goes at once, and smoke is what is left. */
   drop: {
-    ...BASE, edge: 1.9, detail: 2.5, art: 40, artMs: 170, speed: 0.9, glow: { ...GLOW, at: -35 }, settle: { amt: 0.45, spd: 1.05, at: 35 },
+    ...BASE, edge: 1.9, detail: 2.5, art: 0, artMs: 10, speed: 0.9, glow: { ...GLOW, at: -35 }, settle: { amt: 0.45, spd: 1.05, at: 35 },
     dust: { amt: 0.25, size: 0.4, reach: 1.25, fade: 235 }, motes: { ...MOTES, amt: 0.8, reach: 1.65 },
-    smoke: { amt: 0.65, spd: 1.85, reach: 1.15, wind: 0.05, dir: -55, wild: 0.05, end: 865, fade: 315 },
+    smoke: { amt: 1.35, spd: 1.85, at: -90, reach: 1.15, wind: 0.05, dir: -55, wild: 0.05, end: 865, fade: 315 },
   },
   /** A spell cast with no target. */
   cast: { ...BASE, light: { amt: 0.4, spd: 1.15 }, line: { ...LINE, amt: 0.05 }, pulse: { amt: 0.1, size: 2.2 }, sparks: SPARKS, dust: DUST, motes: MOTES, smoke: { ...SMOKE, amt: 0.1 } },

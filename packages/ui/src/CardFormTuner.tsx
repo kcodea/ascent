@@ -23,7 +23,7 @@ function controls(): Control[] {
     { key: 'way', label: 'Center outward', kind: 'toggle', onValue: 1, offValue: 0, group: 'Picture', hint: 'On, the middle of the card comes or goes first. Off, the edges do.', min: 0, max: 1, step: 1 },
     { key: 'edge', label: 'Edge light', unit: '%', group: 'Picture', hint: 'How bright the burning edge is. At 0 there is no lit edge.', min: 0, max: 200, step: 5 },
     { key: 'art', label: 'Art starts', unit: 'ms', group: 'Picture', hint: 'When the picture starts to come or go.', min: 0, max: 600, step: 5 },
-    { key: 'artMs', label: 'Art fade', unit: 'ms', group: 'Picture', hint: 'How long the picture takes to come or go.', min: 30, max: 800, step: 5 },
+    { key: 'artMs', label: 'Art fade', unit: 'ms', group: 'Picture', hint: 'How long the picture takes to come or go.', min: 10, max: 800, step: 5 },
     { key: 'speed', label: 'Overall speed', unit: '%', group: 'Picture', hint: 'How fast all of it plays.', min: 40, max: 250, step: 5 },
   ];
   for (const p of PARTS) {

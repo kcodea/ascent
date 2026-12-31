@@ -67,12 +67,12 @@ const seen = (el: HTMLElement): boolean => el.style.opacity === '' && !/mask/.te
 describe('the builds', () => {
   it('each moment is as he sent it', () => {
     expect(BUILDS.hand).toMatchObject({ way: 'out', edge: 1.25, art: 100, artMs: 195, speed: 1, smoke: { amt: 0.95, reach: 1.25, wild: 0.05, end: 730 } });
-    expect(BUILDS.drop).toMatchObject({ way: 'out', edge: 1.9, detail: 2.5, art: 40, artMs: 170, speed: 0.9, smoke: { end: 865, fade: 315, dir: -55 } });
+    expect(BUILDS.drop).toMatchObject({ way: 'out', edge: 1.9, detail: 2.5, art: 0, artMs: 10, speed: 0.9, smoke: { amt: 1.35, at: -90, end: 865, fade: 315, dir: -55 } });
     expect(BUILDS.aimed).toMatchObject({ way: 'in', edge: 2, pulse: { amt: 0.1, size: 2.2 } });
     expect(BUILDS.whisper).toEqual(BUILDS.aimed);
     expect(BUILDS.pass).toMatchObject({ way: 'in', edge: 1.85, pulse: { amt: 0.15 } });
     expect(formMs()).toBeCloseTo(295); // "art starts 100 ms, art fade 195 ms"
-    expect(burnMs('drop')).toBeCloseTo((40 + 170) / 0.9);
+    expect(burnMs('drop')).toBeCloseTo(10 / 0.9);
   });
   it('a card that forms ends all there, one that burns ends all gone, and no light is left at the end', () => {
     for (const [names, dir, end] of [[INTO, 1, ALL], [AWAY, -1, NOTHING]] as const) for (const n of names) {

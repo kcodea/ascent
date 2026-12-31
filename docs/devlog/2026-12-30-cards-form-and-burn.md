@@ -21,3 +21,4 @@ plays them, and replaces four effects that did the same job: `plateCoalesce`, `c
 - DEV "Card Effects" panel (`CardFormTuner.tsx`, `cardForm/formTune.ts`): the page's builder inside the game, one build per moment, live on the
   next card. "Play it again" repeats the last drop or plays the moment on a hand card, Slow motion slows the effects and the drop together, and
   "Copy my builds" copies the same list the page does. Players always get `BUILDS`.
+- 2026-12-30, 10:57 PM ET: the drop was retuned after he played with it. The plate now goes at once (art 0 / 10 ms) and thicker smoke, starting 90 ms early, is what is left.

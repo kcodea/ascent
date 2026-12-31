@@ -42,7 +42,7 @@ describe('the Card Effects panel', () => {
   it('copies in the words of his page', () => {
     const drop = listBuilds().split('\n').find((l) => l.startsWith('Drop a minion: '))!;
     expect(drop).toContain('Center outward (edge light 190%, detail 250%)');
-    expect(drop).toContain('smoke (strength 65%, speed 185%, reach 115%, wind 5%, wind direction -55°, randomness 5%, end 865 ms, fade out 315 ms)');
-    expect(drop).toContain('Overall speed 90%, art starts 40 ms, art fade 170 ms.');
+    expect(drop).toContain('smoke (strength 135%, speed 185%, start -90 ms, reach 115%, wind 5%, wind direction -55°, randomness 5%, end 865 ms, fade out 315 ms)');
+    expect(drop).toContain('Overall speed 90%, art starts 0 ms, art fade 10 ms.');
   });
 });

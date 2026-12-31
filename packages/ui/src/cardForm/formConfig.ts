@@ -29,13 +29,12 @@ export const BUILDS = {
   hand: { ...BASE, line: LINE, sparks: { ...SPARKS, amt: 0.15 }, motes: MOTES, smoke: { amt: 0.95, reach: 1.25, wild: 0.05, end: 730 } },
   /** The Triple Reward. */
   reward: { ...BASE, line: LINE, sparks: SPARKS, dust: DUST, motes: MOTES, smoke: SMOKE },
-  /** The plate a minion leaves behind as it drops onto the board. It goes almost at once, and smoke is what is left. His list
-   *  says detail 250%, but the panel drew this way round at 195%, which is what he saw and kept. Then, 2:04 AM
-   *  ET on 12-31: all its light 20% softer, off a card shape 20% smaller. */
+  /** The plate a minion leaves behind as it drops onto the board. It goes almost at once, and smoke is what is left. His own
+   *  numbers from the panel, 10:02 AM ET on 12-31. `body`: its light comes off a card shape 20% smaller, as he asked. */
   drop: {
     ...BASE, way: 'in', edge: 1.52, art: 0, artMs: 65, speed: 0.9, body: 0.8, light: { amt: 0.16 }, glow: { ...GLOW, amt: 0.92, at: -35 }, settle: { amt: 0.45, spd: 1.05, at: 35 },
-    dust: { amt: 0.2, size: 0.4, reach: 1.25, fade: 235 }, motes: { ...MOTES, amt: 0.64, reach: 1.65 },
-    smoke: { amt: 1.08, spd: 1.85, at: -90, reach: 1.15, wind: 0.05, dir: -55, wild: 0.05, end: 865, fade: 315 },
+    sparks: { amt: 1.7, size: 0.8 }, dust: { amt: 0.2, size: 0.4, reach: 1.25, fade: 235 }, motes: { ...MOTES, amt: 0.95, reach: 1.65 },
+    smoke: { amt: 0.95, spd: 2.3, at: -90, reach: 1.15, wind: 0.05, dir: -55, wild: 0.05, end: 865, fade: 315 },
   },
   /** A spell cast with no target. */
   cast: { ...BASE, art: 0, artMs: 205, light: { amt: 0.4, spd: 1.15 }, line: { ...LINE, amt: 0.05 }, pulse: { amt: 0.1, size: 2.2 }, sparks: SPARKS, dust: DUST, motes: MOTES, smoke: { ...SMOKE, amt: 0.1 } },

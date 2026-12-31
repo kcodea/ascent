@@ -67,7 +67,7 @@ const seen = (el: HTMLElement): boolean => el.style.opacity === '' && !/mask/.te
 describe('the builds', () => {
   it('each moment is as he sent it', () => {
     expect(BUILDS.hand).toMatchObject({ way: 'out', edge: 1.25, art: 100, artMs: 195, speed: 1, smoke: { amt: 0.95, reach: 1.25, wild: 0.05, end: 730 } });
-    expect(BUILDS.drop).toMatchObject({ way: 'in', edge: 1.52, detail: 1.95, art: 0, artMs: 65, speed: 0.9, body: 0.8, smoke: { amt: 1.08, at: -90, end: 865, fade: 315, dir: -55 } });
+    expect(BUILDS.drop).toMatchObject({ way: 'in', edge: 1.52, detail: 1.95, art: 0, artMs: 65, speed: 0.9, body: 0.8, sparks: { amt: 1.7 }, smoke: { amt: 0.95, spd: 2.3, at: -90, end: 865, fade: 315, dir: -55 } });
     expect(BUILDS.aimed).toMatchObject({ way: 'in', edge: 2, art: 0, artMs: 150, pulse: { amt: 0.1, size: 2.2 } });
     expect(BUILDS.whisper).toEqual({ ...BUILDS.aimed, art: 100, artMs: 195 });
     expect(BUILDS.pass).toMatchObject({ way: 'in', edge: 1.85, pulse: { amt: 0.15 } });

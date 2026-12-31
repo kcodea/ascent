@@ -35,3 +35,8 @@ plays them, and replaces four effects that did the same job: `plateCoalesce`, `c
 - Everything that plays the def follows: shop rearranges, Refresh, combat summons, hits, Duos tag-ins. Dust that used to pass over the
   neighbouring minions now passes behind them.
 - A card taking a Versus room seat has no canvas behind it, so it keeps the old look in its own def, `landing-dust-room`.
+
+## The final drop (2026-12-31, 10:02 AM ET)
+
+- The owner re-tuned the drop in the panel: sparks are back (170%), more slow motes, and a softer, faster smoke. The other seven builds are
+  unchanged from the night before. "pr and merge all this".

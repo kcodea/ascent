@@ -2439,4 +2439,24 @@ export const TRIGGERS_RULES: GameRule[] = [
     contentIds: ['k_hothands'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/cascadesDwarvesKobolds.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
+  {
+    id: 'R-RUBY-ALSO-CASTS-01',
+    title: 'A Ruby from your hand that also casts on another minion casts there the right number of times, and Hot Hands counts it',
+    statement:
+      'When an effect makes a Ruby from your hand "also cast" on another minion (Fibbsy x Ancient of Bonds, Redirection, '
+      + 'Distillation), that minion gets every cast the Ruby makes (2 with Resonance), and Danny there repeats each one. Hot Hands '
+      + 'counts them all. Each cast on the neighbour (Bonds) also counts as a Ruby cast for everything that counts them (Cavern '
+      + 'Fiend, Forsaken Mage, the run\'s Ruby count, Ruby and spell runes). It is still one Ruby played. A new Ruby cast by a '
+      + 'minion or a rune (Rough Cut, Furlboggen) is not from your hand, so Hot Hands does not count it, and a bounce is not a cast.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude project thread, 2026-12-31 (on the Hot Hands and Danny count)', quote: 'This is also working for the ancient (and any other effects) where those rubies could also cast on the adjacent minion the crorrect amount of times etc' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts (castsMade and handCasts in the hand Ruby branch); packages/sim/src/cascadesDwarvesKobolds.ts handRubyCastCascades' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-31. Before it, the extra minion already got the right number of Rubies, but Hot Hands counted none of them, and the neighbour\'s casts were not counted by anything.',
+    example: 'Resonance and the Ancient of Bonds: a Ruby on a minion beside Danny casts 2 times on it and 4 times on Danny. Hot Hands counts 6.',
+    contentIds: ['k_hothands', 's6_k_danny', 'rune_redirection', 'rune_distillation'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsUnarchived1229.test.ts', 'packages/sim/src/cascadesDwarvesKobolds.test.ts'], lastVerifiedAt: '2026-12-31' },
+  },
 ];

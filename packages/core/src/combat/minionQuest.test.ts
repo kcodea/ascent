@@ -116,6 +116,52 @@ describe('minion Quest in combat: each combat goal counts at its own event', () 
   });
 });
 
+describe('an Evolve earned by the first swing of a Flurry happens before the second (R-EVOLVE-FLURRY-01)', () => {
+  /** The log from the first swing of the first Flurry to its second: where the ascend must sit. */
+  const swings = (evs: CombatEvent[], uid: string) => {
+    const at = evs.map((e, i) => ({ e, i })).filter(({ e }) => e.type === 'attack' && e.attacker === uid);
+    return { first: at[0]!.i, second: at.find(({ e }) => e.type === 'attack' && e.swing === 1)!.i };
+  };
+
+  for (const side of ['player', 'enemy'] as const) {
+    it(`${side} side: the second swing is made as the new form, with its Rally, its keywords and its Cleave`, () => {
+      const cub = [bm('b2_silverback', { attack: 6, health: 200, keywords: ['W', 'RL'] }, 7)];
+      const bags = [wall(), { cardId: 'sandbag', attack: 0, health: 400, keywords: [] } as BoardMinion];
+      const r = side === 'player' ? fight(cub, bags) : fight(bags, cub);
+      const uid = r.initial[side][0]!.uid;
+      const { first, second } = swings(r.events, uid);
+      const evolve = r.events.findIndex((e) => e.type === 'ascend' && e.target === uid);
+      expect(evolve, 'after the first swing').toBeGreaterThan(first);
+      expect(evolve, 'before the second swing').toBeLessThan(second);
+      // Kong's Rally (+8/+8 to your Beasts) and his Cleave are already his on that second swing.
+      const next = r.events.findIndex((e, i) => i > second && e.type === 'attack');
+      const swing2 = r.events.slice(second, next < 0 ? undefined : next);
+      expect(of(swing2, 'buff').some((e) => e.target === uid && e.attack === 8 && e.health === 8)).toBe(true);
+      expect(new Set(of(swing2, 'dmg').filter((e) => e.source === uid).map((e) => e.target)).size, 'Cleave hits both').toBe(2);
+      expect(r.events.slice(first, evolve).some((e) => e.type === 'buff' && e.target === uid), 'nothing of Kong before he is Kong').toBe(false);
+    });
+  }
+
+  it('an ally whose count the first swing filled evolves there too', () => {
+    const r = fight([bm('sandbag', { attack: 3, health: 200, keywords: ['W', 'RL'] }), bm('qf_rally', { attack: 0 }, 1)], [wall()]);
+    const [flurry, ally] = r.initial.player.map((m) => m.uid);
+    const { first, second } = swings(r.events, flurry!);
+    const evolve = r.events.findIndex((e) => e.type === 'ascend' && e.target === ally);
+    expect(evolve).toBeGreaterThan(first);
+    expect(evolve).toBeLessThan(second);
+  });
+
+  it('a Flurry gained by evolving does not add a swing to the attack that earned it', () => {
+    const r = fight([bm('b2_silverback', { attack: 1, health: 200, keywords: ['RL'] }, 7)], [wall(1)]);
+    const uid = r.initial.player[0]!.uid;
+    const evolve = r.events.findIndex((e) => e.type === 'ascend');
+    const before = r.events.slice(0, evolve).filter((e) => e.type === 'attack' && e.attacker === uid);
+    const after = of(r.events.slice(evolve), 'attack');
+    expect(before).toHaveLength(1);
+    expect(after[0]!.attacker, 'the enemy attacks next').not.toBe(uid);
+  });
+});
+
 describe('minion Quest in combat: owner rulings', () => {
   it('a Quest minion that dies stops tracking; what it counted before dying is kept', () => {
     // 3 Attack, 1 Health into a 5-Attack wall: one swing (3 damage), then it dies. A second friendly body keeps the

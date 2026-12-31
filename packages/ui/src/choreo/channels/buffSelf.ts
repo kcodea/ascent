@@ -2,6 +2,7 @@
 import type { CombatEvent } from '@game/core';
 import type { Moment } from '../compile';
 import { buffOriginOf } from './buffCast';
+import { isOwnFuse } from '../../flashoverFuse/fuseShare';
 
 /** One self-buff pulse to fire: a unit (`uid`) empowering ITSELF by the summed delta this moment.
  *
@@ -15,7 +16,7 @@ export interface SelfBuff { uid: string; attack: number; health: number; spellId
 /** Collect this moment's buff events where `source === target` into per-uid totals, summing repeated self-buffs
  *  to the same unit. Order: first appearance of each uid. Buff-OTHERS (source !== target) are excluded (they are
  *  handled by the tendril channel). Pure. Mirror of `groupBuffCasts` with the opposite predicate. */
-export function groupSelfBuffs(moment: Moment, events: CombatEvent[], skip?: ReadonlySet<number>): SelfBuff[] {
+export function groupSelfBuffs(moment: Moment, events: CombatEvent[], skip?: ReadonlySet<number>, fuseGivers?: ReadonlySet<string>): SelfBuff[] {
   const order: string[] = [];
   const byUid = new Map<string, SelfBuff>();
   for (let i = moment.start; i < moment.end; i++) {
@@ -23,6 +24,7 @@ export function groupSelfBuffs(moment: Moment, events: CombatEvent[], skip?: Rea
     if (!e || e.type !== 'buff') continue;
     if (skip?.has(i)) continue; // delivered by its own channel (the Solar Wave, `sunWave/wavePlan.ts`)
     if (buffOriginOf(e) !== e.target) continue; // buff-OTHER: handled by the tendril channel (`from` counts, R-FX-ANCIENT-ORIGIN-01)
+    if (isOwnFuse(e, fuseGivers)) continue; // Flashover's own fuse: `groupBuffCasts` carries it (R-FX-FLASHOVER-FUSE-03)
     // A RUBY landing is told by the gem detonation (`ruby-gem-apply`), so the generic buff cue stands down for
     // it. One piece of information, one channel: a gilded Frenzied Excavator buffs itself, and firing both the
     // self-buff cue and the gem on that card says the same thing twice while looking like two different things

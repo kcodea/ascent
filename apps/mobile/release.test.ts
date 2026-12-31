@@ -70,6 +70,32 @@ describe('the phone app release workflow', () => {
   });
 });
 
+describe('the iPhone app is built with the iOS SDK Apple accepts (R-MOBILE-SDK-01)', () => {
+  const shell = read('../../.github/workflows/mobile.yml');
+  const iosJob = (yml: string): string => yml.slice(yml.indexOf('\n  ios:\n'));
+
+  it('both workflows name an Xcode 27 machine, never whatever `macos-latest` is that day', () => {
+    for (const yml of [wf, shell]) {
+      expect(iosJob(yml)).toMatch(/^ {4}runs-on: xcode-27$/m);
+      expect(yml).not.toMatch(/runs-on:.*macos-latest/);
+    }
+  });
+
+  it('the release stops on an older SDK before anything is built, signed or uploaded', () => {
+    const job = iosJob(wf);
+    const check = job.indexOf('[ "${sdk%%.*}" -ge 27 ] ||');
+    expect(check).toBeGreaterThan(-1);
+    for (const later of ['npm ci', 'name: Archive', 'name: Export']) expect(job.indexOf(later), later).toBeGreaterThan(check);
+  });
+
+  it('the app has the scene life cycle iOS 27 needs, and CI opens it to prove it stays open', () => {
+    expect(read('./ios/App/App/Info.plist')).toContain('<key>UIApplicationSceneManifest</key>');
+    expect(read('./ios/App/App/AppDelegate.swift')).toContain('configurationForConnecting');
+    expect(iosJob(shell)).toContain('xcrun simctl launch');
+    expect(iosJob(shell)).toContain('kill -0 "$pid" ||');
+  });
+});
+
 describe('no key in the repository', () => {
   it('the Android signing config reads only the environment', () => {
     expect(gradle).toContain("def ks = System.getenv('ASCENT_KEYSTORE_FILE')");

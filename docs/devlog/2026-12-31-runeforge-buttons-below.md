@@ -8,3 +8,4 @@ Code: `placePills` in `packages/ui/src/runeforgeBreak/stage.ts` (R-RUNEFORGE-BRE
   place (`rfb-up` is now off during a peek's travel and a re-roll's turn), so nothing slides under the pointer.
 - A phone's screen ends about 10 px under the title, so there the pills keep their old place by the clock. The rule is "does it fit",
   not "is it a phone".
+- Second round (owner): both pills are one fixed width, a little lower, and Re-roll wears the Gold counter's coin colours.

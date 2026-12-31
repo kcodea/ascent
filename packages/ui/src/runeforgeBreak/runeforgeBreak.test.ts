@@ -138,6 +138,7 @@ describe('the breaking Runeforge (R-RUNEFORGE-BREAK-01)', () => {
     const src = readFileSync(join(__dirname, 'stage.ts'), 'utf8'), css = readFileSync(join(__dirname, 'runeforgeBreak.css'), 'utf8');
     expect(src).toContain('this.dir === 0 && (real.r < 0 || real.r >= REROLL_READY_MS));');
     expect(css).toMatch(/\.forge-actions \{[^}]*translate\(0, -50%\)/);
+    expect(css).toMatch(/\.forge-reroll, \.disc-toggle\.rfb-toggle \{[^}]*width: calc\(240px/); // the same size
     expect(css).toMatch(/\.rfb-toggle \{ left[^}]*translate\(0, -50%\)/);
     expect(css).toContain('body.rfb-open .tvbwrap .tvb-cost { opacity: 0 !important; }');
   });

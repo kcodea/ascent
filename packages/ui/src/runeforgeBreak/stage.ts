@@ -44,7 +44,7 @@ const CLOCK = [627, 973, 68] as const;
 /** Room between the bar and a pill (scene px): the pill's gold stud stands 9 out of its end. */
 const PILL_GAP = 20;
 /** The two pills under the title's small line: their middle, and the room between them (scene px). */
-const PILLS = { y: 790, gap: 44 } as const;
+const PILLS = { y: 808, gap: 44 } as const;
 const SLOT_R = 0.3525;
 
 let failed = false;

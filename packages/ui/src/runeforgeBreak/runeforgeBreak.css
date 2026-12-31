@@ -62,7 +62,8 @@ html[data-touch-small] body.rfb-open .tvbwrap .tvb-tierpill { opacity: 0 !import
 .forge-ov.rfb .forge-actions { position: absolute; left: var(--rfb-reroll-x); top: var(--rfb-reroll-y); margin: 0 !important; transform: translate(0, -50%); }
 .disc-toggle.rfb-toggle { left: var(--rfb-look-x, 61%) !important; top: var(--rfb-look-y, 7%) !important; translate: none !important; scale: none !important; transform: translate(0, -50%) !important; animation: none; }
 .forge-ov.rfb .forge-reroll, .disc-toggle.rfb-toggle {
-  --_p: calc(var(--rfb-k, 1.2) * var(--rfb-pill, 1)); zoom: 1 !important; font-size: calc(18px * var(--_p)) !important; padding: calc(9px * var(--_p)) calc(24px * var(--_p)) !important; border-radius: 99px; white-space: nowrap;
+  --_p: calc(var(--rfb-k, 1.2) * var(--rfb-pill, 1)); zoom: 1 !important; font-size: calc(18px * var(--_p)) !important; padding: calc(9px * var(--_p)) 0 !important; border-radius: 99px; white-space: nowrap;
+  box-sizing: border-box; width: calc(240px * var(--_p)); justify-content: center; text-align: center; /* one size, whatever they say */
 }
 .forge-ov.rfb .forge-reroll { scale: none !important; }
 html[data-touch-small] :is(.forge-ov.rfb, .rfb-toggle) { --rfb-pill: 1.45; }

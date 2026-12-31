@@ -22,8 +22,8 @@ describe('mechMedallionSrc', () => {
     expect(mechMedallionSrc('flurry')).toBeNull(); // art repurposed for Execute; Flurry has its own animation
     expect(mechMedallionSrc('nonsense')).toBeNull();
   });
-  it('has exactly the 19 wired ids', () => {
-    expect(MECH_MEDALLION_PNGS.size).toBe(19);
+  it('has exactly the 20 wired ids', () => {
+    expect(MECH_MEDALLION_PNGS.size).toBe(20);
   });
 });
 

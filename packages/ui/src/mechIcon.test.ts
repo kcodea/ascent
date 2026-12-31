@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isEvolveMinion, isQuestMinion } from '@game/core';
 import { ALL_CARDS, CARD_INDEX } from '@game/content';
 import type { CardView } from './Card';
 import { resolveMech } from './mechIcon';
@@ -66,6 +67,18 @@ describe('resolveMech', () => {
     expect(resolveMech(view('ashen_heir'))?.id).toBe('watcher'); // Ashen Heir: "Whenever an Imp dies, ..."
     expect(resolveMech(view('k_alchemist'))?.id).toBe('shout');  // Alchemist Brisbane: its Shout leads the text
   });
+  // Owner 2026-12-31: "harry should have the echo medallion over rise" (R-MEDAL-ECHO-RISE-01). Rise has its own aura.
+  it('Echo outranks Rise, whatever the text order; a body with Rise and no Echo keeps the hand', () => {
+    expect(resolveMech(view('s6_k_harry'))?.id).toBe('echo'); // "Ward. Rise. Echo: ..."
+    const echo = MECHANICS.find((m) => m.id === 'echo')!, rise = MECHANICS.find((m) => m.id === 'rise')!;
+    const both = ALL_CARDS.filter((d) => {
+      const input = { keywords: d.keywords, effects: d.effects ?? [], chooseOne: d.chooseOne, text: d.text ?? '' };
+      return echo.detect(input) && rise.detect(input);
+    });
+    expect(both.length).toBeGreaterThan(1);
+    for (const d of both) expect(resolveMech(view(d.id))?.id, d.id).not.toBe('rise');
+    expect(resolveMech(view('s6_u3_poochy'))?.id).toBe('rise'); // Rising Pup: "Taunt. Rise."
+  });
   it('no printed minion that has both a Watcher trigger and an Echo resolves to Echo', () => {
     const echo = MECHANICS.find((m) => m.id === 'echo')!, watcher = MECHANICS.find((m) => m.id === 'watcher')!;
     const both = ALL_CARDS.filter((d) => {
@@ -95,6 +108,15 @@ describe('resolveMech', () => {
       const before = resolveMech({ cardId: d.id, keywords: [...d.keywords], text: d.text } as never)?.id;
       expect(before, d.id).toBeDefined();
     }
+  });
+
+  it('every Quest minion wears the Quest scroll; an Evolve minion does not (R-MEDAL-QUEST-01)', () => {
+    const quests = ALL_CARDS.filter((d) => isQuestMinion(d));
+    expect(quests.length).toBeGreaterThan(5);
+    for (const d of quests) expect(resolveMech(view(d.id))?.id, d.id).toBe('quest');
+    const evolves = ALL_CARDS.filter((d) => isEvolveMinion(d));
+    expect(evolves.length).toBeGreaterThan(5);
+    for (const d of evolves) expect(resolveMech(view(d.id))?.id, d.id).not.toBe('quest');
   });
 
   it('vanilla token → null (blank badge)', () => {

@@ -1456,4 +1456,52 @@ export const TEXT_RULES: GameRule[] = [
     contentIds: ['s6_n2_conductor', 's6_n_symphony', 's6_n_phil'],
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/runBuffsPanel.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
+  {
+    id: 'R-MEDAL-ECHO-RISE-01',
+    title: 'Echo outranks Rise on the medallion',
+    statement:
+      'When one body has both an Echo and Rise, printed or granted, the medallion shows the Echo skull, whatever the '
+      + 'text order: Rise already shows as the aura around the body. The Echo takes the Rise\'s place in the usual '
+      + 'precedence, so a badge that already beat the Rise still wins, and a Watcher eye still outranks the Echo '
+      + '(R-MEDAL-EYE-01). A body with Rise and no other badge shows the Rise hand.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (screenshot of Harry wearing the Rise hand)', quote: 'harry should have the echo medallion over rise' },
+      { kind: 'code', ref: 'packages/ui/src/mechIcon.ts (MEDALLION_OUTRANKS in resolveMech)' },
+    ],
+    contentIds: ['s6_k_harry', 'u3_noggin', 's6_u3_rodrick'],
+    currentBehaviour:
+      'Conforms as of 2026-12-31. The owner named Harry; the rule is written for every body with both, so Noggin and '
+      + 'Keeper Rodrick, whose text also opens with Rise, moved from the hand to the skull with it.',
+    example: 'Harry ("Ward. Rise. Echo: cast a Ruby on a friendly minion.") shows the Echo skull; Rising Pup ("Taunt. Rise.") keeps the hand.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/mechIcon.test.ts'],
+      lastVerifiedAt: '2026-12-31',
+    },
+  },
+  {
+    id: 'R-MEDAL-QUEST-01',
+    title: 'A Quest minion wears the Quest medallion, the scroll and quill',
+    statement:
+      'Every Quest minion (it prints "Quest: ... Reward: ...") shows the scroll and quill at the base of its frame, in the '
+      + 'Shop, hand, board, combat and the Compendium. It races under the usual precedence, so another badge its text '
+      + 'mentions first would win. An Evolve minion is not a Quest minion (R-EVOLVE-NOT-QUEST-01) and never wears it.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31', quote: 'do we have a quest medallion? what exists that we may be able to use?' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (picking from four shown: A scroll and quill, B goal flag, C map trail, D treasure chest)', quote: 'A' },
+      { kind: 'code', ref: 'packages/ui/src/mechanics.ts (the quest entry), apps/web/public/medallions/quest.webp' },
+    ],
+    contentIds: ['s6_dw_piggy', 's6_k_rookieminer', 's6_eugie', 'n2_whitebeltwalter'],
+    currentBehaviour: 'Conforms as of 2026-12-31. Before, a Quest minion showed no medallion at all.',
+    example: 'Piggy ("Quest: Sell 5 minions. Reward: +1 max Gold.") shows the scroll; Earphones ("When you trigger 4 Shouts, Evolve into Earwing.") does not.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/mechIcon.test.ts'],
+      lastVerifiedAt: '2026-12-31',
+    },
+  },
 ];

@@ -11,6 +11,7 @@ export const MECH_MEDALLION_PNGS: ReadonlySet<string> = new Set([
   // Overflow shows the Watcher eye (art alias below); Sell (on-sell effects, e.g. River Drake) and Equip get
   // their own art (owner ask 2026-09-23).
   'overflow', 'sell', 'equip',
+  'quest', // the scroll and quill (menu/patchnotes art at medallion size; owner pick 2026-12-31)
 ]);
 
 /** Mechanics that render ANOTHER mechanic's art (a shared icon). Overflow uses the Watcher eye (owner ask

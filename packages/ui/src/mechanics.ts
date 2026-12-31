@@ -5,7 +5,7 @@
  * NOT here: it lives in `keywordGlossary.ts` (the one definition the hover pill and the Compendium both read),
  * linked by `KeywordDef.mechanic === Mechanic.id`; `def` below is filled from it at module load.
  */
-import { DAMAGE_METER_DOS, type CardDef, type EffectDef, type Keyword } from '@game/core';
+import { DAMAGE_METER_DOS, isQuestMinion, type CardDef, type EffectDef, type Keyword } from '@game/core';
 import { KEYWORD_GLOSSARY } from './keywordGlossary';
 
 /** The card fields a predicate needs. A full CardDef satisfies it; the resolver builds one per CardView. */
@@ -13,6 +13,7 @@ export interface MechInput {
   keywords: Keyword[];
   effects: EffectDef[];
   chooseOne?: CardDef['chooseOne'];
+  quest?: CardDef['quest'];
   text: string;
 }
 
@@ -28,7 +29,7 @@ export interface Mechanic {
 }
 
 export function toMechInput(c: CardDef): MechInput {
-  return { keywords: c.keywords, effects: c.effects, chooseOne: c.chooseOne, text: c.text ?? '' };
+  return { keywords: c.keywords, effects: c.effects, chooseOne: c.chooseOne, quest: c.quest, text: c.text ?? '' };
 }
 
 /** Factories whose name alone fixes the keyword they grant (moved verbatim from MinionBook). */
@@ -127,6 +128,9 @@ const REGISTRY: Omit<Mechanic, 'def'>[] = [
   // OVERFLOW (owner keyword 2026-09-19): its own trigger family now, so `summonOverflow` left the Watcher set.
   { id: 'overflow', term: 'Overflow', glyph: 'overflow', detect: hasOn('summonOverflow'), termRe: /\boverflows?\b/i, order: 19 },
   { id: 'chooseOne', term: 'Choose One', glyph: 'choose1', detect: (m) => !!m.chooseOne, termRe: /choose one/i, order: 18 },
+  // QUEST (owner 2026-12-31, "do we have a quest medallion?", then picked the scroll and quill, R-MEDAL-QUEST-01). A Quest
+  // minion only: an Evolve minion rides the same `quest` field and is not one (R-EVOLVE-NOT-QUEST-01).
+  { id: 'quest', term: 'Quest', glyph: 'star', detect: isQuestMinion, termRe: /\bquest\b/i, order: 23 },
   // — Combat keywords —
   { id: 'taunt', term: 'Taunt', glyph: 'taunt', detect: kwMatch('T'), kw: 'T', termRe: /\btaunt\b/i, order: 30 },
   { id: 'ward', term: 'Ward', glyph: 'shield', detect: kwMatch('DS'), kw: 'DS', termRe: /divine shields?|\bwards?\b/i, order: 31 },

@@ -30,8 +30,10 @@ const MEDALLION_EXCLUDED: ReadonlySet<string> = new Set(['taunt', 'ward', 'flurr
  * win > echo", R-MEDAL-EYE-01). The winner runs in the better of its own place and the loser's in the precedence below
  * (text mention, keyword position, global order) and the loser leaves the race: a third badge that beat BOTH still wins,
  * and one the loser beat now loses to the winner. Printed and granted mechanics alike: a Watcher given an Echo keeps its eye.
+ * Echo over Rise (owner 2026-12-31, "harry should have the echo medallion over rise", R-MEDAL-ECHO-RISE-01): Rise already
+ * shows as the aura around the body. Listed first, so a body with all three passes Rise's place on to the eye.
  */
-const MEDALLION_OUTRANKS: ReadonlyArray<readonly [winner: string, loser: string]> = [['watcher', 'echo']];
+const MEDALLION_OUTRANKS: ReadonlyArray<readonly [winner: string, loser: string]> = [['echo', 'rise'], ['watcher', 'echo']];
 
 /**
  * The medallion of a card: its PRINTED mechanics plus any the instance was GRANTED (`view.grantedTriggers`: a Seed's
@@ -65,6 +67,7 @@ export function resolveMech(view: CardView): Mechanic | null {
     keywords,
     effects,
     chooseOne: def?.chooseOne,
+    quest: def?.quest,
     text: view.text ?? '',
   };
   let owned = MECHANICS.filter((m) => !MEDALLION_EXCLUDED.has(m.id) && m.detect(input));

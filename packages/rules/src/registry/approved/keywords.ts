@@ -244,15 +244,15 @@ export const KEYWORDS_RULES: GameRule[] = [
   },
   {
     id: 'R-REBIRTH-FX-01',
-    title: 'Rebirth reads at a glance (a flame crown on the card), and it burns away and comes back in one white of its own, in combat AND the Shop',
+    title: 'Rebirth reads at a glance (an ember held at the foot of the card), and it burns away and comes back in one white of its own, in combat AND the Shop',
     statement:
-      'Every card with Rebirth wears soft blue-white fire ON its frame (over the art, under the stats) on every surface '
-      + '(shop, board, hand, combat), distinct from Rise (aqua dome) and Ward (glass shell). When it dies, its whole '
+      'Every card with Rebirth holds the ember it comes back from, lit at the foot of its frame: it breathes, and white fire licks up both lower sides from it (over the frame, under the stats). It is the same '
+      + 'white as its death and return, on every surface (Shop, board, hand, combat, previews) and on the oval and the Taunt shield alike, distinct from Rise (circling souls) and Ward (glass shell). When it dies, its whole '
       + 'card burns in to one white ember, its Attack and Health with it. The ember waits in its place for as long as the return takes. In the last 340 ms before the '
       + 'return, at normal speed, the ember beats, white fire runs up both sides of the place, and the card grows back between the two streams with the numbers it returns with. They meet at the top and it is '
       + 'whole on the first frame of the return, with one strike of white light from under it. It is the same white on every minion: no tribe, side or phase changes it. It adds no time before the return, '
       + 'and it has settled before the next beat plays. With no room to come back, the ember goes out. The Shop plays the same thing. A minion with both Rebirth and Rise burns first, as Rebirth goes first. '
-      + 'Presentation only: the idle look is pre-blurred images animating transform/opacity alone.',
+      + 'Presentation only: the idle look is one looping picture with no animation of its own, and its still where that does not play.',
     domain: 'keywords',
     status: 'approved',
     evidence: [
@@ -262,37 +262,38 @@ export const KEYWORDS_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-29, after round 4 of the concepts, ending the tribe color', quote: 'make rebirth not color agnostic - it should be its own keyword effect like rise/etc have.' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-29, picking Burns Back with the two white streams', quote: 'do A, but add in the animation from C in white without the number s staying' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-29, on the round 5 page', quote: 'looks good - build it' },
-      { kind: 'code', ref: 'packages/ui/src/rebirthReturn/ (rebirthDraw, rebirthBody, rebirthFx, rebirthNumbers, rebirthSound); packages/ui/src/Card.tsx RebirthCrown; packages/ui/src/rebirthCrown.ts; packages/ui/src/choreo/score.ts rebirthFx; packages/ui/src/choreo/channels/aura.ts reformRebirth; packages/sim/src/recruit.ts rebirthReturn (`rebirth: true` on the shop cue)' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-31, on the blue fire a living Rebirth card still wore', quote: 'okay this needs to change the blue effect thing too, make it fit the animation we built' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-31, picking from four looks', quote: 'C held ember' },
+      { kind: 'code', ref: 'packages/ui/src/rebirthReturn/ (rebirthDraw, rebirthBody, rebirthFx, rebirthNumbers, rebirthSound); packages/ui/src/Card.tsx RebirthAura; scripts/kwfx/rebirthLook.mjs (the look), scripts/kwfx/rise-bake.mjs (its picture); packages/ui/src/choreo/score.ts rebirthFx; packages/ui/src/choreo/channels/aura.ts reformRebirth; packages/sim/src/recruit.ts rebirthReturn (`rebirth: true` on the shop cue)' },
     ],
     contentIds: ['dw_exgalloper'],
-    currentBehaviour: "Conforms (2026-09-26): soft fire over the card (a veil on the art, a glow and crown on the frame); the return's read-lead now finds its death even when the killer's own reaction beat sits between them (the 1v1 'instant attack' report); the Shop cue carries `rebirth: true`. From 2026-12-29 the death and return are one white effect (rebirthReturn/), which replaced the tribe-colored rebirth-flame and the blue fire that burned the body. The crown a living minion wears is still blue-white. Its sound was not heard by the owner in the game before the build.",
+    currentBehaviour: "Conforms (2026-09-26): the return's read-lead now finds its death even when the killer's own reaction beat sits between them (the 1v1 'instant attack' report); the Shop cue carries `rebirth: true`. From 2026-12-29 the death and return are one white effect (rebirthReturn/), which replaced the tribe-colored rebirth-flame and the blue fire that burned the body. From 2026-12-31 the standing look is Held ember, which replaced the blue veil, frame glow and crown. On a card with its text showing, its glow fades out before the name, which it would wash out. The sound of the death and return was not heard by the owner in the game before the build.",
     enforcement: {
       kind: 'scenario',
-      refs: ['packages/ui/src/rebirthReturn/rebirthReturn.test.ts', 'packages/ui/src/rebirthLook.test.tsx', 'packages/ui/src/choreo/score.test.ts', 'packages/sim/src/set3RunesTrancheC.test.ts'],
-      lastVerifiedAt: '2026-12-29',
+      refs: ['packages/ui/src/rebirthReturn/rebirthReturn.test.ts', 'packages/ui/src/rebirthLook.test.tsx', 'packages/ui/src/kwfx/kwfx.test.ts', 'packages/ui/src/choreo/score.test.ts', 'packages/sim/src/set3RunesTrancheC.test.ts'],
+      lastVerifiedAt: '2026-12-31',
     },
   },
   {
     id: 'R-REBIRTH-VEIL-EDGE-01',
-    title: "Rebirth's glow over the portrait fades out softly; it never ends in a straight line",
+    title: "Rebirth's glow on a card fades out softly; it never ends in a straight line",
     statement:
-      'The blue fire Rebirth lays over the portrait (the veil) fades out on its own toward the frame, on every surface '
-      + '(the board and Shop tile, the hover and Inspect card, gilded, oval and Taunt shield). Its image carries a bleed '
-      + 'margin past the window on every side, so no tongue or blur is cut by the image edge; only the portrait '
-      + 'oval or heater clip, under the gold, trims it. Static geometry: the idle animation stays opacity only.',
+      'The fire and glow a Rebirth card wears fade out on their own, on every surface (the board and Shop tile, the hover and Inspect card, '
+      + 'gilded, oval and Taunt shield). The picture has room past the card on every side and is clear all along its edge, so no '
+      + 'flame or glow ends in a straight line.',
     domain: 'keywords',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner report, 2026-10-24 (Exgalloper Inspect card)', quote: "rebirth cuts off with a horizontal line, can you fix that so it's the full oval/fade it better or w/e" },
-      { kind: 'code', ref: 'packages/ui/src/rebirthCrown.ts (VEIL_BLEED, veilSvg viewBox); packages/ui/src/styles.css (.rebirth-veil .rbv inset)' },
+      { kind: 'code', ref: 'scripts/kwfx/rebirthLook.mjs; scripts/kwfx/rise-bake.mjs (the size of each picture)' },
     ],
     contentIds: ['dw_exgalloper'],
     currentBehaviour:
-      'Conforms from 2026-10-24 (fix/rebirth-glow-cutoff). Before, the veil image was exactly the window box; its bottom '
+      'Conforms. From 2026-12-31 (Held ember) no fire lies on the portrait but the ember itself, and the whole look is one picture, clear at its edge. Until 2026-10-24, the veil image was exactly the window box; its bottom '
       + "tongues are rooted on the window's edge, so their bases and blur were sliced off at the box bottom, and on the "
       + 'oval frame (whose art is overfilled past that box) the slice showed as a hard horizontal line across the bottom of '
       + 'the portrait, just above the mechanic gem.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rebirthLook.test.tsx'], lastVerifiedAt: '2026-10-24' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/kwfx/kwfx.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
   {
     id: 'R-WARDFX-01',

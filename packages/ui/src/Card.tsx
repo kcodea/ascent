@@ -150,8 +150,6 @@ import { SkinFinishFor } from './skinFinish/SkinFinish';
 import { absoluteCssUrl } from './floatConfig';
 import { useCardPlateLook } from './cardPlate/cardPlateLook';
 import { renameTerms } from './terms';
-import { getRebirthConfig } from './rebirthConfig';
-import { CROWN_FRAMES } from './rebirthCrown';
 import { colourTerms } from './termColour';
 import { KeywordDefs, type SideBox } from './KeywordDefs';
 import { refPopupLeft } from './refPreviewPlacement';
@@ -1392,9 +1390,6 @@ export const Card = memo(function Card({
           {/* SKIN FINISH (2026-12-04): the holo / gloss / emboss / sparkle layers a skin with a finish wears over its art.
               Renders nothing for any other art (one Map.get). */}
           <SkinFinishFor art={artUrl} />
-          {/* REBIRTH (`RB`) — the VEIL: soft blue fire licking up over the portrait's lower edge (clipped to the window,
-              z2 like Rise's dome), the over-the-card half of its look; the crown on the frame is RebirthCrown below. */}
-          {card.keywords.includes('RB') && <div className="rebirth-veil" aria-hidden="true"><div className="rbv" /></div>}
         </div>
         {/* Card Art transform session (dev). Mounted on the CARD ROOT, not inside `.art`: the art window
             clips, so buttons parented there could never sit outside the card. The drag maths still measures
@@ -1518,10 +1513,8 @@ export const Card = memo(function Card({
             <span className="cframe-tint" aria-hidden="true" />
           </>
         )}
-        {/* REBIRTH (`RB`) — soft blue-white fire burning ON the frame (z4, over the art and the gold like Ward's
-            shell, under the badges), a faint glow and rising embers. Pre-rendered, pre-blurred SVG frames
-            cross-faded by opacity; the shield variant follows Taunt's heater. See `RebirthCrown` + styles.css. */}
-        {card.keywords.includes('RB') && <RebirthCrown shield={tauntShown} />}
+        {/* REBIRTH (`RB`): the ember it comes back from, lit at the foot of the card (z4, over the frame and under the numbers and gems). */}
+        {card.keywords.includes('RB') && <RebirthAura shield={tauntShown} />}
         {/* Golden (tripled) marker — authored gilded badge PNG (was a CSS gold-circle + crown glyph); pairs with
             the gold arch frame so a tripled minion is instantly findable in a row. */}
         {card.golden && <span className="goldcrown" aria-hidden="true"><FadeImg className="goldcrown-img" src={GILDED_BADGE_SRC} alt="" aria-hidden="true" /></span>}
@@ -1718,52 +1711,10 @@ const ExecuteAura = memo(function ExecuteAura({ uid }: { uid?: string | undefine
   return <div ref={ref} className={useAuraLive('execute') ? 'executelive' : 'kwfx kwfx-execute'} aria-hidden="true" style={KWFX_BOX.execute} />;
 });
 
-/** A seeded generator for the auras' scatter (mulberry32, a local copy: presentation only). SEEDED, not Math.random, so
- *  the wisps and embers are the same set on every load: the baked pictures (kwfx/kwfx.ts) are a capture of exactly this
- *  set, and `scripts/kwfx/compare.mjs` can difference the live aura against its picture frame for frame. */
-function auraRng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Rebirth embers — a fixed scattered set (seeded; presentation-only jitter), capped by the tuner's count.
- *  Each rises off the crown's upper arc (`left` across the top, `top` near the rim) and drifts sideways by `ex`. */
-const emberRnd = auraRng(0x52424d42);
-const REBIRTH_EMBERS = Array.from({ length: 12 }, (_, i) => ({
-  left: (50 + (((i * 37) % 12) / 11 - 0.5) * 40 + (emberRnd() - 0.5) * 6).toFixed(1) + '%',
-  top: (28 + emberRnd() * 10).toFixed(1) + '%',
-  delay: (-emberRnd() * 2.6).toFixed(2) + 's',
-  dur: (1.7 + emberRnd() * 1.1).toFixed(2) + 's',
-  ex: ((emberRnd() - 0.5) * 22).toFixed(0) + '%',
-}));
-
-/** The REBIRTH crown: a glow, CROWN_FRAMES pre-rendered flame frames (`--rb-crown-N`, or `--rb-crown-s-N` on a
- *  Taunt shield; rebirthConfig.ts) that cross-fade in turn, and a few embers. Memoised on its one prop. */
-const RebirthCrown = memo(function RebirthCrown({ shield }: { shield: boolean }) {
-  // The BAKED crown (kwfx/kwfx.ts): glow, flame frames and embers as one picture on one layer.
-  const live = useAuraLive('rebirth');
-  if (!live) return <div className={`kwfx kwfx-rebirth${shield ? ' shield' : ''}`} aria-hidden="true" style={shield ? KWFX_BOX.rebirthShield : KWFX_BOX.rebirth} />;
-  return (
-    <div className={`rebirth-crown${shield ? ' shield' : ''}`} aria-hidden="true">
-      <div className="rbc-glow" />
-      <div className="rbc-flames">
-        {Array.from({ length: CROWN_FRAMES }, (_, k) => (
-          <div key={k} className="rbc-frame" style={{ backgroundImage: `var(--rb-crown-${shield ? 's-' : ''}${k})`, animationDelay: `calc(var(--rb-flicker, 0.9s) * ${(-k / CROWN_FRAMES).toFixed(3)})` } as CSSProperties} />
-        ))}
-      </div>
-      <div className="rbc-embers">
-        {REBIRTH_EMBERS.slice(0, getRebirthConfig().emberCount).map((e, i) => (
-          <div key={i} className="rbc-ember" style={{ left: e.left, top: e.top, animationDelay: e.delay, animationDuration: e.dur, '--ex': e.ex } as CSSProperties} />
-        ))}
-      </div>
-    </div>
-  );
+/** REBIRTH (`RB`): "Held ember" (owner 2026-12-31), the ember it comes back from lit at the foot of the card, in the white fire of its
+ *  death and return. Drawn by scripts/kwfx/rise-bake.mjs from rebirthLook.mjs, for the oval and for Taunt's shield, and shown as `RiseAura` is. */
+const RebirthAura = memo(function RebirthAura({ shield }: { shield: boolean }) {
+  return <div className={`${useAuraLive('rebirth') ? 'rebirthlive' : 'kwfx kwfx-rebirth'}${shield ? ' shield' : ''}`} aria-hidden="true" style={shield ? KWFX_BOX.rebirthShield : KWFX_BOX.rebirth} />;
 });
 
 /** RISE (`R`) aura: two souls circling the rim, the vapor they leave, a faint glow over the painting (owner 2026-12-22). Players see the moving

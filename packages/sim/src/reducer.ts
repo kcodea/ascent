@@ -2768,6 +2768,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         const landings = ripple ? casts * 2 : casts; // resolved Ruby casts — Ripple's echo is one per cast
         // DANNY: "Rubies cast on this cast an additional time" is a CAST, not a bounce, so everything that counts casts
         // counts it (R-RUBY-EXTRA-CAST-COUNTS-01). `fireOnRubyPlayed` makes the extra landings; this is only the tally.
+        // Each of the Ruby's casts repeats on him: Resonance's 2 on Danny is 4 (owner 2026-12-31).
         const castsMade = landings * (1 + (boardTarget ? rubyOnSelfExtraCasts(boardTarget, CARD_INDEX[boardTarget.cardId]) : 0));
         const riderTargetUid = boardTarget?.uid ?? offer?.uid;
         if (ripple && riderTargetUid) for (let n = 0; n < casts; n++) recordRubyRiderFx(s, riderTargetUid, 'ripple');
@@ -2882,7 +2883,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         if (def) for (let n = 0; n < castsMade; n++) noteSpellForCountRunes(s, def.id);
         fireOnRubyCast(s, umbrellaBefore, s.spellsCast + s.rubyCasts); // Gemgorge Fiend: every 3 → Consume a Shop minion
         runeMightOnCast(s, castsMade); // Rune of Might says "a spell", so a Ruby wakes it, once per cast
-        if (def) handRubyCastCascades(s, card, def, casts, boardTarget); // Cascades: one Ruby CARD cast from hand (Hot Hands, Sleight of Hand, Loose Change)
+        if (def) handRubyCastCascades(s, card, def, castsMade, boardTarget); // Cascades: one Ruby CARD cast from hand (Hot Hands, Sleight of Hand, Loose Change)
         return s;
       }
 
@@ -5992,7 +5993,7 @@ function settleCombat(s: RunState, result: CombatResult): void {
   // QUEST (minion keyword): each tracking body's counter comes home (a body that died reports what it counted before
   // dying). A Quest the fight filled EVOLVES its board card now; any other reward is paid at the next Shop's start.
   carryBackMinionQuests(s, result.playerMinionQuests);
-  settleMinionQuests(s, { shop: false, tripleReward: grantGoldenDiscover });
+  settleMinionQuests(s, { shop: false, tripleReward: grantGoldenDiscover, shown: true });
   // Permanent mid-combat gains carry back to the run board (recorded as a buff so the inspect view shows
   // the source), win or lose. `engraved` comes from the *combat* minion's live keywords — so a minion
   // Engraved only at Start of Combat (Taurus's neighbor) carries its gains back and is labelled "Engraved",

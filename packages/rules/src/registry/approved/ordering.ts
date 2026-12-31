@@ -2492,4 +2492,23 @@ export const ORDERING_RULES: GameRule[] = [
     example: 'You hold a Bloodpot from one Alchemist Frank and play a second: Frank and the slot flare and clang as they did for the first, and the Bloodpot goes to 2 charges.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/equipment.test.ts', 'packages/sim/src/swapEquips.test.ts', 'packages/sim/src/dragonRunes1007.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
+  {
+    id: 'R-FX-FLASHOVER-FUSE-03',
+    title: 'Flashover\'s fuse burns in the same fight it evolves in, and on Flashover itself',
+    statement:
+      'In combat, Flashover\'s fuse burns for every Dragon it gives Attack to from the moment it is Flashover, whether it started the fight that way or evolved '
+      + 'during it, on both sides. When Flashover itself gains Health its own fuse lights with the others, with no spark, and its Attack goes up at the ignite. '
+      + 'It is the same fuse, sounds and timing either way.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bug report, 2026-12-31', quote: 'flashover\'s animation doesnt work in combat?' },
+      { kind: 'code', ref: 'packages/ui/src/flashoverFuse/fuseShare.ts (fuseGiversOf, isOwnFuse); packages/ui/src/choreo/channels/buffCast.ts; packages/ui/src/choreo/channels/buffSelf.ts; packages/ui/src/useCombatReplay.ts (fuseGivers)' },
+    ],
+    contentIds: ['d2_flashover', 'd2_flashover_lit'],
+    currentBehaviour:
+      'From 2026-12-31. Before, the replay knew each minion only by the card it started the fight with, so a Smolder that evolved '
+      + 'mid-fight never lit a fuse, and Flashover\'s own gain was sorted as a self-buff and drew nothing. Other effects looked up by card still read the starting card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/flashoverFuse/fuse.test.ts'], lastVerifiedAt: '2026-12-31' },
+  },
 ];

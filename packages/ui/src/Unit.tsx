@@ -59,7 +59,7 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
   /** What the last committed render drew (keywords, Ward): the "before" of an evolve. Written after commit only. */
   const drawnRef = useRef<{ keywords: readonly string[]; ds: boolean }>({ keywords: live.keywords, ds: !!live.divineShield });
   if (face.uid !== live.uid || face.cardId !== live.cardId) {
-    const evolved = face.uid === live.uid && questEvolveSource(live.cardId) === face.cardId;
+    const evolved = face.uid === live.uid && questEvolveSource(live.cardId, face.cardId) === face.cardId;
     const was = drawnRef.current;
     const added = evolved ? evolveAddedKeywords(was.keywords, live.keywords) : [];
     const ds = evolved && !!live.divineShield && !was.ds;
@@ -319,7 +319,7 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
           way a shop gem does; `autoRoll={false}` keeps damage instant — damage is an unheld change, so the
           number updates immediately and the pop still fires off it, while a buff (an `effect`-origin hold
           the replay itself drives via `driveRoll`) is the only thing that rolls. See `useCombatReplay`. */}
-      <Card card={view} uid={u.uid} own={!foe} mine={!foe} autoRoll={false} pulseFrame={framePulse} onBoard />
+      <Card card={view} uid={u.uid} own={!foe} mine={!foe} autoRoll={false} pulseFrame={framePulse} onBoard inFight />
     </div>
   );
 }

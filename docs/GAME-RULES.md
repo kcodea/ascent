@@ -3757,6 +3757,8 @@ keeps the roster and the rune pool it had.
 - **Season 1 Grim** counts every Grim that has died this game, in the Shop and in combat, and prints the live number. A
   dying Grim does not count itself.
 - **Suulomades** adds a cast to a targeted spell, Ruby, or aimed Whisper or Gift cast from hand on a Dragon.
+- **Danny** repeats each cast of a Ruby on him once (Gilded: twice). With Resonance, a Ruby from hand casts 4 times on him.
+- **Hot Hands** counts every cast of a Ruby from your hand, not every Ruby card. Extra casts carry over to the next 4 (R-HOT-HANDS-01).
 - **Isaac and Two-Tusk** summon their Decoy the moment an attack is aimed at them, so the Decoy takes that same attack.
 - **Black Ice** has Taunt only while it has Ward. **Shelly Shields** throws back the first hit it takes each combat.
 - **Grand Architect** makes your Equipment free while it is on your board.
@@ -3812,6 +3814,10 @@ Owner rulings (2026-11-25, and the coordinator's working assumptions confirmed b
   mid-fight (on the combat body, and it carries back to the board card). Every other reward (a Discover, max Gold,
   a card, a Shop buff, a Triple Reward) is given the moment the Quest completes in the Shop, and at the **start of
   the next Shop** when it completes at End of Turn or in a fight, as that minion's own Start of Turn beat.
+- **An Evolve earned mid-Flurry happens between the two attacks** (owner 2026-12-31, R-EVOLVE-FLURRY-01: "evolve should
+  happen mid-flurry attack and effects should take hold then as well, not after a flurry's double attack"). The second
+  attack is made with the new form, its keywords, Rally and effects active. Any minion whose count the first attack filled
+  evolves there. A Flurry gained by evolving starts with the next attack.
 - **Evolve keeps the body.** Current stats, buffs, Gilded and keywords stay; only the card changes (the new form's
   printed keywords are added). It is the same swap as Tara's ascend, and both now run through one function
   (`evolveBoardCard` in the run, the ascension queue in combat). A "becomes" reward (the minion gains a new text

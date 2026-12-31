@@ -70,7 +70,7 @@ import { isSoulBuff, isUndeadCard } from './choreo/undeadAura';
 import { clangBeatMs, clangsBySource, clangSwings, clangWindupExtraMs } from './choreo/thaneClang';
 import { clearThaneClangs, place, thaneClang } from './thaneClang/clangFx';
 import { claimFuseNumber, clearFuses, flashoverFuse, fuseLater, fuseOwnsRoll, showAllButAttack } from './flashoverFuse/fuseFx';
-import { isFuseCast } from './flashoverFuse/fuseShare';
+import { fuseGiversOf, isFuseCast } from './flashoverFuse/fuseShare';
 import { FUSE } from './flashoverFuse/fuseDraw';
 import { echoOfDeath, firesIn, grimBuffsIn, grimFiresOf, grimHold, grimWindupExtraMs, planGrimFires } from './choreo/grimSkull';
 import { breakSkull, burnGrim, clearGrimSkulls, type SkullHandle, type Slot } from './grimSkull/skullFx';
@@ -3144,6 +3144,8 @@ export function useCombatReplay(
     return m;
   }, [combat]);
   cardIdsRef.current = cardIds;
+  // Every body that is Flashover at some point in the fight, one that evolves mid-fight included (R-FX-FLASHOVER-FUSE-03).
+  const fuseGivers = useMemo<ReadonlySet<string>>(() => (combat ? fuseGiversOf(combat) : new Set()), [combat]);
 
   // The PLAYER's uids for the whole fight: the initial player board + every player-side summon in the log + the
   // teammate's board that steps in on a `tagIn` (R-DUOS-FX-01). Enemy-sourced narrations (spell power, auras) are
@@ -3418,7 +3420,7 @@ export function useCombatReplay(
       if (swung.has(`${c.source}|${c.target}`)) continue; // Lieutenant Thane's wave, or Warhorn Captain's horn, lands on it
       // FLASHOVER'S FUSE replaces the Dragon ribbon for the Attack Flashover gives (R-FX-FLASHOVER-FUSE-01), for either side.
       // One buff per Dragon carries the full amount (a Gilded one or two Flashovers burn ONE fuse). Not drawn: the stock path.
-      if (isFuseCast(c, cardIds)) {
+      if (isFuseCast(c, fuseGivers)) {
         const dEl = findEl(c.target);
         const at = dEl ? flashoverFuse(findEl(c.source), dEl, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1) : null;
         if (at !== null) {
@@ -3426,6 +3428,8 @@ export function useCombatReplay(
           fused.set(c.target, { at: Math.max(had?.at ?? 0, at), attack: (had?.attack ?? 0) + c.attack });
           continue;
         }
+        // Flashover's own gain has nowhere to travel from: on a Skip only its number lands.
+        if (c.source === c.target) { if (!perTarget.has(c.target)) perTarget.set(c.target, AUTHORED_BUFF_ROLL_MS); continue; }
       }
       const tEl = findEl(c.target);
       if (!tEl) continue; // target not on screen → nothing to land on
@@ -3686,7 +3690,7 @@ export function useCombatReplay(
       const ms = strikeMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
       scheduleRoll(target, ms, raised.has(target) ? KNOCK_MS : undefined);
     }
-  }, [findEl, cardIds, scheduleRoll, scheduleSteppedRoll, settleTarget, swingThane, blowHorns, tribeEnds]);
+  }, [findEl, cardIds, fuseGivers, scheduleRoll, scheduleSteppedRoll, settleTarget, swingThane, blowHorns, tribeEnds]);
 
   /** A giver that raised itself with its allies is lit like them (R-FX-SALE-GIVER-01): when (ms at 1x), or null when it is not. Asked
    *  right after its gifts are. */
@@ -3713,17 +3717,17 @@ export function useCombatReplay(
     // else the full fan on the first tick only and the later ticks told by their badge steps; bursts thinned to about
     // the particle load ONE summed beat used to carry.
     const skulls = new Set([...breakSkulls({ start: ticks[0]?.start ?? 0, end: ticks[ticks.length - 1]?.end ?? 0 }, steps), ...stormRachels(ticks, strideMs, steps), ...payOverflow({ start: ticks[0]?.start ?? 0, end: ticks[ticks.length - 1]?.end ?? 0 }, steps)]); // …and so do Grim's masks, Rad Rachel's lightning and Squatimus's waves
-    const allCasts = ticks.map((tk) => groupBuffCasts(tk as Moment, events, skulls));
+    const allCasts = ticks.map((tk) => groupBuffCasts(tk as Moment, events, skulls, fuseGivers));
     const swung = new Set([...swingThane(allCasts.flat(), steps), ...blowHorns(allCasts.flat(), steps)]); // Lieutenant Thane's swings and Warhorn Captain's horns pace themselves, over the whole chain
     const castsPerTick = allCasts.map((l) => l.filter((c) => !swung.has(`${c.source}|${c.target}`)));
     const grins = (c: BuffCast): boolean => c.imp === true && isImpCard(cardIds.get(c.target)); // no ribbon: never thinned
     // A tribe's own effect is one light play per giver, not a fan of ribbons: it plays on every tick too (R-TRIBE-BUFF-01).
     const lookOfCast = (c: BuffCast): TribeLook | null => {
       const giver = cardIds.get(c.source);
-      if (!giver || c.spellId || grins(c) || isSoulBuff(c, cardIds) || sourceBuffDefFor(giver) !== null) return null;
+      if (!giver || c.source === c.target || c.spellId || grins(c) || isSoulBuff(c, cardIds) || sourceBuffDefFor(giver) !== null) return null;
       return tribeLookFor(giver, { ancient: ancientOfLabel(c.label, undefined), fight: true, arrived: c.arrived, core: c.core });
     };
-    const always = (c: BuffCast): boolean => grins(c) || lookOfCast(c) !== null;
+    const always = (c: BuffCast): boolean => grins(c) || c.source === c.target || lookOfCast(c) !== null; // (its own source: Flashover's own fuse)
     const plan = chainTendrilPlan(castsPerTick.map((c) => c.filter((x) => !always(x)).length), strideMs);
     /** Each grinning Imp's face: when it started, and when its latest buff lands (1x). */
     const faces = new Map<string, { from: number; last: number }>();
@@ -3736,7 +3740,7 @@ export function useCombatReplay(
       const casts = k === 0 || plan.everyTick ? castsPerTick[k]! : castsPerTick[k]!.filter(always);
       const grinning = new Set(castsPerTick[k]!.filter(grins).map((c) => c.target));
       if (casts.length) {
-        const fire = (): void => { fireBuffCasts(casts, false, intensity); for (const s of groupSelfBuffs(tk as Moment, events, skulls)) lightOwn(s); };
+        const fire = (): void => { fireBuffCasts(casts, false, intensity); for (const s of groupSelfBuffs(tk as Moment, events, skulls, fuseGivers)) lightOwn(s); };
         if (at <= 0) fire();
         else srcCascadeTimersRef.current.push(window.setTimeout(fire, at));
       }
@@ -3769,7 +3773,7 @@ export function useCombatReplay(
       if (!unitOf(uid)) continue;
       scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
     }
-  }, [breakSkulls, stormRachels, payOverflow, events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane, blowHorns, tribeEnds, lightOwn]);
+  }, [breakSkulls, stormRachels, payOverflow, events, cardIds, fuseGivers, fireBuffCasts, scheduleSteppedRoll, swingThane, blowHorns, tribeEnds, lightOwn]);
 
   // Fire a moment's SELF-buffs (a unit empowering ITSELF): one in-place pulse per unit, then after its own
   // hold time, roll its badge from the pre-buff value to the new one — the blast "causes" the tick. Shared by
@@ -4651,6 +4655,7 @@ export function useCombatReplay(
         if (kills.length) strikeExecute(strikesOf(kills), combatSpeedRef.current);
       },
       // buff-OTHER casts (source ≠ target) → tendril/descend + badge flash (shared with the attack-wind-up path).
+      fuseGivers,
       onBuffCasts: skulls.casts,
       onBuffChain: (m) => { const n = m.ticks ?? 1; fireBuffChain(reactionTicks(events, m.start, m.end), reactionTickStrideMs(n)); },
       // "X casts Y" → the spell's card preview above X (owner ask 2026-09-23), once per (caster, spell) per
@@ -4771,7 +4776,7 @@ export function useCombatReplay(
         const box = el ? layoutRectOf(el) : null;
         if (!el || !box || box.w < 1 || box.h < 1) { releaseEvolveHold(uid); return; }
         claimEvolveSwap(uid);
-        const fromCard = questEvolveSource(into);
+        const fromCard = questEvolveSource(into, cardIds.get(uid));
         playEvolve(uid, evolveCardElement(el), box, { speed: () => combatSpeedRef.current, into, ...(fromCard ? { from: fromCard } : {}), tribe: CARD_INDEX[into]?.tribe, onEdge: () => releaseEvolveSwap(uid), onLand: () => releaseEvolveHold(uid) });
         consequenceLedgerRef.current.note(performance.now(), QUEST_FX.evolveMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
       },
@@ -5111,7 +5116,7 @@ export function useCombatReplay(
       stop();
     };
     // `seekNonce`: see the trigger-pulse effect above — a re-seek to the same beat must re-fire these cues.
-  }), [active, beatIdx, seekNonce, beats, events, findEl, cardIds, unitSides, fireBuffCasts, fireSelfBuffs, fireBuffChain, scheduleRoll, ownHand, gifts]);
+  }), [active, beatIdx, seekNonce, beats, events, findEl, cardIds, fuseGivers, unitSides, fireBuffCasts, fireSelfBuffs, fireBuffChain, scheduleRoll, ownHand, gifts]);
 
   // No verdict sting when the replay finishes (the round won / lost chimes were removed 2026-09-23 with the
   // lobby background music, owner ask): the music carries the verdict through uninterrupted.
@@ -5258,8 +5263,8 @@ export function useCombatReplay(
         // pulse — the same split the `buffWave` path makes, so an on-attack aura-of-self reads like a standalone one.
         // …and the stock tendril and self-buff cues skip the wave's buffs.
         const sunSkip = sunWaves.length ? waveBuffIndices(cur, events) : undefined;
-        const windupCasts = groupBuffCasts(cur, events, sunSkip);
-        const windupSelfBuffs = groupSelfBuffs(cur, events, sunSkip);
+        const windupCasts = groupBuffCasts(cur, events, sunSkip, fuseGivers);
+        const windupSelfBuffs = groupSelfBuffs(cur, events, sunSkip, fuseGivers);
         const windupSkulls = firesIn(grimFires, cur).length; // Grim's Echoes this swing sets off (Echohorn beside him)
         /**
          * DOES THIS SWING CHANGE STATS AT ALL? — the question the wind-up pause actually turns on.
@@ -5577,7 +5582,7 @@ export function useCombatReplay(
     // that per-beat clearing was the Task 6 bug. They now live in the combat-lifetime roll registry (see
     // `scheduleRoll`/`cancelPendingRolls` near `resetTo`), which this effect never reaches into.
     // `seekNonce`: see the trigger-pulse effect above — a re-seek to the same beat must re-measure + re-lunge.
-  }), [beatIdx, seekNonce, beats, events, findEl, cardIds, fireBuffCasts, fireSelfBuffs, fireBuffChain]);
+  }), [beatIdx, seekNonce, beats, events, findEl, cardIds, fuseGivers, fireBuffCasts, fireSelfBuffs, fireBuffChain]);
 
   const names = useMemo(() => {
     const m = new Map<string, string>();

@@ -139,8 +139,15 @@ export const SPELL_BOOKKEEPING: ReadonlySet<string> = new Set(['spellsCast', 'sp
 /** Spells whose cast is CONDITIONAL on run state the rich fixture does not carry: the lane stages the condition
  *  (a state patch) and demands the cast act under it — the L3 "trigger stager" doctrine, per spell. A spell listed
  *  here must be inert WITHOUT its patch (else the entry is stale) and active WITH it. */
+/** The Shard Weaver's board: the Core, with a Shard bought. Her two spells are refused without it (R-CORE-SPELLS-01). */
+const WITH_CORE: Partial<RunState> = {
+  nexus: { wave: 1, offered: 0 },
+  board: [{ uid: 'core', cardId: 'nexuscore', tribe: 'neutral', attack: 0, health: 3, keywords: [], golden: false, core: { pulse: 1, shards: {}, given: {}, bought: 1, awake: [], last: 'shard_stone' } }],
+};
 export const SPELL_STAGERS: Readonly<Record<string, { why: string; patch: Partial<RunState> }>> = {
-  // (empty on 2026-09-11: Insurance Policy looked conditional-inert on the first honest run, but that was the
+  sp_shardfall: { why: 'needs the Core', patch: WITH_CORE },
+  sp_matchingcut: { why: 'needs the Core and a Shard bought', patch: WITH_CORE },
+  // (empty until 2026-12-31: Insurance Policy looked conditional-inert on the first honest run, but that was the
   // Gold exclusion — the fixture's last combat is already a loss and the 5 Gold shows once the price is added back.)
 };
 

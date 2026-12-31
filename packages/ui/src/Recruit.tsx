@@ -8,7 +8,7 @@ import { useShowOpponentCosmetics } from './cosmetics/opponentCosmetics';
 /** No mid-fight hand previews (a stable empty list: the hand row is memoized). */
 const NO_HAND_PREVIEWS: CardView[] = [];
 import { targetPromptFor } from './targetPrompt';
-import { CARD_INDEX, CORE_SHARD_INDEX, CORE_SPELL_IDS, EQUIPMENT_INDEX, QUEST_INDEX, RUNE_INDEX, activeSet } from '@game/content';
+import { CARD_INDEX, CORE_SHARD_INDEX, CORE_SPELL_IDS, MATCHING_CUT, EQUIPMENT_INDEX, QUEST_INDEX, RUNE_INDEX, activeSet } from '@game/content';
 import { useBadgeOrder } from './badgeOrder';
 import { runBackgroundOdds } from './simWorker/backgroundOdds';
 import { prewarmSimWorker } from './simWorker/client';
@@ -10671,7 +10671,7 @@ export function Recruit() {
         const before = useGame.getState().run, play = (): void => { dispatch({ type: 'play', uid: d.uid, ...(targetUid ? { targetUid } : {}) }); };
         if (CORE_SPELL_IDS.has(d.view.cardId)) dealRefresh(play); else play(); // her own spells deal their Shards in as Refresh does
         const after = useGame.getState().run;
-        if (after !== before && CORE_SPELL_IDS.has(d.view.cardId)) lightDealtShards(before.shop, after, d.view.cardId === 'sp_matchingcut');
+        if (after !== before && CORE_SPELL_IDS.has(d.view.cardId)) lightDealtShards(before.shop, after, d.view.cardId === MATCHING_CUT);
         return after !== before;
       };
       // CHOOSE ONE ASKS FIRST (owner ruling 2026-08-28: "drag the spell up, then choose one, then target a

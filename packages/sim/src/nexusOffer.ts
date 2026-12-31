@@ -1,6 +1,6 @@
 /** THE SHARD WEAVER'S SHOP ROLL (owner 2026-12-27): the first Shop of every turn holds a Shard, and each refresh has a chance of one (`SHARD_CHANCE_PCT`). */
 import { makeRng } from '@game/core';
-import { AWAKE_SHARD_PCT, CARD_INDEX, CORE_SHARDS, CORE_SPELL_IDS, CORE_SPELL_ONE_IN, CORE_SPELLS, MATCHING_CUT_COPIES, SHARD_CHANCE_PCT, SHARDFALL_SHARDS } from '@game/content';
+import { AWAKE_SHARD_PCT, CARD_INDEX, CORE_SHARDS, CORE_SPELL_IDS, CORE_SPELL_ONE_IN, CORE_SPELLS, MATCHING_CUT, MATCHING_CUT_COPIES, SHARD_CHANCE_PCT, SHARDFALL, SHARDFALL_SHARDS } from '@game/content';
 import { withStarformPinned } from './starform';
 import type { RunState, ShopCard } from './state';
 
@@ -61,7 +61,7 @@ export function frozenShardOffer(state: RunState, putBack: PutBack): void {
 export function rollCoreSpell(state: RunState): void {
   const core = state.nexus && state.spell ? coreOf(state) : undefined;
   if (!core) return;
-  const open = CORE_SPELLS.filter((c) => c.tier <= state.tier && (c.id !== 'sp_matchingcut' || core.last));
+  const open = CORE_SPELLS.filter((c) => c.tier <= state.tier && (c.id !== MATCHING_CUT || core.last));
   if (open.length === 0) return;
   const rng = makeRng(state.rngCursor);
   if (rng.int(CORE_SPELL_ONE_IN) === 0) state.spell!.cardId = rng.pick(open).id;
@@ -99,8 +99,8 @@ export function oweCoreSpell(state: RunState, id: string): boolean {
 function payOwed(state: RunState, putBack: PutBack, frozen: boolean): void {
   const owed = state.nexus?.owed;
   if (!owed) return;
-  if (!frozen && owed.includes('sp_shardfall')) shardfall(state, putBack);
-  for (const id of owed) if (id === 'sp_matchingcut') matchingCut(state, putBack);
-  const left = frozen ? owed.filter((id) => id === 'sp_shardfall') : [];
+  if (!frozen && owed.includes(SHARDFALL)) shardfall(state, putBack);
+  for (const id of owed) if (id === MATCHING_CUT) matchingCut(state, putBack);
+  const left = frozen ? owed.filter((id) => id === SHARDFALL) : [];
   if (left.length > 0) state.nexus!.owed = left; else delete state.nexus!.owed;
 }

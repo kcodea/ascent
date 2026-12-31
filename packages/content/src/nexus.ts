@@ -51,20 +51,21 @@ export const CORE_SHARD_CARDS: readonly CardDef[] = CORE_SHARDS.map((s) => ({
  * offers one (`rollCoreSpell`), so no random spell, Discover or other hero ever sees them. Ids must not start with `shard_`.
  */
 export const CORE_SPELL_ONE_IN = 6;
+export const SHARDFALL = 'sp_shardfall', MATCHING_CUT = 'sp_matchingcut';
 export const SHARDFALL_SHARDS = 4;
 export const MATCHING_CUT_COPIES = 2;
 const coreSpell = (id: string, name: string, tier: CardDef['tier'], cost: number, effect: 'spellRefreshToShards' | 'spellAddLastShard', text: string): CardDef =>
   ({ id, name, tribe: 'neutral', tier, attack: 0, health: 1, keywords: [], effects: [{ on: 'cast', do: effect }], mintedShopSpell: true, spell: true, cost, text });
 export const CORE_SPELLS: readonly CardDef[] = [
-  coreSpell('sp_matchingcut', 'Matching Cut', 3, 1, 'spellAddLastShard', `Add ${MATCHING_CUT_COPIES} copies of the last **Shard** you bought to the Shop.`),
-  coreSpell('sp_shardfall', 'Shardfall', 5, 2, 'spellRefreshToShards', `Refresh the Shop with ${SHARDFALL_SHARDS} different **Shards**.`),
+  coreSpell(MATCHING_CUT, 'Matching Cut', 3, 1, 'spellAddLastShard', `Add ${MATCHING_CUT_COPIES} copies of the last **Shard** you bought to the Shop.`),
+  coreSpell(SHARDFALL, 'Shardfall', 5, 2, 'spellRefreshToShards', `Refresh the Shop with ${SHARDFALL_SHARDS} different **Shards**.`),
 ];
 export const CORE_SPELL_IDS: ReadonlySet<string> = new Set(CORE_SPELLS.map((c) => c.id));
 /** The Compendium's Shards page, in her runs only: the Shards, then her spells. */
 export const CORE_BOOK_CARDS: readonly CardDef[] = [...CORE_SHARD_CARDS, ...CORE_SPELLS];
 /** Matching Cut's text with the Shard it adds right now. Null for any other card. */
 export const matchingCutText = (id: string, last: string | undefined): string | null => {
-  const def = id === 'sp_matchingcut' ? CORE_SPELLS.find((c) => c.id === id) : undefined;
+  const def = id === MATCHING_CUT ? CORE_SPELLS.find((c) => c.id === id) : undefined;
   return def ? def.text.replace(/\.$/, ` ({{${CORE_SHARD_INDEX[last ?? '']?.name ?? 'none yet'}}}).`) : null;
 };
 

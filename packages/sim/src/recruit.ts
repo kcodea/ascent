@@ -36,6 +36,7 @@ import { ancientGrantOriginOf, isAncientBuffLabel } from './ancientBuffFx'; // R
 import type { AncientId } from './ancients';
 import { runSpells } from './spellPool';
 import { firstEchoThisTurn, openEquipmentOffer, storyOnPlay } from './story'; // The Storyteller (Fable)
+import { MATCHING_CUT, SHARDFALL } from '@game/content';
 import { matchingCut, oweCoreSpell, shardfall } from './nexusOffer';
 import { coreMirrorOf, coreOf, coreOnBoard, coreOnPlay, coreOnSale, coreOnSpell, corePulse, coreResonance, isCore } from './nexusCore'; // Nexus (the Core)
 import { HERO_MINION_EFFECTS } from '@game/core';
@@ -11509,7 +11510,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   /** Shardfall (the Shard Weaver): refresh the Shop with 4 different Shards. The Shop at End of Turn is over, so that cast is owed to the next one. */
   spellRefreshToShards: (ctx) => {
     if (!ctx.state.nexus || !coreOf(ctx.state)) return;
-    if (endOfTurnDepth > 0) { oweCoreSpell(ctx.state, 'sp_shardfall'); return; }
+    if (endOfTurnDepth > 0) { oweCoreSpell(ctx.state, SHARDFALL); return; }
     shardfall(ctx.state, (id) => returnToPool(ctx.state, id));
     applyShopRefreshed(ctx.state); // a refresh like every other (see Spell Cart)
     ancientOnEffectRefresh(ctx.state);
@@ -11518,7 +11519,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   /** Matching Cut (the Shard Weaver): 2 copies of the last Shard you bought join the Shop. */
   spellAddLastShard: (ctx) => {
     if (!ctx.state.nexus) return;
-    if (endOfTurnDepth > 0) { oweCoreSpell(ctx.state, 'sp_matchingcut'); return; }
+    if (endOfTurnDepth > 0) { oweCoreSpell(ctx.state, MATCHING_CUT); return; }
     matchingCut(ctx.state, (id) => returnToPool(ctx.state, id));
   },
 

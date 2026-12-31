@@ -2,7 +2,7 @@
 /** THE CORE'S WORDS (R-CORE-SHEET-01): its End of Turn and Awakening on the card, each Shard's gift on its socket, and the Compendium's Shards while Nexus is played. */
 import { describe, expect, it } from 'vitest';
 import { act } from 'react';
-import { CORE_AWAKENINGS, CORE_SHARDS } from '@game/content';
+import { CORE_AWAKENINGS, CORE_BOOK_CARDS, CORE_SHARDS } from '@game/content';
 import { createRun } from '@game/sim';
 import type { CoreState } from '@game/core';
 import { liveCardText } from './instView';
@@ -90,8 +90,8 @@ describe('the Compendium', () => {
     m.unmount(); useGame.setState(prev);
     return names;
   };
-  it('lists every Shard while Nexus is played, and has no such tab for anyone else', () => {
-    expect(open('nexus').sort()).toEqual(CORE_SHARDS.map((x) => x.name).sort());
+  it('lists every Shard and her two spells while Nexus is played, and has no such tab for anyone else', () => {
+    expect(open('nexus').sort()).toEqual(CORE_BOOK_CARDS.map((x) => x.name).sort());
     expect(open('tobin')).toEqual([]);
   });
   it('so does the one that opens during a run', () => {

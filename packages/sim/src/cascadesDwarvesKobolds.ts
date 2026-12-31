@@ -77,32 +77,34 @@ const hotHandsOf = (card: BoardCard): { every: number; tribe: Tribe } | undefine
 
 /**
  * A Ruby CARD was just cast from hand (the reducer's play-Ruby branch, after its own landings and tallies; `ruby` is
- * already out of the hand). `casts` is how many times that card cast, all sources in (Resonance, a Comet charge, Ripple,
- * Danny), `direct` the board minion it was aimed at (undefined for a Shop offer).
+ * already out of the hand). `casts` is every cast that card made, in order, each the board minion it landed on (undefined for a
+ * Shop minion): Resonance, a Comet charge, Ripple, Danny, and the minion it "also casts" on (Bonds, Redirection, Distillation).
  *
  *  1. HOT HANDS, per copy on the board, each on its own meter (`rubyCastTick`, so a fresh copy starts at 0). The meter
  *     counts CASTS, not cards (owner 2026-12-31, R-HOT-HANDS-01), so one Ruby can finish it more than once. Every 4th
- *     cast is cast on all your board Kobolds: one landing each (Gilded: 2), less the one its own target already took. Every landing is a real Ruby cast (stats, its Ward rider, the target's own
- *     on-Ruby watchers), the Rune of Redirection shape, and like it the extra landings are not new Rubies cast from hand.
+ *     cast is cast on all your board Kobolds: one landing each (Gilded: 2), less the one that 4th cast's own minion already
+ *     took. Every landing is a real Ruby cast (stats, its Ward rider, the target's own on-Ruby watchers), but not a cast
+ *     from hand, so it never counts here.
  *  2. LOOSE CHANGE: every 4th gives 1 Gold per copy held.
  *  3. SLEIGHT OF HAND: every 3rd returns to hand. The card itself comes back (same uid, so it is not a new card and
  *     nothing that hears "get a Ruby" fires); each further copy held adds one fresh copy of it.
  */
-export function handRubyCastCascades(state: RunState, ruby: BoardCard, def: CardDef, casts: number, direct?: BoardCard): void {
+export function handRubyCastCascades(state: RunState, ruby: BoardCard, def: CardDef, casts: readonly (BoardCard | undefined)[]): void {
   for (const hot of [...state.board]) {
     const hh = hotHandsOf(hot);
     if (!hh || !state.board.includes(hot)) continue;
     const before = hot.rubyCastTick ?? 0;
-    hot.rubyCastTick = before + Math.max(1, casts);
-    const fires = Math.floor(hot.rubyCastTick / hh.every) - Math.floor(before / hh.every);
-    if (fires <= 0) continue;
-    const each = hot.golden ? 2 : 1;
-    for (const target of state.board.filter((c) => isTribe(c, hh.tribe))) {
-      const landings = fires * (each - (target === direct ? 1 : 0));
-      for (let n = 0; n < landings && state.board.includes(target); n++) {
-        addBuff(target, 'Ruby', ruby.attack, ruby.health);
-        recordBounceFx(state, 'ruby', direct && direct !== target ? direct.uid : hot.uid, target.uid);
-        fireOnRubyPlayed(state, target, ruby.attack, ruby.health, def.rubyGrantKeyword);
+    hot.rubyCastTick = before + casts.length;
+    for (let i = 0; i < casts.length; i++) {
+      if ((before + i + 1) % hh.every !== 0) continue;
+      const own = casts[i];
+      for (const target of state.board.filter((c) => isTribe(c, hh.tribe))) {
+        const landings = (hot.golden ? 2 : 1) - (target === own ? 1 : 0);
+        for (let n = 0; n < landings && state.board.includes(target); n++) {
+          addBuff(target, 'Ruby', ruby.attack, ruby.health);
+          recordBounceFx(state, 'ruby', own && own !== target ? own.uid : hot.uid, target.uid);
+          fireOnRubyPlayed(state, target, ruby.attack, ruby.health, def.rubyGrantKeyword);
+        }
       }
     }
   }

@@ -3759,6 +3759,8 @@ keeps the roster and the rune pool it had.
 - **Suulomades** adds a cast to a targeted spell, Ruby, or aimed Whisper or Gift cast from hand on a Dragon.
 - **Danny** repeats each cast of a Ruby on him once (Gilded: twice). With Resonance, a Ruby from hand casts 4 times on him.
 - **Hot Hands** counts every cast of a Ruby from your hand, not every Ruby card. Extra casts carry over to the next 4 (R-HOT-HANDS-01).
+- **A Ruby from hand that also casts on another minion** (Fibbsy with the Ancient of Bonds, Redirection, Distillation) casts there
+  as many times as the Ruby casts, and Hot Hands counts those casts too (R-RUBY-ALSO-CASTS-01).
 - **Isaac and Two-Tusk** summon their Decoy the moment an attack is aimed at them, so the Decoy takes that same attack.
 - **Black Ice** has Taunt only while it has Ward. **Shelly Shields** throws back the first hit it takes each combat.
 - **Grand Architect** makes your Equipment free while it is on your board.

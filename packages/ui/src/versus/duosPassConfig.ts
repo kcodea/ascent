@@ -8,14 +8,10 @@
  * under `ascent.duosPass`; production always uses DEFAULTS, so the baked look only moves when the owner's copied values
  * are pasted in here. The stream itself (a clear ring that opens at one end and closes at the other, and the ribbon between them) is
  * `duos-pass-send` / `duos-pass-arrive` in `moveFx/handLooks.ts`, with colours of its own (Mike 2026-12-28);
- * the card's own dissolve and coalesce are the game's (`plateDissolve` / `plateCoalesce`, their own tuners).
+ * how the card itself burns away and forms is the game's (`cardForm/`).
  */
 export interface DuosPassConfig {
-  // ── SENDING: the card dissolves where you let go and streams into the teammate's portrait ──
-  /** The card fades out over this while its plate dissolves (ms). */
-  sendFadeMs: number;
-  /** It shrinks to this as it fades (×). */
-  sendFadeScale: number;
+  // ── SENDING: the card burns away where you let go and streams into the teammate's portrait ──
   /** The stream leaves this long after the release (ms), out of the dissolving card. */
   streamDelay: number;
   /** Where the stream leaves from: this share of the card's height above its centre (the dust rises off it). */
@@ -39,8 +35,6 @@ export interface DuosPassConfig {
 }
 
 const DEFAULTS: DuosPassConfig = {
-  sendFadeMs: 170,
-  sendFadeScale: 0.9,
   streamDelay: 90,
   streamFromY: 0.38,
   sendSpeed: 1.1,
@@ -56,8 +50,6 @@ const DEFAULTS: DuosPassConfig = {
 export { DEFAULTS as DUOS_PASS_DEFAULTS };
 
 export const DUOS_PASS_RANGES: Record<keyof DuosPassConfig, [number, number, number]> = {
-  sendFadeMs: [0, 600, 10],
-  sendFadeScale: [0.5, 1, 0.01],
   streamDelay: [0, 400, 10],
   streamFromY: [-0.5, 0.5, 0.01],
   sendSpeed: [0.4, 2.5, 0.05],

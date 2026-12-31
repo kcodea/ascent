@@ -90,7 +90,7 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // from where it stood into the new gilded card — the poof, the arc and the landing are all this one def.
   // The Ancients PICK (2026-09-27, owner: "collapse it into the same pixi style effect we use for when the player gets
   // a triple"): the chosen Ancient collapses into this same trail, recoloured, flying into the hero power.
-  'gild-trail': ['ancients/AncientPanels.tsx', 'ancients/ancientPickSlam.ts', 'gildTrail.ts'],
+  'gild-trail': ['ancients/AncientPanels.tsx', 'ancients/ancientPickSlam.ts'],
   // A HAND card getting stronger — minion, spell, Ruby or token (owner-authored 2026-09-15, replacing the CSS
   // spell-buff grow/shrink + mote blast). Fired from the one `playHandBuffOn` every surface's fan-out lands on:
   // the shop's hand diff, the End-of-Turn presenters and the combat replay's `handBuff` beat scan.
@@ -109,7 +109,9 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'immune-shield-deflect': ['choreo/channels/immuneShield.ts'],
   'immune-shield-form': ['choreo/channels/immuneShield.ts'],
   // (`choreo/channels/duosHandoff.ts`: each body of a Duos tag-in or fly-in lands in it.)
-  'landing-dust': ['Recruit.tsx', 'choreo/channels/duosHandoff.ts', 'hitClatter/playMoment.ts', 'useCombatReplay.ts', 'versus/useSeatDrag.tsx'],
+  'landing-dust': ['Recruit.tsx', 'choreo/channels/duosHandoff.ts', 'hitClatter/playMoment.ts', 'useCombatReplay.ts'],
+  // The same dust for a card taking a Versus room seat: drawn in FRONT there (no canvas behind those cards), so it keeps the card-shaped hole.
+  'landing-dust-room': ['versus/useSeatDrag.tsx'],
   // THE LOBBY KNOCKOUT (owner ask 2026-10-02): a soft smoke veil (and a few motes) over a rail seat's row as the player is knocked out.
   'lobby-knockout': ['lobbyKnockoutFx.ts'],
   // THE LASSO (owner-authored 2026-09-22): stealing a Shop minion throws a rope at it — from the spell's drop

@@ -93,12 +93,12 @@ describe('the Shop wiring (source pins: no jsdom in this repo)', () => {
     expect(parkAt).toBeGreaterThan(wipeAt);
     const block = RECRUIT.slice(parkAt, parkAt + 1200);
     expect(block).toContain('gildMustWait(run.phase, wipe)');
-    expect(block).toContain('setGildHold({ uid: gold.uid, sources });');
+    expect(block).toContain('if (golds.length) setGildHold(gildSets({');
   });
 
   it('holds the golden out of the hand AND the board rows while parked', () => {
-    expect(RECRUIT).toContain('|| gildHold?.uid === uid;');
-    expect(RECRUIT).toContain('c.uid !== gildOff');
+    expect(RECRUIT).toContain('|| !!gildHold?.some((g) => g.uid === uid);');
+    expect(RECRUIT).toContain('!gildOff?.has(c.uid)');
   });
 
   it('the immediate gild skips a parked triple; the release plays the trail and the triple sound once the Shop is free', () => {
@@ -109,7 +109,7 @@ describe('the Shop wiring (source pins: no jsdom in this repo)', () => {
     expect(block).toContain('runeforge: !!run.runeforgeOffer, forgeMin, runeLockIn: !!lockIn');
     expect(block).toContain('heldGildMayPlay({ phase: run.phase, wipe, sotPlaying, offerCovering: gildOfferCovering })');
     expect(block).toContain('sfx.triple();');
-    expect(block).toContain('playGildTrail(g.sources, el, g.uid);');
+    expect(block).toContain('playGildTrail(g.sources, el, n++);');
   });
 
   it("the store's action cue stays silent for a triple the Shop parks (no sound over the transition)", () => {

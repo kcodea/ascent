@@ -19,8 +19,7 @@ vi.hoisted(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unkn
 const fx = vi.hoisted(() => ({ defs: [] as string[], coalesce: 0, dissolve: 0, fountain: false, fountains: [] as { x: number; y: number }[] }));
 vi.mock('../goldFountain/fountainFx', async (orig) => ({ ...(await orig<typeof import('../goldFountain/fountainFx')>()), playGoldFountainAt: (at: { x: number; y: number }) => { if (fx.fountain) fx.fountains.push(at); return fx.fountain; } }));
 vi.mock('../fx/playDef', async (orig) => ({ ...(await orig<typeof import('../fx/playDef')>()), playDef: (id: string) => { fx.defs.push(id); return null; } }));
-vi.mock('../plateCoalesce', async (orig) => ({ ...(await orig<typeof import('../plateCoalesce')>()), playPlateCoalesce: () => { fx.coalesce++; } }));
-vi.mock('../plateDissolve', async (orig) => ({ ...(await orig<typeof import('../plateDissolve')>()), playPlateDissolve: () => { fx.dissolve++; } }));
+vi.mock('../cardForm/formFx', async (orig) => ({ ...(await orig<typeof import('../cardForm/formFx')>()), formCard: () => { fx.coalesce++; }, burnPlace: () => { fx.dissolve++; return () => undefined; } }));
 vi.mock('../remoteBoards', async (orig) => {
   const real = await orig<typeof import('../remoteBoards')>();
   const query = () => { const q = { select: () => q, in: () => q, eq: () => q, or: () => q, limit: () => Promise.resolve({ data: [], error: null }) }; return q; };
@@ -123,7 +122,7 @@ describe('the seat moves present like the shop (R-VERSUS-ROOM-SELL-01, -PLAY-01,
       setRoom([member('host', 'p2'), member('me', 'spectator')]);
       expect(fx.defs.filter((d) => d !== 'ground-slam')).toEqual([]);
       act(() => { vi.advanceTimersByTime(400); });
-      expect(fx.defs.filter((d) => d !== 'ground-slam')).toEqual(['landing-dust']);
+      expect(fx.defs.filter((d) => d !== 'ground-slam')).toEqual(['landing-dust-room']);
       expect(sfx.play).toHaveBeenCalledTimes(1);
       expect(fx.coalesce).toBe(0);
     } finally { ui.unmount(); }

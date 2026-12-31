@@ -204,7 +204,7 @@ describe('which cards are the Ale\'s own', () => {
   });
   it('the hand asks for exactly the Ale\'s cards; the rest still gather out of the dust', () => {
     const src = readFileSync(join(__dirname, '../Recruit.tsx'), 'utf8');
-    expect(src).toMatch(/if \(ales\.some\(\(r\) => r\.uids\.includes\(c\.uid\)\) && expectCard\(shopKey\(c\.uid\), card\)\) continue;[^\n]*\n\s*playPlateCoalesce\(card\);/);
+    expect(src).toMatch(/if \(ales\.some\(\(r\) => r\.uids\.includes\(c\.uid\)\) && expectCard\(shopKey\(c\.uid\), card\)\) continue;[^\n]*\n\s*formCard\(card, 'hand'/);
   });
   it('an old fight, recorded before cards said which spell gave them: they form in the hand as they did', () => {
     const ev = [{ type: 'toHand', side: 'player', cardId: 'dw_orin', source: 'm' }, { type: 'sc', source: 'm', spellId: ALE_ID, side: 'player' }] as unknown as CombatEvent[];

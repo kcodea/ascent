@@ -7589,7 +7589,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-VERSUS-ROOM-PLAY-01',
     title: 'A card taking a Versus seat lands like a minion played to the board',
     statement:
-      'When any member moves into a seat, the card glides home and, as it settles, every client plays the authored `landing-dust` def at the card (sized to it, +50% dense, as the shop\'s own landing) with the play sound. My own drop already played the sound on release.',
+      'When any member moves into a seat, the card glides home and, as it settles, every client plays the authored `landing-dust-room` def at the card (sized to it, +50% dense, as the shop\'s own landing) with the play sound. My own drop already played the sound on release.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -9082,8 +9082,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'The hand-buff cue (the pop on a hand card that just got stronger) plays at most once at a time per card. A second '
       + 'buff on the same card within 300 ms is the same moment and plays nothing new; a later one restarts the card\x27s '
       + 'cue instead of stacking a second copy. The cue is a drawn light, not particles, so every card of a wide fan gets all '
-      + 'of it. The gild trail is held the same way (one live trail per gilded '
-      + 'card and copy, a 1,100 particle budget that one gild never reaches). While two or more whole cards pop at once, '
+      + 'of it. While two or more whole cards pop at once, '
       + 'each popping card is put on its own GPU layer (will-change: transform) for its pop and given back its own value '
       + 'after, so the browser does not re-draw every popping card every frame; a lone pop is left exactly as it was.',
     domain: 'foundation',
@@ -9094,7 +9093,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/handBuffFx.ts (dedupeKey, HAND_BUFF_COALESCE_MS); packages/ui/src/fx/playDef.ts (keyedLooks); packages/ui/src/fx/primitives/react.ts (PROMOTE_AT); packages/ui/src/fx/fxBudget.ts (admit: per-key dedupe, per-def live budget, defLifeScale); packages/ui/src/fx/fxBudgetConfig.ts (DEF_PARTICLE_BUDGETS); packages/ui/src/fx/fanBudget.ts; packages/ui/src/gildTrail.ts' },
     ],
     example: 'Cave Cutter with the Unbroken Vein rune on a hand of eight Rubies (prod bench, median of 6): the Ruby-power watcher and the shop hand diff both popped every Ruby, up to 12 hand-buff plays and 1,152 particles live, and every popping card was re-rasterised every frame (1.5 s of GPU raster in a 5 s window). Now the hand-buff total stays at or under 300, raster is 0.6 s, and frames over 6.25 ms fall from 104 to 40.',
-    currentBehaviour: 'Conforms from 2026-10-22 (perf/hand-buff-pileup). Before, every fire stacked a new 96-particle play on the card, bounded only by the 1,500 shop-wide cap. Since 2026-12-28 the cue is the approved drawn effect (R-FX-HAND-LOOKS-01), which spawns no particles, so its fan share is gone.',
+    currentBehaviour: 'Conforms from 2026-10-22 (perf/hand-buff-pileup). Before, every fire stacked a new 96-particle play on the card, bounded only by the 1,500 shop-wide cap. Since 2026-12-28 the cue is the approved drawn effect (R-FX-HAND-LOOKS-01), which spawns no particles, so its fan share is gone. Since 2026-12-30 a triple is drawn too (R-FX-TRIPLE-BRAID-01), so the gild trail budget now serves only the Ancients.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/fxBudget.test.ts', 'packages/ui/src/handBuffFx.test.tsx', 'packages/ui/src/fx/reactPopLayer.test.ts'], lastVerifiedAt: '2026-10-22' },
   },
   {
@@ -10240,7 +10239,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-25 (pass polish)', quote: 'the pass animation is solid but can be improved, can you make the passed card get larger as it gets closer to hand?' },
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-26 (pass, stream + coalesce)', quote: 'can you make it look more like magic/pixi stream and then a coalesce in hand? the flipping around just doesn\x27t look great when it comes in.' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, the fourth and last round on the effects page, with every effect approved', quote: 'ok they are all done' },
-      { kind: 'code', ref: 'packages/ui/src/versus/passLob.ts (playArrival, playEmerge, isPassArrival); packages/ui/src/moveFx/handLooks.ts (duos-pass-arrive); packages/ui/src/plateCoalesce.ts' },
+      { kind: 'code', ref: 'packages/ui/src/versus/passLob.ts (playArrival, playEmerge, isPassArrival); packages/ui/src/moveFx/handLooks.ts (duos-pass-arrive); packages/ui/src/cardForm/formFx.ts' },
     ],
     currentBehaviour: 'Changed 2026-10-26 (feat/duos-pass-9). Until then (fix/duos-pass-polish, 2026-10-25) a face-down card rose out of the portrait, grew as it arced over and flipped face up in the hand. The stream was teal until 2026-12-28.',
     example: 'Bob passes Ann a Taunt: on Ann\x27s screen a pearl stream leaves Bob\x27s portrait, arcs over to her hand and the Taunt coalesces in its slot as the stream lands.',
@@ -10250,8 +10249,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-DUOS-PASS-05',
     title: 'Versus Duos: a sent card dissolves into a stream that enters the teammate portrait, with a small effect there',
     statement:
-      'When a hand card is released over the teammate portrait and passes, it dissolves where it was (the game\x27s own plate dissolve, the card '
-      + 'fading with it) and a pearl stream rises off it and arcs into the teammate\x27s bottom-right portrait, where a blue ring '
+      'When a hand card is released over the teammate portrait and passes, it burns away where it was (R-FX-COALESCE-01) '
+      + 'and a pearl stream rises off it and arcs into the teammate\x27s bottom-right portrait, where a blue ring '
       + 'closes and which pops as the stream lands. One coin follows it in from the Gold (the pass\x27s 1 Gold). No card flips anywhere in the '
       + 'pass, on either screen. The stream is one-shot GPU FX, and its timings and speed '
       + 'are the dev tuner\x27s (✈ Duos Pass); its shape and colours are the `duos-pass-send` / `duos-pass-arrive` looks.',
@@ -11205,24 +11204,24 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PERF-COALESCE-DUST-01',
-    title: 'Generated-card coalesce: dust draws at most 120 times a second, on one canvas for a batch, within a fixed speck budget; every card still coalesces',
+    title: 'Cards that form or burn are one draw together, however many there are; every card still gets the effect',
     statement:
-      'The arcane coalesce that plays when a card is generated (plateCoalesce) draws its dust at most 120 times a second, '
-      + 'whatever the display rate, and never more than 900 specks at once, all cards together. Cards that arrive together '
-      + 'start together on the next frame, share one canvas and share the budget, so every one of them gathers dust; a card '
-      + 'that arrives with the budget spent still forms its outline and fades up. Nothing else in the effect is drawn or '
-      + 'written per frame: the outline, its glow and the landed specks are pictures made once and only moved, scaled and faded.',
+      'All the light of every card that forms or burns away is drawn on the game\'s one effects surface in a single draw a frame, within a fixed budget. Cards that arrive together start together, '
+      + 'and the page is laid out once for all of them. More than six at once draw fewer specks each, and none goes without. The burn on the card itself steps through pictures painted once after the page loads. '
+      + 'What does not change while a card plays (the numbers its specks were dealt, the way each puff of its smoke goes) is worked out once, never again each frame, '
+      + 'and each frame every card is found before any is changed. How it moves depends on time, never on the display\'s frame rate.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27 (late-game shop perf pass)', quote: 'draw dust at 120 and cap it to 3 concurrent. the remaining should still get the coalesce effect' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-27', quote: 'im FAR more worried about the shop performance than the fight performance so lets prioritize that' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: "build the today's lighter animation but make it at the quicker pace" },
-      { kind: 'code', ref: 'packages/ui/src/plateCoalesce.ts (DUST_FPS, MAX_SPECKS, launch)' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-30', quote: 'also focus on cleanliness and performance as well' },
+      { kind: 'code', ref: 'packages/ui/src/cardForm/formFx.ts (frame, start); packages/ui/src/cardForm/formDraw.ts (FORM_MAX); packages/ui/src/cardForm/formMask.ts' },
     ],
-    currentBehaviour: 'Conforms. From 2026-10-27 the cap was three cards with dust (390 motes each, drawn twice); the lighter build of 2026-12-22 (R-FX-COALESCE-01) draws 180 specks a card once each, so the cap became a speck budget of five full cards (900 blits, against 2,340 for three cards before) and a bigger batch thins evenly instead of leaving cards without dust.',
-    example: 'A Tapkeeper turn generates five Dwarven Ales at once: all five gather dust on one canvas, redrawn 120 times a second on a 360 Hz panel. Ten at once gather half as many specks each.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/plateCoalesce.test.ts'], lastVerifiedAt: '2026-12-22' },
+    currentBehaviour: 'Conforms from 2026-12-30 (PR 3449). Before, one card in hand cost 180 2D draws a frame (capped at 900 for a batch) and the plate dissolve over 600, whose dust also flew faster on a faster display. Speed on a real graphics card is measured apart from the tests.',
+    example: 'A Tapkeeper turn generates five Dwarven Ales at once: all five form together, in one draw. Ten at once draw a little over half as many specks each.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardForm/cardForm.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: 'R-PERF-RING-LAZY-01',
@@ -20238,19 +20237,26 @@ export const FOUNDATION_RULES: GameRule[] = [
       'When a minion lands on the board in the Shop (played, summoned or moved), its landing dust starts on the very next '
       + 'frame, never after a wait for the slide into its slot, and it is centred on the slot the card comes to rest in, '
       + 'not where the card is mid-slide. The dust is visible at once: it does not grow in from a speck. '
+      + 'It is drawn behind the minions, whole, with no hole cut in it for the card: a minion that leaves early (picked up or '
+      + 'sold) never uncovers an empty card shape in its dust. '
       + 'A minion played from the hand lands when it touches down from its fall (R-PLAY-FREE-FALL-01), so its dust starts then.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-02 (landing-dust rework)', quote: 'how can i have it puff out much quicker? it feels so delayed' },
+      { kind: 'owner-chat', ref: 'Michael, Claude Code session 2026-12-31', quote: 'the dust landing effect looks weird because it leaves an imprint of the shape of the card that is empty when you sell quickly enough' },
+      { kind: 'owner-chat', ref: 'Michael, Claude Code session 2026-12-31', quote: 'maybe we dont worrry about when the minion leaves and we just do it behind the minion regardless' },
       { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (puffOnBoard, restingCenterOf); packages/ui/src/fx/defs/landing-dust.json' },
     ],
     currentBehaviour:
       'Conforms as of 2026-12-02 (feat/landing-dust-plume). Before, puffOnBoard waited 200 ms for the Flip to settle and '
       + 'measured the card rect, and the def\x27s puffs were born at a third of their size. From 2026-12-23 a hand play\x27s dust '
-      + 'waits for touchdown.',
+      + 'waits for touchdown. From 2026-12-31 (PR 3449) the def draws on the canvas behind the cards and its card-shaped hole is gone, with '
+      + 'the grit burst that only ever played inside that hole; '
+      + 'before, the dust drew over the cards with a hole in it. A card taking a Versus room seat has no canvas behind it, so it '
+      + 'keeps the old look (landing-dust-room).',
     example: 'Drop a minion between two others: the dust billows out from its final slot as the card slides into place.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/landingDustTiming.test.ts'], lastVerifiedAt: '2026-12-02' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/landingDustTiming.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
   {
     id: 'R-STRENGTH-RESCORE-01',
@@ -22002,7 +22008,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09 (shop landing dust)', quote: 'can we add the landing dust effect to shop units when they are rearranged? exactly how it works when the warband is rearranged. id also  like to see how landing dust looks when the shop is refreshed and the units flop onto the table' },
       { kind: 'code', ref: 'packages/ui/src/Recruit.tsx puffInShop + dealLandRef + the reorderShop drop; packages/ui/src/actionPresenter.ts shopRepositioned; packages/ui/src/versus/spectate.ts presentAfter; packages/ui/src/useShopDeal.ts onLandRef; packages/ui/src/shopDealConfig.ts landDust' },
     ],
-    currentBehaviour: 'Conforms (2026-12-09). Before, only warband landings puffed. The Refresh part is a first look the owner asked to see: its amount is the Shop Deal tuner landDust value (1.5 = the warband amount, 0 = off) and the owner has not yet ruled on whether it stays or at what amount. The dust has a minion-shaped hole so it stays under the card; under the smaller shop spell frame that hole showed (owner, same day: "for the spell frame, you can see the cutout shape under"), so the spell dust is shrunk by the tuner landDustSpellSize value (0.8, a first guess the owner tunes by eye; the hole is still minion-shaped, not spell-shaped: PARTIAL).',
+    currentBehaviour: 'Conforms (2026-12-09). Before, only warband landings puffed. The Refresh part is a first look the owner asked to see: its amount is the Shop Deal tuner landDust value (1.5 = the warband amount, 0 = off) and the owner has not yet ruled on whether it stays or at what amount. The dust has a minion-shaped hole so it stays under the card; under the smaller shop spell frame that hole showed (owner, same day: "for the spell frame, you can see the cutout shape under"), so the spell dust is shrunk by the tuner landDustSpellSize value (0.8, a first guess the owner tunes by eye). From 2026-12-31 the dust is drawn behind the cards with no hole, and the smaller size only fits it to the spell frame.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopLandingDust.test.tsx'], lastVerifiedAt: '2026-12-09' },
   },
   {
@@ -23799,7 +23805,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'if the unit is grabbed in the time of the animation and before it lands, the effects should go off the moment it is grabbed' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat, the numbers it ships with)', quote: 'lets reduce hang to 40 and fall time to 40. lets have the on play effect at 40 and make it grabbable at 60' },
       { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat, three minutes later)', quote: 'and sell window is 40' },
-      { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, coalesceDrift.ts; packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
+      { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, cardForm/ (its plate burning away); packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:
       'Conforms from 2026-12-29; since 2026-12-30 it lands 80 ms after release, its effects start at 40 and it can be grabbed from 40 too. Turned off between those dates: a minion slid into its '

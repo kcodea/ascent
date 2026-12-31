@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
 // from layout (`restingCenterOf`, transform-immune), and the def's puffs are born already mostly grown.
 const read = (p: string): string => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');
 const recruit = read('./Recruit.tsx');
-const def = JSON.parse(read('./fx/defs/landing-dust.json')) as { layers: { primitive: string; at?: number; params: Record<string, unknown> }[] };
+type Layer = { primitive: string; at?: number; params: Record<string, unknown> };
+const def = JSON.parse(read('./fx/defs/landing-dust.json')) as { slot?: string; layers: { primitive: string; at?: number; params: Record<string, unknown> }[] };
 
 describe('landing dust timing', () => {
   it('puffOnBoard fires on the next frame at the resting slot, with no settle wait', () => {
@@ -19,6 +20,24 @@ describe('landing dust timing', () => {
     expect(body).toMatch(/requestAnimationFrame\(/);
     expect(body).toMatch(/restingCenterOf\(el\)/);
     expect(body).not.toMatch(/getBoundingClientRect/); // a mid-slide rect would put the dust where the card was
+  });
+
+  // Owner 2026-12-31: "it leaves an imprint of the shape of the card that is empty when you sell quickly enough", then
+  // "just do it behind the minion regardless". A hole cut in the dust shows the moment the card leaves it.
+  it('is drawn behind the cards, with no card-shaped hole cut in it', () => {
+    expect(def.slot).toBe('under');
+    expect(def.layers.filter((l) => l.params.role === 'mask')).toEqual([]);
+    for (const f of ['./Recruit.tsx', './useCombatReplay.ts', './choreo/channels/duosHandoff.ts', './hitClatter/playMoment.ts']) {
+      const calls = read(f).split("playDef('landing-dust'").slice(1).map((c) => c.slice(0, c.indexOf(';')));
+      expect(calls.length, f).toBeGreaterThan(0);
+      for (const c of calls) expect(c, f).not.toMatch(/slot:/); // no call pulls it back in front of the cards
+    }
+  });
+
+  it('the Versus room, which has no canvas behind its cards, plays the same dust with the hole kept', () => {
+    const room = JSON.parse(read('./fx/defs/landing-dust-room.json')) as { layers: Layer[] };
+    expect(room.layers[0]!.params.role).toBe('mask');
+    expect(room.layers.slice(1)).toEqual(def.layers);
   });
 
   it('every smoke layer starts at once with its puffs born mostly grown', () => {

@@ -3,9 +3,8 @@
  * immediately go away").
  *
  * An unused Whisper vanishes at End of Turn (`vanishWhispers` in the sim). The hand now plays that vanish: each
- * Whisper drifts up a little and fades (transform + opacity, `.whisperdissipate` in styles.css) while its plate breaks
- * into wisps in the Whisper palette (`playPlateDissolve` with `WHISPER_DISSIPATE_FX`, the mirror of the
- * `playPlateCoalesce` arrival the next turn's re-grant plays, so the two read as a pair). Several Whispers stagger by
+ * Whisper burns away in its slot in its own colours (`burnHeld`, R-FX-COALESCE-01), the mirror of the arrival the next
+ * turn's re-grant plays. Where nothing can be drawn it drifts up a little and fades (`.whisperdissipate`). Several stagger by
  * ~80 ms and the whole thing stays under ~600 ms. Then the hand closes the gap with the normal `--hand-glide` reflow.
  *
  * It never delays End of Turn: it starts on the End Turn action and runs IN PARALLEL with the End-of-Turn beats and the
@@ -15,20 +14,12 @@
  * This module is the pure part (the plan and the row merge), so the timing and ordering are testable without a DOM.
  */
 
-/** Per-card fade, ms (drift + fade; the dust outlives it slightly). */
+/** How long each keeps its slot, ms: the card has burned away by then (its light outlives it slightly). */
 export const WHISPER_DISSIPATE_MS = 420;
 /** Stagger between consecutive Whispers, ms. */
 export const WHISPER_DISSIPATE_STAGGER_MS = 80;
 /** The whole dissipate (first start to last end) never runs longer than this, ms. */
 export const WHISPER_DISSIPATE_CAP_MS = 600;
-
-/** The plate's wisps (`playPlateDissolve` overrides): the Whisper colours (blue-violet into cyan, matching the plate,
- *  arch and medallion), and a LIGHTER load than a minion play's dissolve (fewer motes, a tighter bloom) because two or
- *  three Whispers can leave in the same half second, on top of the End-of-Turn beats. */
-export const WHISPER_DISSIPATE_FX = {
-  cDeep: '#7a5cff', cMid: '#7fd8ff', cCore: '#e4f6ff',
-  count: 150, g1: 24, g2: 70, lift: -60,
-} as const;
 
 export interface WhisperFadeItem {
   uid: string;

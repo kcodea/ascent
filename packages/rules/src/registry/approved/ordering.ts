@@ -2054,25 +2054,29 @@ export const ORDERING_RULES: GameRule[] = [
   },
   {
     id: 'R-FX-COALESCE-01',
-    title: 'A generated card forms in 282 ms: dust lands on its own outline, the outline lights, the card fades up, and it always ends visible',
+    title: 'Every card that appears or goes plays one effect, in the look the owner built for that moment, and a card that forms always ends visible',
     statement:
-      'Every card that appears from nowhere plays the one coalesce (plateCoalesce): dust curls in and lands on the outline of '
-      + 'that card, the outline tightens and lights, and the card fades up inside it, 282 ms from start to finish and silent. '
-      + 'The outline is the one the card wears: the plate in the hand (and in the foe\'s face-down hand), and in the Shop and on '
-      + 'the board the oval, the Taunt shield, the spell arch or the Whisper arch. Gold for a Gilded card and a Triple Reward, '
-      + 'blue otherwise. It moves with its card. Whatever waits for an arrival waits for this length. However it ends (it '
-      + 'finishes, the card is sold, played or picked up, the screen closes, the tab is hidden, frames stop), the card is left '
-      + 'visible; with reduced motion the card simply appears.',
+      'A card that appears from nowhere forms, and a card that is used up burns away, with one effect: a soft lit edge runs over the card itself and uncovers it or takes it, with a glow that builds with it, '
+      + 'motes, sparks, dust and a little smoke. Each moment has its own build of it: a card arriving in a hand, a Triple Reward, the plate a minion leaves as it drops, a spell with no target, a spell cast on a target (its card, in the hand), '
+      + 'an unused Whisper, what Start of Turn gives, and a Duos pass (out and in). A card in hand is all there 295 ms after it arrives. It is gold for a Gilded card and a Triple Reward, violet for a Whisper, blue otherwise. '
+      + 'It never lights a shape before the card is there, never leaves a hard edge where it ends, and stays off the minion that drops out of its plate. Whatever waits for an arrival waits for this length. '
+      + 'However it ends (it finishes, the card is touched, sold, played or picked up, the screen closes, the tab is hidden, frames stop), a card that forms is left visible and a card that burns is gone; with reduced motion a card simply appears or goes. '
+      + 'What has come off a card (smoke, sparks, dust, motes) stays where it was and always plays to its end, whatever the card does next: picked up, sold, played or dragged away. Only a reset ends it.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: 'build a concept for replacing our coalesce effect that plays when cards are added to hand etc. it is a heavy effect and i want a cleaner rebuild of it' },
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22 (the pick, from the concept page)', quote: "build the today's lighter animation but make it at the quicker pace" },
-      { kind: 'code', ref: 'packages/ui/src/plateCoalesce.ts; callers: Recruit.tsx (hand arrivals, End of Turn and combat grants, Start of Turn arrivals, lassoed cards), OpponentHand.tsx, versus/passLob.ts, versus/useSeatDrag.tsx; useCombatReplay.ts (the result waits plateCoalesceMs)' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-30, with the list of the eight builds from the page "Card in, card out"', quote: 'very happy with this.' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-30, asking for the page', quote: 'all of the various ways that a card can either form or deteriorate. I want to see how we can unify this experience where it makes sense, and also focus on cleanliness and performance as well.' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-30, about a glow that lit the whole shape first', quote: 'this shows as its building and that feels off, can this build with it?' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-31, after picking a minion up right after its drop', quote: 'the smoke from the card drop stops the instant you start dragging it. this should always play in full no matter what comes after. just like the landing smoke and whatnot' },
+      { kind: 'code', ref: 'packages/ui/src/cardForm/ (formConfig: the builds; formDraw: the light; formMask: the burn on the card; formFx: playing it); callers: Recruit.tsx, freeFall.ts, moveFx/moveFx.ts (playSpent), OpponentHand.tsx, versus/passLob.ts, versus/useSeatDrag.tsx; useCombatReplay.ts (the result waits formMs)' },
     ],
-    currentBehaviour: 'Conforms from 2026-12-22 (feat/coalesce-lighter). Before, the effect took 512 ms, used the hand plate\'s wireframe on every card (squashed onto a square in the Shop), and a fight\'s result waited only 368 ms of it.',
-    example: 'Discover a minion: it is in your hand and readable 282 ms later, about half the old wait. A Taunt minion that arrives in the Shop at Start of Turn forms out of its shield, not out of a plate.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/plateCoalesce.test.ts'], lastVerifiedAt: '2026-12-22' },
+    currentBehaviour:
+      'From 2026-12-30 (PR 3449). PARTIAL. The tests pin the builds, which way each runs, that every end leaves the card visible or the copy gone, which moment plays which build, and that a card picked up or a minion grabbed leaves its light to finish (from 2026-12-31); the picture was checked on film. '
+      + 'Before, four effects did this: the coalesce (hand arrivals), the drift coalesce (a drop), the plate dissolve (Whispers, passes) and a light on a spell; a spell cast on a target had no ending for its card. '
+      + 'Buying, selling, Refresh, summons, deaths, Rise and Rebirth keep their own. Rubies play none. A place nobody has a copy of (a drop with no fall, someone leaving a Versus seat) shows the light alone, and a browser that cannot mask past a card\'s own box fades the card instead.',
+    example: 'Discover a minion: it is uncovered from its middle outward and readable 295 ms later. Cast a spell on a minion: its card burns from the edges inward in its place in your hand.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardForm/cardForm.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
   {
     id: 'R-FX-HYDRA-BREATH-01',
@@ -2256,7 +2260,7 @@ export const ORDERING_RULES: GameRule[] = [
     id: 'R-FX-SPELL-LOOKS-01',
     title: 'Spells and Rubies play the effects the owner picked: they leave the caster, land in front of the minion, and numbers rise as they land',
     statement:
-      'A minion\'s spell opens an arcane ring round it; an ordinary spell lands as a small flash, sparks and a soft glow on the minion it was aimed at, and bends nothing behind it. A spell with no target and no effect of its own: the card shrinks where it was let go, turns to light and drifts off as mist and motes, and bends nothing behind it; a repeat of the cast plays the light alone. A cast that is refused, or still waits for a choice, shows nothing; a spell or Ruby that bounces runs as a thread of light from the minion it left to the one it reaches. '
+      'A minion\'s spell opens an arcane ring round it; an ordinary spell lands as a small flash, sparks and a soft glow on the minion it was aimed at, and bends nothing behind it. A spell with no target and no effect of its own: its card burns away where it was let go (R-FX-COALESCE-01), and bends nothing behind it; a repeat of the cast plays a light alone. A cast that is refused, or still waits for a choice, shows nothing; a spell or Ruby that bounces runs as a thread of light from the minion it left to the one it reaches. '
       + 'The Great Pot sends ribbons in its brew\'s colours to each minion it buffs, and Runebind sends a thread that closes as a shell round its minion. Lasso throws a rope that settles round the Shop card, snaps tight, and the card dissolves in a flash without being pulled: it leaves the Shop when it is gone, never before. A Lasso cast from hand is thrown from the next open hand slot, wherever the card was let go; any other Lasso from the thing that cast it. '
       + 'Bloodbinder\'s Bleed is a ruby lance to each marked enemy, Paymaster Pimm throws coins, and an Ale fizzes on the Dwarf that made it. '
       + 'What crosses the board starts at its caster (where the spell was let go, for any other spell from hand) and ends on its target, and follows both while they move. What lands on a minion is drawn in front of it and gives it a small knock in the direction it came from; rings stay behind, so Attack and Health are always readable. '
@@ -2275,7 +2279,7 @@ export const ORDERING_RULES: GameRule[] = [
     ],
     currentBehaviour:
       'From 2026-12-28 (claude/project-thread-psoru7). PARTIAL. The tests pin the list of effects against the approved one, their lengths, what is drawn in front, that the numbers and the Lasso wait for the landing, and that the stolen card stands still and is held until it has dissolved (2026-12-29; before, the rope pulled it from 2026-12-28). '
-      + 'The picture on screen and the speed are not pinned by a test. The card turning to light (`spell-light`, `holdSpent`) is from 2026-12-29; before, a clear ripple at half size. A spell that buffs the whole Shop keeps its own mist and plays no ring.',
+      + 'The picture on screen and the speed are not pinned by a test. The card burning away (`holdSpent`, `playSpent`) is from 2026-12-30, as the owner built it; for a day before it shrank and turned to light, which a repeat or a watched cast still shows (`spell-light`). A spell that buffs the whole Shop keeps its own mist and plays no ring.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/spellLooks.test.ts', 'packages/ui/src/moveFx/spentSpell.test.ts', 'packages/ui/src/refusedCast.test.ts', 'packages/ui/src/handSlot.test.ts', 'packages/ui/src/lassoHolds.test.ts', 'packages/ui/src/lassoCascade.test.tsx'], lastVerifiedAt: '2026-12-29' },
   },
   {

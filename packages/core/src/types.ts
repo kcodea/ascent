@@ -997,6 +997,8 @@ export type EffectFactoryId =
   | 'spellGrantTopTypeMinion' // Set 2 — Reinforcing Ale: get a minion of your most common tribe
   | 'spellDisplace' // Displacement: cast — swap the target friendly minion with a random tavern minion (recruit)
   | 'spellCopyRecent' // Steward of Spells: End of Turn — copy the most recent spell cast to hand (recruit)
+  | 'spellRefreshToShards' // Shardfall: cast, refresh the Shop with 4 different Shards (the Shard Weaver)
+  | 'spellAddLastShard' // Matching Cut: cast, add 2 copies of the last Shard you bought to the Shop
   | 'spellRefreshToSpells' // Spell Cart: cast — refresh the tavern full of spells (recruit)
   | 'battlecryTargetConsumeFodder' // Godfodder: Battlecry — targeted friendly minion consumes a Fodder from the shop
   // --- Slaughter (on-kill) + random-spell batch ---
@@ -1403,6 +1405,8 @@ export interface CoreState {
   given: Record<string, number>;
   /** Shards bought this game (the Surge Shard). A Discovered or doubled one is not a purchase. */
   bought: number;
+  /** The last Shard bought, by card id (Matching Cut). */
+  last?: string;
   /** Its Awakening, by id. Never more than one. */
   awake: string[];
   /** Minions sold towards the Hungry Awakening, 0-2. */

@@ -45,7 +45,7 @@ import { generateQuestOffer, questOfferPlan } from './quests';
 import { heroOfferOf, openNextHeroOffer } from './heroOffers';
 import { devFableQuest, pickEquipment, pickStory } from './story';
 import { buyShard, coreOf, coreOnBuyMinion, coreOnGold, devCoreAwaken, isCore, pickAwakening, shardPrice, syncCore, takeShard } from './nexusCore';
-import { frozenShardOffer, isShardId } from './nexusOffer';
+import { frozenShardOffer, isShardId, oweCoreSpell } from './nexusOffer';
 import { CONTRABANANA_COUNT, CONTRABANANA_EVERY, DEFAULT_HERO_ID, LUCKY_SEAT_NEED, SUMMIT_LOCK_GOLD, activePowers, getHero, type HeroPowerKind, gildCopiesNeeded, hasPower, powerDiscoverPool, swapPowerLatch, powerLatchSpent, markPowerLatchSpent, wieldedPowerId, powerHolderId } from './heroes';
 import { buildEnemyBoard, selectThreat } from './threats';
 import { pickOpponent, opponentBoard, oppKey } from './opponents';
@@ -2474,7 +2474,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         if (s.embers < price || !coreOf(s)) return state;
         spendGold(s, price);
         s.shop.splice(i, 1);
-        if (offer.shardFor) topUpTavern(s); // it had taken a minion's place
+        if (offer.shardFor) topUpTavern(s, { held: s.shop.filter((o) => o.shardFor).length }); // it had taken a minion's place
         buyShard(s, card.id);
         return s;
       }
@@ -6338,6 +6338,7 @@ function settleCombat(s: RunState, result: CombatResult): void {
   // can't drift from the interactive path.
   if (result.playerDiscoverCasts) {
     for (const id of result.playerDiscoverCasts) {
+      if (oweCoreSpell(s, id)) continue; // the Shard Weaver's own spells pay in the next Shop
       const d = CARD_INDEX[id];
       const spec = d ? discoverSpecFor(s, d) : undefined;
       if (!spec) continue;

@@ -1425,6 +1425,8 @@ function resolveCombatSpellCastInner(ctx: CombatContext, self: Minion, def: Card
       // the cast still pays its refresh forward rather than silently vanishing.
       case 'spellRefreshToSpells': case 'spellRefreshToTribe': case 'spellRefreshTierUp':
         ctx.grantFreeRolls(1, side); did = true; break;
+      // The Shard Weaver's own spells: there is no Shop in a fight, so the cast is carried home and pays in the next turn's first Shop.
+      case 'spellRefreshToShards': case 'spellAddLastShard': ctx.queueDiscoverCast?.(def.id, side); did = true; break;
       case 'spellBuffShop': case 'spellBuffTavern': case 'spellBuffNextShop': {
         const sa = num(eff.params?.attack, 2), sh = num(eff.params?.health, 2);
         ctx.gainNextShopBuff?.(sa, sh, side);
@@ -1469,7 +1471,7 @@ const COMBAT_TARGETED_SPELL_DOS = new Set(['spellBuffTarget', 'spellBuffTargetEs
  *  a family added there without extending this set silently counts fizzling casts again. */
 const COMBAT_CASTABLE_SPELL_DOS = new Set([
   'spellBuffTarget', 'spellBuffAll', 'spellBuffRandomFriendlies', 'spellBuffLeftmost', 'spellBuffTargetEscalating',
-  'spellGainSpellPower', 'gainEmbers', 'grantFreeRolls', 'spellRefreshToSpells', 'spellRefreshToTribe',
+  'spellGainSpellPower', 'gainEmbers', 'grantFreeRolls', 'spellRefreshToSpells', 'spellRefreshToShards', 'spellAddLastShard', 'spellRefreshToTribe',
   'spellRefreshTierUp', 'spellBuffShop', 'spellBuffTavern', 'spellBuffNextShop', 'getRubies', 'getRandomRubies', 'rubyStatGain',
   'spellGainRandomMinion', 'spellGrantTopTypeMinion', 'spellBuffRandomPerTribe', 'spellBuffHealthGrantFlurryDragon',
   'spellBuffTargetAndNeighbours', 'spellBuffByTier', // Beefy + Lantern Light (2026-08-19)

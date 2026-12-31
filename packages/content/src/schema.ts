@@ -517,6 +517,8 @@ export const EffectFactoryIdSchema = z.enum([
   'spellDisplace',
   'spellCopyRecent',
   'spellRefreshToSpells',
+  'spellRefreshToShards',
+  'spellAddLastShard',
   'battlecryTargetConsumeFodder',
   // Slaughter (on-kill) + random-spell batch
   'avengeGrantRandomSpell',

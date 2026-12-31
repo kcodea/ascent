@@ -1115,6 +1115,12 @@ body.wipe-up .bgrtoast { z-index: 3170; }
 }
 /* Debris behind the cards — sized + placed by ChargeGlyph (measured once per light, stage px), z:0 like the fuse. */
 .charge-motes { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; }
+/* THE RIFT (rift/, R-RIFT-01): the seam lies behind every card (same layer as `.charge-motes`); its light and the gem's
+   beam lie over the board. The hosts have no box of their own; riftStage.ts sizes the canvases once per countdown. */
+.rift-host { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 1; }
+.rift-host--over { position: fixed; z-index: 42; }
+.rift-host.leaving { opacity: 0; transition: opacity 180ms ease; }
+.rift-under, .rift-over { position: absolute; display: block; pointer-events: none; }
 /* The gem swirl over the End Turn button (.etbwrap is z 41) — sized + placed by ChargeGlyph, portalled to the stage. */
 .fuse-gemfx { position: fixed; left: 0; top: 0; z-index: 42; pointer-events: none; }
 

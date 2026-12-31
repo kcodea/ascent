@@ -11074,7 +11074,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-CHARGE-FUSE-01',
     title: 'The end-of-turn charge is a crystal fuse burning into the End Turn gem, and the gem\'s strike releases it',
     statement:
-      'Over the last seconds of a Shop turn a crystal fuse burns away left to right into the End Turn gem, finishing '
+      'Where the rift does not play (R-RIFT-01: a phone, or a machine without a working graphics card), this is the countdown. '
+      + 'Over the last seconds of a Shop turn a crystal fuse burns away left to right into the End Turn gem, finishing '
       + 'exactly at 0:00 (its timing, holds and sound are R-TIMER-SYNC-01). It appears with a flash, a burst of sparkles and a soft magic twinkle '
       + 'one second before its burn starts (at 0:21 for a 20-second window) and sits whole until then. Its burning edge carries no glow of its own. The broken crystal is pulled into the gem by '
       + 'a simulation of forces, seeded fresh each time, so no two turns look the same. At 0:00 everything collapses into '
@@ -11094,7 +11095,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-10-26 (crystal fuse countdown)', quote: 'i want the swirl to not look like an animation adn rather a simulation, so the effect is actually slightly different each time' },
       { kind: 'code', ref: 'packages/ui/src/Recruit.tsx ChargeGlyph; fuseSim.ts; fuseRender.ts; fusePhase.ts; fuseTune.ts; EndTurnButton.tsx playStrike (one strike per End Turn); versus/VersusHud.tsx (strike cue before the automatic End Turn)' },
     ],
-    currentBehaviour: 'Since 2026-10-26 (feat/crystal-fuse). Before, the charge was a blue sigil on the board midline that filled from both ends with motes gathering into its centre, and Versus\'s automatic End Turn played no strike.',
+    currentBehaviour: 'Since 2026-12-31 this is the fallback for R-RIFT-01. Since 2026-10-26 (feat/crystal-fuse). Before, the charge was a blue sigil on the board midline that filled from both ends with motes gathering into its centre, and Versus\'s automatic End Turn played no strike.',
     example: 'With 20 s left the fuse lights at the board\'s left; shards and motes break off the burning front and stream, spiralling, into the gem, faster as time runs out. At 0:00 they collapse into the gem with a flash; it hums with thirty pieces circling until the player presses End Turn, which strikes.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fuseSim.test.ts', 'packages/ui/src/fusePhase.test.ts', 'packages/ui/src/endTurnStrikeOnce.test.tsx', 'packages/ui/src/chargeGlyphHold.test.ts'], lastVerifiedAt: '2026-10-27' },
   },
@@ -24502,5 +24503,29 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Built 2026-12-30. The preview sat on layer 700, under the window and its dimmer on layer 2500; it is now on 2600. An old and new pair is wider than the space beside the window at 16:9, so it still covers the window\x27s right edge.',
     example: 'After an update, pointing at Chamber in the "Updated to vX" window shows the Chamber card bright and whole, just right of the window.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/patchCards.test.tsx'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-RIFT-01',
+    title: 'The end of a Shop turn is a rift the End Turn gem fails to seal, and it never hides, bends or outlives the Shop',
+    statement:
+      'At 0:21 a rift rips open along the board\'s centre line out of nowhere. The End Turn gem answers with one perfectly straight beam, from its own centre, that '
+      + 'closes the rift from left to right and leaves a thin glowing line. It is sealed at 0:06, and the gem never fires again. Nothing opens before 0:05. On each of the last five ticks the sealed crack '
+      + 'rips open in a new place and the older rips spread, until the last one joins them. At 0:00 it snaps shut and is thrown open wider than any tick opened it, and it stays open until the turn ends. '
+      + 'Everything follows the turn clock: when the clock is held the beam goes out, its sounds stop and the rift keeps its exact shape, and it carries on from there. '
+      + 'Ending the turn early always tears the rift open from whatever is on screen, in under a second, and it only ever grows. End of Turn effects play over the open rift. '
+      + 'The rift lies behind every card. Its ripples bend only the board, never a card, a button or the lobby rail (which its light may cross). It never darkens the board outside the rift itself, and no edge of it may show as a line. '
+      + 'A phone, or a machine that cannot draw it, keeps the crystal fuse (R-CHARGE-FUSE-01), and the two never swap in the middle of a countdown.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude project thread, 2026-12-30 (the idea)', quote: 'the thin seam immediately displays on the screen, and then the gem is attempting to seal it by blasting from left to right, slowly sealing the seam. And then as it ticks down, you can see the seam starting to tear and unravel. And then when the time ends, the seam bursts back open.' },
+      { kind: 'owner-chat', ref: 'Mike, Claude project thread, 2026-12-30 (one beam, a rip per tick)', quote: "it should not then redeploy during the final timer. And instead we need to really make it look like on each tick of the 5-second countdowns that the seam is like ripping from the sealed crack that the gem tried to make. Also, let's not make the seam start to break free from the crack before the 5-second countdown." },
+      { kind: 'owner-chat', ref: 'Mike, Claude project thread, 2026-12-30 (what may bend)', quote: 'we need to make sure that the refraction effects (the warbling) never affects the cards or shops or anything while its going' },
+      { kind: 'owner-chat', ref: 'Mike, Claude project thread, 2026-12-30 (final settings)', quote: 'lock these in! build this into the game.' },
+      { kind: 'code', ref: 'packages/ui/src/rift/ (riftTimeline.ts the clock, riftStage.ts, RiftCountdown.tsx); packages/ui/src/Recruit.tsx TurnCountdown' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-31. Waiting open at 0:00 and playing End of Turn effects over the open rift were proposed to Mike and not answered yet. Assumed, not asked: pressing Ready in Versus fades the rift out while the player waits, as the fuse did. The falling gate still covers the Shop on the way into the fight.',
+    example: 'With 12 seconds left you press End Turn. The half-sealed rift tears open across the board at once, then the gate falls. If a Discover opens at 0:08 instead, the beam goes out and the rift waits, still rippling, until you choose.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rift/riftTimeline.test.ts', 'packages/ui/src/rift/RiftCountdown.test.tsx'], lastVerifiedAt: '2026-12-31' },
   },
 ];

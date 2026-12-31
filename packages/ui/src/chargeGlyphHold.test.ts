@@ -136,8 +136,10 @@ describe('R-TIMER-SYNC-01: wiring', () => {
   });
 
   it('End Turn releases the fuse VISUAL on the press, while the sound keeps following the clock exactly as before', () => {
-    expect(recruit).toMatch(/<ChargeGlyph[^>]*released=\{eotAnimating \|\| versusGate\.gemLocked \|\| versusGate\.gemReady\}/s);
-    expect(glyph).toMatch(/const shown = \(lit \|\| appearing\) && !released;/);
+    // The press reaches the fuse through `TurnCountdown`, which also decides whether the rift draws instead (R-RIFT-01).
+    expect(recruit).toMatch(/<TurnCountdown[^>]*waiting=\{versusGate\.gemLocked \|\| versusGate\.gemReady\}[^>]*ending=\{eotAnimating\}/s);
+    expect(recruit).toMatch(/<ChargeGlyph[^>]*released=\{ending \|\| waiting\} rift=\{rift\}/s);
+    expect(glyph).toMatch(/const shown = \(lit \|\| appearing\) && !released && !rift;/);
     // The appear lead (0:21) is VISUAL: the burn and the sound still start at the window (0:20).
     expect(glyph).toContain('seconds <= fuseAppearsAt(chargeWindow, getFuseCfg().appearLeadS)');
     // The sound reads `lit` (the clock), never `shown` (the press): R-TIMER-SYNC-01's audio is unchanged.

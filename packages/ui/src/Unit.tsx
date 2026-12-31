@@ -59,7 +59,7 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
   /** What the last committed render drew (keywords, Ward): the "before" of an evolve. Written after commit only. */
   const drawnRef = useRef<{ keywords: readonly string[]; ds: boolean }>({ keywords: live.keywords, ds: !!live.divineShield });
   if (face.uid !== live.uid || face.cardId !== live.cardId) {
-    const evolved = face.uid === live.uid && questEvolveSource(live.cardId) === face.cardId;
+    const evolved = face.uid === live.uid && questEvolveSource(live.cardId, face.cardId) === face.cardId;
     const was = drawnRef.current;
     const added = evolved ? evolveAddedKeywords(was.keywords, live.keywords) : [];
     const ds = evolved && !!live.divineShield && !was.ds;

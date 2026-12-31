@@ -3812,6 +3812,10 @@ Owner rulings (2026-11-25, and the coordinator's working assumptions confirmed b
   mid-fight (on the combat body, and it carries back to the board card). Every other reward (a Discover, max Gold,
   a card, a Shop buff, a Triple Reward) is given the moment the Quest completes in the Shop, and at the **start of
   the next Shop** when it completes at End of Turn or in a fight, as that minion's own Start of Turn beat.
+- **An Evolve earned mid-Flurry happens between the two attacks** (owner 2026-12-31, R-EVOLVE-FLURRY-01: "evolve should
+  happen mid-flurry attack and effects should take hold then as well, not after a flurry's double attack"). The second
+  attack is made with the new form, its keywords, Rally and effects active. Any minion whose count the first attack filled
+  evolves there. A Flurry gained by evolving starts with the next attack.
 - **Evolve keeps the body.** Current stats, buffs, Gilded and keywords stay; only the card changes (the new form's
   printed keywords are added). It is the same swap as Tara's ascend, and both now run through one function
   (`evolveBoardCard` in the run, the ascension queue in combat). A "becomes" reward (the minion gains a new text

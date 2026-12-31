@@ -2984,7 +2984,7 @@ export function Recruit() {
     for (const st of questLive) {
       for (const q of st.list) {
         if (q.reward !== 'evolve' || st.swapped.has(q.uid)) continue;
-        const from = questEvolveSource(q.cardId);
+        const from = questEvolveSource(q.cardId, q.from);
         if (from) (out ??= new Map()).set(q.uid, from);
       }
     }
@@ -7922,13 +7922,13 @@ export function Recruit() {
    * the evolve behind it (the exclamation point and its burst, then the flip: the card becomes its new form at the
    * flip's edge-on instant). Times are `QUEST_FX` (the same table combat's clock uses). One-shots only.
    *
-   * A stamp that arrives during a fight is not replayed (combat played it on its own beats). A stamp made as the
+   * An evolve a fight earned is never stamped (`settleCombat`; combat played it on its own beats, R-EVOLVE-ART-01). A stamp made as the
    * Shop opens (Start of Turn: the rewards a fight or End of Turn left due, a "stay N turns" Quest) plays on that
    * minion's own Start of Turn beat (`questSotPendingRef`, fired from the beat's source pulse below), not under the
    * return wipe.
    */
   const questTimersRef = useRef<number[]>([]);
-  const questSotPendingRef = useSwapRef<Map<string, { uid: string; reward: string; seq: number; cardId: string }>>(new Map(), swapped);
+  const questSotPendingRef = useSwapRef<Map<string, { uid: string; reward: string; seq: number; cardId: string; from?: string | undefined }>>(new Map(), swapped);
   /** The stamps whose presentation has started, and how many of each stamp's entries are still playing. */
   const questStartedRef = useRef(new Map<number, number>());
   /** One of a stamp's entries has finished: the stamp leaves (its holds land) when its last one has. */
@@ -7949,7 +7949,7 @@ export function Recruit() {
       return { ...st, evolveKw };
     }));
   };
-  const playQuestSequenceRef = useRef<(q: { uid: string; reward: string; seq: number; cardId: string }) => void>(() => undefined);
+  const playQuestSequenceRef = useRef<(q: { uid: string; reward: string; seq: number; cardId: string; from?: string | undefined }) => void>(() => undefined);
   playQuestSequenceRef.current = (q) => {
     const boxNow = (): QuestFxBox | null => {
       const el = findEl(q.uid) as HTMLElement | null;
@@ -7958,7 +7958,7 @@ export function Recruit() {
     const finish = (): void => questEntryDone(q.seq);
     const box = boxNow();
     // Its tribe colours the light: the Quest minion as it is (for an evolve, the form it is about to leave).
-    const questCard = q.reward === 'evolve' ? questEvolveSource(q.cardId) ?? q.cardId : q.cardId;
+    const questCard = q.reward === 'evolve' ? questEvolveSource(q.cardId, q.from) ?? q.cardId : q.cardId;
     const locate = (): HTMLElement | null => document.querySelector<HTMLElement>(`[data-zone="warband"] .row .card[data-uid="${q.uid}"]`);
     if (box) playQuestComplete(q.uid, box, { card: evolveCardElement(findEl(q.uid)), cardId: questCard, locate });
     if (q.reward !== 'evolve') { questTimersRef.current.push(window.setTimeout(finish, QUEST_FX.completeMs)); return; }
@@ -8005,7 +8005,7 @@ export function Recruit() {
           const el = findEl(q.uid) as HTMLElement | null;
           const box = el ? questBoxOf(el) : null;
           if (!el || !box) { swap(); land(); one(); return; }
-          const fromCard = questEvolveSource(q.cardId) ?? q.cardId;
+          const fromCard = questEvolveSource(q.cardId, q.from) ?? q.cardId;
           playQuestComplete(q.uid, box, { card: evolveCardElement(el), cardId: fromCard });
           questTimersRef.current.push(window.setTimeout(() => {
             playEvolve(q.uid, evolveCardElement(el), box, { into: q.cardId, from: fromCard, tribe: CARD_INDEX[q.cardId]?.tribe, onEdge: swap, onLand: land, onDone: one });
@@ -8022,7 +8022,7 @@ export function Recruit() {
       if (st.sot) {
         // Stamped as the Shop opened: each plays on its minion's own Start of Turn beat. A safety release covers a beat
         // that never pulses (its minion left the board): the stamp's holds drop.
-        for (const q of st.list) questSotPendingRef.current.set(q.uid, { uid: q.uid, reward: q.reward, seq: st.seq, cardId: q.cardId });
+        for (const q of st.list) questSotPendingRef.current.set(q.uid, { uid: q.uid, reward: q.reward, seq: st.seq, cardId: q.cardId, from: q.from });
         questTimersRef.current.push(window.setTimeout(() => {
           for (const [uid, q] of questSotPendingRef.current) if (q.seq === st.seq) questSotPendingRef.current.delete(uid);
           questStartedRef.current.set(st.seq, 0);
@@ -8031,7 +8031,7 @@ export function Recruit() {
         continue;
       }
       st.list.forEach((q, i) => {
-        const go = (): void => playQuestSequenceRef.current({ uid: q.uid, reward: q.reward, seq: st.seq, cardId: q.cardId });
+        const go = (): void => playQuestSequenceRef.current({ uid: q.uid, reward: q.reward, seq: st.seq, cardId: q.cardId, from: q.from });
         if (i === 0) go(); else questTimersRef.current.push(window.setTimeout(go, i * 140)); // several at once: a short left-to-right stagger
       });
     }

@@ -16,17 +16,17 @@ import { LITE_ART } from '../phoneArt';
 import { pixiFx } from '../pixiFx';
 import { stageHost, xToStage, yToStage } from '../stage';
 import { setOf } from '../tribeBuff/tribeTiming';
-import { BUILDS, type Moment } from './formConfig';
+import { buildOf, formPace, type Moment } from './formConfig';
 import { ALL, cutOf, drawForm, FORM_BLUE, FORM_FUEL, FORM_GOLD, FORM_MAX, FORM_TRIBE, FORM_WHISPER, NOTHING, PATTERNS, type Plan, planForm, type Pose, poseAt, type Spot } from './formDraw';
 import { CardMask, type On, warmMasks } from './formMask';
 import { ANCHOR, BOX, type Shape } from './shapes';
 
 /** Real ms from the call until the card is all there. */
-export const formMs = (m: Moment = 'hand'): number => planForm(BUILDS[m], 1).artMs;
+export const formMs = (m: Moment = 'hand'): number => planForm(buildOf(m), 1).artMs / formPace();
 /** Real ms until the last of a burning card's light is out. */
-export const burnEndMs = (m: Moment): number => planForm(BUILDS[m], -1).ms;
+export const burnEndMs = (m: Moment): number => planForm(buildOf(m), -1).ms / formPace();
 /** Real ms until a burning card is all gone. */
-export const burnMs = (m: Moment): number => planForm(BUILDS[m], -1).artMs;
+export const burnMs = (m: Moment): number => planForm(buildOf(m), -1).artMs / formPace();
 
 /** A round place the light stays out of: a minion standing in front of it. Screen px. */
 export interface Clear { x: number; y: number; r: number }
@@ -78,7 +78,7 @@ function frame(dt: number): void {
   // Every card is found before any is changed: changing one makes the page work out its styles again for the next one looked at.
   now.length = 0;
   for (const p of [...live]) {
-    p.t += dt;
+    p.t += dt * formPace();
     if (p.t >= p.plan.ms) end(p);
     else if (step(p, dt)) now.push(p);
   }
@@ -124,7 +124,8 @@ function grow(p: Play, el: HTMLElement): Animation | null {
   const a = el.animate(Array.from({ length: n + 1 }, (_, i) => ({ transform: `translate(${dx}px, ${dy}px) scale(${poseAt(p.plan, (ms * i) / n, o).grow.toFixed(4)}) translate(${-dx}px, ${-dy}px)` })), { duration: ms, composite: 'add' });
   // On the light's own time from the first frame. Left to itself it starts a frame late, and the card stood a size off its edge.
   const at = document.timeline?.currentTime;
-  if (typeof at === 'number') a.startTime = at - p.t;
+  if (formPace() !== 1) a.playbackRate = formPace();
+  if (typeof at === 'number') a.startTime = at - p.t / formPace();
   return a;
 }
 const G: Pose = { ...P };
@@ -211,10 +212,10 @@ function start(): void {
   all.forEach(([el, { as, o }], i) => {
     const s = seen[i];
     if (!s) { show(el); return; }
-    const plan = planForm(BUILDS[as], 1), after = o.after ?? 0, { now } = s.follow ?? { now: { x: s.fx, y: s.fy, s: 1, tilt: s.spot.tilt } }, C = Math.cos(now.tilt), S = Math.sin(now.tilt), dx = s.fx - now.x, dy = s.fy - now.y;
+    const plan = planForm(buildOf(as), 1), after = o.after ?? 0, { now } = s.follow ?? { now: { x: s.fx, y: s.fy, s: 1, tilt: s.spot.tilt } }, C = Math.cos(now.tilt), S = Math.sin(now.tilt), dx = s.fx - now.x, dy = s.fy - now.y;
     const p: Play = {
       plan, spot: s.spot, t: -after, on: s.on, el, mask: CardMask.on(el, s.on, cutOf(plan), s.spot.pattern), follow: s.follow, vx: dx * C + dy * S, vy: dy * C - dx * S, s0: now.s, w0: s.spot.w,
-      move: null, clear: null, high: !!o.high, shown: false, seen: 1, over: () => end(p), guard: setTimeout(() => { p.shown = true; p.move?.cancel(); bare(p); if (document.hidden) end(p); }, after + plan.artMs + 700),
+      move: null, clear: null, high: !!o.high, shown: false, seen: 1, over: () => end(p), guard: setTimeout(() => { p.shown = true; p.move?.cancel(); bare(p); if (document.hidden) end(p); }, (after + plan.artMs) / formPace() + 700),
     };
     el.addEventListener('pointerdown', p.over); // the player wants it now
     live.add(p); byCard.set(el, p);
@@ -235,19 +236,19 @@ export interface BurnOpts {
 export function burnCopy(el: HTMLElement, root: HTMLElement, as: Moment, o: BurnOpts & { tilt?: number } = {}): () => void {
   const s = can() ? look(el, o.tilt ?? 0, null, o.set) : null;
   if (!s) { root.remove(); o.onGone?.(); return () => undefined; }
-  return burn(planForm(BUILDS[as], -1), s.spot, { el, root, on: s.on }, o);
+  return burn(planForm(buildOf(as), -1), s.spot, { el, root, on: s.on }, o);
 }
 /** Burn a card nobody has a copy of: its light alone, where its plate was (screen px). */
 export function burnPlace(plate: { left: number; top: number; width: number; height: number }, as: Moment, o: BurnOpts = {}): () => void {
   if (!can() || plate.width <= 0) { o.onGone?.(); return () => undefined; }
   const n = count++;
-  return burn(planForm(BUILDS[as], -1), { x: plate.left + plate.width / 2, y: plate.top + plate.height / 2, w: plate.width * (1 + BOX / ANCHOR.plate[0]), tilt: 0, shape: 'plate', set: o.set ?? FORM_BLUE, seed: (n * 0.618) % 1, pattern: n % PATTERNS }, null, o);
+  return burn(planForm(buildOf(as), -1), { x: plate.left + plate.width / 2, y: plate.top + plate.height / 2, w: plate.width * (1 + BOX / ANCHOR.plate[0]), tilt: 0, shape: 'plate', set: o.set ?? FORM_BLUE, seed: (n * 0.618) % 1, pattern: n % PATTERNS }, null, o);
 }
 function burn(plan: Plan, spot: Spot, c: { el: HTMLElement; root: HTMLElement; on: On } | null, o: BurnOpts): () => void {
   let gone = false;
   const p: Play = {
     plan, spot, t: 0, on: c?.on ?? null, el: c?.el ?? null, mask: c ? CardMask.on(c.el, c.on, cutOf(plan), spot.pattern) : null, follow: null, vx: 0, vy: 0, s0: 1, w0: spot.w,
-    move: null, clear: o.clear ?? null, high: !!o.high, shown: !c, seen: 1, over: () => { if (gone) return; gone = true; c?.root.remove(); o.onGone?.(); }, guard: setTimeout(() => end(p), plan.ms + 700),
+    move: null, clear: o.clear ?? null, high: !!o.high, shown: !c, seen: 1, over: () => { if (gone) return; gone = true; c?.root.remove(); o.onGone?.(); }, guard: setTimeout(() => end(p), plan.ms / formPace() + 700),
   };
   if (c) { p.mask?.show(-1); roots.set(p, c.root); }
   live.add(p);

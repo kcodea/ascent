@@ -45,3 +45,12 @@ export const BUILDS = {
   pass: { ...BASE, way: 'in', edge: 1.85, pulse: { amt: 0.15 }, sparks: SPARKS, motes: MOTES, smoke: { amt: 0.3, reach: 1.15, wind: 0.05, swirl: 0.1, end: 730 } },
 } as const satisfies Record<string, Build>;
 export type Moment = keyof typeof BUILDS;
+
+// ── the DEV panel's say ─────────────────────────────────────────────────────
+/* `CardFormTuner.tsx` can put another build in a moment's place, and slow them all down to look at. Players always get BUILDS, at full pace. */
+const tuned: Partial<Record<Moment, Build>> = {};
+let pace = 1;
+export const buildOf = (m: Moment): Build => tuned[m] ?? BUILDS[m];
+export function tuneBuild(m: Moment, b: Build | null): void { if (b) tuned[m] = b; else delete tuned[m]; }
+export const formPace = (): number => pace;
+export function setFormPace(v: number): void { pace = Math.min(1, Math.max(0.1, v)); }

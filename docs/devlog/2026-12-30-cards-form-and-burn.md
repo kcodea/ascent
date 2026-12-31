@@ -18,3 +18,6 @@ plays them, and replaces four effects that did the same job: `plateCoalesce`, `c
 - Measured on Mike's PC (CPU slowed 6x), four cards at once ran 30% below `main`. Two causes, both fixed with the look unchanged: the windy smoke
   walked every puff from its birth again on every frame (now each step is walked once and kept with the card's spot, 5 to 7 times less script for a
   card that arrives or drops), and each card was looked at and then changed in turn, so the page worked its styles out once per card per frame.
+- DEV "Card Effects" panel (`CardFormTuner.tsx`, `cardForm/formTune.ts`): the page's builder inside the game, one build per moment, live on the
+  next card. "Play it again" repeats the last drop or plays the moment on a hand card, Slow motion slows the effects and the drop together, and
+  "Copy my builds" copies the same list the page does. Players always get `BUILDS`.

@@ -150,6 +150,7 @@ import { PackShopLab } from './progression/packShop/PackShopLab';
 import { BackgroundTuner } from './BackgroundTuner';
 import { CardTextTuner } from './CardTextTuner';
 import { FreeFallTuner } from './FreeFallTuner';
+import { CardFormTuner } from './CardFormTuner';
 import { TripleTuner } from './TripleTuner';
 import { HandSummonTuner } from './HandSummonTuner';
 import { RosslerHealTuner } from './RosslerHealTuner'; // Rossler's Handsome restoration (2026-12-03)
@@ -385,6 +386,7 @@ const GROUPS: Group[] = [
     title: 'Plate FX',
     items: [
       { key: 'freefall', icon: '🪂', label: 'Free Fall', C: FreeFallTuner, hint: 'A minion played from the hand: hang, fall, throw, slot pull, tilt, shadow and landing. Live on the next drop', alt: 'drop play coalesce tilt throw' },
+      { key: 'cardform', icon: '🔥', label: 'Card Effects', C: CardFormTuner, hint: 'How cards form and burn away: arriving in hand, Triple Reward, a minion played, spells, unused Whispers, Start of Turn, Duos passes. Every part has its own switch and sliders. Live on the next card', alt: 'card in out burn dissolve coalesce play drop spell whisper smoke sparks dust motes glow' },
       { key: 'triple', icon: '✨', label: 'Triple', C: TripleTuner, hint: 'Three copies becoming one Gilded card: speed, gap, and a second triple. Live on the next triple', alt: 'gild gilded braid merge speed' },
       { key: 'handsummon', icon: '🃏', label: 'Hand Summon', C: HandSummonTuner, hint: 'A minion summoned from the hand (Spirits, Waking Reserve): pick Lift and land / Quick fly / Spirit pull, every timing and size, the landing ring, dust and sound. Live. ▶ Preview plays it on screen', alt: 'summon from hand spirit ghost lift fly pull landing' },
       { key: 'rosslerheal', icon: '💛', label: 'Rossler Heal', C: RosslerHealTuner, hint: "Rossler's Handsome restoration: the power gathering, the gold comets to each healed ally, the flash, warm glow, ring, wink and sparks. Live. ▶ Preview plays it on screen", alt: 'rossler handsome heal restore avenge hero power' },

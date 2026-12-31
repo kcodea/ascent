@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { shopActionEpoch, shopInputRapid } from './fx/actionPressure';
 import { shopFxLater } from './fx/shopFxQueue';
 import { hurryShop } from './fx/shopHurry';
+import { formPace } from './cardForm/formConfig';
 import { burnCopy, burnEndMs, type Clear } from './cardForm/formFx';
 import { fallLandMs, fallMotion, getFallConfig, poseTransform, REF_W, sampleTimes } from './freeFallMotion';
 import { rectToStage, toScreen, toStage } from './stage';
@@ -101,6 +102,8 @@ let fallOn = FREE_FALL_ON;
 const FAST_DROP_ON = false;
 let fastDropOn: boolean = FAST_DROP_ON;
 export function setFastDrop(on: boolean): void { fastDropOn = on; }
+/** How fast it plays: 1, unless a DEV panel slows it down to be looked at. */
+const fallRate = (): number => getFallConfig().speed * formPace();
 export const freeFallOn = (): boolean => fallOn;
 export function setFreeFallOn(on: boolean): void { fallOn = on; }
 
@@ -115,7 +118,7 @@ export function armFall(uid: string, held: HeldMinion): boolean {
   land(uid);
   setOff(uid);
   const rapid = fastDropOn && shopInputRapid();
-  const landsIn = fallLandMs(rapid) / getFallConfig().speed;
+  const landsIn = fallLandMs(rapid) / fallRate();
   falls.set(uid, {
     held, rapid, waiting: [],
     shell: !rapid && held.plate && held.el ? plateShell(held.el) : null,
@@ -143,7 +146,7 @@ export function onTouchdown(uid: string, fn: () => void): void {
 function startPlayClock(uid: string): void {
   const p = plays.get(uid);
   if (!p) return;
-  const F = getFallConfig(), ms = (p.rapid ? fallLandMs(true) : F.playMs) / F.speed;
+  const F = getFallConfig(), ms = (p.rapid ? fallLandMs(true) : F.playMs) / fallRate();
   window.clearTimeout(p.timer);
   p.at = now() + ms;
   p.timer = window.setTimeout(() => setOff(uid), ms);
@@ -151,7 +154,7 @@ function startPlayClock(uid: string): void {
 
 /** (Re)start the wait before it can be picked up again: `grabMs` from now, or the landing in a fast drop. */
 function startGrabClock(uid: string, card?: HTMLElement): void {
-  const F = getFallConfig(), ms = (falls.get(uid)?.rapid ? fallLandMs(true) : F.grabMs) / F.speed;
+  const F = getFallConfig(), ms = (falls.get(uid)?.rapid ? fallLandMs(true) : F.grabMs) / fallRate();
   window.clearTimeout(locks.get(uid));
   if (ms <= 0) { letGrab(uid); return; }
   card?.setAttribute('data-nograb', '');
@@ -226,7 +229,7 @@ let lastPlay: OnPlay | null = null;
 export function replayLastFall(): boolean {
   const card = last && document.querySelector<HTMLElement>(`[data-zone="warband"] .row .card[data-uid="${last.uid}"]`);
   if (!last || !card || falls.size > 0) return false;
-  const { uid, fall } = last, landsIn = fallLandMs(fall.rapid) / getFallConfig().speed;
+  const { uid, fall } = last, landsIn = fallLandMs(fall.rapid) / fallRate();
   falls.set(uid, { ...fall, shell: fall.shell?.cloneNode(true) as HTMLElement ?? null, backstop: window.setTimeout(() => land(uid), landsIn + 400) });
   if (lastPlay) { plays.set(uid, { ...lastPlay, epoch: -1, waiting: [...lastPlay.waiting, ...lastPlay.again], timer: 0 }); startPlayClock(uid); }
   return startFall(uid, card);
@@ -280,7 +283,7 @@ export function startFall(uid: string, card: HTMLElement): boolean {
   const x0 = a.x - s.x - (b.x - s.x) * scale, y0 = a.y - s.y - (b.y - s.y) * scale;
   const landMs = fallLandMs(f.rapid, (Math.hypot(x0, y0) * REF_W) / W);
   const at = fallMotion({ x: x0, y: y0, scale, vx: toStage(f.held.vx), vy: toStage(f.held.vy), cardW: W, rapid: f.rapid, grip: f.held.grip ?? 1 });
-  const F = getFallConfig(), rate = F.speed;
+  const F = getFallConfig(), rate = fallRate();
   const paced = (a: Animation): Animation => { if (rate !== 1) a.playbackRate = rate; return a; };
   const poses = sampleTimes(landMs).map(at), end = landMs + F.pressMs;
   const body = poses.map((p) => ({ transform: poseTransform(p, W) }));
@@ -326,7 +329,7 @@ export function startFall(uid: string, card: HTMLElement): boolean {
     drift.style.transformOrigin = `${p.left + p.width / 2 - rowBox.left}px ${p.top + p.height / 2 - rowBox.top}px`;
     // Its light is drawn over the table, so it stays out of the minion, wherever that is by now: three circles down its oval.
     const mx = b.x - s.x, my = b.y - s.y, clear = (ms: number): Clear[] => {
-      const q = at(Math.min(ms * rate, end)), z = q.scale * W / 142, y = s.y + q.y + my * q.scale;
+      const q = at(Math.min(ms * F.speed, end)), z = q.scale * W / 142, y = s.y + q.y + my * q.scale;
       return [-21, 0, 21].map((d) => ({ x: toScreen(s.x + q.x + mx * q.scale), y: toScreen(y + d * z), r: toScreen(86 * z) }));
     };
     const shell = f.shell;

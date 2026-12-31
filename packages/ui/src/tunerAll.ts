@@ -109,6 +109,7 @@ import { SPEC as HeroWarhostSpec } from './HeroWarhostTuner';
 import { SPEC as LoadScreenSpec } from './LoadScreenTuner';
 import { SPEC as LungeSpec } from './LungeTuner';
 import { SPEC as FreeFallSpec } from './FreeFallTuner';
+import { ALL_MOMENTS as CardFormSpec } from './CardFormTuner';
 import { SPEC as TripleSpec } from './TripleTuner';
 import { SPEC as HandSummonSpec } from './HandSummonTuner';
 import { SPEC as DuosPassSpec } from './versus/DuosPassTuner';
@@ -228,6 +229,7 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   LoadScreenSpec,
   LungeSpec,
   FreeFallSpec,
+  CardFormSpec,
   TripleSpec,
   HandSummonSpec,
   DuosPassSpec,

@@ -42,6 +42,7 @@ export const PANEL_EMBLEMS: Record<string, string> = {
   modepick: '🎛️',
   frame: '🖼️',
   cardplate: '🂠',
+  cardform: '🔥',
   cardtext: '🔤',
   cardpills: '🏷️',
   heropanel: '🧍',

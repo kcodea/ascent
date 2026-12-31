@@ -15,3 +15,6 @@ plays them, and replaces four effects that did the same job: `plateCoalesce`, `c
 - One action that finishes a triple and gives a Triple Reward (Keshi): the reward waits for the gold, 660 ms, his pick from a timing page.
 - Not changed: buying, selling, Refresh, summons, deaths, Rise, Rebirth.
 - The Dissolve and Coalesce DEV panels went with their effects.
+- Measured on Mike's PC (CPU slowed 6x), four cards at once ran 30% below `main`. Two causes, both fixed with the look unchanged: the windy smoke
+  walked every puff from its birth again on every frame (now each step is walked once and kept with the card's spot, 5 to 7 times less script for a
+  card that arrives or drops), and each card was looked at and then changed in turn, so the page worked its styles out once per card per frame.

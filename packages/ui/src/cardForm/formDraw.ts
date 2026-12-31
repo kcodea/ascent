@@ -169,25 +169,43 @@ export function drawForm(f: FireBuf, p: Plan, s: Spot, ms: number, much = 1, see
   specks(f, p, s, u, sh, seed, much, seen);
 }
 
+/**
+ * What never changes while one card plays, worked out once and kept with its spot: the numbers its specks were dealt, and the way each knot of
+ * its windy smoke goes. Doing it over on every frame was most of what a forming card cost.
+ */
+interface Kept { deals: Float64Array[]; ways: Ways | null }
+const kept = new WeakMap<Spot, Kept>();
+const keep = (s: Spot): Kept => { let k = kept.get(s); if (!k) { k = { deals: [], ways: null }; kept.set(s, k); } return k; };
+/** `R(i, sd + of)` for the first `n`. */
+function deal(k: Kept, sd: number, of: number, n: number): Float64Array {
+  const had = k.deals[of];
+  if (had && had.length >= n) return had;
+  const out = new Float64Array(n);
+  for (let i = 0; i < n; i++) out[i] = R(i, sd + of);
+  return (k.deals[of] = out);
+}
+
 /** The specks, page for page: sparks off the burning edge, dust off the whole of it, and slow motes that hang a while after. */
 function specks(f: FireBuf, p: Plan, s: Spot, u: number, sh: number, seed: number, much: number, seen: number): void {
-  const { dir, w0, w1, T, clocks: c } = p, k = s.w / 190, sd = s.seed * 7, E = EDGES[sh]!, C = Math.cos(s.tilt), S = Math.sin(s.tilt), into = dir > 0;
+  const { dir, w0, w1, T, clocks: c } = p, k = s.w / 190, sd = s.seed * 7, K = keep(s), E = EDGES[sh]!, C = Math.cos(s.tilt), S = Math.sin(s.tilt), into = dir > 0;
   const size = (x: number, z: number): number => (1.3 + 3.1 * x * x) * z * 2.3 * k;
   const put = (x: number, y: number, r: number, a: number, heat: number): void => { if (a > 0.01) f.q(18, s.x + (x * C - y * S) * s.w, s.y + (x * S + y * C) * s.w, r, r, 0, heat, a * seen, 0.45, seed, 0); };
   if (c.sparks && u < c.sparks.e + 0.1) {
     const z = c.sparks, ev = env(z, u), bu = (local({ ...z, spd: 1, at: 0 }, u) - w0 - z.at) / (w1 - w0), far = (28 / 190) * z.reach;
-    for (let i = 0, n = Math.round(88 * z.amt * much); i < n; i++) {
-      const r1 = R(i, sd + 1), r2 = R(i, sd + 2), r3 = R(i, sd + 3), turn = R(i, sd + 15), out = rayAt(sh, turn) * 0.97 * Math.sqrt(r1), an = turn * TAU, x = Math.sin(an) * out, y = -Math.cos(an) * out;
+    const n = Math.round(88 * z.amt * much), d1 = deal(K, sd, 1, n), d2 = deal(K, sd, 2, n), d3 = deal(K, sd, 3, n), d4 = deal(K, sd, 4, n), dt = deal(K, sd, 15, n);
+    for (let i = 0; i < n; i++) {
+      const r1 = d1[i]!, r2 = d2[i]!, r3 = d3[i]!, turn = dt[i]!, out = rayAt(sh, turn) * 0.97 * Math.sqrt(r1), an = turn * TAU, x = Math.sin(an) * out, y = -Math.cos(an) * out;
       const first = p.rim ? cl(1 - out * 1.05) : cl(out * 1.05), w = into ? 0.72 * first : 0.8 * (1 - first), q = ((bu - w + (into ? 0.22 / z.spd : 0)) / (0.38 + 0.3 * r2)) * z.spd;
       if (q <= 0 || q >= 1) continue;
       const e = into ? 1 - eo(q, 2) : eo(q, 2), a = r3 * TAU;
-      put(x + Math.cos(a) * far * e + (Math.sin(q * 5 + r1 * 9) * 4) / 190, y + Math.sin(a) * far * e, size(R(i, sd + 4), z.size), sst(0, 0.2, q) * (1 - sst(0.45, 1, q)) * ev, r3);
+      put(x + Math.cos(a) * far * e + (Math.sin(q * 5 + r1 * 9) * 4) / 190, y + Math.sin(a) * far * e, size(d4[i]!, z.size), sst(0, 0.2, q) * (1 - sst(0.45, 1, q)) * ev, r3);
     }
   }
   if (c.dust && u < c.dust.e + 0.6) {
     const z = c.dust, ev = env(z, u), v = local(z, u);
-    for (let i = 0, n = Math.round(110 * z.amt * much); i < n; i++) {
-      const r1 = R(i, sd + 6), r2 = R(i, sd + 7), r3 = R(i, sd + 8), r4 = R(i, sd + 5), at = (Math.floor(((i + r1) / n) * EDGE_POINTS) % EDGE_POINTS) * 2, x = E[at]!, y = E[at + 1]!, m = Math.hypot(x, y) || 1;
+    const n = Math.round(110 * z.amt * much), d1 = deal(K, sd, 6, n), d2 = deal(K, sd, 7, n), d3 = deal(K, sd, 8, n), d4 = deal(K, sd, 5, n);
+    for (let i = 0; i < n; i++) {
+      const r1 = d1[i]!, r2 = d2[i]!, r3 = d3[i]!, r4 = d4[i]!, at = (Math.floor(((i + r1) / n) * EDGE_POINTS) % EDGE_POINTS) * 2, x = E[at]!, y = E[at + 1]!, m = Math.hypot(x, y) || 1;
       const far = (into ? 0.28 + 0.5 * r2 : 0.12 + 0.42 * r2) * z.reach, side = (r3 - 0.5) * 0.5 * z.reach;
       let e: number, w: number, a: number, r = size(r4, z.size);
       if (into) { const q = (v - r4 * 0.1) / 0.5; if (q <= 0 || q > 1.25) continue; const g = cl(q); e = Math.sqrt(1 - g); w = Math.sin(g * Math.PI) * side; a = q <= 1 ? sst(0, 0.45, q) : 1 - sst(1, 1.25, q); }
@@ -197,10 +215,11 @@ function specks(f: FireBuf, p: Plan, s: Spot, u: number, sh: number, seed: numbe
   }
   if (c.motes) {
     const z = c.motes, ev = env(z, u), v = local(z, u), s0 = z.s0;
-    for (let i = 0, n = Math.round(33 * z.amt * much); i < n; i++) {
-      const r1 = R(i, sd + 11), r2 = R(i, sd + 12), r3 = R(i, sd + 13), q = (v - s0 - 0.5 * r1) / (1 + 0.8 * r2);
+    const n = Math.round(33 * z.amt * much), d1 = deal(K, sd, 11, n), d2 = deal(K, sd, 12, n), d3 = deal(K, sd, 13, n), d4 = deal(K, sd, 14, n);
+    for (let i = 0; i < n; i++) {
+      const r1 = d1[i]!, r2 = d2[i]!, r3 = d3[i]!, q = (v - s0 - 0.5 * r1) / (1 + 0.8 * r2);
       if (q <= 0 || q >= 1) continue;
-      const at = (Math.floor(R(i, sd + 14) * EDGE_POINTS) % EDGE_POINTS) * 2, x = E[at]!, y = E[at + 1]!, m = Math.hypot(x, y) || 1, far = (0.04 + 0.2 * r3) * z.reach * (0.35 + 0.65 * q);
+      const at = (Math.floor(d4[i]! * EDGE_POINTS) % EDGE_POINTS) * 2, x = E[at]!, y = E[at + 1]!, m = Math.hypot(x, y) || 1, far = (0.04 + 0.2 * r3) * z.reach * (0.35 + 0.65 * q);
       put(x + (x / m) * far + (Math.sin(q * 4 + r1 * 6) * 9) / 190, y + (y / m) * far + (Math.cos(q * 3.4 + r2 * 6) * 9) / 190, size(0.35 + 0.4 * r2, z.size), 0.85 * sst(0, 0.25, q) * (1 - sst(0.55, 1, q)) * (0.75 + 0.25 * Math.sin(q * (T / 320) * 26 + r1 * 9)) * ev, r3);
     }
   }
@@ -209,36 +228,65 @@ function specks(f: FireBuf, p: Plan, s: Spot, u: number, sh: number, seed: numbe
 /** The air: slow eddies that only turn, so whatever rides them curls. */
 const AIR = [[0.021, 0.013, 1.9, 1], [-0.014, 0.025, -2.6, 0.85], [0.041, -0.033, 3.7, 0.5], [0.03, 0.05, -4.6, 0.42]] as const;
 const AIR_LEN = AIR.map(([x, y]) => Math.hypot(x, y));
-/** The part of the smoke the wind has: threads of soft torn puffs that come off where the card burns and draw out into long curls. */
-function puffs(f: FireBuf, p: Plan, s: Spot, u: number, seed: number, much: number, seen: number): void {
-  const z = p.clocks.smoke, b = p.b.smoke, K = p.windy;
-  if (!z || !b || K <= 0) return;
-  const { dir, w0, w1, st } = p, into = dir > 0, sd = s.seed * 7, sh = SHAPES.indexOf(s.shape), E = EDGES[sh]!, sc = s.w / 190, v = local(z, u), ev = env(z, u);
-  if (ev <= 0) return;
-  const wind = b.wind ?? 0, sw = b.swirl ?? 0, wild = b.wild ?? 0, A = ((b.dir ?? 20) * Math.PI) / 180, wx = Math.cos(A), wy = -Math.sin(A);
-  const lean = wild * 0.5 * (R(3, sd) - 0.5), gx = wx * Math.cos(lean) - wy * Math.sin(lean), gy = wx * Math.sin(lean) + wy * Math.cos(lean);
-  const blow = Math.min(1, wind / 1.2), jit = mix(44, 14, blow), threads = Math.max(4, Math.round(17 * much)), knots = 11, tc = Math.cos(s.tilt), ts = Math.sin(s.tilt);
-  for (let i = 0; i < threads * knots; i++) {
+const KNOTS = 11;
+/** A knot's way is walked in this many steps from its birth to its end, each one as the smoke first gets there. */
+const STEPS = 16;
+interface Ways {
+  threads: number;
+  /** Five for each knot: when it is born, how long it lives, how strong it is, its lot, its turn of shape. */ of: Float32Array;
+  /** Four for each step of each: where it is and how it is going, 1/190ths of a box. */ at: Float32Array;
+  /** The last step walked. */ upto: Uint8Array;
+}
+/** Where every knot starts, and when. */
+function setOut(p: Plan, s: Spot, threads: number): Ways {
+  const { dir, w0, w1, st } = p, b = p.b.smoke!, into = dir > 0, sd = s.seed * 7, sh = SHAPES.indexOf(s.shape), E = EDGES[sh]!, N = threads * KNOTS;
+  const blow = Math.min(1, (b.wind ?? 0) / 1.2), jit = mix(44, 14, blow), of = new Float32Array(N * 5), at = new Float32Array(N * (STEPS + 1) * 4);
+  for (let i = 0; i < N; i++) {
     const g = i % threads, e0 = (i / threads) | 0, r1 = R(g, sd + 31), r2 = R(g, sd + 32), r3 = 0.65 * R(g, sd + 33) + 0.35 * R(i, sd + 36), r4 = R(i, sd + 34), rim = into || g % 5 < 3;
     let px: number, py: number;
-    if (rim) { const at = (Math.floor(((g + r1) / threads) * EDGE_POINTS) % EDGE_POINTS) * 2; px = E[at]!; py = E[at + 1]!; }
+    if (rim) { const n = (Math.floor(((g + r1) / threads) * EDGE_POINTS) % EDGE_POINTS) * 2; px = E[n]!; py = E[n + 1]!; }
     else { const an = r1 * TAU, r = rayAt(sh, r1) * Math.sqrt(r2); px = Math.sin(an) * r; py = -Math.cos(an) * r; }
-    const out = Math.hypot(px, py), w = p.rim ? cl(1 - out * 1.05) : cl(out * 1.05), life = 0.62 + 0.5 * r3;
-    const born = e0 * 0.034 + (into ? st - 0.22 + 0.3 * w + 0.14 * r2 : w0 + (w1 - w0) * (1 - w) * 0.85 + 0.1 * r2), q = (v - born) / life;
+    const out = Math.hypot(px, py), w = p.rim ? cl(1 - out * 1.05) : cl(out * 1.05), o = i * 5, a = i * (STEPS + 1) * 4;
+    of[o] = e0 * 0.034 + (into ? st - 0.22 + 0.3 * w + 0.14 * r2 : w0 + (w1 - w0) * (1 - w) * 0.85 + 0.1 * r2);
+    of[o + 1] = 0.62 + 0.5 * r3;
+    of[o + 2] = (rim ? 0.8 : 0.55) * (1 - (0.45 * e0) / KNOTS) * mix(0.42, 1, blow);
+    of[o + 3] = r4;
+    of[o + 4] = r1 * 7 + r4 * 0.8;
+    at[a] = px * 190 + (r4 - 0.5) * jit; at[a + 1] = py * 190 + (R(i, sd + 35) - 0.5) * jit;
+  }
+  return { threads, of, at, upto: new Uint8Array(N) };
+}
+/** Walk knot `i` on to step `to`. */
+function walk(k: Ways, i: number, to: number, b: Part, sd: number, reach: number): void {
+  const { of, at } = k, wind = b.wind ?? 0, sw = b.swirl ?? 0, wild = b.wild ?? 0, A = ((b.dir ?? 20) * Math.PI) / 180, wx = Math.cos(A), wy = -Math.sin(A);
+  const lean = wild * 0.5 * (R(3, sd) - 0.5), gx = wx * Math.cos(lean) - wy * Math.sin(lean), gy = wx * Math.sin(lean) + wy * Math.cos(lean);
+  const a = i * (STEPS + 1) * 4, born = of[i * 5]!, dt = of[i * 5 + 1]! / STEPS, push = 1 + wild * 1.1 * (R(i % k.threads, sd + 32) - 0.45), m = Math.hypot(at[a]!, at[a + 1]!) || 1, ox = at[a]! / m, oy = at[a + 1]! / m;
+  for (let j = k.upto[i]!; j < to; j++) {
+    const o = a + j * 4, x = at[o]!, y = at[o + 1]!, t = (j + 0.5) * dt, up = Math.min(1, 0.25 + t * 1.6), qx = x - gx * wind * 90 * t, qy = y - gy * wind * 90 * t, e = (sw * 62 + wild * 26) * up;
+    let ex = 0, ey = 0;
+    for (let l = 0; l < 4; l++) { const [kx, ky, kt, km] = AIR[l]!, c = (Math.cos(kx * qx + ky * qy + kt * (t + born * 0.4) + sd * (l + 1) * 1.7) * km) / AIR_LEN[l]!; ex += ky * c; ey -= kx * c; }
+    const vx = gx * wind * 175 * push * up + ex * e + ox * 16 * reach, vy = gy * wind * 175 * push * up + ey * e + oy * 16 * reach - 14 * t;
+    at[o + 4] = x + vx * dt; at[o + 5] = y + vy * dt; at[o + 6] = vx; at[o + 7] = vy;
+    if (j === 0) { at[o + 2] = vx; at[o + 3] = vy; }
+  }
+  k.upto[i] = to;
+}
+/** The part of the smoke the wind has: threads of soft torn puffs that come off where the card burns and draw out into long curls. */
+function puffs(f: FireBuf, p: Plan, s: Spot, u: number, seed: number, much: number, seen: number): void {
+  const z = p.clocks.smoke, b = p.b.smoke;
+  if (!z || !b || p.windy <= 0) return;
+  const v = local(z, u), full = p.windy * env(z, u) * z.amt;
+  if (full <= 0.008) return;
+  const mine = keep(s), threads = Math.max(4, Math.round(17 * much)), ways = mine.ways?.threads === threads ? mine.ways : (mine.ways = setOut(p, s, threads));
+  const { of, at } = ways, sd = s.seed * 7, sc = s.w / 190, tc = Math.cos(s.tilt), ts = Math.sin(s.tilt), wide = (0.7 + 0.3 * z.reach) * sc;
+  for (let i = 0, n = threads * KNOTS; i < n; i++) {
+    const o = i * 5, q = (v - of[o]!) / of[o + 1]!;
     if (q <= 0 || q >= 1) continue;
-    const a = K * ev * z.amt * (rim ? 0.8 : 0.55) * sst(0, 0.14, q) * (1 - q ** 1.7) * (1 - (0.45 * e0) / knots) * mix(0.42, 1, blow);
+    const a = full * of[o + 2]! * sst(0, 0.14, q) * (1 - q ** 1.7);
     if (a <= 0.008) continue;
-    const age = q * life, push = 1 + wild * 1.1 * (r2 - 0.45), n = 10, dt = age / n;
-    let x = px * 190 + (r4 - 0.5) * jit, y = py * 190 + (R(i, sd + 35) - 0.5) * jit, vx = 0, vy = 0;
-    const m = Math.hypot(x, y) || 1, ox = x / m, oy = y / m;
-    for (let j = 0; j < n; j++) {
-      const at = (j + 0.5) * dt, up = Math.min(1, 0.25 + at * 1.6), qx = x - gx * wind * 90 * at, qy = y - gy * wind * 90 * at, e = (sw * 62 + wild * 26) * up;
-      let ex = 0, ey = 0;
-      for (let l = 0; l < 4; l++) { const [kx, ky, kt, km] = AIR[l]!, c = (Math.cos(kx * qx + ky * qy + kt * (at + born * 0.4) + sd * (l + 1) * 1.7) * km) / AIR_LEN[l]!; ex += ky * c; ey -= kx * c; }
-      vx = gx * wind * 175 * push * up + ex * e + ox * 16 * z.reach; vy = gy * wind * 175 * push * up + ey * e + oy * 16 * z.reach - 14 * at;
-      x += vx * dt; y += vy * dt;
-    }
-    const r = (12 + 21 * eo(q, 1.6) + 10 * r4) * (0.7 + 0.3 * z.reach) * sc, X = x * sc, Y = y * sc;
-    f.q(18, s.x + X * tc - Y * ts, s.y + X * ts + Y * tc, r, r, s.tilt + Math.atan2(vy, vx), 0, Math.min(1, a) * seen, 0.2, seed, 1, r1 * 7 + r4 * 0.8, 0.25 + 0.75 * q);
+    const far = q * STEPS, j = Math.floor(far), w = far - j, c = (i * (STEPS + 1) + j) * 4;
+    if (ways.upto[i]! <= j) walk(ways, i, j + 1, b, sd, z.reach);
+    const X = mix(at[c]!, at[c + 4]!, w) * sc, Y = mix(at[c + 1]!, at[c + 5]!, w) * sc, r4 = of[o + 3]!, r = (12 + 21 * eo(q, 1.6) + 10 * r4) * wide;
+    f.q(18, s.x + X * tc - Y * ts, s.y + X * ts + Y * tc, r, r, s.tilt + Math.atan2(mix(at[c + 3]!, at[c + 7]!, w), mix(at[c + 2]!, at[c + 6]!, w)), 0, Math.min(1, a) * seen, 0.2, seed, 1, of[o + 4]!, 0.25 + 0.75 * q);
   }
 }

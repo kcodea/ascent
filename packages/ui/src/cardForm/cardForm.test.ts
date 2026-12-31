@@ -92,6 +92,22 @@ describe('the builds', () => {
     expect([middleFirst('hand', 1), middleFirst('pass', 1)]).toEqual([true, false]);
     expect([middleFirst('drop', -1), middleFirst('cast', -1), middleFirst('aimed', -1), middleFirst('whisper', -1)]).toEqual([true, true, false, false]);
   });
+  it('works its smoke and specks out once: a card costs the same however many frames it is shown in, and looks the same', () => {
+    const spot = () => ({ x: 500, y: 500, w: 248, tilt: 0, shape: 'plate' as const, set: FORM_BLUE, seed: 0.3, pattern: 0 });
+    for (const [b, dir] of [[BUILDS.hand, 1], [BUILDS.drop, -1], [BUILDS.pass, 1]] as const) {
+      const plan = planForm(b, dir), one = spot(), buf = new FireBuf(FORM_MAX), fresh = new FireBuf(FORM_MAX), at = plan.ms * 0.45;
+      // Every knot's way is walked 16 steps, four cosines each. Walked again on every frame it was over a million.
+      const cos = vi.spyOn(Math, 'cos');
+      for (let t = 0; t < plan.ms; t += 2) { buf.reset(); drawForm(buf, plan, one, t); }
+      const air = cos.mock.calls.length;
+      cos.mockRestore();
+      expect(air).toBeLessThan(100_000);
+      buf.reset(); fresh.reset();
+      drawForm(buf, plan, one, at); drawForm(fresh, plan, spot(), at);
+      expect(buf.n).toBe(fresh.n);
+      expect(buf.v.slice(0, buf.n * 20)).toEqual(fresh.v.slice(0, fresh.n * 20));
+    }
+  });
   it('ten cards at once are one draw that fits', () => {
     const buf = new FireBuf(FORM_MAX + 4000);
     let most = 0;
@@ -129,6 +145,20 @@ describe('a card that forms', () => {
     run(4000);
     expect(formsLive()).toBe(0);
     expect(el.style.opacity).toBe('0');
+  });
+  it('several at once: each frame finds every card before it changes any (each change makes the page work its styles out again)', async () => {
+    const { CardFollow } = await import('../cardFollow');
+    const cards = [card(), card(), card()], order: string[] = [], real = CardFollow.prototype.update;
+    const look = vi.spyOn(CardFollow.prototype, 'update').mockImplementation(function (this: InstanceType<typeof CardFollow>) { order.push('look'); return real.call(this); });
+    for (const el of cards) formCard(el);
+    run(120);
+    order.length = 0;
+    for (const el of cards) for (const k of ['setProperty', 'removeProperty'] as const) { const was = el.style[k].bind(el.style) as (...a: string[]) => string; el.style[k] = ((...a: string[]) => { order.push('change'); return was(...a); }) as never; }
+    for (const f of [...updaters]) f(16);
+    look.mockRestore();
+    expect(order.filter((x) => x === 'look')).toHaveLength(3);
+    expect(order).toContain('change');
+    expect(order.lastIndexOf('look')).toBeLessThan(order.indexOf('change'));
   });
   it('waits its turn when something comes before it', () => {
     const el = card();

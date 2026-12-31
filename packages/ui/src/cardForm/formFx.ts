@@ -70,14 +70,21 @@ function shut(): void {
 }
 
 const P: Pose = { front: 0, white: 0, line: 0, glow: 0, pulse: 0, pulseR: 0, smoke: 0, smokeT: 0, grow: 1 };
+const now: Play[] = [];
 function frame(dt: number): void {
   const { layer } = made(), { buf } = layer, much = (LITE_ART ? 0.5 : 1) * Math.min(1, 6 / live.size);
   let holes = 0;
   buf.reset();
+  // Every card is found before any is changed: changing one makes the page work out its styles again for the next one looked at.
+  now.length = 0;
   for (const p of [...live]) {
     p.t += dt;
-    if (p.t >= p.plan.ms) { end(p); continue; }
-    if (!step(p, dt)) continue;
+    if (p.t >= p.plan.ms) end(p);
+    else if (step(p, dt)) now.push(p);
+  }
+  for (const p of now) {
+    if (!live.has(p)) continue; // one before it, going, took it along
+    if (p.el && !p.shown) reveal(p, poseAt(p.plan, p.t, P));
     drawForm(buf, p.plan, p.spot, p.t, much, p.seen);
     for (const c of p.clear?.(p.t) ?? []) if (layer.holes && holes < layer.holes.length / 4) layer.holes.set([c.x, c.y, c.r, 0], holes++ * 4);
   }
@@ -85,7 +92,7 @@ function frame(dt: number): void {
   layer.commit();
   shut();
 }
-/** Bring one card to this frame. False when it is over. */
+/** Find one card this frame. Only looks. False when it is over. */
 function step(p: Play, dt: number): boolean {
   const { follow, el, spot } = p;
   if (follow) {
@@ -96,7 +103,6 @@ function step(p: Play, dt: number): boolean {
     const c = Math.cos(now.tilt), s = Math.sin(now.tilt), k = now.s / p.s0;
     spot.x = now.x + (p.vx * c - p.vy * s) * k; spot.y = now.y + (p.vx * s + p.vy * c) * k; spot.tilt = now.tilt; spot.w = (p.w0 * k) / swell(p); // the light has the swell in it already
   }
-  if (el && !p.shown) reveal(p, poseAt(p.plan, p.t, P));
   return true;
 }
 /** How much of the card itself there is. */

@@ -11206,7 +11206,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'All the light of every card that forms or burns away is drawn on the game\'s one effects surface in a single draw a frame, within a fixed budget. Cards that arrive together start together, '
       + 'and the page is laid out once for all of them. More than six at once draw fewer specks each, and none goes without. The burn on the card itself steps through pictures painted once after the page loads. '
-      + 'How it moves depends on time, never on the display\'s frame rate.',
+      + 'What does not change while a card plays (the numbers its specks were dealt, the way each puff of its smoke goes) is worked out once, never again each frame, '
+      + 'and each frame every card is found before any is changed. How it moves depends on time, never on the display\'s frame rate.',
     domain: 'foundation',
     status: 'approved',
     evidence: [

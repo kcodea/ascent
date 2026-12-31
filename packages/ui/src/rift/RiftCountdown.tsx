@@ -1,8 +1,8 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { stageHost } from '../stage';
+import { onStageChange, stageHost } from '../stage';
 import { turnClock, useTurnClockRunning } from '../turnClock';
-import { dropRift, onRiftState, playRift, riftReady, warmRift, type RiftInput } from './riftStage';
+import { dropRift, onRiftState, playRift, prepareRift, riftReady, warmRift, type RiftInput } from './riftStage';
 
 /** How long the rift takes to leave when it is not covered by the gate (ms). */
 const LEAVE_MS = 200;
@@ -52,6 +52,13 @@ export const RiftCountdown = memo(function RiftCountdown({ on, inCombat, shopHel
   const [mounted, setMounted] = useState(shown);
   const underRef = useRef<HTMLDivElement>(null), overRef = useRef<HTMLDivElement>(null), play = useRef<ReturnType<typeof playRift>>(null);
   useEffect(() => { void warmRift(); return dropRift; }, []);
+  // Each Shop turn, well before 0:21, so its first frame costs no more than the rest. A resized window gets it again.
+  useEffect(() => {
+    if (!on || inCombat || covered) return;
+    const ready = (): void => { void prepareRift(); }, id = window.setTimeout(ready, 1200);
+    const off = onStageChange(ready);
+    return () => { window.clearTimeout(id); off(); };
+  }, [on, inCombat, covered]);
   // Leaving: a short fade in the Shop, at once under the gate or a menu.
   const cut = covered || inCombat;
   useEffect(() => {

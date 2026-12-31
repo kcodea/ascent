@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetTurnClockForTests, turnClock } from '../turnClock';
 
 const plays: { input: { held: boolean; ended: boolean }; stop: ReturnType<typeof vi.fn> }[] = [];
-let ready = true;
+let ready = true, prepared = 0;
 vi.mock('./riftStage', () => ({
-  warmRift: vi.fn(), dropRift: vi.fn(), onRiftState: () => () => {}, riftReady: () => ready,
+  warmRift: vi.fn(), prepareRift: () => { prepared++; return Promise.resolve(); }, dropRift: vi.fn(), onRiftState: () => () => {}, riftReady: () => ready,
   playRift: (_h: unknown, input: { held: boolean; ended: boolean }) => { const p = { input, stop: vi.fn() }; plays.push(p); return p; },
 }));
 const { RiftCountdown, useRiftMode } = await import('./RiftCountdown');
@@ -27,6 +27,11 @@ describe('when the rift is on the page (R-RIFT-01)', () => {
     expect(hosts()).toBe(2); expect(plays.at(-1)!.input.held).toBe(false);
     act(() => turnClock.hold(300)); expect(plays.at(-1)!.input.held).toBe(true);
     expect(plays).toHaveLength(1);
+  });
+  it('is prepared early in every Shop turn, long before it shows', () => {
+    prepared = 0; show(); act(() => { vi.advanceTimersByTime(1300); }); expect(prepared).toBe(1); expect(hosts()).toBe(0);
+    show({ inCombat: true }); act(() => { vi.advanceTimersByTime(5000); }); expect(prepared).toBe(1);
+    show(); act(() => { vi.advanceTimersByTime(1300); }); expect(prepared).toBe(2);
   });
   it('stays open at 0:00 until the turn ends', () => {
     act(() => turnClock.set(0)); show();

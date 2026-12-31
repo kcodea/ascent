@@ -68,6 +68,11 @@ function place(): Place | null {
   const r = rectToStage(gem.getBoundingClientRect()), k = r.width / (RIFT_GEM.w * 2);
   return k > 0.05 ? { k, x: r.left + r.width / 2 - RIFT_GEM.x * k, y: r.top + r.height / 2 - RIFT_GEM.y * k } : null;
 }
+/** An image's size, without decoding it. */
+const sized = (url: string): Promise<HTMLImageElement> => new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = url; });
+/** The file itself: from a file the browser decodes, cuts and resizes on another thread. From an <img> it did all of that
+ *  on the page's own thread, a visible hitch the moment the rift appeared (R-RIFT-01, measured 2026-12-31). */
+const blobOf = async (url: string): Promise<Blob> => { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status}`); return r.blob(); };
 /** The board's own art, cut to the rift's view, so the ripples have something to bend. */
 async function patch(e: RiftEngine, at: Place, w: number, h: number): Promise<void> {
   const bg = document.querySelector('.boardbg:not(.boardbg--combat)');
@@ -79,10 +84,10 @@ async function patch(e: RiftEngine, at: Place, w: number, h: number): Promise<vo
   if (key === boardKey) return;
   boardKey = key;
   try {
-    const img = new Image(); img.src = url; await img.decode();
+    const img = await sized(url);
     const art = size / img.naturalWidth, high = img.naturalHeight * art, [px, py] = positions(pos, box.width - size, box.height - high);
     const left = box.left + px, top = box.top + py, bx = (at.x + RIFT_VIEW.x * at.k - left) / art, by = (at.y + RIFT_VIEW.y * at.k - top) / art;
-    const bmp = await createImageBitmap(img, Math.round(bx), Math.round(by), Math.round((RIFT_VIEW.w * at.k) / art), Math.round((RIFT_VIEW.h * at.k) / art), { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
+    const bmp = await createImageBitmap(await blobOf(url), Math.round(bx), Math.round(by), Math.round((RIFT_VIEW.w * at.k) / art), Math.round((RIFT_VIEW.h * at.k) / art), { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
     if (boardKey === key && pair?.under === e) e.setBoard(bmp);
     bmp.close();
   } catch { if (boardKey === key) { boardKey = ''; if (pair?.under === e) e.setBoard(null); } }
@@ -99,6 +104,22 @@ export function positions(pos: string, roomX: number, roomY: number): [number, n
 /** Pixels per world unit, and the lighter steps a machine that cannot keep up falls back to (never fewer frames first). */
 const SHARP = 1.34, STEPS = [1, 0.75, 0.55, 0.4];
 let detail = 0;
+
+interface Fit { at: Place; w: number; h: number; W: number; H: number }
+/** Measure where the rift goes, and size both canvases for it (free when nothing changed). */
+function fitRift(p: { under: RiftEngine; over: RiftEngine }): Fit | null {
+  const at = place();
+  if (!at) return null;
+  const w = RIFT_VIEW.w * at.k, h = RIFT_VIEW.h * at.k, px = Math.min(SHARP * RIFT_VIEW.w, w * stageScale() * Math.min(window.devicePixelRatio || 1, 2) * pageScale()) * STEPS[detail]!, W = Math.max(2, Math.round(px)), H = Math.max(2, Math.round((px * h) / w));
+  p.under.size(W, H); p.over.size(W, H);
+  void patch(p.under, at, W, H);
+  return { at, w, h, W, H };
+}
+/** Once the Shop is on screen: size the canvases and cut the board art in a quiet moment, long before 0:21. */
+export async function prepareRift(): Promise<void> {
+  await idle();
+  if (pair && !live) fitRift(pair);
+}
 
 export interface RiftInput {
   /** The clock is held (a choice, the Esc menu, a pause): the beam rests and the seam waits. */
@@ -124,14 +145,12 @@ export function playRift(host: { under: HTMLElement; over: HTMLElement }, input:
   host.under.appendChild(under.cv); host.over.appendChild(over.cv);
   let raf = 0, lastAt = 0, slow = 0, at: Place | null = null;
   const fit = (): void => {
-    at = place();
-    if (!at) return;
-    const w = RIFT_VIEW.w * at.k, h = RIFT_VIEW.h * at.k, px = Math.min(SHARP * RIFT_VIEW.w, w * stageScale() * Math.min(window.devicePixelRatio || 1, 2) * pageScale()) * STEPS[detail]!, W = Math.max(2, Math.round(px)), H = Math.max(2, Math.round((px * h) / w));
-    const parent = host.under.offsetParent?.getBoundingClientRect(), o = parent ? rectToStage(parent) : { left: 0, top: 0 }, x = at.x + RIFT_VIEW.x * at.k, y = at.y + RIFT_VIEW.y * at.k;
+    const f = fitRift(pair ?? { under, over });
+    at = f?.at ?? null;
+    if (!f || !at) return;
+    const { w, h } = f, parent = host.under.offsetParent?.getBoundingClientRect(), o = parent ? rectToStage(parent) : { left: 0, top: 0 }, x = at.x + RIFT_VIEW.x * at.k, y = at.y + RIFT_VIEW.y * at.k;
     Object.assign(under.cv.style, { left: `${x - o.left}px`, top: `${y - o.top}px`, width: `${w}px`, height: `${h}px` });
     Object.assign(over.cv.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
-    under.size(W, H); over.size(W, H);
-    void patch(under, at, W, H);
   };
   fit();
   const off = onStageChange(fit);

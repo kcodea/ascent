@@ -42,6 +42,15 @@ describe('Rebirth idle look (Held ember)', () => {
     m.unmount();
   });
 
+  it('the glow fades out before the name on a card with its text showing, and only there (R-REBIRTH-FX-01)', () => {
+    const rules = readFileSync(join(__dirname, 'styles.css'), 'utf8').split('\n').filter((l) => /rebirthlive|kwfx-rebirth/.test(l) && /mask/.test(l));
+    expect(rules).toHaveLength(1);
+    const [, solid, clear] = /^\.card\.compact\.showtext :is\(\.rebirthlive, \.kwfx-rebirth\).* mask-image: linear-gradient\(#000 ([\d.]+)%, transparent ([\d.]+)%\)/.exec(rules[0]!)!.map(Number);
+    // The picture is 2.4493 card widths tall round 0.4747; the name's letters start 1.305 card widths down.
+    expect((clear! / 100 - 0.5) * 2.4493 + 0.4747).toBeLessThanOrEqual(1.305);
+    expect(clear! - solid!, 'a soft fade, never a line').toBeGreaterThanOrEqual(8);
+  });
+
   it('the old blue fire is gone: no crown, no veil, no blue glow on the frame', () => {
     const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     expect(css).not.toMatch(/rebirth-crown|rebirth-veil|--rb-|\.rebirthcard/);

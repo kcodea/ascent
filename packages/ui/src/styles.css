@@ -2463,6 +2463,9 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    look (the frame itself is not lit) and it is centred on the frame: a shield's frame sits a little lower on the card. */
 .card.compact .rebirthlive { position: absolute; left: calc(50% - var(--ccw) * 0.0084); top: calc(var(--ccw) * 0.4747); transform: translate(-50%, -50%); pointer-events: none; z-index: 4; background: url('/kwfx/rebirth-still.webp') center / 100% 100% no-repeat; }
 .card.compact .rebirthlive.shield { left: calc(50% - var(--ccw) * 0.0083); top: calc(var(--ccw) * 0.4983); background-image: url('/kwfx/rebirth-shield-still.webp'); }
+/* On a card with its text showing, the name sits right under the foot, so the glow fades out before it (R-REBIRTH-FX-01). A static mask, and
+   only there (the hand, an offer, a preview): the board, the Shop and a fight wear the plain picture. */
+.card.compact.showtext :is(.rebirthlive, .kwfx-rebirth) { -webkit-mask-image: linear-gradient(#000 74%, transparent 83.5%); mask-image: linear-gradient(#000 74%, transparent 83.5%); }
 /* FLURRY (W) — wind blades swirling the card. A ring stack in the archbox (z2: above the art, below the
    frame — so the swirl orbits AROUND the card), sized to the card width. Rendered by Card.tsx from
    flurryConfig (per-ring inline: diameter inset, the comet conic-gradient + band mask, blur, opacity, spin

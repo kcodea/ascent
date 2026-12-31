@@ -23808,7 +23808,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, cardForm/ (its plate burning away); packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-12-29; since 2026-12-31 ("lets adjust hover (hang) to 55", "lets adjust fall to 48") it lands 103 ms after release, its effects start at 60 and it can be grabbed from 40. Turned off between those dates: a minion slid into its '
+      'Conforms from 2026-12-29; since 2026-12-31 ("lets adjust hover (hang) to 55", "lets adjust fall to 48") it lands 103 ms after release, its effects start at 55 (as the fall starts) and it can be grabbed from 40. Turned off between those dates: a minion slid into its '
       + 'slot in about 0.12 s and everything it did started at once (FREE_FALL_ON in freeFall.ts is the switch). The shorter drop for quick plays is built but switched off for now (FAST_DROP_ON, same file). Under reduced motion it still slides.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-30' },
   },

@@ -93,4 +93,17 @@ describe('Livewire hears a Shop spell cast in combat', () => {
     const r = fight([bm(PICKY, { attack: 1 }), bm(LW), wall(), wall()]);
     expect((r.playerPermaBuffs ?? []).filter((p) => p.sourceUid === LW)).toEqual([]);
   });
+
+  it('Forsaken Mage counts the spell AND each of the Rubies (Casey 2026-12-31): 4 casts, +16 Undead Aura a swing', () => {
+    const MAGE = 'forsakenweaver';
+    const auraPerSwing = (mine: BoardMinion[]): number => {
+      const r = fight(mine);
+      const mage = uidOf(r, MAGE);
+      const swings = r.events.filter((e) => e.type === 'attack' && e.attacker === uidOf(r, PICKY)).length;
+      expect(swings).toBeGreaterThan(0);
+      return r.events.filter((e): e is Buff => e.type === 'buff' && e.target === mage && !e.ruby).reduce((n, e) => n + e.attack, 0) / swings;
+    };
+    expect(auraPerSwing([bm(PICKY, { attack: 1 }), bm(KOBOLD), bm(MAGE)]), 'Picky alone: 1 cast').toBe(4);
+    expect(auraPerSwing([bm(PICKY, { attack: 1 }), bm(KOBOLD), bm(LW), bm(MAGE)]), 'with Livewire: 1 spell + 3 Rubies').toBe(16);
+  });
 });

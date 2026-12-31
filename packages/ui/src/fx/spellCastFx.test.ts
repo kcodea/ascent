@@ -46,7 +46,7 @@ const SPELLS = [['Growth', 'growth', 'growth-effect'], ['Waking Rift', 'sparkplu
  *  callback a no-op). Returns the number of `sc` + `spellId` casts in the log, for the caller to compare. */
 function runScore(events: CombatEvent[], player: readonly { uid: string; cardId: string }[]): number {
   const noop = (): void => {};
-  const ctx = new Proxy({ events, combatSpeed: 1, slotRectOf: () => null, attackerUid: null, meleePair: null,
+  const ctx = new Proxy({ events, fuseGivers: new Set<string>(), combatSpeed: 1, slotRectOf: () => null, attackerUid: null, meleePair: null,
     cardIds: new Map(player.map((m) => [m.uid, m.cardId] as [string, string])) } as Record<string, unknown>, {
     get: (t, k: string) => (k in t ? t[k] : noop),
   });
@@ -270,7 +270,7 @@ describe('an ENEMY caster\'s board-wide cast effect plays on the enemy\'s board'
 
   function scoreWithSides(events: CombatEvent[], sides: Map<string, 'player' | 'enemy'>): void {
     const noop = (): void => {};
-    const ctx = new Proxy({ events, combatSpeed: 1, slotRectOf: () => null, attackerUid: null, meleePair: null,
+    const ctx = new Proxy({ events, fuseGivers: new Set<string>(), combatSpeed: 1, slotRectOf: () => null, attackerUid: null, meleePair: null,
       cardIds: new Map<string, string>(), sideOf: (uid: string) => sides.get(uid) ?? null } as Record<string, unknown>, {
       get: (t, k: string) => (k in t ? t[k] : noop),
     });

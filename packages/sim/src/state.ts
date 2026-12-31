@@ -2698,9 +2698,10 @@ export interface RunState {
   rubyLandedFxSeq?: number;
   /** QUEST (minion keyword), PRESENTATION ONLY: the Quest minions that completed in the Shop on the action that last
    *  bumped `minionQuestFxSeq`, with the reward kind. Seq-gated like the payloads above; never read by the sim. For an
-   *  `evolve` reward `cardId` is the form it became. A Quest that completes mid-fight logs `minionQuestComplete`. */
+   *  `evolve` reward `cardId` is the form it became and `from` the card it was. A Quest that completes mid-fight logs
+   *  `minionQuestComplete`, and the evolve its settle applies to the board card is not stamped (R-EVOLVE-ART-01). */
   minionQuestFxSeq?: number;
-  minionQuestFx?: { uid: string; cardId: string; reward: MinionQuestReward['kind'] }[];
+  minionQuestFx?: { uid: string; cardId: string; reward: MinionQuestReward['kind']; from?: string }[];
   /** Every card a Ruby landed on this action — board minions first, then TAVERN OFFERS (a Ruby targets `any`,
    *  so it can buff a minion before you buy it). A LIST, not a single uid, because one card can play Rubies
    *  across the whole board (Frenzied Excavator, Ruby Excavation); the UI staggers the cue down this list so a

@@ -102,23 +102,33 @@ export const QUEST_SFX_CUES: readonly QuestSfxCue[] = [...QUEST_SFX_AT.complete,
 /** The mark: an exclamation point, painted as one gold emblem (`questFxTextures.ts`). No exclamation art exists. */
 export const QUEST_MARK = '!';
 
-let evolveFrom: Map<string, string> | null = null;
-/** Every Quest evolve in the content, as new form -> the card that evolves into it. Built once, on first use. */
-function evolveIndex(): Map<string, string> {
+let evolveFrom: Map<string, string[]> | null = null;
+/**
+ * Every Quest evolve in the content, as new form -> EVERY card that evolves into it. Built once, on first use. A list,
+ * because a set's fork shares the shipped card's form: Set 5's Silverback and Season 1's both become Kong.
+ */
+function evolveIndex(): Map<string, string[]> {
   if (evolveFrom) return evolveFrom;
   evolveFrom = new Map();
   for (const def of Object.values(CARD_INDEX)) {
     const r = def.quest?.reward;
-    if (r?.kind === 'evolve' && !evolveFrom.has(r.into)) evolveFrom.set(r.into, def.id);
+    if (r?.kind !== 'evolve') continue;
+    const from = evolveFrom.get(r.into);
+    if (from) from.push(def.id); else evolveFrom.set(r.into, [def.id]);
   }
   // Fable's Quests are rolled, not printed: his nine legends all come from him.
-  for (const a of STORY_ADVENTURES) evolveFrom.set(a.legend, 'pip');
+  for (const a of STORY_ADVENTURES) evolveFrom.set(a.legend, ['pip']);
   return evolveFrom;
 }
 
-/** The card that evolves into `into` through its Quest, or undefined when `into` is not a Quest form. */
-export function questEvolveSource(into: string): string | undefined {
-  return evolveIndex().get(into);
+/**
+ * The card that evolved into `into` through its Quest, or undefined when `into` is not a Quest form. Pass `was`, the card
+ * the minion is known to have been: several cards can share one form, and the answer is `was` whenever it is one of them
+ * (R-EVOLVE-ART-01). Without it the answer is the first such card in the content.
+ */
+export function questEvolveSource(into: string, was?: string): string | undefined {
+  const from = evolveIndex().get(into);
+  return was !== undefined && from?.includes(was) ? was : from?.[0];
 }
 
 /** Is a transform into `into` a QUEST evolve (as opposed to Tara's ascension or Spirit Pup's transform)? */

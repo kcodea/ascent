@@ -3757,6 +3757,8 @@ keeps the roster and the rune pool it had.
 - **Season 1 Grim** counts every Grim that has died this game, in the Shop and in combat, and prints the live number. A
   dying Grim does not count itself.
 - **Suulomades** adds a cast to a targeted spell, Ruby, or aimed Whisper or Gift cast from hand on a Dragon.
+- **Danny** adds 1 cast (Gilded: 2) to a Ruby cast on him from hand, on top of its other casts: with Resonance it casts 3 times.
+- **Hot Hands** counts every cast of a Ruby from your hand, not every Ruby card. Extra casts carry over to the next 4 (R-HOT-HANDS-01).
 - **Isaac and Two-Tusk** summon their Decoy the moment an attack is aimed at them, so the Decoy takes that same attack.
 - **Black Ice** has Taunt only while it has Ward. **Shelly Shields** throws back the first hit it takes each combat.
 - **Grand Architect** makes your Equipment free while it is on your board.

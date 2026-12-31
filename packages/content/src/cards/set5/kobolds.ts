@@ -100,8 +100,8 @@ export const SET5_KOBOLDS: CardDef[] = [
     goldenText: '**Taunt.** When a **Ruby** is cast on this, give it **Ward**.',
   },
   {
-    // HOT HANDS: counts the Ruby CARDS you cast from hand while it stands on your board (its own meter, `rubyCastTick`,
-    // drawn as the N/4 counter). Every 4th also lands on each of your board Kobolds: a real Ruby landing each. A passive
+    // HOT HANDS: counts every CAST of a Ruby from your hand while it stands on your board (its own meter, `rubyCastTick`,
+    // drawn as the N/4 counter): a Ruby that casts 3 times counts 3 (R-HOT-HANDS-01). Every 4th also lands on each of your board Kobolds: a real Ruby landing each. A passive
     // MARKER: the hand-Ruby chokepoint reads it (`handRubyCastCascades`). Gilded: twice on each.
     id: 'k_hothands',
     name: 'Hot Hands',

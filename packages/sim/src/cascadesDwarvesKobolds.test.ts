@@ -431,6 +431,33 @@ describe('Hot Hands: every 4th Ruby you cast from your hand is cast on all your 
     const onKobold = castAll(run(board(true), rubies(4)), 4, 'k1');
     expect(rubyOn(onKobold, 'k1'), 'three aimed + two from the 4th').toBe(5);
   });
+  // R-HOT-HANDS-01 (owner 2026-12-31): "this should count as 3 casts in this case for hot hands per ruby cast".
+  describe('counts casts, not cards', () => {
+    const withResonance = (b: BoardCard[], n: number): RunState => ({ ...run(b, rubies(n)), rubyExtraCasts: 1 });
+    it('Rubies that cast twice from hand count 2 each: the 2nd card is the 4th cast, one landing per Kobold', () => {
+      const one = castAll(withResonance(board(), 2), 1, 'n');
+      expect(at(one, 'h').rubyCastTick).toBe(2);
+      const two = castAll(withResonance(board(), 2), 2, 'n');
+      expect([at(two, 'h').rubyCastTick, rubyOn(two, 'n'), rubyOn(two, 'k1'), rubyOn(two, 'k2')]).toEqual([4, 4, 1, 1]);
+    });
+    it('twice from hand, aimed at Danny: 3 casts, 3 Rubies on him, 3 counted', () => {
+      const s = castAll(withResonance([...board(), card('s6_k_danny', 'd')], 2), 1, 'd');
+      expect([rubyOn(s, 'd'), at(s, 'h').rubyCastTick, s.rubyCasts]).toEqual([3, 3, 3]);
+      const two = castAll(withResonance([...board(), card('s6_k_danny', 'd')], 2), 2, 'd');
+      expect([rubyOn(two, 'd'), at(two, 'h').rubyCastTick, rubyOn(two, 'k1')]).toEqual([6, 6, 1]);
+    });
+    it('one Ruby that makes enough casts finishes the count more than once', () => {
+      const s = castAll({ ...withResonance(board(), 1), rubyExtraCasts: 7 }, 1, 'n');
+      expect([at(s, 'h').rubyCastTick, rubyOn(s, 'k1')]).toEqual([8, 2]);
+      const g = castAll({ ...withResonance(board(true), 1), rubyExtraCasts: 7 }, 1, 'k1');
+      expect([rubyOn(g, 'k1'), rubyOn(g, 'k2')], 'Gilded: 2 per finish, less the cast its target already took').toEqual([10, 4]);
+    });
+    it('a Ruby cast on a Shop minion counts its casts too', () => {
+      const s0 = withResonance(board(), 1);
+      const offer = s0.shop.find((o) => !CARD_INDEX[o.cardId]?.spell && !CARD_INDEX[o.cardId]?.ruby)!;
+      expect(at(play(s0, 'r1', offer.uid), 'h').rubyCastTick).toBe(2);
+    });
+  });
   it('a Hot Hands in hand does not count, and a copy played later starts its own count at 0', () => {
     let s = run([card('k_chipwick', 'k1')], [card('k_hothands', 'h'), ...rubies(5)]);
     s = castAll(s, 3, 'k1');

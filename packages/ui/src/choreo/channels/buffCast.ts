@@ -21,7 +21,7 @@ import type { Moment } from '../compile';
 export interface BuffCast { source: string; target: string; attack: number; health: number; spellId?: string; label?: string; imp?: true; count?: number; arrived?: true; /** Which of the Core's powers gave it. */ core?: CoreGift }
 
 /** The Core's effects, by the factory the log stamps on what they emit (`withEffect`). */
-const CORE_GIFT: Readonly<Record<string, CoreGift>> = { rallyBuffAll: 'rally', deathrattleBuffTribe: 'echo', /** recorded before 2026-12-31 */ deathrattleBuffAll: 'echo', scGiveStatsToAdjacent: 'giant' };
+const CORE_GIFT: Readonly<Record<string, CoreGift>> = { rallyBuffAll: 'rally', deathrattleBuffAll: 'echo', scGiveStatsToAdjacent: 'giant' };
 const coreGiftOf = (e: CombatEvent): CoreGift | undefined => (e.srcCard === CORE_ID ? CORE_GIFT[e.key?.split(':')[1] ?? ''] : undefined);
 
 /** Where a buff VISIBLY comes from: the body the sim stamped on a label grant (`from`, R-FX-ANCIENT-ORIGIN-01: an

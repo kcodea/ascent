@@ -263,7 +263,7 @@
               "id": "ember",
               "name": "Ember Shard",
               "cost": 2,
-              "text": "Give the Core \"**Echo:** give all friendly and summoned minions **+{N}/+{N}**\".",
+              "text": "Give the Core \"**Echo:** give your minions **+{N}/+{N}**\".",
               "num": [
                 1,
                 2,

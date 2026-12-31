@@ -46,8 +46,7 @@ export function compileCore(state: RunState, card: BoardCard): void {
   const fx: EffectDef[] = [];
   const add = (on: EffectDef['on'], effect: EffectDef['do'], params: Record<string, number> = {}): void => { fx.push({ on, do: effect, params: { ...params, core: true } }); };
   const ember = core.given.shard_ember ?? 0, battle = core.given.shard_battle ?? 0;
-  if (ember) add('onDeath', 'deathrattleBuffTribe', // no tribe: every friendly minion, and the ones summoned later in the fight (R-AURA-03)
-    { attack: ember, health: ember });
+  if (ember) add('onDeath', 'deathrattleBuffAll', { attack: ember, health: ember });
   if (battle) add('onAttack', 'rallyBuffAll', { attack: battle, health: battle });
   if (core.awake.includes('giant')) add('startOfCombat', 'scGiveStatsToAdjacent');
   if (core.awake.includes('resonant')) add('passive', 'coreResonant');

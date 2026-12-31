@@ -20,7 +20,7 @@ export const SURGE_PER = 4;
 export const CORE_SHARDS: readonly CoreShard[] = [
   shard('stone', 'Stone', 1, 'Give the Core **+{N}/+{N}**.', [3, 4, 6, 10, 15, 20]),
   shard('pulse', 'Pulse', 1, 'The Core gives **+{N}** more.', [1, 2, 3, 5, 7, 9]),
-  shard('ember', 'Ember', 2, 'Give the Core "**Echo:** give all friendly and summoned minions **+{N}/+{N}**".', [1, 2, 4, 6, 8, 10]),
+  shard('ember', 'Ember', 2, 'Give the Core "**Echo:** give your minions **+{N}/+{N}**".', [1, 2, 4, 6, 8, 10]),
   shard('battle', 'Battle', 2, 'Give the Core "**Rally:** give your minions **+{N}/+{N}**".', [2, 3, 5, 7, 9, 12]),
   shard('surge', 'Surge', 2, `Give the Core **+{S}/+{S}** (**+${SURGE_PER}/+${SURGE_PER}** for each Shard bought this game).`, undefined, { tier: 4 }),
   // Each Awakening's own.

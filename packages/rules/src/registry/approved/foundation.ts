@@ -5169,7 +5169,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin, project thread 2026-12-31', quote: 'the core in combat probably doesnt need to show its cores below it cause it looks kinda funky.' },
       { kind: 'code', ref: 'packages/ui/src/Card.tsx (inFight), packages/ui/src/Unit.tsx' },
     ],
-    example: 'Two Ember Shards bought at Shop Tiers 3 and 5: their socket reads "2 Ember Shards. Echo: give all friendly and summoned minions +12/+12."',
+    example: 'Two Ember Shards bought at Shop Tiers 3 and 5: their socket reads "2 Ember Shards. Echo: give your minions +12/+12."',
     currentBehaviour: 'Conforms as of 2026-12-31; until then the sockets were drawn in a fight too.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreSheet.test.tsx', 'packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
@@ -5177,7 +5177,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-CORE-SHARDS-01',
     title: 'Shards grow with your Shop Tier, and each Awakening adds its own',
     statement:
-      'The Core is a 0/3 that starts at +1 Attack to its left and +1 Health to its right at End of Turn; only Shards raise that, turns never do. A Shard\'s number is the one for your Shop Tier when you buy it, and never changes after. Everyone can be offered Stone, Pulse, Ember and Battle, and Surge from Tier 4; all of them stack. Battle\'s Rally gives all your minions its stats. Ember\'s Echo gives them to all friendly and summoned minions of any tribe: in a fight, minions summoned after the Core died get them too, for that fight; in the Shop, every minion on the board, for good. At Tiers 4 to 6 a Shard grows faster than below, because it has fewer turns left to pay out, and a Giant Shard (2 Gold) gives what two Stones (1 Gold each) give. The first Shop of every turn holds a Shard, a frozen one included, and each refresh has a 50% chance of one. The 6th Shard awakens the Core, once a game: choose 1 of 3 out of 8. Each Awakening adds its own stackable Shard: from then on it is always the one in the first Shop of a turn, and half of the others. A Shard is a plain spell and not a Shop spell: it goes straight into the Core and can\'t be copied or repeated. Surge gives +4/+4 for each Shard bought this game, itself included; a doubled or Discovered Shard is not a purchase.',
+      'The Core is a 0/3 that starts at +1 Attack to its left and +1 Health to its right at End of Turn; only Shards raise that, turns never do. A Shard\'s number is the one for your Shop Tier when you buy it, and never changes after. Everyone can be offered Stone, Pulse, Ember and Battle, and Surge from Tier 4; all of them stack. Battle\'s Rally and Ember\'s Echo both give all your minions their stats. Ember\'s Echo reaches only the minions there when it triggers, not the ones summoned later in the fight. At Tiers 4 to 6 a Shard grows faster than below, because it has fewer turns left to pay out, and a Giant Shard (2 Gold) gives what two Stones (1 Gold each) give. The first Shop of every turn holds a Shard, a frozen one included, and each refresh has a 50% chance of one. The 6th Shard awakens the Core, once a game: choose 1 of 3 out of 8. Each Awakening adds its own stackable Shard: from then on it is always the one in the first Shop of a turn, and half of the others. A Shard is a plain spell and not a Shop spell: it goes straight into the Core and can\'t be copied or repeated. Surge gives +4/+4 for each Shard bought this game, itself included; a doubled or Discovered Shard is not a purchase.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -5188,11 +5188,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-27', quote: 'shards definitely don\'t seem to show up too often, and i think the 2x chance to find the special ones is too low.' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-28, on his own 33% note', quote: 'keep shard chance at 50% that was a mistake' },
       { kind: 'owner-chat', ref: 'Project thread, 2026-12-31, on the starting End of Turn', quote: 'Drop it to 1 to start too' },
-      { kind: 'owner-chat', ref: 'Project thread, 2026-12-31, on the Echo and the late numbers', quote: 'the echo may be a little cooler and more useful cross tribe if it did friendly and summoned minions, or we make that an awakened version or something? And then some of the higher tier scaling could prob go up, like the end of turn buff seems weak at higher tiers, same with the stat scaling shards.' },
+      { kind: 'owner-chat', ref: 'Project thread, 2026-12-31, on the late numbers', quote: 'some of the higher tier scaling could prob go up, like the end of turn buff seems weak at higher tiers, same with the stat scaling shards.' },
       { kind: 'owner-chat', ref: 'Project thread, 2026-12-31, on Surge at +3 for each Shard', quote: 'Surge could how a bit more I think' },
+      { kind: 'owner-chat', ref: 'Project thread, 2026-12-31, on giving the plain Ember Echo to summoned minions', quote: "i think the friendly and summoned thing should be an awakening somehow, i think it's too strong otherwise." },
     ],
-    example: 'An Ember Shard bought at Tier 1 gives the Core "Echo: give all friendly and summoned minions +1/+1"; a second one at Tier 6 adds +10/+10 to it.',
-    currentBehaviour: 'Conforms as of 2026-12-31 (start of 1, Ember through `deathrattleBuffTribe` with no tribe, new numbers in content/nexus.ts). The exact Tier 4 to 6 numbers (Pulse 5/7/9, Stone 10/15/20, Giant 20/30/40), Surge at 4 and what counts for it are ours, not yet confirmed by the owner.',
+    example: 'An Ember Shard bought at Tier 1 gives the Core "Echo: give your minions +1/+1"; a second one at Tier 6 adds +10/+10 to it.',
+    currentBehaviour: 'Conforms as of 2026-12-31 (start of 1, new numbers in content/nexus.ts). The exact Tier 4 to 6 numbers (Pulse 5/7/9, Stone 10/15/20, Giant 20/30/40), Surge at 4 and what counts for it are ours, not yet confirmed by the owner.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
   {

@@ -120,7 +120,6 @@ describe('who plays which (R-TRIBE-BUFF-01)', () => {
     expect(casts.map((c) => [c.target, c.arrived === true])).toEqual([['a', false], ['b', false], ['late', true]]);
     expect(tribeLookFor('b2_armadiyo', { fight: true })).toBe('greenLights');
     expect(tribeLookFor('b2_armadiyo', { fight: true, arrived: true })).toBeNull();
-    expect(tribeLookFor('nexuscore', { fight: true, arrived: true, core: 'echo' })).toBeNull();
     expect(tribeLookFor('b2_beev', { fight: true, arrived: true })).toBe('packRun');
   });
   it('the Core plays the look of the power that gave it, in the Shop and in a fight (R-FX-CORE-GIFTS-01)', () => {

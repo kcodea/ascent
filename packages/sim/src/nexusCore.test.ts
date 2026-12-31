@@ -51,15 +51,6 @@ describe('the Core', () => {
     const names = new Set(buffs.map((e) => (e as { target: string }).target));
     expect([...names].sort()).toEqual(['m0', 'm1', 'm2', 'm3']);
   });
-  it('Ember Shard: its Echo reaches the minions summoned after the Core died, of any tribe (R-CORE-SHARDS-01)', () => {
-    const s = run([bag('z', { health: 900 })], core({ shards: { shard_ember: 1 }, given: { shard_ember: 9 } }, { attack: 0, health: 1, keywords: ['T'] }), [body('p', 'pack', { attack: 1, health: 3 })]);
-    const { events } = fight(s, foes(1, 5, 5000)).s.lastCombat!;
-    const died = events.findIndex((e) => e.type === 'death' && e.target === 'm1');
-    const late = events.flatMap((e, i) => (e.type === 'summon' && e.side === 'player' && died >= 0 && i > died ? [e.minion.uid] : []));
-    const got = events.filter((e) => e.type === 'buff' && e.source === 'm1' && e.attack === 9 && e.health === 9).map((e) => (e as { target: string }).target);
-    expect(late).toHaveLength(2);
-    expect(got.sort()).toEqual(['m0', 'm2', ...late].sort());
-  });
   it('comes home from a fight with everything it held', () => {
     const s = run([], core({ pulse: 4, shards: { shard_ember: 1 }, given: { shard_ember: 6 } }), [bag('b')]);
     expect(at(reduce(fight(s, foes(3, 50, 5000)).s, { type: 'resolveCombat' }), 'core').core).toMatchObject({ pulse: expect.any(Number), shards: { shard_ember: 1 }, given: { shard_ember: 6 } });

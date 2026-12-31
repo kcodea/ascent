@@ -5993,7 +5993,7 @@ function settleCombat(s: RunState, result: CombatResult): void {
   // QUEST (minion keyword): each tracking body's counter comes home (a body that died reports what it counted before
   // dying). A Quest the fight filled EVOLVES its board card now; any other reward is paid at the next Shop's start.
   carryBackMinionQuests(s, result.playerMinionQuests);
-  settleMinionQuests(s, { shop: false, tripleReward: grantGoldenDiscover });
+  settleMinionQuests(s, { shop: false, tripleReward: grantGoldenDiscover, shown: true });
   // Permanent mid-combat gains carry back to the run board (recorded as a buff so the inspect view shows
   // the source), win or lose. `engraved` comes from the *combat* minion's live keywords — so a minion
   // Engraved only at Start of Combat (Taurus's neighbor) carries its gains back and is labelled "Engraved",

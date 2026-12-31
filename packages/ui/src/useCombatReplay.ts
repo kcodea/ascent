@@ -4771,7 +4771,7 @@ export function useCombatReplay(
         const box = el ? layoutRectOf(el) : null;
         if (!el || !box || box.w < 1 || box.h < 1) { releaseEvolveHold(uid); return; }
         claimEvolveSwap(uid);
-        const fromCard = questEvolveSource(into);
+        const fromCard = questEvolveSource(into, cardIds.get(uid));
         playEvolve(uid, evolveCardElement(el), box, { speed: () => combatSpeedRef.current, into, ...(fromCard ? { from: fromCard } : {}), tribe: CARD_INDEX[into]?.tribe, onEdge: () => releaseEvolveSwap(uid), onLand: () => releaseEvolveHold(uid) });
         consequenceLedgerRef.current.note(performance.now(), QUEST_FX.evolveMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
       },

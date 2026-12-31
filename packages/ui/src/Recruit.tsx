@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type TransitionEvent as ReactTransitionEvent, type AnimationEvent as ReactAnimationEvent } from 'react';
+import { Fragment, Suspense, lazy, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type TransitionEvent as ReactTransitionEvent, type AnimationEvent as ReactAnimationEvent } from 'react';
 import { catchPulse, isPassArrival, mateDoor, noteCastRelease, playDrop } from './versus/passLob';
 import { duosPassRefusal, notePassRefused, overMateFrame, passariaAimHoldsHand, passOnRelease } from './versus/duosPassUi';
 import { useDuosCombat, useDuosCombatSync } from './versus/duosCombat';
@@ -456,6 +456,7 @@ import { AutoAdvance } from './AutoAdvance';
 import { hardStopCombat, releaseCombatHold } from './combatHardStop';
 import { retryImport } from './retryImport';
 import { escapeHasOwner } from './GameMenu';
+import { RiftCountdown, useRiftMode } from './rift/RiftCountdown';
 import { CHARGE_SECONDS, chargeElapsed, shopClockStep, shopDecisionOpen, standardTurnSeconds, turnClock, turnClockMayTick, turnClockReset, useTurnClockRunning, useTurnSeconds, useTurnTimeUp } from './turnClock';
 import { useGoodLuckIntroActive } from './goodLuck/goodLuckIntroStore';
 import { visibleHandPreviews } from './handPreview';
@@ -907,7 +908,7 @@ interface FuseFx {
  *  (it missed the Ancients offer, the Good Luck intro, the wipe and the Gold Fuse wait), and nothing paused the sound
  *  at all. While the clock is held mid-turn the burn, the debris sim AND the charge-build sound all stop; on resume
  *  they continue from exactly where the clock is, so the build still peaks as the clock hits 0. */
-const ChargeGlyph = memo(function ChargeGlyph({ inCombat, window: chargeWindow, covered, quiet = false, released = false }: { inCombat: boolean; window: number; covered: boolean; /** Versus: the player on screen ended the turn early (the shop stays up, the glyph fades as after a lobby End Turn). */ quiet?: boolean; /** End Turn has been pressed (its beats may still be playing, or Versus is waiting on the others): the fuse VISUAL
+const ChargeGlyph = memo(function ChargeGlyph({ inCombat, window: chargeWindow, covered, quiet = false, released = false, rift = false }: { inCombat: boolean; window: number; covered: boolean; /** The rift draws this countdown (R-RIFT-01): the fuse stays away, and only the build sound below runs. */ rift?: boolean; /** Versus: the player on screen ended the turn early (the shop stays up, the glyph fades as after a lobby End Turn). */ quiet?: boolean; /** End Turn has been pressed (its beats may still be playing, or Versus is waiting on the others): the fuse VISUAL
    *  exits on the press — flash-and-fade before 0:00, released with the gem's strike after it. VISUAL ONLY: the
    *  charge sound keeps following the clock (`lit`) exactly as before (R-TIMER-SYNC-01). */ released?: boolean }) {
   const seconds = Math.max(0, useTurnSeconds());
@@ -937,7 +938,7 @@ const ChargeGlyph = memo(function ChargeGlyph({ inCombat, window: chargeWindow, 
     && seconds <= fuseAppearsAt(chargeWindow, getFuseCfg().appearLeadS);
   // What is DRAWN: lit (or appearing), and End Turn not yet pressed. Everything visual keys on `shown`; the sound
   // keys on `lit`.
-  const shown = (lit || appearing) && !released;
+  const shown = (lit || appearing) && !released && !rift;
   // The VISUAL hold: the clock is held while the fuse shows (the appear lead included). `held` above stays the sound's.
   const heldFx = shown && preview == null && !running && seconds > 0;
   const heldRef = useRef(heldFx);
@@ -1159,6 +1160,20 @@ const ChargeGlyph = memo(function ChargeGlyph({ inCombat, window: chargeWindow, 
       </div>
       <canvas className={`charge-motes${exitCls}`} ref={canvasRef} aria-hidden="true" />
       {createPortal(<canvas className={`fuse-gemfx${exitCls}`} ref={gemRef} aria-hidden="true" />, stageHost())}
+    </>
+  );
+});
+
+/** THE COUNTDOWN of a Shop turn: the rift (R-RIFT-01) where the machine can draw it, the crystal fuse everywhere else (a
+ *  phone, or no real graphics card). The build sound is the same for both and stays with `ChargeGlyph`. */
+const TurnCountdown = memo(function TurnCountdown({ inCombat, window: chargeWindow, turnLength, covered, quiet, waiting, ending, shopHeld }: { inCombat: boolean; window: number; turnLength: number; covered: boolean; quiet: boolean; waiting: boolean; ending: boolean; shopHeld: boolean }) {
+  const near = useSyncExternalStore(turnClock.subscribe, () => turnClock.get() <= CHARGE_SECONDS + 1, () => false);
+  const preview = useChargePreview() != null; // the fuse's own dev tuner always shows the fuse
+  const rift = useRiftMode(near && !inCombat && !covered) && !preview;
+  return (
+    <>
+      <ChargeGlyph inCombat={inCombat} window={chargeWindow} covered={covered} quiet={quiet} released={ending || waiting} rift={rift} />
+      <RiftCountdown on={rift} inCombat={inCombat} shopHeld={shopHeld} covered={covered} waiting={waiting || quiet} ending={ending} turnLength={turnLength} />
     </>
   );
 });
@@ -10874,12 +10889,15 @@ export function Recruit() {
           `.app`, before the zones) rather than inside the warband zone, so the warband layout offset (x/y/scale)
           never moves it; it stays on the board sigil. z:0 + earliest tree position keeps it BEHIND the cards but
           above the board backdrop (see `.chargeglyph` in styles.css). */}
-      <ChargeGlyph
+      <TurnCountdown
         inCombat={inCombat}
         window={Math.min(CHARGE_SECONDS, turnSeconds)}
+        turnLength={turnSeconds}
         covered={!!(heroSelecting || overlayOpen)}
         quiet={versusGate.clockQuiet}
-        released={eotAnimating || versusGate.gemLocked || versusGate.gemReady}
+        waiting={versusGate.gemLocked || versusGate.gemReady}
+        ending={eotAnimating}
+        shopHeld={shopHeld}
       />
       {/* UNDER-CARD FX canvas — the host for `slot: 'under'` effect defs. Position in this child list is
           load-bearing (above `.boardbg`, below every zone); see `FxUnderSlot` for why it can't live beside

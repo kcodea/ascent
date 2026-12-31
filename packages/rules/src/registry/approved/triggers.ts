@@ -2399,6 +2399,27 @@ export const TRIGGERS_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/eotHandArrivals.test.ts', 'packages/sim/src/gainCardEndOfTurn.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-LIVEWIRE-COMBAT-01',
+    title: 'Livewire hears a Shop spell cast in combat, by any caster',
+    statement:
+      'Livewire ("Whenever you cast a Shop spell, cast a Ruby on this and 2 other random minions") works in the Shop, at End of Turn '
+      + 'and in combat, whoever on its side casts the spell (R-SHOPSPELL-01 says what a Shop spell is). In combat each cast puts a Ruby on Livewire and '
+      + 'on 2 different other living friendly minions, or on as many as there are; Gilded, 2 Rubies each. An enemy cast, a Ruby and a '
+      + 'spell that is not a Shop spell do nothing. The older Livewire picks only Kobolds. A Ruby cast in combat lasts for that '
+      + 'fight unless something makes it permanent.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude project thread, 2026-12-31', quote: 'picky did not trigger livewire in combat but could be wrong.' },
+      { kind: 'owner-chat', ref: 'The phase default (R-PHASE-01), 2026-09-24', quote: 'please write into the oracle that our effects and mechanics should be wired to work across phases by default.' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts onSpellCastPlayRubiesSelfAndRandomTribe; packages/core/src/combat/simulate.ts spellResolved; packages/sim/src/recruit.ts (the Shop twin)' },
+    ],
+    contentIds: ['s6_k3_runespark', 'k3_runespark'],
+    currentBehaviour: 'Conforms since 2026-12-31. Before, only the Shop half existed, so no Shop spell cast in a fight set it off.',
+    example: 'Picky Dragon attacks and casts Tribes Choice on the minion to his right. Livewire gets a Ruby, and so do 2 of your other minions.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/livewireCombat.test.ts'], lastVerifiedAt: '2026-12-31' },
+  },
+  {
     id: 'R-HOT-HANDS-01',
     title: 'Hot Hands counts every cast of a Ruby from your hand, not every Ruby card',
     statement:

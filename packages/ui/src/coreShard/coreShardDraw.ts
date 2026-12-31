@@ -19,6 +19,8 @@ const COLOURS: Record<string, Ramp> = {
   shard_tampered: ['#2a0404', '#b8180c', '#ff4a24', '#ffc08a', '#fff8ee'], shard_giant: ['#031c06', '#0a6a1c', '#2fc944', '#a4ff9c', '#f8fff5'],
   shard_twin: ['#0a2002', '#3a8a0c', '#86e83a', '#dcffa8', '#fdfff4'], shard_resonant: ['#02201f', '#0a7f80', '#22d2cc', '#a8fbf4', '#fafffe'],
 };
+/** A Shard's main colour. */
+export const shardColour = (id: string): string => COLOURS[id]?.[2] ?? '#ffffff';
 const ORDER = Object.keys(COLOURS);
 export const CORE_FUEL: Fuel = { ramp: COLOURS.shard_pulse!, ramps: ORDER.map((k) => COLOURS[k]!), dark: 'vec3(.02, .03, .02)', smoky: true };
 
@@ -29,12 +31,14 @@ export const WAKE = { first: 60, step: 52, rush: 765, slam: 860, end: 1900 } as 
 /** THE ROW IS FULL (owner 2026-12-29: "an animation for when you fill the 6 slots and it triggers the awaken, but it should be minimal"): the six
  *  sockets light, the Core draws in, and at `beat` it lets go of one pulse. The choice opens at `open`, on the pulse. */
 export const STIR = { beat: 260, open: 430, end: 900 } as const;
+/** THE SHOP FEEDS A SHARD (R-FX-SHARD-UP-01): light leaves the Upgrade button and is in the card at `hit`, where its new number stands for `shown`. */
+export const FEED = { hit: 430, end: 1050, step: 95, shown: 1050 } as const;
 /** Two Shards added at once (the Twin Core) go in this far apart. */
 export const PAIR_GAP = 130;
 
 export interface Pt { x: number; y: number }
 /** The Core this frame: where, how big, and whether it wears the Taunt shield. */
-export interface CoreAt extends Pt { s: number; taunt: boolean }
+export interface CoreAt extends Pt { s: number; taunt: boolean; /** It is a Shard for sale: the arch, not the oval. */ arch?: boolean }
 /** A crystal on the table: `z` its size, `lift` its height above it, `flash` how white. */
 export type Gem = (id: string, x: number, y: number, z: number, rot: number, lift: number, flash: number) => void;
 export interface Sheets { under: FireBuf; back: FireBuf; over: FireBuf; gem: Gem }
@@ -99,6 +103,13 @@ function comet(e: Ink, path: (v: number) => void, head: number, tail: number, w:
 const SHIELD = [[0, -80], [30, -66], [57, -62], [57, -30], [56, 2], [50, 28], [34, 52], [0, 74], [-34, 52], [-50, 28], [-56, 2], [-57, -30], [-57, -62], [-30, -66], [0, -80]] as const;
 /** A point on the card's edge: `v` from the top, 1 and -1 the bottom. `out`: how far outside it. */
 function edgeAt(c: CoreAt, v: number, out: number): void {
+  if (c.arch) { // up the middle, round the bow, down the side, round the corner, along the bottom
+    const r = 68 + out, z = 6 + out * 0.6, bow = (r * Math.PI) / 2, side = bow + 94 + out - z, turn = side + (z * Math.PI) / 2, d = Math.abs(v) * (turn + r - z), k = v < 0 ? -1 : 1;
+    const g = Math.min(1, d / bow) * (Math.PI / 2), h = d > side ? Math.min(1, (d - side) / (turn - side)) * (Math.PI / 2) : 0, foot = 81 + out;
+    P.x = c.x + k * (d < side ? Math.sin(g) * r : d < turn ? r - z + Math.cos(h) * z : r - z - (d - turn)) * c.s;
+    P.y = c.y + (d < bow ? -13 - Math.cos(g) * r : d < side ? -13 + d - bow : foot - z + Math.sin(h) * z) * c.s;
+    return;
+  }
   if (c.taunt) {
     const q = v >= 0 ? v * 7 : 14 + v * 7, k = Math.min(13, Math.floor(q)), f = q - k, a = SHIELD[k]!, b = SHIELD[k + 1]!, z = c.s * (0.97 + out / 70);
     P.x = c.x + lerp(a[0], b[0], f) * z; P.y = c.y + lerp(a[1], b[1], f) * z;
@@ -254,6 +265,32 @@ export function drawShard(o: Sheets, t: number, id: string, from: Pt | null, c: 
   U.q(K.STAR, x, y, r * z, (r + 7) * z, 0.4, 0.95, 1.15 * Math.exp(-b * 0.0085), 0.3, 6);
   touch(c, b, id);
 }
+
+/** Light from `from` (the middle of the Upgrade button) into the Shard on `c`, laid out in the Shop's own px. */
+export function drawFeed(o: Sheets, t: number, id: string, from: Pt | null, c: CoreAt): void {
+  if (t < 0 || t > FEED.end) return;
+  sheets(o, id);
+  if (from && t < FEED.hit + 140) {
+    const lit = bell(t, 0, 60, 360), tx = c.x, ty = c.y - 62 * c.s, head = eIO(seg(t, 20, FEED.hit)), tail = eIO(seg(t, 150, FEED.hit + 130));
+    U.q(K.GLOW, from.x, from.y, 96, 96, 0, 0.5, 0.9 * lit, 0.4); O.q(K.GLOW, from.x, from.y, 44, 44, 0, 0.9, 0.7 * lit, 0.4);
+    // along the top of the board, then down into the card
+    const path = (u: number): void => { const w = 1 - u, p = w * w * w, q = 3 * w * w * u, g = 3 * w * u * u, h = u * u * u; P.x = p * from.x + q * (from.x + 153) + g * (tx + 6) + h * tx; P.y = p * from.y + q * (from.y + 72) + g * (ty - 164) + h * ty; };
+    comet(O, path, head, tail, 17, sst(FEED.hit + 70, FEED.hit - 30, t), 9, t);
+    if (t < FEED.hit) { path(head); O.q(K.GLOW, P.x, P.y, 34, 34, 0, 0.8, 0.95, 0.4); O.q(K.GLOW, P.x, P.y, 14, 14, 0, 1, 1, 0.3); }
+    for (let k = 0; k < 14; k++) { // glints it sheds on the way
+      const w = R(k, 6) * 0.92, q = (head - w) * 2.2;
+      if (q <= 0 || q >= 1) continue;
+      path(w); const r = 7 * (1 - q); O.q(K.GLOW, P.x + (R(k, 7) - 0.5) * 50 * q, P.y + (R(k, 8) - 0.5) * 50 * q, r, r, 0, 0.9, 0.9 * (1 - q), 0.35);
+    }
+  }
+  const b = t - FEED.hit, q = seg(b, 60, 560);
+  if (b < -30) return;
+  U.q(K.GLOW, c.x, c.y, 128 * c.s, 138 * c.s, 0, 0.5, 0.9 * bell(b, -30, 90, 560), 0.4);
+  rim(U, c, 1, 15, bell(b, -30, 50, 430), 5, t, 3);
+  if (q > 0 && q < 1) rim(U, c, 1, 10 * (1 - q) + 2, 0.8 * (1 - q), 3, t, 34 * eOut(q));
+}
+/** The Shard drinks it in. */
+export const feedPose = (t: number): { s: number; y: number } => { const b = t - FEED.hit; return { s: b < 0 ? 1 : 1 + 0.06 * Math.exp(-b * 0.0105) * Math.sin(b * 0.024) * 1.5 * (1 - sst(480, 600, b)), y: 0 }; };
 
 /** The row is full: `six` in socket order, their places in `feed` (from the Core's middle). */
 export function drawStir(o: Sheets, t: number, six: readonly string[], c: CoreAt, feed: readonly Pt[]): void {

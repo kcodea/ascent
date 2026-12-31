@@ -3,7 +3,7 @@
  * played, fade out ms]. A Shard ends on its own sound (`OWN`).
  */
 import type { CutCue } from '../cleanCut/cutSound';
-import { SHARD, STIR, WAKE } from './coreShardDraw';
+import { FEED, SHARD, STIR, WAKE } from './coreShardDraw';
 
 const cue = (at: number, clip: string, gain: number, rate: number): CutCue => [at, clip, gain, rate, 0, 10, 60];
 const OWN: Record<string, readonly [string, number, number]> = {
@@ -21,8 +21,10 @@ export function shardMix(id: string): CutCue[] {
 }
 /** The row is full: one shimmer, on the pulse. */
 export const stirMix = (): CutCue[] => [cue(STIR.beat, 'fx/reveal-shimmer', 0.4, 0.95)];
+/** The Shop feeds the Shards: once for all of them (R-FX-SHARD-UP-01). The Upgrade button's own sound plays under it. */
+export const feedMix = (): CutCue[] => [cue(0, 'fx/multicast-shimmer', 0.35, 1.1), cue(50, 'fx/evolve-whoosh-e', 0.32, 1.25), cue(FEED.hit, 'fx/glass-pop', 0.45, 1), cue(FEED.hit + 10, 'fx/reveal-shimmer', 0.35, 1.2)];
 export const wakeMix = (n: number): CutCue[] => [
   ...Array.from({ length: n }, (_, i) => cue(WAKE.first + i * WAKE.step, 'fx/glass-pop', 0.28, 0.85 + i * 0.09)),
   cue(420, 'fx/evolve-charge-b', 0.4, 1.1), cue(WAKE.rush, 'fx/taunt-whoosh', 0.4, 1.2), cue(WAKE.slam, 'fx/evolve-land-b', 0.6, 0.9), cue(WAKE.slam + 5, 'fx/evolve-reveal-b', 0.5, 1),
 ];
-export const CORE_CLIPS: readonly string[] = [...new Set([...Object.keys(OWN).flatMap(shardMix), ...stirMix(), ...wakeMix(6)].map((c) => c[1]))];
+export const CORE_CLIPS: readonly string[] = [...new Set([...Object.keys(OWN).flatMap(shardMix), ...stirMix(), ...feedMix(), ...wakeMix(6)].map((c) => c[1]))];

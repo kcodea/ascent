@@ -2381,6 +2381,24 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (g.attack <= 0 && g.health <= 0) return;
     ctx.buffForGood(self, g.attack, g.health, self.uid); // booked home under its giver's own name (R-PERMA-LABEL-01)
   },
+  /** LIVEWIRE, combat half (R-LIVEWIRE-COMBAT-01, owner 2026-12-31: "picky did not trigger livewire in combat"):
+   *  "Whenever you cast a Shop spell, cast a Ruby on this and 2 other random minions." The Shop twin's rule on the living
+   *  board: `count` Rubies on this, then on `others` distinct random OTHER living friends (of `tribe`, when it names one).
+   *  Reached only through `ctx.spellResolved`, which has already checked the spell is a Shop spell; the bare `spellCast`
+   *  bus emit carries no `spellId` and is ignored, so one cast pays once. Plain combat Rubies: they last for the fight. */
+  onSpellCastPlayRubiesSelfAndRandomTribe: (ctx, self, params, payload) => {
+    const p = payload as { side?: Side; spellId?: string };
+    if (self.dead || p.side !== self.side || !p.spellId) return;
+    const per = num(params.count, 1) * mul(self);
+    if (per <= 0) return;
+    const tribe = str(params.tribe);
+    const arena = combatArena(ctx, self);
+    playRubyOn(ctx, self, self, per);
+    const pool = ctx.living(self.side).filter((m) => m !== self && (!tribe || arena.isTribe(m, tribe as Tribe)));
+    for (let n = num(params.others, 2); n > 0 && pool.length > 0; n--) {
+      playRubyOn(ctx, self, pool.splice(ctx.rng.int(pool.length), 1)[0]!, per);
+    }
+  },
   /** Set 3 Spirits — Old Timber (Start of Combat): your `tribe` minions +atk/+hp per step — `base` steps (its
    *  printed +3/+2, owner handoff 2026-09-18) plus this body's carried tally (Spirits played since it was played).
    *  Combat-only; the shop twin pays permanently. */

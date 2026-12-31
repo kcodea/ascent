@@ -24,3 +24,14 @@ plays them, and replaces four effects that did the same job: `plateCoalesce`, `c
 - 2026-12-30, 10:57 PM ET: the drop was retuned after he played with it. The plate now goes at once (art 0 / 10 ms) and thicker smoke, starting 90 ms early, is what is left.
 - 2026-12-30, 11:48 PM ET: retuned in the game with the Card Effects panel ("these look decent"). The drop now burns edges inward over 65 ms; both kinds of spell start to go at once (205 ms and 150 ms). The third burn pattern (detail 2.5) is gone: nothing uses it, and the panel had silently drawn 1.95 for it.
 - 2026-12-31: a minion grabbed right after its drop cut the smoke off. It was deliberate (the light keeps clear of the minion, which had left); now the light finishes and closes over that gap in 140 ms. The same for a new card picked up from the hand: only the light lying on the card goes with it. The drop is also 20% softer, and its glow, smoke and specks come off a card 20% smaller (`Build.body`, "Effect size" in the panel).
+
+## The landing dust goes behind the minions (2026-12-31)
+
+- Owner: the dust "leaves an imprint of the shape of the card that is empty when you sell quickly enough", then "just do it behind the
+  minion regardless". The `landing-dust` def drew in front of the cards with a card-shaped hole masked out of it, so a card that left
+  early uncovered the hole. It is now `slot: 'under'` (the canvas behind the cards) with no mask.
+- The def's grit burst is gone too: it was born under the card and faded before it reached the edge, so the hole hid all of it. Without
+  the hole a quick sell uncovered a clump of brown dots.
+- Everything that plays the def follows: shop rearranges, Refresh, combat summons, hits, Duos tag-ins. Dust that used to pass over the
+  neighbouring minions now passes behind them.
+- A card taking a Versus room seat has no canvas behind it, so it keeps the old look in its own def, `landing-dust-room`.

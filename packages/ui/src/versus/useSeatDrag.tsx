@@ -288,7 +288,7 @@ function presentSale(el: HTMLElement, at: { x: number; y: number }, sound: boole
 }
 
 /** THE PLAY (owner 2026-10-21, R-VERSUS-ROOM-PLAY-01): a card landing in a seat lands like a minion played to the
- *  board. The glide home is the FLIP; as it settles, the authored `landing-dust` def plays at the card, sized to it
+ *  board. The glide home is the FLIP; as it settles, the authored `landing-dust-room` def plays at the card, sized to it
  *  and +50% dense exactly like the shop's own landing (Recruit's `puffOnBoard`), with the shop's play sound. */
 function presentLanding(el: HTMLElement, afterMs: number, sound: boolean): void {
   window.setTimeout(() => {
@@ -296,8 +296,9 @@ function presentLanding(el: HTMLElement, afterMs: number, sound: boolean): void 
     if (sound) sfx.play();
     const r = el.getBoundingClientRect();
     const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    // `over`: the def's own `under` canvas lives inside the board (`.app`), under the title the room sits on.
-    playDef('landing-dust', { source: c, target: c }, { scale: cardFxScale(r.width), intensity: 1.5, slot: 'over' });
+    // Its own def: the board's dust draws on the canvas BEHIND the cards, which lives inside the board (`.app`), under the
+    // title the room sits on. Here it has to draw in front, so this copy keeps the card-shaped hole.
+    playDef('landing-dust-room', { source: c, target: c }, { scale: cardFxScale(r.width), intensity: 1.5, slot: 'over' });
   }, afterMs);
 }
 

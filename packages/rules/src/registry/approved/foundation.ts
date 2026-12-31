@@ -7589,7 +7589,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-VERSUS-ROOM-PLAY-01',
     title: 'A card taking a Versus seat lands like a minion played to the board',
     statement:
-      'When any member moves into a seat, the card glides home and, as it settles, every client plays the authored `landing-dust` def at the card (sized to it, +50% dense, as the shop\'s own landing) with the play sound. My own drop already played the sound on release.',
+      'When any member moves into a seat, the card glides home and, as it settles, every client plays the authored `landing-dust-room` def at the card (sized to it, +50% dense, as the shop\'s own landing) with the play sound. My own drop already played the sound on release.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -20237,19 +20237,26 @@ export const FOUNDATION_RULES: GameRule[] = [
       'When a minion lands on the board in the Shop (played, summoned or moved), its landing dust starts on the very next '
       + 'frame, never after a wait for the slide into its slot, and it is centred on the slot the card comes to rest in, '
       + 'not where the card is mid-slide. The dust is visible at once: it does not grow in from a speck. '
+      + 'It is drawn behind the minions, whole, with no hole cut in it for the card: a minion that leaves early (picked up or '
+      + 'sold) never uncovers an empty card shape in its dust. '
       + 'A minion played from the hand lands when it touches down from its fall (R-PLAY-FREE-FALL-01), so its dust starts then.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, 2026-12-02 (landing-dust rework)', quote: 'how can i have it puff out much quicker? it feels so delayed' },
+      { kind: 'owner-chat', ref: 'Michael, Claude Code session 2026-12-31', quote: 'the dust landing effect looks weird because it leaves an imprint of the shape of the card that is empty when you sell quickly enough' },
+      { kind: 'owner-chat', ref: 'Michael, Claude Code session 2026-12-31', quote: 'maybe we dont worrry about when the minion leaves and we just do it behind the minion regardless' },
       { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (puffOnBoard, restingCenterOf); packages/ui/src/fx/defs/landing-dust.json' },
     ],
     currentBehaviour:
       'Conforms as of 2026-12-02 (feat/landing-dust-plume). Before, puffOnBoard waited 200 ms for the Flip to settle and '
       + 'measured the card rect, and the def\x27s puffs were born at a third of their size. From 2026-12-23 a hand play\x27s dust '
-      + 'waits for touchdown.',
+      + 'waits for touchdown. From 2026-12-31 (PR 3449) the def draws on the canvas behind the cards and its card-shaped hole is gone, with '
+      + 'the grit burst that only ever played inside that hole; '
+      + 'before, the dust drew over the cards with a hole in it. A card taking a Versus room seat has no canvas behind it, so it '
+      + 'keeps the old look (landing-dust-room).',
     example: 'Drop a minion between two others: the dust billows out from its final slot as the card slides into place.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/landingDustTiming.test.ts'], lastVerifiedAt: '2026-12-02' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/landingDustTiming.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
   {
     id: 'R-STRENGTH-RESCORE-01',
@@ -22001,7 +22008,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09 (shop landing dust)', quote: 'can we add the landing dust effect to shop units when they are rearranged? exactly how it works when the warband is rearranged. id also  like to see how landing dust looks when the shop is refreshed and the units flop onto the table' },
       { kind: 'code', ref: 'packages/ui/src/Recruit.tsx puffInShop + dealLandRef + the reorderShop drop; packages/ui/src/actionPresenter.ts shopRepositioned; packages/ui/src/versus/spectate.ts presentAfter; packages/ui/src/useShopDeal.ts onLandRef; packages/ui/src/shopDealConfig.ts landDust' },
     ],
-    currentBehaviour: 'Conforms (2026-12-09). Before, only warband landings puffed. The Refresh part is a first look the owner asked to see: its amount is the Shop Deal tuner landDust value (1.5 = the warband amount, 0 = off) and the owner has not yet ruled on whether it stays or at what amount. The dust has a minion-shaped hole so it stays under the card; under the smaller shop spell frame that hole showed (owner, same day: "for the spell frame, you can see the cutout shape under"), so the spell dust is shrunk by the tuner landDustSpellSize value (0.8, a first guess the owner tunes by eye; the hole is still minion-shaped, not spell-shaped: PARTIAL).',
+    currentBehaviour: 'Conforms (2026-12-09). Before, only warband landings puffed. The Refresh part is a first look the owner asked to see: its amount is the Shop Deal tuner landDust value (1.5 = the warband amount, 0 = off) and the owner has not yet ruled on whether it stays or at what amount. The dust has a minion-shaped hole so it stays under the card; under the smaller shop spell frame that hole showed (owner, same day: "for the spell frame, you can see the cutout shape under"), so the spell dust is shrunk by the tuner landDustSpellSize value (0.8, a first guess the owner tunes by eye). From 2026-12-31 the dust is drawn behind the cards with no hole, and the smaller size only fits it to the spell frame.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopLandingDust.test.tsx'], lastVerifiedAt: '2026-12-09' },
   },
   {

@@ -10392,8 +10392,8 @@ export function Recruit() {
   // raise never beat `.pixifx` (the dust always painted over the card anyway) and only lifted the card over the hand
   // zone (z25). Worse, hovering a hand card DISSOLVES `.app` (the hand-hover rule in styles.css), and then the z111
   // card outranked the lifted hand card (zone z70): play a minion, lift the next hand card, and the new minion's
-  // badges and tier banner painted across its top edge. The dust now simply plays over the card, the look it already
-  // had at rest and on Ward / Reborn cards.
+  // badges and tier banner painted across its top edge. The dust itself draws on the canvas BEHIND the cards (the def's
+  // `slot: 'under'`, owner 2026-12-31), so nothing has to be raised and no hole is cut in it for the card.
   const puffOnBoard = (uid: string): void => {
     // Next frame, not after the Flip settles (a 200 ms wait read as the dust arriving late, owner 2026-12-02):
     // the card is mounted by then, and its RESTING slot comes from layout (`restingCenterOf`, transform-immune),
@@ -10423,8 +10423,7 @@ export function Recruit() {
       const el = document.querySelector<HTMLElement>(`[data-zone="tavern"] .row > .card[data-uid="${uid}"]`);
       const c = el && restingCenterOf(el);
       if (!el || !c) return;
-      // A SPELL's frame is smaller than a minion's, and the def's card-shaped hole (the dust stays under the card) is
-      // cut for a minion: at full size the hole shows around the spell. Its dust is shrunk to fit (Shop Deal tuner).
+      // A SPELL's frame is smaller than a minion's, so its dust is shrunk to start at that frame's edge (Shop Deal tuner).
       const fit = el.classList.contains('spellcard') ? getShopDealConfig().landDustSpellSize : 1;
       playDef('landing-dust', { source: c, target: c },
         { scale: cardFxScale(toScreen(el.offsetWidth)) * fit, intensity, uids: { source: uid, target: uid } });

@@ -6587,7 +6587,7 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
    the dev/settings buttons (z200). */
 /* Above the dragcard (z100) + hand-hover cards (z45) so the divine-shield bubble (and all FX) always ride
    in FRONT of a held/hovered card; still below the modal overlays (end-run z400, inspect z500, dev panels
-   z200). The card-landing dust still tucks behind its own card by raising that card above this (see puffOnBoard). */
+   z200). The card-landing dust draws on `.pixifx-below` instead, behind the cards. */
 .pixifx { position: fixed; inset: 0; pointer-events: none; z-index: 110; }
 /* UNDER-CARD FX canvas — where `slot: 'under'` def effects draw (ground slams, scorch marks, pools of light).
    A CHILD of `.app`, unlike `.pixifx` above, and that is the only placement that works: `.app`'s

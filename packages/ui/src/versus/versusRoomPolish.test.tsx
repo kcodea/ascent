@@ -122,7 +122,7 @@ describe('the seat moves present like the shop (R-VERSUS-ROOM-SELL-01, -PLAY-01,
       setRoom([member('host', 'p2'), member('me', 'spectator')]);
       expect(fx.defs.filter((d) => d !== 'ground-slam')).toEqual([]);
       act(() => { vi.advanceTimersByTime(400); });
-      expect(fx.defs.filter((d) => d !== 'ground-slam')).toEqual(['landing-dust']);
+      expect(fx.defs.filter((d) => d !== 'ground-slam')).toEqual(['landing-dust-room']);
       expect(sfx.play).toHaveBeenCalledTimes(1);
       expect(fx.coalesce).toBe(0);
     } finally { ui.unmount(); }

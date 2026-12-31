@@ -16,14 +16,17 @@ describe('mechMedallionSrc', () => {
   it('aliases Overflow to the Watcher eye art', () => {
     expect(mechMedallionSrc('overflow')).toBe('/medallions/watcher.webp');
   });
+  it('Evolve wears the Quest scroll', () => {
+    expect(mechMedallionSrc('evolve')).toBe(mechMedallionSrc('quest'));
+  });
   it('returns null for a mechanic with no art (keeps its SVG)', () => {
     expect(mechMedallionSrc('taunt')).toBeNull();
     expect(mechMedallionSrc('ward')).toBeNull();
     expect(mechMedallionSrc('flurry')).toBeNull(); // art repurposed for Execute; Flurry has its own animation
     expect(mechMedallionSrc('nonsense')).toBeNull();
   });
-  it('has exactly the 20 wired ids', () => {
-    expect(MECH_MEDALLION_PNGS.size).toBe(20);
+  it('has exactly the 21 wired ids', () => {
+    expect(MECH_MEDALLION_PNGS.size).toBe(21);
   });
 });
 

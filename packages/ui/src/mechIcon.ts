@@ -32,8 +32,13 @@ const MEDALLION_EXCLUDED: ReadonlySet<string> = new Set(['taunt', 'ward', 'flurr
  * and one the loser beat now loses to the winner. Printed and granted mechanics alike: a Watcher given an Echo keeps its eye.
  * Echo over Rise (owner 2026-12-31, "harry should have the echo medallion over rise", R-MEDAL-ECHO-RISE-01): Rise already
  * shows as the aura around the body. Listed first, so a body with all three passes Rise's place on to the eye.
+ * A standing combat keyword never hides what the unit DOES (owner picks 2026-12-31, R-MEDAL-KEYWORD-LAST-01): Start of
+ * Combat over Rise (Quote), Rally over Cleave (Kong), Spend and Watcher over Critical Strike (Mountainbond; Axeman,
+ * Captain Flamus).
  */
-const MEDALLION_OUTRANKS: ReadonlyArray<readonly [winner: string, loser: string]> = [['echo', 'rise'], ['watcher', 'echo']];
+const MEDALLION_OUTRANKS: ReadonlyArray<readonly [winner: string, loser: string]> = [
+  ['echo', 'rise'], ['startCombat', 'rise'], ['rally', 'cleave'], ['spend', 'crit'], ['watcher', 'crit'], ['watcher', 'echo'],
+];
 
 /**
  * The medallion of a card: its PRINTED mechanics plus any the instance was GRANTED (`view.grantedTriggers`: a Seed's

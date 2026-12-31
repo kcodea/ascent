@@ -3,6 +3,7 @@ import { isEvolveMinion, isQuestMinion } from '@game/core';
 import { ALL_CARDS, CARD_INDEX } from '@game/content';
 import type { CardView } from './Card';
 import { resolveMech } from './mechIcon';
+import { isEpicUnit } from './epicMedallion';
 import { MECHANICS } from './mechanics';
 import { GLOSSARY_MECHANIC_IDS } from './MinionBook';
 
@@ -110,13 +111,29 @@ describe('resolveMech', () => {
     }
   });
 
-  it('every Quest minion wears the Quest scroll; an Evolve minion does not (R-MEDAL-QUEST-01)', () => {
+  it('every Quest minion wears the Quest scroll; an Evolve minion wears the same art as its own mechanic (R-MEDAL-QUEST-01)', () => {
     const quests = ALL_CARDS.filter((d) => isQuestMinion(d));
     expect(quests.length).toBeGreaterThan(5);
     for (const d of quests) expect(resolveMech(view(d.id))?.id, d.id).toBe('quest');
     const evolves = ALL_CARDS.filter((d) => isEvolveMinion(d));
     expect(evolves.length).toBeGreaterThan(5);
-    for (const d of evolves) expect(resolveMech(view(d.id))?.id, d.id).not.toBe('quest');
+    for (const d of evolves) expect(resolveMech(view(d.id))?.id, d.id).toBe(d.id === 'pip' ? 'endTurn' : 'evolve'); // Pip's text opens with its End of Turn
+  });
+
+  it('a unit that watches somebody else wears the eye, never the Echo skull (R-MEDAL-WATCHER-02)', () => {
+    for (const id of ['dm_backdraft', 'n2_echomimic', 'n2_huntsman', 's6_dm_isaac', 's6_b_twotusk', 'dw_vaultlord', 'b2_griff', 'k_hothands', 'd2_flashover_lit', 's6_u_waster', 'n2_ninefold']) {
+      expect(resolveMech(view(id))?.id, id).toBe('watcher');
+    }
+    expect(resolveMech(view('s6_n_wick'))?.id).toBe('startCombat'); // a passive marker that prints "Start of Combat:"
+  });
+  it('a standing combat keyword gives way to what the unit does (R-MEDAL-KEYWORD-LAST-01)', () => {
+    const want = { b2_kong: 'rally', dm_chosenfiend: 'watcher', d2_warflame: 'watcher', dw_mountainbond: 'spend', s6_u_quote: 'startCombat' };
+    for (const [id, m] of Object.entries(want)) expect(resolveMech(view(id))?.id, id).toBe(m);
+    expect(resolveMech(view('dw_brakka'))?.id).toBe('cleave');  // nothing else to show
+    expect(resolveMech(view('s6_kennel'))?.id).toBe('avenge');  // Kennelmaster keeps its fist (owner 2026-12-31)
+  });
+  it('the multiplier gem: the four units added 2026-12-31', () => {
+    for (const id of ['s6_suulomades', 'd3_morro', 's6_n2_grandarchitect', 's6_k_danny']) expect(isEpicUnit(id), id).toBe(true);
   });
 
   it('vanilla token → null (blank badge)', () => {

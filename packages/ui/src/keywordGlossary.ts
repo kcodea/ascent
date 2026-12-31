@@ -130,7 +130,7 @@ export const KEYWORD_GLOSSARY: KeywordDef[] = [
   { id: 'discover', name: 'Discover', aliases: [], section: 'build', mechanic: 'discover', def: 'Choose one of three offered cards to keep.' },
   // EVOLVE (owner 2026-12-03, R-EVOLVE-TEXT-01): every evolve Quest prints "**Reward:** **Evolve** into **<Name>**."
   // and nothing more. The evolved form's own text lives on the hover reference card. Wording is the owner's verbatim.
-  { id: 'evolve', name: 'Evolve', aliases: ['Evolves'], section: 'build', icon: 'up', def: 'The minion permanently changes into the referenced evolution.' },
+  { id: 'evolve', name: 'Evolve', aliases: ['Evolves'], section: 'build', mechanic: 'evolve', def: 'The minion permanently changes into the referenced evolution.' },
   // Card text never prints the capitalised term, so the name match never fires: `detectRe` is the only hit. Spend
   // triggers read "Every **5 Gold** spent, …" (owner ruling 2026-11-17, one wording for every repeating spend
   // trigger: Coinfire Forewoman, Tapkeeper, and the other gold-sink cards); the bare verb ("Whenever you spend

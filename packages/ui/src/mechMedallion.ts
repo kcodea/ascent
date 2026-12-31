@@ -11,6 +11,7 @@ export const MECH_MEDALLION_PNGS: ReadonlySet<string> = new Set([
   // Overflow shows the Watcher eye (art alias below); Sell (on-sell effects, e.g. River Drake) and Equip get
   // their own art (owner ask 2026-09-23).
   'overflow', 'sell', 'equip',
+  'evolve', // the Quest scroll (art alias below)
   'quest', // the scroll and quill (menu/patchnotes art at medallion size; owner pick 2026-12-31)
 ]);
 
@@ -18,6 +19,7 @@ export const MECH_MEDALLION_PNGS: ReadonlySet<string> = new Set([
  *  2026-09-23). Keyed source mechanic → the art id whose webp to serve. */
 const MECH_MEDALLION_ART_ALIAS: Readonly<Record<string, string>> = {
   overflow: 'watcher',
+  evolve: 'quest', // owner 2026-12-31
 };
 
 /** The webp URL for a mechanic's medallion art, or null when it has none. BASE_URL-relative (itch/exe serve from

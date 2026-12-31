@@ -2477,4 +2477,23 @@ export const ORDERING_RULES: GameRule[] = [
     currentBehaviour: 'From 2026-12-30. The banana lands 700 ms after it is thrown and a second Oona throws 90 ms after the first, both as before. The older flat banana plays only where the new pictures could not be loaded. On the concept page Oona also leaned in just before the shot; in the game the shot starts the moment, so only the kick after it plays.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/oonaLob/lob.test.ts', 'packages/ui/src/choreo/oonaBanana.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
+  {
+    id: 'R-FX-FLASHOVER-FUSE-03',
+    title: 'Flashover\'s fuse burns in the same fight it evolves in, and on Flashover itself',
+    statement:
+      'In combat, Flashover\'s fuse burns for every Dragon it gives Attack to from the moment it is Flashover, whether it started the fight that way or evolved '
+      + 'during it, on both sides. When Flashover itself gains Health its own fuse lights with the others, with no spark, and its Attack goes up at the ignite. '
+      + 'It is the same fuse, sounds and timing either way.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bug report, 2026-12-31', quote: 'flashover\'s animation doesnt work in combat?' },
+      { kind: 'code', ref: 'packages/ui/src/flashoverFuse/fuseShare.ts (fuseGiversOf, isOwnFuse); packages/ui/src/choreo/channels/buffCast.ts; packages/ui/src/choreo/channels/buffSelf.ts; packages/ui/src/useCombatReplay.ts (fuseGivers)' },
+    ],
+    contentIds: ['d2_flashover', 'd2_flashover_lit'],
+    currentBehaviour:
+      'From 2026-12-31. Before, the replay knew each minion only by the card it started the fight with, so a Smolder that evolved '
+      + 'mid-fight never lit a fuse, and Flashover\'s own gain was sorted as a self-buff and drew nothing. Other effects looked up by card still read the starting card.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/flashoverFuse/fuse.test.ts'], lastVerifiedAt: '2026-12-31' },
+  },
 ];

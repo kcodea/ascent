@@ -21,7 +21,7 @@ import { useGame } from '../store';
 import { mount } from '../renderedText.mount';
 import { computeFrame, type UnitFrame } from '../useCombatReplay';
 import { claimEvolveSwap, evolveAddedKeywords, evolveSwapsHeld, releaseAllEvolveSwaps, releaseEvolveHold, releaseEvolveSwap } from './evolveHold';
-import { resetQuestEvolveIndex } from './questFxConfig';
+import { questEvolveSource, resetQuestEvolveIndex } from './questFxConfig';
 import { NO_EVOLVE_KW, evolveKeywordHold, heldEvolveKeywords, type QuestStamp } from './questRewardHold';
 
 // A damage Quest (it completes in a fight) whose evolve ADDS Ward and Flurry; the old form already has Taunt.
@@ -94,6 +94,21 @@ describe('combat: the new form\'s keywords show when it lands, on either side', 
     m.render(<Unit u={u} side="you" />);
     return !!m.container.querySelector('.wardglass');
   };
+
+  it('two cards that share one evolved form (a Season 1 fork) both hold their old face (R-EVOLVE-ART-01)', () => {
+    const pairs = Object.values(CARD_INDEX).flatMap((d) => (d.quest?.reward.kind === 'evolve' ? [[d.id, d.quest.reward.into] as const] : []));
+    expect(pairs).toEqual(expect.arrayContaining([['s6_b2_silverback', 'b2_kong'], ['b2_silverback', 'b2_kong']]));
+    const shown = (): string | null => m.container.querySelector('.unit')!.getAttribute('data-card');
+    for (const [from, into] of pairs) {
+      expect(questEvolveSource(into, from), from).toBe(from);
+      m.render(null as unknown as JSX.Element);
+      show(frame(from, [...CARD_INDEX[from]!.keywords], false));
+      show(frame(into, [...CARD_INDEX[into]!.keywords], CARD_INDEX[into]!.keywords.includes('DS')));
+      expect(shown(), `${from}: the old face until the flip is edge-on`).toBe(from);
+      act(() => { releaseEvolveSwap('p9'); });
+      expect(shown()).toBe(into);
+    }
+  });
 
   it('a Ward gained any other way (no evolve) is drawn at once', () => {
     m.render(null as unknown as JSX.Element);

@@ -5,7 +5,9 @@
 import { HEALTH_TO_ATTACK_EFFECT, healthToAttackRate } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { isTribe, type BoardCard } from '@game/sim';
+import type { CombatEvent } from '@game/core';
 import type { BuffCast } from '../choreo/channels/buffCast';
+import { fightBodies } from '../fightRoster';
 
 /** Flashover's evolved form, the one card whose passive this is. */
 export const FLASHOVER_ID = 'd2_flashover_lit';
@@ -17,12 +19,29 @@ const isGiver = (cardId: string | undefined): boolean =>
 export const hasFuseGiver = (board: readonly { cardId: string }[]): boolean => board.some((c) => isGiver(c.cardId));
 
 /**
+ * COMBAT: every body that is Flashover at some point in this fight (uid). A uid keeps its STARTING card in the replay's
+ * lookups, and Flashover is only ever reached by evolving, often mid-fight: read by the starting card alone, the copy that
+ * evolved in the fight was still Smolder and its fuse was never lit (R-FX-FLASHOVER-FUSE-03). Before it evolves it gives
+ * nothing, so "at some point" is exact.
+ */
+export function fuseGiversOf(combat: Parameters<typeof fightBodies>[0]): ReadonlySet<string> {
+  const givers = new Set<string>();
+  for (const b of fightBodies(combat)) if (isGiver(b.cardId)) givers.add(b.uid);
+  for (const e of combat.events) if (e.type === 'ascend' && isGiver(e.into)) givers.add(e.target);
+  return givers;
+}
+
+/** Flashover answering its OWN Health gain: the grant's source and target are the same body, so it is a self-buff in the log. */
+export const isOwnFuse = (e: Extract<CombatEvent, { type: 'buff' }>, givers: ReadonlySet<string> | undefined): boolean =>
+  givers !== undefined && e.source === e.target && e.from === undefined && !e.ruby && e.attack > 0 && e.health <= 0 && givers.has(e.target);
+
+/**
  * COMBAT: the engine gives a Dragon that gained Health its Attack as one buff from the FIRST Flashover on the side, with the
  * full amount (a Gilded one and a second copy add to it; owner ruling 2026-12-19: one fuse). That buff is Attack only, and its
  * source is that Flashover. A spell that gave the Health stamps its id on it too, so the id does not decide anything here.
  */
-export const isFuseCast = (c: BuffCast, cardOf: ReadonlyMap<string, string>): boolean =>
-  isGiver(cardOf.get(c.source)) && c.attack > 0 && c.health <= 0 && c.label === undefined;
+export const isFuseCast = (c: BuffCast, givers: ReadonlySet<string>): boolean =>
+  givers.has(c.source) && c.attack > 0 && c.health <= 0 && c.label === undefined;
 
 /**
  * THE SHOP: a gain is seen as a board diff around whatever caused it, so Flashover's Attack is folded into the record of the

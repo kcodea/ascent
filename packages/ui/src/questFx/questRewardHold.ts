@@ -115,7 +115,7 @@ export function evolveKeywordHold(before: readonly BoardCard[], after: readonly 
     const now = after.find((c) => c.uid === q.uid);
     if (!now) continue;
     const was = before.find((c) => c.uid === q.uid);
-    const from = CARD_INDEX[questEvolveSource(q.cardId) ?? ''];
+    const from = CARD_INDEX[questEvolveSource(q.cardId, q.from) ?? ''];
     const had: readonly Keyword[] = was && was.cardId !== now.cardId ? was.keywords : (from?.keywords ?? []);
     const added = now.keywords.filter((k) => !had.includes(k));
     if (added.length > 0) (out ??= new Map()).set(q.uid, added);

@@ -203,6 +203,20 @@ describe('minion Quest: combat progress comes home', () => {
     expect(q.buffs).toEqual([{ source: 'Growth', attack: 2, health: 10, count: 1 }]);
     expect(q.keywords, 'the new form brings its keywords').toContain('T');
   });
+  it('an evolve the fight showed is not stamped for the Shop, however the fight is left (R-EVOLVE-ART-01)', () => {
+    const start = run([armed('sq_dmg', 'q', 0, { attack: 5, health: 60 })]);
+    const fought = faceOmen(start);
+    expect((fought.lastCombat!.events as CombatEvent[]).some((e) => e.type === 'ascend')).toBe(true);
+    // Left before the settle (Skip, or End Combat during the hero strike): the settle and the next Shop are one commit.
+    const early = nextShop(fought);
+    // Left after it.
+    const late = nextShop(reduce(fought, { type: 'settleCombat' }));
+    for (const s of [early, late]) {
+      expect(s.phase).toBe('recruit');
+      expect(at(s, 'q').cardId, 'the board already holds the new form').toBe('sq_big');
+      expect(s.minionQuestFxSeq, 'so nothing tells the Shop to put the old card back').toBe(fought.minionQuestFxSeq);
+    }
+  });
   it('a reward that cannot resolve mid-fight is paid at the start of the next Shop, once, and the Quest resets there', () => {
     let s = faceOmen(run([armed('sq_dmg_disc', 'q')]));
     s = reduce(s, { type: 'settleCombat' });
@@ -251,7 +265,7 @@ describe('minion Quest: each reward kind, plain and Gilded', () => {
     const s = poke(run([armed('sq_buffed', 'q', 2, { attack: 9, health: 9 })]));
     expect(at(s, 'q')).toMatchObject({ cardId: 'sq_big', attack: 9, health: 9 });
     expect(at(s, 'q').minionQuestOwner).toBeUndefined();
-    expect(s.minionQuestFx).toEqual([{ uid: 'q', cardId: 'sq_big', reward: 'evolve' }]);
+    expect(s.minionQuestFx).toEqual([{ uid: 'q', cardId: 'sq_big', reward: 'evolve', from: 'sq_buffed' }]);
   });
   it('shopBuff: minions in the Shop get the stats for good; Gilded doubles', () => {
     const base = full('sq_rally').tavernBuyBonus;

@@ -252,6 +252,9 @@ export interface MinionQuestSettleOpts {
   tripleReward: (state: RunState) => void;
   /** Run one completion as its own beat (Start of Turn wraps it in `recordSotBeat`). Default: run it inline. */
   wrap?: (card: BoardCard, pay: () => void) => void;
+  /** The fight already showed these (its settle): pay them, but do not stamp `minionQuestFx`. Leaving a fight before its
+   *  settle commits the settle and the next Shop together, so a stamp here put the OLD card back on screen (R-EVOLVE-ART-01). */
+  shown?: boolean;
 }
 
 /** Each reward kind is one small named resolver. `g` = 2 for a Gilded Quest minion, else 1. */
@@ -347,10 +350,11 @@ export function settleMinionQuests(state: RunState, opts: MinionQuestSettleOpts)
     };
     // Bounty Board pays for a completed Quest and for an Evolve alike (owner 2026-12-27, R-BOUNTY-EVOLVE-01).
     const complete = (): void => { pay(); payBountyBoard(state, opts.shop); };
+    const from = card.cardId;
     if (opts.wrap) opts.wrap(card, complete); else complete();
-    done.push({ uid: card.uid, cardId: card.cardId, reward: reward.kind });
+    done.push({ uid: card.uid, cardId: card.cardId, reward: reward.kind, ...(reward.kind === 'evolve' ? { from } : {}) });
   }
-  if (done.length > 0) {
+  if (done.length > 0 && !opts.shown) {
     state.minionQuestFx = done;
     state.minionQuestFxSeq = (state.minionQuestFxSeq ?? 0) + 1;
   }

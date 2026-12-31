@@ -2399,6 +2399,27 @@ export const TRIGGERS_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/eotHandArrivals.test.ts', 'packages/sim/src/gainCardEndOfTurn.test.ts'], lastVerifiedAt: '2026-12-23' },
   },
   {
+    id: 'R-LIVEWIRE-COMBAT-01',
+    title: 'Livewire hears a Shop spell cast in combat, by any caster',
+    statement:
+      'Livewire ("Whenever you cast a Shop spell, cast a Ruby on this and 2 other random minions") works in the Shop, at End of Turn '
+      + 'and in combat, whoever on its side casts the spell (R-SHOPSPELL-01 says what a Shop spell is). In combat each cast puts a Ruby on Livewire and '
+      + 'on 2 different other living friendly minions, or on as many as there are; Gilded, 2 Rubies each. An enemy cast, a Ruby and a '
+      + 'spell that is not a Shop spell do nothing. The older Livewire picks only Kobolds. A Ruby cast in combat lasts for that '
+      + 'fight unless something makes it permanent.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude project thread, 2026-12-31', quote: 'picky did not trigger livewire in combat but could be wrong.' },
+      { kind: 'owner-chat', ref: 'The phase default (R-PHASE-01), 2026-09-24', quote: 'please write into the oracle that our effects and mechanics should be wired to work across phases by default.' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts onSpellCastPlayRubiesSelfAndRandomTribe; packages/core/src/combat/simulate.ts spellResolved; packages/sim/src/recruit.ts (the Shop twin)' },
+    ],
+    contentIds: ['s6_k3_runespark', 'k3_runespark'],
+    currentBehaviour: 'Conforms since 2026-12-31. Before, only the Shop half existed, so no Shop spell cast in a fight set it off.',
+    example: 'Picky Dragon attacks and casts Tribes Choice on the minion to his right. Livewire gets a Ruby, and so do 2 of your other minions.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/livewireCombat.test.ts'], lastVerifiedAt: '2026-12-31' },
+  },
+  {
     id: 'R-HOT-HANDS-01',
     title: 'Hot Hands counts every cast of a Ruby from your hand, not every Ruby card',
     statement:
@@ -2417,5 +2438,25 @@ export const TRIGGERS_RULES: GameRule[] = [
     example: 'With Resonance, 2 Rubies on a minion are 4 casts, so the 2nd one also lands on all your Kobolds.',
     contentIds: ['k_hothands'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/cascadesDwarvesKobolds.test.ts'], lastVerifiedAt: '2026-12-31' },
+  },
+  {
+    id: 'R-RUBY-ALSO-CASTS-01',
+    title: 'A Ruby from your hand that also casts on another minion casts there the right number of times, and Hot Hands counts it',
+    statement:
+      'When an effect makes a Ruby from your hand "also cast" on another minion (Fibbsy x Ancient of Bonds, Redirection, '
+      + 'Distillation), that minion gets every cast the Ruby makes (2 with Resonance), and Danny there repeats each one. Hot Hands '
+      + 'counts them all. Each cast on the neighbour (Bonds) also counts as a Ruby cast for everything that counts them (Cavern '
+      + 'Fiend, Forsaken Mage, the run\'s Ruby count, Ruby and spell runes). It is still one Ruby played. A new Ruby cast by a '
+      + 'minion or a rune (Rough Cut, Furlboggen) is not from your hand, so Hot Hands does not count it, and a bounce is not a cast.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude project thread, 2026-12-31 (on the Hot Hands and Danny count)', quote: 'This is also working for the ancient (and any other effects) where those rubies could also cast on the adjacent minion the crorrect amount of times etc' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts (castsMade and handCasts in the hand Ruby branch); packages/sim/src/cascadesDwarvesKobolds.ts handRubyCastCascades' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-31. Before it, the extra minion already got the right number of Rubies, but Hot Hands counted none of them, and the neighbour\'s casts were not counted by anything.',
+    example: 'Resonance and the Ancient of Bonds: a Ruby on a minion beside Danny casts 2 times on it and 4 times on Danny. Hot Hands counts 6.',
+    contentIds: ['k_hothands', 's6_k_danny', 'rune_redirection', 'rune_distillation'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsUnarchived1229.test.ts', 'packages/sim/src/cascadesDwarvesKobolds.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
 ];

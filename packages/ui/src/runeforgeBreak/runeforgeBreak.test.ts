@@ -1,3 +1,4 @@
+/** @vitest-environment jsdom */
 /** R-RUNEFORGE-BREAK-01: the breaking Runeforge's clocks, its table and what stays on screen when. (The drawing itself needs WebGL 2.) */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -103,10 +104,40 @@ describe('the breaking Runeforge (R-RUNEFORGE-BREAK-01)', () => {
     expect(src).toMatch(/MAX_OUT = 2160/);
     expect(src).toMatch(/this\.G!\.size\(.*PHONE_SCENE \? 0 : 4, .*ch\);/);
   });
-  it('the pills are placed off the clock bar itself, each held by its inner end', () => {
+  /** Lay the pills out on a scene drawn 1:1 with the page (its corner at 0, 0). */
+  const pills = (o: { spent?: boolean; away?: boolean; up?: boolean; dir?: number; lone?: boolean; tall?: number }): { reroll: number[]; look: number[] } => {
+    const at = (e: HTMLElement, n: string): number[] => ['x', 'y'].map((a) => Number.parseFloat(e.style.getPropertyValue(`--rfb-${n}-${a}`)));
+    const root = document.createElement('div'), toggle = document.createElement('button'), reroll = document.createElement('button');
+    toggle.className = 'rfb-toggle'; reroll.className = `forge-reroll${o.spent ? ' forge-reroll-spent' : ''}`;
+    Object.defineProperty(toggle, 'offsetWidth', { value: 200 }); Object.defineProperty(reroll, 'offsetWidth', { value: 160 });
+    root.append(reroll); document.body.append(root, toggle);
+    const st = Object.create(forgeStage) as Record<string, unknown> & { placePills(): void };
+    Object.assign(st, { root, map: { x: 0, y: 0, k: 1 }, up: o.up ?? false, dir: o.dir ?? 0, lone: o.lone ?? false, real: { o: 0, r: -1, p: -1, k: o.away ? 1 : 0 } });
+    const was = window.innerHeight; window.innerHeight = o.tall ?? 900;
+    st.placePills();
+    window.innerHeight = was;
+    root.remove(); toggle.remove();
+    return { reroll: at(root, 'reroll'), look: at(toggle, 'look') };
+  };
+  it('the pills sit under the title as a centred pair, and a lone Inspect takes the middle', () => {
+    const two = pills({});
+    expect((two.reroll[0]! + two.look[0]! + 200) / 2).toBeCloseTo(806, 1);
+    expect(two.look[0]! - (two.reroll[0]! + 160)).toBeGreaterThan(18); // their gold studs do not touch
+    expect(two.reroll[1]).toBe(two.look[1]);
+    expect(two.look[1]).toBeGreaterThan(741 + 22); // below "Choose one rune to keep"
+    expect(pills({ spent: true }).look[0]! + 100).toBeCloseTo(806, 1);
+  });
+  it('a phone, whose screen ends under the title, keeps both pills beside the clock', () => {
+    const p = pills({ tall: 760 });
+    expect(p).toEqual({ reroll: [627 - 20 - 160, 68], look: [993, 68] });
+  });
+  it('Back to the runes stands by the clock, off the hand, and Inspect never moves while it can be seen', () => {
+    expect(pills({ away: true }).look).toEqual([993, 68]);
+    expect(pills({ dir: 1 }).look[0]).toBeNaN(); // on its way: left where it is
+    expect(pills({ spent: true, up: true }).look[0]).toBeCloseTo(pills({}).look[0]!, 1); // Re-roll was just pressed
     const src = readFileSync(join(__dirname, 'stage.ts'), 'utf8'), css = readFileSync(join(__dirname, 'runeforgeBreak.css'), 'utf8');
-    expect(src).toContain("put(root, 'reroll', [bl - PILL_GAP, bm]); put(toggle, 'look', [br + PILL_GAP, bm]);");
-    expect(css).toMatch(/\.forge-actions \{[^}]*translate\(-100%, -50%\)/);
+    expect(src).toContain('this.dir === 0 && (real.r < 0 || real.r >= REROLL_READY_MS));');
+    expect(css).toMatch(/\.forge-actions \{[^}]*translate\(0, -50%\)/);
     expect(css).toMatch(/\.rfb-toggle \{ left[^}]*translate\(0, -50%\)/);
     expect(css).toContain('body.rfb-open .tvbwrap .tvb-cost { opacity: 0 !important; }');
   });

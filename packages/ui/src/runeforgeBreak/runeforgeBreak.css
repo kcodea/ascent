@@ -58,8 +58,8 @@ html[data-touch-small] body.rfb-open .tvbwrap .tvb-tierpill { opacity: 0 !import
 .forge-ov.rfb .forge-banner::after { right: auto; left: calc(100% + 18px * var(--rfb-k)); transform: scaleX(-1); }
 .forge-ov.rfb .rf-subtitle { font-size: calc(14px * var(--rfb-k)) !important; letter-spacing: 0.2em; color: #e6dbf2; text-shadow: 0 1px 5px rgba(8, 5, 14, 0.95); white-space: nowrap; }
 
-/* the pills, either side of the clock, each held by the end next to it; finger sized on a phone */
-.forge-ov.rfb .forge-actions { position: absolute; left: var(--rfb-reroll-x); top: var(--rfb-reroll-y); margin: 0 !important; transform: translate(-100%, -50%); }
+/* the pills, under the title's small line (either side of the clock on a phone, which has no room below), each held by its left end (stage.ts, placePills); finger sized on a phone */
+.forge-ov.rfb .forge-actions { position: absolute; left: var(--rfb-reroll-x); top: var(--rfb-reroll-y); margin: 0 !important; transform: translate(0, -50%); }
 .disc-toggle.rfb-toggle { left: var(--rfb-look-x, 61%) !important; top: var(--rfb-look-y, 7%) !important; translate: none !important; scale: none !important; transform: translate(0, -50%) !important; animation: none; }
 .forge-ov.rfb .forge-reroll, .disc-toggle.rfb-toggle {
   --_p: calc(var(--rfb-k, 1.2) * var(--rfb-pill, 1)); zoom: 1 !important; font-size: calc(18px * var(--_p)) !important; padding: calc(9px * var(--_p)) calc(24px * var(--_p)) !important; border-radius: 99px; white-space: nowrap;

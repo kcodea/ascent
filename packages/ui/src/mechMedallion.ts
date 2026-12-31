@@ -65,6 +65,16 @@ export const MECH_MEDALLION_ART_TINT: Readonly<Record<string, MechArtTint>> = {
   execute: { color: '#dc3b3b', amt: 1, blend: 'multiply' },
 };
 
+/** Per-art silvering, % grey, over the shared 71% (`--cgem-desat`). The scroll is mostly pale parchment, so the 29% of
+ *  gold left in it read as tan (owner 2026-12-31). Keyed by ART id, so Evolve follows Quest. Gilded cards ignore it. */
+const MECH_MEDALLION_ART_DESAT: Readonly<Record<string, number>> = { quest: 90 };
+
+/** The inline `--cgem-desat` for a mechanic's art, or nothing when the shared value (or a Gilded card's gold) applies. */
+export function mechMedallionDesatVar(mechanicId: string, golden = false): Record<string, string> {
+  const pct = golden ? undefined : MECH_MEDALLION_ART_DESAT[mechMedallionArtId(mechanicId) ?? ''];
+  return pct === undefined ? {} : { '--cgem-desat': `${pct}%` };
+}
+
 export function mechMedallionArtTint(mechanicId: string): MechArtTint | null {
   return MECH_MEDALLION_ART_TINT[mechanicId] ?? null;
 }

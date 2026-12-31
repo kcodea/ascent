@@ -1488,21 +1488,23 @@ export const TEXT_RULES: GameRule[] = [
       'Every Quest minion (it prints "Quest: ... Reward: ...") shows the scroll and quill at the base of its frame, in the '
       + 'Shop, hand, board, combat and the Compendium. It races under the usual precedence, so another badge its text '
       + 'mentions first would win. An Evolve minion wears the same scroll (owner 2026-12-31), but only the picture is shared: '
-      + 'it is still not a Quest minion for anything else (R-EVOLVE-NOT-QUEST-01).',
+      + 'it is still not a Quest minion for anything else (R-EVOLVE-NOT-QUEST-01). On a normal card the scroll reads as silver, '
+      + 'like the other medallions; on a Gilded card it keeps its gold.',
     domain: 'text',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner 2026-12-31', quote: 'do we have a quest medallion? what exists that we may be able to use?' },
       { kind: 'owner-chat', ref: 'Owner 2026-12-31 (picking from four shown: A scroll and quill, B goal flag, C map trail, D treasure chest)', quote: 'A' },
       { kind: 'owner-chat', ref: 'Owner 2026-12-31 (his medallion picks)', quote: 'lets change the medallion from the chart to the quill and paper scroll for evolve' },
-      { kind: 'code', ref: 'packages/ui/src/mechanics.ts (the quest entry), apps/web/public/medallions/quest.webp' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (the scroll on cards)', quote: 'can you make the color a bit more silver? its a bit tan' },
+      { kind: 'code', ref: 'packages/ui/src/mechanics.ts (the quest entry), packages/ui/src/mechMedallion.ts mechMedallionDesatVar, apps/web/public/medallions/quest.webp' },
     ],
     contentIds: ['s6_dw_piggy', 's6_k_rookieminer', 's6_eugie', 'n2_whitebeltwalter'],
     currentBehaviour: 'Conforms as of 2026-12-31. Before, Quest and Evolve minions showed no medallion at all. Evolve is its own mechanic in code and borrows the art.',
     example: 'Piggy ("Quest: Sell 5 minions. Reward: +1 max Gold.") shows the scroll, and so does Earphones ("When you trigger 4 Shouts, Evolve into Earwing.").',
     enforcement: {
       kind: 'scenario',
-      refs: ['packages/ui/src/mechIcon.test.ts'],
+      refs: ['packages/ui/src/mechIcon.test.ts', 'packages/ui/src/mechMedallion.test.ts'],
       lastVerifiedAt: '2026-12-31',
     },
   },

@@ -347,6 +347,11 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   buddy: { minionPlayed: { def: 'sfx-vo-buddy', gain: 0.3 }, death: { def: 'sfx-vo-buddy-death', gain: 0.3 } },
   drummer: { watcher: { def: 'drakko-effect', also: ['drakko-drum'] }, minionPlayed: { def: 'sfx-vo-drummer', gain: 0.3 }, death: { def: 'sfx-vo-drummer-death', gain: 0.3 } },
   attachmentconductor: { watcher: { def: 'drakko-effect' } },
+  // The medallion review (Michael 2026-12-31): new Epic medallions carry the Epic effect too (R-FX-EPIC-FIRE-01).
+  s6_suulomades: { watcher: { def: 'drakko-effect' } },
+  d3_morro: { watcher: { def: 'drakko-effect' } },
+  s6_n2_grandarchitect: { watcher: { def: 'drakko-effect' } },
+  s6_k_danny: { watcher: { def: 'drakko-effect' } },
   echowarden: { watcher: { def: 'drakko-effect' } },
   sylus: { watcher: { def: 'drakko-effect' }, minionPlayed: { def: 'sfx-vo-sylus', gain: 0.3 }, death: { def: 'sfx-vo-sylus-death', gain: 0.3 } },
   chronos: { watcher: { def: 'drakko-effect' }, minionPlayed: { def: 'sfx-vo-chronos', gain: 0.3 }, death: { def: 'sfx-vo-chronos-death', gain: 0.3 } },

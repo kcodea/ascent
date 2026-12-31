@@ -11,6 +11,8 @@ export interface Build {
   edge: number; detail: number;
   /** When the picture starts to come or go, and how long that takes, ms. */
   art: number; artMs: number; speed: number;
+  /** The glow, pulse, smoke and specks come off a card this much of the real one's size. 1 when left out. */
+  body?: number;
   light: Part; glow: Part; settle: Part; line?: Part; pulse?: Part; sparks?: Part; dust?: Part; motes?: Part; smoke?: Part;
 }
 const GLOW: Part = { amt: 1.15, at: -150, size: 0.95 }, SETTLE: Part = { amt: 1.3, spd: 1.95, at: 65 };
@@ -28,11 +30,12 @@ export const BUILDS = {
   /** The Triple Reward. */
   reward: { ...BASE, line: LINE, sparks: SPARKS, dust: DUST, motes: MOTES, smoke: SMOKE },
   /** The plate a minion leaves behind as it drops onto the board. It goes almost at once, and smoke is what is left. His list
-   *  says detail 250%, but the panel drew this way round at 195%, which is what he saw and kept. */
+   *  says detail 250%, but the panel drew this way round at 195%, which is what he saw and kept. Then, 2:04 AM
+   *  ET on 12-31: all its light 20% softer, off a card shape 20% smaller. */
   drop: {
-    ...BASE, way: 'in', edge: 1.9, art: 0, artMs: 65, speed: 0.9, glow: { ...GLOW, at: -35 }, settle: { amt: 0.45, spd: 1.05, at: 35 },
-    dust: { amt: 0.25, size: 0.4, reach: 1.25, fade: 235 }, motes: { ...MOTES, amt: 0.8, reach: 1.65 },
-    smoke: { amt: 1.35, spd: 1.85, at: -90, reach: 1.15, wind: 0.05, dir: -55, wild: 0.05, end: 865, fade: 315 },
+    ...BASE, way: 'in', edge: 1.52, art: 0, artMs: 65, speed: 0.9, body: 0.8, light: { amt: 0.16 }, glow: { ...GLOW, amt: 0.92, at: -35 }, settle: { amt: 0.45, spd: 1.05, at: 35 },
+    dust: { amt: 0.2, size: 0.4, reach: 1.25, fade: 235 }, motes: { ...MOTES, amt: 0.64, reach: 1.65 },
+    smoke: { amt: 1.08, spd: 1.85, at: -90, reach: 1.15, wind: 0.05, dir: -55, wild: 0.05, end: 865, fade: 315 },
   },
   /** A spell cast with no target. */
   cast: { ...BASE, art: 0, artMs: 205, light: { amt: 0.4, spd: 1.15 }, line: { ...LINE, amt: 0.05 }, pulse: { amt: 0.1, size: 2.2 }, sparks: SPARKS, dust: DUST, motes: MOTES, smoke: { ...SMOKE, amt: 0.1 } },

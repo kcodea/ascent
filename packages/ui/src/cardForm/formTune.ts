@@ -28,7 +28,7 @@ const whole = (v: number): number => Math.round(v * 1000) / 1000, HUNDRED = new 
 const REST: Required<Part> = { amt: 1, spd: 1, at: 0, size: 1, reach: 1, end: 0, fade: 0, wind: 0, dir: 20, swirl: 0, wild: 0 };
 
 export function flatten(b: Build): Flat {
-  const f: Flat = { way: b.way === 'out' ? 1 : 0, art: b.art, artMs: b.artMs, speed: whole(b.speed * 100), edge: whole(b.edge * 100) };
+  const f: Flat = { way: b.way === 'out' ? 1 : 0, art: b.art, artMs: b.artMs, speed: whole(b.speed * 100), edge: whole(b.edge * 100), body: whole((b.body ?? 1) * 100) };
   for (const { key, dials } of PARTS) {
     const p: Part | undefined = b[key];
     f[key] = p && p.amt !== 0 ? 1 : 0;
@@ -38,7 +38,7 @@ export function flatten(b: Build): Flat {
   return f;
 }
 export function unflatten(f: Flat, was: Build): Build {
-  const out = { way: f.way ? 'out' : 'in', edge: f.edge! / 100, detail: was.detail, art: f.art!, artMs: f.artMs!, speed: f.speed! / 100 } as Build;
+  const out = { way: f.way ? 'out' : 'in', edge: f.edge! / 100, detail: was.detail, art: f.art!, artMs: f.artMs!, speed: f.speed! / 100, body: f.body! / 100 } as Build;
   for (const { key, dials } of PARTS) {
     if (!f[key]) { if (key === 'light' || key === 'glow' || key === 'settle') out[key] = { amt: 0 }; continue; }
     const p: Part = {};
@@ -77,6 +77,6 @@ export function listBuilds(): string {
   return ['Card builds', ...MOMENTS.map(([m, name]) => {
     const f = live[m], said = (label: string, bits: string[]): string => (bits.length ? `${label} (${bits.join(', ')})` : label);
     const parts = PARTS.filter((p) => f[p.key]).map((p) => said(p.name.toLowerCase(), p.dials.filter(([k]) => (k === 'fade' ? f[`${p.key}.end`]! > 0 || f[`${p.key}.fade`]! > 0 : f[`${p.key}.${k}`] !== (HUNDRED.has(k) ? REST[k] * 100 : REST[k]))).map(([k, label, , , unit]) => `${label.toLowerCase()} ${f[`${p.key}.${k}`]}${unit === 'ms' ? ' ms' : unit}`)));
-    return `${name}: ${said(f.way ? 'Center outward' : 'Edges inward', [`edge light ${f.edge}%`, `detail ${Math.round(BUILDS[m].detail * 100)}%`])}, ${parts.join(', ')}. Overall speed ${f.speed}%, art starts ${f.art} ms, art fade ${f.artMs} ms.`;
+    return `${name}: ${said(f.way ? 'Center outward' : 'Edges inward', [`edge light ${f.edge}%`, `detail ${Math.round(BUILDS[m].detail * 100)}%`, ...(f.body === 100 ? [] : [`effect size ${f.body}%`])])}, ${parts.join(', ')}. Overall speed ${f.speed}%, art starts ${f.art} ms, art fade ${f.artMs} ms.`;
   })].join('\n');
 }

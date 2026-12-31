@@ -153,20 +153,22 @@ export const FORM_MAX = 3600;
 export interface Spot { x: number; y: number; w: number; tilt: number; shape: Shape; set: number; seed: number; pattern: number }
 const P: Pose = { front: 0, white: 0, line: 0, glow: 0, pulse: 0, pulseR: 0, smoke: 0, smokeT: 0, grow: 1 };
 
-/** Draw card `s` at `ms` real ms into its plan. `much`: a share of the specks and puffs, less than 1 on a phone or with many cards. */
+/** Draw card `s` at `ms` real ms into its plan. `much`: a share of the specks and puffs, less than 1 on a phone or with many cards.
+ *  `seen`: a share of the light that lies ON the card, which goes when the card does. What has come off it (smoke, sparks, dust, motes) stays. */
 export function drawForm(f: FireBuf, p: Plan, s: Spot, ms: number, much = 1, seen = 1): void {
   if (ms < 0) return;
   const o = poseAt(p, ms, P), sh = SHAPES.indexOf(s.shape), u = (ms * p.b.speed) / p.T, seed = s.set * RAMP_STEP + s.seed * 60, code = (sh << 3) | (cutOf(p) << 5) | (s.pattern << 7) | (p.dir < 0 ? 256 : 0);
-  const hx = (0.5 + PAD) * s.w * o.grow, hy = (ASPECT[s.shape] / 2 + PAD) * s.w * o.grow;
-  const quad = (what: number, heat: number, a: number, add: number, dial = 0, front = o.front): void => { f.q(11, s.x, s.y, hx, hy, s.tilt, heat, a * seen, add, seed, front, code | what, dial); };
-  if (o.glow > 0) quad(D.GLOW, o.glow, 1, 0.28, p.clocks.glow!.size);
-  if (o.smoke > 0) quad(D.SMOKE, p.clocks.smoke!.reach, o.smoke, 0.2, o.smokeT);
-  puffs(f, p, s, u, seed, much, seen);
+  // What lies on the card is the card's own size. What is round it and what comes off it can come off a smaller one (`Build.body`).
+  const w = s.w * (p.b.body ?? 1), hx = (0.5 + PAD) * o.grow, hy = (ASPECT[s.shape] / 2 + PAD) * o.grow;
+  const quad = (what: number, heat: number, a: number, add: number, dial = 0, front = o.front, wide = s.w, on = seen): void => { if (on > 0) f.q(11, s.x, s.y, hx * wide, hy * wide, s.tilt, heat, a * on, add, seed, front, code | what, dial); };
+  if (o.glow > 0) quad(D.GLOW, o.glow, 1, 0.28, p.clocks.glow!.size, o.front, w);
+  if (o.smoke > 0) quad(D.SMOKE, p.clocks.smoke!.reach, o.smoke, 0.2, o.smokeT, o.front, w, 1);
+  puffs(f, p, s, w, u, seed, much);
   if (o.white > 0 && o.front < NOTHING) quad(D.LIT, 0, 0.86 * o.white, 0);
   if (o.front > 0 && o.front < NOTHING) quad(D.EDGE, 0, 1, 0, p.b.edge);
   if (o.line > 0) quad(D.LINE, o.line, 1, 0);
-  if (o.pulse > 0) quad(D.PULSE, o.pulse, 1, 0.15, o.pulseR, p.clocks.pulse!.size);
-  specks(f, p, s, u, sh, seed, much, seen);
+  if (o.pulse > 0) quad(D.PULSE, o.pulse, 1, 0.15, o.pulseR, p.clocks.pulse!.size, w);
+  specks(f, p, s, w, u, sh, seed, much);
 }
 
 /**
@@ -186,10 +188,10 @@ function deal(k: Kept, sd: number, of: number, n: number): Float64Array {
 }
 
 /** The specks, page for page: sparks off the burning edge, dust off the whole of it, and slow motes that hang a while after. */
-function specks(f: FireBuf, p: Plan, s: Spot, u: number, sh: number, seed: number, much: number, seen: number): void {
+function specks(f: FireBuf, p: Plan, s: Spot, wide: number, u: number, sh: number, seed: number, much: number): void {
   const { dir, w0, w1, T, clocks: c } = p, k = s.w / 190, sd = s.seed * 7, K = keep(s), E = EDGES[sh]!, C = Math.cos(s.tilt), S = Math.sin(s.tilt), into = dir > 0;
   const size = (x: number, z: number): number => (1.3 + 3.1 * x * x) * z * 2.3 * k;
-  const put = (x: number, y: number, r: number, a: number, heat: number): void => { if (a > 0.01) f.q(18, s.x + (x * C - y * S) * s.w, s.y + (x * S + y * C) * s.w, r, r, 0, heat, a * seen, 0.45, seed, 0); };
+  const put = (x: number, y: number, r: number, a: number, heat: number): void => { if (a > 0.01) f.q(18, s.x + (x * C - y * S) * wide, s.y + (x * S + y * C) * wide, r, r, 0, heat, a, 0.45, seed, 0); };
   if (c.sparks && u < c.sparks.e + 0.1) {
     const z = c.sparks, ev = env(z, u), bu = (local({ ...z, spd: 1, at: 0 }, u) - w0 - z.at) / (w1 - w0), far = (28 / 190) * z.reach;
     const n = Math.round(88 * z.amt * much), d1 = deal(K, sd, 1, n), d2 = deal(K, sd, 2, n), d3 = deal(K, sd, 3, n), d4 = deal(K, sd, 4, n), dt = deal(K, sd, 15, n);
@@ -272,13 +274,13 @@ function walk(k: Ways, i: number, to: number, b: Part, sd: number, reach: number
   k.upto[i] = to;
 }
 /** The part of the smoke the wind has: threads of soft torn puffs that come off where the card burns and draw out into long curls. */
-function puffs(f: FireBuf, p: Plan, s: Spot, u: number, seed: number, much: number, seen: number): void {
+function puffs(f: FireBuf, p: Plan, s: Spot, across: number, u: number, seed: number, much: number): void {
   const z = p.clocks.smoke, b = p.b.smoke;
   if (!z || !b || p.windy <= 0) return;
   const v = local(z, u), full = p.windy * env(z, u) * z.amt;
   if (full <= 0.008) return;
   const mine = keep(s), threads = Math.max(4, Math.round(17 * much)), ways = mine.ways?.threads === threads ? mine.ways : (mine.ways = setOut(p, s, threads));
-  const { of, at } = ways, sd = s.seed * 7, sc = s.w / 190, tc = Math.cos(s.tilt), ts = Math.sin(s.tilt), wide = (0.7 + 0.3 * z.reach) * sc;
+  const { of, at } = ways, sd = s.seed * 7, sc = across / 190, tc = Math.cos(s.tilt), ts = Math.sin(s.tilt), wide = (0.7 + 0.3 * z.reach) * sc;
   for (let i = 0, n = threads * KNOTS; i < n; i++) {
     const o = i * 5, q = (v - of[o]!) / of[o + 1]!;
     if (q <= 0 || q >= 1) continue;
@@ -287,6 +289,6 @@ function puffs(f: FireBuf, p: Plan, s: Spot, u: number, seed: number, much: numb
     const far = q * STEPS, j = Math.floor(far), w = far - j, c = (i * (STEPS + 1) + j) * 4;
     if (ways.upto[i]! <= j) walk(ways, i, j + 1, b, sd, z.reach);
     const X = mix(at[c]!, at[c + 4]!, w) * sc, Y = mix(at[c + 1]!, at[c + 5]!, w) * sc, r4 = of[o + 3]!, r = (12 + 21 * eo(q, 1.6) + 10 * r4) * wide;
-    f.q(18, s.x + X * tc - Y * ts, s.y + X * ts + Y * tc, r, r, s.tilt + Math.atan2(mix(at[c + 3]!, at[c + 7]!, w), mix(at[c + 2]!, at[c + 6]!, w)), 0, Math.min(1, a) * seen, 0.2, seed, 1, of[o + 4]!, 0.25 + 0.75 * q);
+    f.q(18, s.x + X * tc - Y * ts, s.y + X * ts + Y * tc, r, r, s.tilt + Math.atan2(mix(at[c + 3]!, at[c + 7]!, w), mix(at[c + 2]!, at[c + 6]!, w)), 0, Math.min(1, a), 0.2, seed, 1, of[o + 4]!, 0.25 + 0.75 * q);
   }
 }

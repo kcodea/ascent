@@ -6,6 +6,9 @@
  * A CARD THAT FORMS ALWAYS ENDS VISIBLE: the end of the effect, a tap on it, being picked up, a hidden tab, reduced motion, a missing renderer
  * and a timer all leave it simply there. A card that burns is always a COPY, and the copy always goes.
  *
+ * WHAT HAS COME OFF A CARD PLAYS TO ITS END, whatever happens next (Mike 2026-12-31): the card picked up, sold or played, only the light that lies
+ * on it goes with it. Its smoke, sparks and dust stay where they were and finish. Only a reset ends them (`clearForms`).
+ *
  * PERF: one draw for all of them at once. Layout is read once, for every card that starts in a frame together, before anything is written.
  */
 import { Container, type Renderer } from 'pixi.js';
@@ -34,7 +37,7 @@ interface Play {
   plan: Plan; spot: Spot; t: number; on: On | null; el: HTMLElement | null; mask: CardMask | null;
   /** Following a real card: from its frame's middle to its box's, on the level card. */
   follow: CardFollow | null; vx: number; vy: number; s0: number; w0: number;
-  move: Animation | null; clear: ((ms: number) => readonly Clear[]) | null; high: boolean; shown: boolean; /** It has been put back as it is. */ bared?: boolean; seen: number;
+  move: Animation | null; clear: ((ms: number) => readonly Clear[]) | null; high: boolean; shown: boolean; /** It has been put back as it is. */ bared?: boolean; /** The card has gone on without its light. */ loose?: boolean; seen: number;
   over: () => void; guard: ReturnType<typeof setTimeout>;
 }
 const live = new Set<Play>();
@@ -95,11 +98,11 @@ function frame(dt: number): void {
 /** Find one card this frame. Only looks. False when it is over. */
 function step(p: Play, dt: number): boolean {
   const { follow, el, spot } = p;
+  if (p.loose) { p.seen = Math.max(0, p.seen - dt / 160); return true; }
   if (follow) {
-    if (el!.classList.contains('dragsrc')) { end(p); return false; } // picked up
+    if (el!.classList.contains('dragsrc')) { letGo(p); return live.has(p); } // picked up
     const { now } = follow.update();
-    // It left (sold, played, the screen closed): what is left of its light fades where it was.
-    if (follow.gone) { p.seen -= dt / 160; if (p.seen <= 0) { end(p); return false; } }
+    if (follow.gone) { letGo(p); return live.has(p); } // it left: sold, played, the screen closed
     const c = Math.cos(now.tilt), s = Math.sin(now.tilt), k = now.s / p.s0;
     spot.x = now.x + (p.vx * c - p.vy * s) * k; spot.y = now.y + (p.vx * s + p.vy * c) * k; spot.tilt = now.tilt; spot.w = (p.w0 * k) / swell(p); // the light has the swell in it already
   }
@@ -150,6 +153,15 @@ function end(p: Play): void {
   p.shown = true;
   if (p.plan.dir > 0) { p.move?.cancel(); bare(p); } else p.over();
   lift(); shut();
+}
+/** The card goes its own way, all there, and its light stays behind to finish. One that has not begun to form has none. */
+function letGo(p: Play): void {
+  if (p.loose) return;
+  if (p.t <= 0) { end(p); return; }
+  p.loose = p.shown = true;
+  if (p.el && byCard.get(p.el) === p) byCard.delete(p.el);
+  p.move?.cancel();
+  bare(p);
 }
 /** End every one now: a reset, a skip. */
 export function clearForms(): void { for (const p of [...live]) end(p); }
@@ -215,7 +227,7 @@ function start(): void {
     const plan = planForm(buildOf(as), 1), after = o.after ?? 0, { now } = s.follow ?? { now: { x: s.fx, y: s.fy, s: 1, tilt: s.spot.tilt } }, C = Math.cos(now.tilt), S = Math.sin(now.tilt), dx = s.fx - now.x, dy = s.fy - now.y;
     const p: Play = {
       plan, spot: s.spot, t: -after, on: s.on, el, mask: CardMask.on(el, s.on, cutOf(plan), s.spot.pattern), follow: s.follow, vx: dx * C + dy * S, vy: dy * C - dx * S, s0: now.s, w0: s.spot.w,
-      move: null, clear: null, high: !!o.high, shown: false, seen: 1, over: () => end(p), guard: setTimeout(() => { p.shown = true; p.move?.cancel(); bare(p); if (document.hidden) end(p); }, (after + plan.artMs) / formPace() + 700),
+      move: null, clear: null, high: !!o.high, shown: false, seen: 1, over: () => letGo(p), guard: setTimeout(() => { p.shown = true; p.move?.cancel(); bare(p); if (document.hidden) end(p); }, (after + plan.artMs) / formPace() + 700),
     };
     el.addEventListener('pointerdown', p.over); // the player wants it now
     live.add(p); byCard.set(el, p);

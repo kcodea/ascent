@@ -67,7 +67,7 @@ const seen = (el: HTMLElement): boolean => el.style.opacity === '' && !/mask/.te
 describe('the builds', () => {
   it('each moment is as he sent it', () => {
     expect(BUILDS.hand).toMatchObject({ way: 'out', edge: 1.25, art: 100, artMs: 195, speed: 1, smoke: { amt: 0.95, reach: 1.25, wild: 0.05, end: 730 } });
-    expect(BUILDS.drop).toMatchObject({ way: 'in', edge: 1.9, detail: 1.95, art: 0, artMs: 65, speed: 0.9, smoke: { amt: 1.35, at: -90, end: 865, fade: 315, dir: -55 } });
+    expect(BUILDS.drop).toMatchObject({ way: 'in', edge: 1.52, detail: 1.95, art: 0, artMs: 65, speed: 0.9, body: 0.8, smoke: { amt: 1.08, at: -90, end: 865, fade: 315, dir: -55 } });
     expect(BUILDS.aimed).toMatchObject({ way: 'in', edge: 2, art: 0, artMs: 150, pulse: { amt: 0.1, size: 2.2 } });
     expect(BUILDS.whisper).toEqual({ ...BUILDS.aimed, art: 100, artMs: 195 });
     expect(BUILDS.pass).toMatchObject({ way: 'in', edge: 1.85, pulse: { amt: 0.15 } });
@@ -172,6 +172,20 @@ describe('a card that forms', () => {
     run(420);
     expect(seen(el)).toBe(true);
   });
+  it('picked up as it forms, the card is all there at once and its light stays behind and plays to its end', () => {
+    const a = card(), b = card();
+    formCard(a); formCard(b);
+    run(200);
+    a.dispatchEvent(new Event('pointerdown'));
+    b.classList.add('dragsrc');
+    run(16);
+    expect([seen(a), seen(b)]).toEqual([true, true]);
+    b.remove(); // and it can leave
+    run(300);
+    expect(formsLive()).toBe(2);
+    run(2000);
+    expect(formsLive()).toBe(0);
+  });
   it('is simply there when touched, when the effects are cleared, and when frames stop', () => {
     const [a, b, c] = [card(), card(), card()] as const;
     for (const el of [a, b, c]) formCard(el);
@@ -209,11 +223,48 @@ describe('a card that burns', () => {
     renderer = null;
     const b = card(); burnCopy(b, b, 'drop'); expect(b.isConnected).toBe(false);
   });
+  it('its smoke and specks can come off a smaller card, while what lies on the card keeps the card\'s size', () => {
+    const at = (body: number) => { const f = new FireBuf(FORM_MAX); drawForm(f, planForm({ ...BUILDS.drop, body }, -1), { x: 0, y: 0, w: 200, tilt: 0, shape: 'plate', set: 0, seed: 0.4, pattern: 0 }, 60); return f; };
+    const rows = (f: InstanceType<typeof FireBuf>): number[][] => Array.from({ length: f.n }, (_, i) => Array.from(f.v.slice(i * 20, i * 20 + 13)));
+    const small = rows(at(0.8)), full = rows(at(1)), kinds = new Set<string>();
+    expect(small.length).toBe(full.length);
+    small.forEach((q, i) => {
+      const r = full[i]!, what = q[4] === 18 ? 'off it' : `lies ${q[10]! & 7}`; // x, y, half width, half height, kind ... what to draw
+      kinds.add(what);
+      if (q[4] === 18) { expect(q[0]).toBeCloseTo(r[0]! * 0.8, 3); expect(q[1]).toBeCloseTo(r[1]! * 0.8, 3); }
+      else expect(q[2]! / r[2]!, what).toBeCloseTo(what === 'lies 3' || what === 'lies 5' ? 0.8 : 1, 4); // the glow and the smoke, not the lit card or its burning edge
+    });
+    expect([...kinds]).toEqual(expect.arrayContaining(['off it', 'lies 0', 'lies 1', 'lies 3']));
+  });
   it('a place with no copy plays its light alone', () => {
     burnPlace({ left: 0, top: 0, width: 224, height: 348 }, 'drop');
     expect(formsLive()).toBe(1);
     run(3000);
     expect(formsLive()).toBe(0);
+  });
+});
+
+describe('a minion picked up right after its drop', () => {
+  it('the smoke of its plate plays to its end, and nothing of the drop is left (Mike 2026-12-31: "this should always play in full no matter what comes after")', async () => {
+    const { armFall, grabbed, resetFallsForTests, startFall } = await import('../freeFall');
+    const animate = Element.prototype.animate, had = Element.prototype.getAnimations;
+    Element.prototype.animate = (() => ({ addEventListener: () => undefined, cancel: () => undefined })) as never;
+    Element.prototype.getAnimations = () => [];
+    const at = { left: 100, top: 100, width: 224, height: 348 }, row = document.createElement('div'), minion = card('card', 'data-uid="a"');
+    document.body.append(row); row.append(minion);
+    Object.defineProperty(minion, 'offsetParent', { value: row });
+    expect(armFall('a', { frame: at, card: at, plate: at, el: card(), width: 149, vx: 0, vy: 0 })).toBe(true);
+    startFall('a', minion);
+    run(48);
+    expect(formsLive()).toBe(1);
+    grabbed('a'); minion.remove(); // in the hand again, and sold
+    run(400);
+    expect(formsLive()).toBe(1);
+    run(1000);
+    expect(formsLive()).toBe(0);
+    vi.runAllTimers();
+    expect(document.querySelector('.fall-shadow')).toBeNull();
+    resetFallsForTests(); Element.prototype.animate = animate; Element.prototype.getAnimations = had;
   });
 });
 

@@ -2060,21 +2060,23 @@ export const ORDERING_RULES: GameRule[] = [
       + 'motes, sparks, dust and a little smoke. Each moment has its own build of it: a card arriving in a hand, a Triple Reward, the plate a minion leaves as it drops, a spell with no target, a spell cast on a target (its card, in the hand), '
       + 'an unused Whisper, what Start of Turn gives, and a Duos pass (out and in). A card in hand is all there 295 ms after it arrives. It is gold for a Gilded card and a Triple Reward, violet for a Whisper, blue otherwise. '
       + 'It never lights a shape before the card is there, never leaves a hard edge where it ends, and stays off the minion that drops out of its plate. Whatever waits for an arrival waits for this length. '
-      + 'However it ends (it finishes, the card is touched, sold, played or picked up, the screen closes, the tab is hidden, frames stop), a card that forms is left visible and a card that burns is gone; with reduced motion a card simply appears or goes.',
+      + 'However it ends (it finishes, the card is touched, sold, played or picked up, the screen closes, the tab is hidden, frames stop), a card that forms is left visible and a card that burns is gone; with reduced motion a card simply appears or goes. '
+      + 'What has come off a card (smoke, sparks, dust, motes) stays where it was and always plays to its end, whatever the card does next: picked up, sold, played or dragged away. Only a reset ends it.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Michael, 2026-12-30, with the list of the eight builds from the page "Card in, card out"', quote: 'very happy with this.' },
       { kind: 'owner-chat', ref: 'Michael, 2026-12-30, asking for the page', quote: 'all of the various ways that a card can either form or deteriorate. I want to see how we can unify this experience where it makes sense, and also focus on cleanliness and performance as well.' },
       { kind: 'owner-chat', ref: 'Michael, 2026-12-30, about a glow that lit the whole shape first', quote: 'this shows as its building and that feels off, can this build with it?' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-31, after picking a minion up right after its drop', quote: 'the smoke from the card drop stops the instant you start dragging it. this should always play in full no matter what comes after. just like the landing smoke and whatnot' },
       { kind: 'code', ref: 'packages/ui/src/cardForm/ (formConfig: the builds; formDraw: the light; formMask: the burn on the card; formFx: playing it); callers: Recruit.tsx, freeFall.ts, moveFx/moveFx.ts (playSpent), OpponentHand.tsx, versus/passLob.ts, versus/useSeatDrag.tsx; useCombatReplay.ts (the result waits formMs)' },
     ],
     currentBehaviour:
-      'From 2026-12-30 (PR 3449). PARTIAL. The tests pin the builds, which way each runs, that every end leaves the card visible or the copy gone, and which moment plays which build; the picture was checked on film. '
+      'From 2026-12-30 (PR 3449). PARTIAL. The tests pin the builds, which way each runs, that every end leaves the card visible or the copy gone, which moment plays which build, and that a card picked up or a minion grabbed leaves its light to finish (from 2026-12-31); the picture was checked on film. '
       + 'Before, four effects did this: the coalesce (hand arrivals), the drift coalesce (a drop), the plate dissolve (Whispers, passes) and a light on a spell; a spell cast on a target had no ending for its card. '
       + 'Buying, selling, Refresh, summons, deaths, Rise and Rebirth keep their own. Rubies play none. A place nobody has a copy of (a drop with no fall, someone leaving a Versus seat) shows the light alone, and a browser that cannot mask past a card\'s own box fades the card instead.',
     example: 'Discover a minion: it is uncovered from its middle outward and readable 295 ms later. Cast a spell on a minion: its card burns from the edges inward in its place in your hand.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardForm/cardForm.test.ts'], lastVerifiedAt: '2026-12-30' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardForm/cardForm.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
   {
     id: 'R-FX-HYDRA-BREATH-01',

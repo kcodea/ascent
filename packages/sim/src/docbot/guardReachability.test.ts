@@ -108,6 +108,8 @@ interface Fixture {
   keepsCard?: boolean;
 }
 
+const withCore = (last?: string): RunState => base({ tier: 5, nexus: { wave: 1, offered: 0 }, board: [{ ...onBoard(CARD_INDEX.nexuscore!, 'core'), core: { pulse: 1, shards: {}, given: {}, bought: 1, awake: [], last } }] });
+
 const FIXTURES: Record<string, Fixture> = {
   // ── fizzle-table: board-facing ──────────────────────────────────────────────────────────────────────
   growth: { arms: 'spellBuffAll: a minion on the board', make: () => ({ s: base({ board: [onBoard(anyMinion(), 'm1')] }) }) },
@@ -165,6 +167,9 @@ const FIXTURES: Record<string, Fixture> = {
     make: () => ({ s: base({ board: [onBoard(anyMinion(), 'm1')], shop: [asOffer(anyMinion(), 'of1')] }), targetUid: 'm1' }),
     proof: (next) => expect(next.board.some((c) => c.uid === 'm1'), 'the target was sold').toBe(false),
   },
+  // ── The Shard Weaver's own (R-CORE-SPELLS-01) ──
+  sp_shardfall: { arms: 'spellRefreshToShards: the Core on the board', make: () => ({ s: withCore() }), proof: (next) => expect(next.shop, '4 Shards in the Shop').toHaveLength(4) },
+  sp_matchingcut: { arms: 'spellAddLastShard: the Core on the board and a Shard bought', make: () => ({ s: withCore('shard_stone') }), proof: (next) => expect(next.shop.filter((o) => o.cardId === 'shard_stone'), '2 copies').toHaveLength(2) },
   elevationritual: {
     arms: 'spellRefreshTierUp: a minion offer in the tavern (tier 2 leaves tier-up headroom)',
     make: () => ({ s: base({ tier: 2, shop: [asOffer(anyMinion(), 'of1')] }) }),

@@ -11,12 +11,15 @@ export const MECH_MEDALLION_PNGS: ReadonlySet<string> = new Set([
   // Overflow shows the Watcher eye (art alias below); Sell (on-sell effects, e.g. River Drake) and Equip get
   // their own art (owner ask 2026-09-23).
   'overflow', 'sell', 'equip',
+  'evolve', // the Quest scroll (art alias below)
+  'quest', // the scroll and quill (menu/patchnotes art at medallion size; owner pick 2026-12-31)
 ]);
 
 /** Mechanics that render ANOTHER mechanic's art (a shared icon). Overflow uses the Watcher eye (owner ask
  *  2026-09-23). Keyed source mechanic → the art id whose webp to serve. */
 const MECH_MEDALLION_ART_ALIAS: Readonly<Record<string, string>> = {
   overflow: 'watcher',
+  evolve: 'quest', // owner 2026-12-31
 };
 
 /** The webp URL for a mechanic's medallion art, or null when it has none. BASE_URL-relative (itch/exe serve from
@@ -61,6 +64,16 @@ export interface MechArtTint { color: string; amt: number; blend: string; }
 export const MECH_MEDALLION_ART_TINT: Readonly<Record<string, MechArtTint>> = {
   execute: { color: '#dc3b3b', amt: 1, blend: 'multiply' },
 };
+
+/** Per-art silvering, % grey, over the shared 71% (`--cgem-desat`). The scroll is mostly pale parchment, so the 29% of
+ *  gold left in it read as tan (owner 2026-12-31). Keyed by ART id, so Evolve follows Quest. Gilded cards ignore it. */
+const MECH_MEDALLION_ART_DESAT: Readonly<Record<string, number>> = { quest: 90 };
+
+/** The inline `--cgem-desat` for a mechanic's art, or nothing when the shared value (or a Gilded card's gold) applies. */
+export function mechMedallionDesatVar(mechanicId: string, golden = false): Record<string, string> {
+  const pct = golden ? undefined : MECH_MEDALLION_ART_DESAT[mechMedallionArtId(mechanicId) ?? ''];
+  return pct === undefined ? {} : { '--cgem-desat': `${pct}%` };
+}
 
 export function mechMedallionArtTint(mechanicId: string): MechArtTint | null {
   return MECH_MEDALLION_ART_TINT[mechanicId] ?? null;

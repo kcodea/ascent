@@ -501,7 +501,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'code', ref: 'feat/fx-ward-given-epic-watchers: packages/core/src/types.ts epicFire event; packages/sim/src/recruit.ts stampEpicFire; packages/ui/src/choreo/replayOrder.ts epicFiresOf' },
     ],
     contentIds: ['drummer', 'sylus', 'chronos'],
-    currentBehaviour: 'PARTIAL from 2026-11-04 (feat/fx-ward-given-epic-watchers): every Epic card except Edward Keg-hands (his own Ale effect, R-FX-KEGHANDS-WATCH-01) and the archived Constellation Prime. In combat, Drakko can also pulse when he repeats a Shout-less trigger.',
+    currentBehaviour: 'PARTIAL from 2026-11-04 (feat/fx-ward-given-epic-watchers): every Epic card except Edward Keg-hands (his own Ale effect, R-FX-KEGHANDS-WATCH-01) and the archived Constellation Prime. In combat, Drakko can also pulse when he repeats a Shout-less trigger. Since 2026-12-31 Suulomades, Queen Morro, Grand Architect and Danny wear the medallion and are bound to the effect. Suulomades plays it; Queen Morro and Danny do not yet, because the engine sends no epicFire for their extra casts, and Grand Architect adds Equipment charges, which has no fire to mark.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/epicFire.test.ts', 'packages/ui/src/choreo/epicFireReplay.test.ts'], lastVerifiedAt: '2026-11-04' },
   },
   {

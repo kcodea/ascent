@@ -5,7 +5,7 @@
  * NOT here: it lives in `keywordGlossary.ts` (the one definition the hover pill and the Compendium both read),
  * linked by `KeywordDef.mechanic === Mechanic.id`; `def` below is filled from it at module load.
  */
-import { DAMAGE_METER_DOS, type CardDef, type EffectDef, type Keyword } from '@game/core';
+import { DAMAGE_METER_DOS, isEchoEffect, isEvolveMinion, isQuestMinion, type CardDef, type EffectDef, type Keyword } from '@game/core';
 import { KEYWORD_GLOSSARY } from './keywordGlossary';
 
 /** The card fields a predicate needs. A full CardDef satisfies it; the resolver builds one per CardView. */
@@ -13,6 +13,7 @@ export interface MechInput {
   keywords: Keyword[];
   effects: EffectDef[];
   chooseOne?: CardDef['chooseOne'];
+  quest?: CardDef['quest'];
   text: string;
 }
 
@@ -28,7 +29,7 @@ export interface Mechanic {
 }
 
 export function toMechInput(c: CardDef): MechInput {
-  return { keywords: c.keywords, effects: c.effects, chooseOne: c.chooseOne, text: c.text ?? '' };
+  return { keywords: c.keywords, effects: c.effects, chooseOne: c.chooseOne, quest: c.quest, text: c.text ?? '' };
 }
 
 /** Factories whose name alone fixes the keyword they grant (moved verbatim from MinionBook). */
@@ -91,12 +92,33 @@ const REACTIVE_ON = new Set<EffectDef['on']>([
   'spellBought',               // you purchased a Shop Spell (Moonhowl Mentor)
 ]);
 
+/**
+ * WATCHERS BY EFFECT (owner picks 2026-12-31, R-MEDAL-WATCHER-02): effects that react to somebody else (or to being
+ * attacked) but whose `on` cannot say so: a `passive` marker the engine reads, or a bus shared with something else.
+ * A new effect of this kind is added here in the same PR.
+ */
+const REACTIVE_DO = new Set<EffectDef['do']>([
+  'whenAttackedSummonDecoy',        // Isaac, Two-Tusk
+  'whenAttackedGiveAttackAdjacent', // Vault Lord
+  'handSummonOnTribeDeath',         // Griff
+  'handRubyCastAllTribe',           // Hot Hands
+  'tribeHealthGainAlsoAttack',      // Flashover
+  'tribeAttackGainAlsoHealth',      // Waster
+  'onBuyGrantSpellSameTier',        // Ninefold Broker
+  'onTribeDeathDamageRandomEnemy',  // Backdraft: rides `onDeath`, but answers ANOTHER Demon's death
+]);
+
+/** An `onDeath` effect that answers somebody ELSE's death (Echo Mimic, Huntsman, Backdraft): a watch, never an Echo. */
+const isOwnEcho = (e: EffectDef): boolean => isEchoEffect(e) && !REACTIVE_DO.has(e.do);
+
 /** A Watcher REACTS: a reactive trigger, OR an ally-attack (`onAttack` without the self-attack keyword `RL`)
  *  / ally-kill (`onKill` without the self-kill keyword `SL`). A card's OWN Rally/Slaughter is not a watch. */
 function isWatcher(m: MechInput): boolean {
   const kw = new Set(m.keywords);
   return m.effects.some((e) => {
     if (e.on && REACTIVE_ON.has(e.on)) return true;
+    if (REACTIVE_DO.has(e.do)) return true;
+    if (e.on === 'onDeath' && !isOwnEcho(e)) return true;  // watches a DEATH that is not its own
     if (e.on === 'onAttack' && !kw.has('RL')) return true; // watches an ALLY attack (self-attack = Rally)
     if (e.on === 'onKill' && !kw.has('SL')) return true;   // watches an ALLY kill (self-kill = Slaughter)
     return false;
@@ -110,12 +132,12 @@ function isWatcher(m: MechInput): boolean {
 const REGISTRY: Omit<Mechanic, 'def'>[] = [
   // — Triggers (fire on the card's own play/death/turn/kill/etc.) —
   { id: 'shout', term: 'Shout', glyph: 'battlecry', detect: hasOn('onPlay'), termRe: /battlecr(?:y|ies)|shouts?/i, order: 10 },
-  { id: 'echo', term: 'Echo', glyph: 'echo', detect: hasOn('onDeath'), termRe: /deathrattles?|echoe?s?/i, order: 11 },
+  { id: 'echo', term: 'Echo', glyph: 'echo', detect: (m) => m.effects.some(isOwnEcho), termRe: /deathrattles?|echoe?s?/i, order: 11 },
   // Start of Combat (SC keyword) — AND Start of Turn effects (`on: 'startOfTurn'`), which the owner wants to
   // share the same lightning-bolt medallion (owner ask 2026-09-23). Both resolve to this gem; the keyword panel
   // still labels each card by its own text ("Start of Combat" vs "Start of Turn"), since the term match is
   // text-based and only "start of combat" is a glossary term.
-  { id: 'startCombat', term: 'Start of Combat', glyph: 'fist', detect: (m) => kwMatch('SC')(m) || hasOn('startOfCombat')(m) || hasOn('startOfTurn')(m), kw: 'SC', termRe: /start of combat/i, order: 12 },
+  { id: 'startCombat', term: 'Start of Combat', glyph: 'fist', detect: (m) => kwMatch('SC')(m) || hasOn('startOfCombat')(m) || hasOn('startOfTurn')(m) || hasDo(/^copyLeftAtCombat$/)(m), kw: 'SC', termRe: /start of combat/i, order: 12 },
   { id: 'endTurn', term: 'End of Turn', glyph: 'sc', detect: hasOn('endOfTurn'), termRe: /end of turn/i, order: 13 },
   { id: 'avenge', term: 'Avenge (N)', glyph: 'skull', detect: hasOn('avenge'), termRe: /\bavenge\b/i, order: 14 },
   // PUMMEL (owner keyword 2026-09-21): the damage-dealt threshold trigger (Han Gover, Goldvein) — a passive
@@ -127,6 +149,12 @@ const REGISTRY: Omit<Mechanic, 'def'>[] = [
   // OVERFLOW (owner keyword 2026-09-19): its own trigger family now, so `summonOverflow` left the Watcher set.
   { id: 'overflow', term: 'Overflow', glyph: 'overflow', detect: hasOn('summonOverflow'), termRe: /\boverflows?\b/i, order: 19 },
   { id: 'chooseOne', term: 'Choose One', glyph: 'choose1', detect: (m) => !!m.chooseOne, termRe: /choose one/i, order: 18 },
+  // QUEST (owner 2026-12-31, "do we have a quest medallion?", then picked the scroll and quill, R-MEDAL-QUEST-01). A Quest
+  // minion only: an Evolve minion rides the same `quest` field and is not one (R-EVOLVE-NOT-QUEST-01).
+  { id: 'quest', term: 'Quest', glyph: 'star', detect: isQuestMinion, termRe: /\bquest\b/i, order: 23 },
+  // EVOLVE shows the same scroll and quill (owner 2026-12-31: "change the medallion from the chart to the quill and paper
+  // scroll for evolve"). Its own mechanic, so the two stay apart everywhere else (R-EVOLVE-NOT-QUEST-01).
+  { id: 'evolve', term: 'Evolve', glyph: 'up', detect: isEvolveMinion, termRe: /\bevolves?\b/i, order: 24 },
   // — Combat keywords —
   { id: 'taunt', term: 'Taunt', glyph: 'taunt', detect: kwMatch('T'), kw: 'T', termRe: /\btaunt\b/i, order: 30 },
   { id: 'ward', term: 'Ward', glyph: 'shield', detect: kwMatch('DS'), kw: 'DS', termRe: /divine shields?|\bwards?\b/i, order: 31 },

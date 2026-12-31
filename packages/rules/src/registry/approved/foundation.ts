@@ -14305,7 +14305,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'The Docked rail lays a full-size layer over the board. Every part of it that spans the board, the layer itself and '
       + 'its seats wrapper, is click-through, so shop, board and hand cards can be clicked, bought and dragged under it; only '
-      + 'the seat slices (hover / pin scouting) take the pointer. The rail sits under the board HUD (Refresh, End Turn, Gold, '
+      + 'the seat slices (hover / pin scouting), within their hit area (R-RAIL-DOCKED-HITBOX-01), take the pointer. The rail sits under the board HUD (Refresh, End Turn, Gold, '
       + 'Tier, Freeze, hero power), so their tooltips draw over it, and while it is docked the End Turn gem and the Refresh '
       + 'pill take the pointer only through their own shapes (a diamond, a pill), so hovering a slice beside them never '
       + 'opens their tooltips.',
@@ -24625,5 +24625,26 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Built 2026-12-31. Shards owed from a cast in combat or at End of Turn are simply in the next Shop, with no light of their own. With reduced motion there is no light.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/dealtShards.test.ts'], lastVerifiedAt: '2026-12-31' },
+  },
+  {
+    id: 'R-RAIL-DOCKED-HITBOX-01',
+    title: 'The Docked lobby rail reacts only from the Health column to the portraits\x27 right edge; the overhang and the placement boxes are visual only',
+    statement:
+      'A slice of the Docked lobby rail takes the pointer (hover, click, right-click, tap) only from the start of the Health column, one '
+      + 'line for the whole stack, to the slice\x27s right edge. The navy overhang left of that line and the placement box on the right are '
+      + 'drawn only: pointing at them never opens a scout card. The hit areas of neighbouring rows meet, with no dead strip between them. '
+      + 'While a card is open the pointer may cross that seat\x27s own overhang to reach the card; another seat\x27s overhang or the placement '
+      + 'boxes close it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project chat 2026-12-31, with a picture of the rail and the area boxed in green', quote: 'the green is where i want the lobby rails to be interactable. the overhang is just visual. hovering that spot shouldnt procc the rail' },
+      { kind: 'code', ref: 'packages/ui/src/lobbyRailDocked.css (.lrv-hit); packages/ui/src/LobbyPanel.tsx (hitBoxOf, zoneFor)' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-31. Before it each slice\x27s whole rectangle took the pointer, the parts cut away round the gem and the Gold coin included, and so did the placement box. '
+      + 'Crossing the open seat\x27s own overhang to its card is ours (the runes on the card must stay reachable), not a separate owner ruling.',
+    example: 'Ann moves the pointer from the End Turn gem across the navy end of Soren\x27s slice: nothing opens. She reaches his Health number: his card opens.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailDockedClickThrough.test.ts', 'packages/ui/src/lobbyRailDockedModes.test.tsx'], lastVerifiedAt: '2026-12-31' },
   },
 ];

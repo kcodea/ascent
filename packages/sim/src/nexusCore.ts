@@ -35,7 +35,7 @@ export const coreShardCount = (core: CoreState): number => Object.values(core.sh
 export const coreAwake = (state: Pick<RunState, 'board'>, id: string): BoardCard | undefined => { const c = coreOnBoard(state); return c?.core!.awake.includes(id) ? c : undefined; };
 const pulseOf = (c: BoardCard): number => c.core!.pulse;
 
-export const newCore = (): CoreState => ({ pulse: 2, shards: {}, given: {}, bought: 0, awake: [] });
+export const newCore = (): CoreState => ({ pulse: 1, shards: {}, given: {}, bought: 0, awake: [] });
 
 /** A run saved before Shards had fixed numbers holds neither field: it plays on, with what its Shards gave so far already in its stats. */
 const whole = (core: CoreState): CoreState => { core.given ??= {}; core.bought ??= coreShardCount(core); return core; };
@@ -46,7 +46,8 @@ export function compileCore(state: RunState, card: BoardCard): void {
   const fx: EffectDef[] = [];
   const add = (on: EffectDef['on'], effect: EffectDef['do'], params: Record<string, number> = {}): void => { fx.push({ on, do: effect, params: { ...params, core: true } }); };
   const ember = core.given.shard_ember ?? 0, battle = core.given.shard_battle ?? 0;
-  if (ember) add('onDeath', 'deathrattleBuffAll', { attack: ember, health: ember });
+  if (ember) add('onDeath', 'deathrattleBuffTribe', // no tribe: every friendly minion, and the ones summoned later in the fight (R-AURA-03)
+    { attack: ember, health: ember });
   if (battle) add('onAttack', 'rallyBuffAll', { attack: battle, health: battle });
   if (core.awake.includes('giant')) add('startOfCombat', 'scGiveStatsToAdjacent');
   if (core.awake.includes('resonant')) add('passive', 'coreResonant');

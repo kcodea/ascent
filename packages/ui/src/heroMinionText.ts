@@ -82,7 +82,7 @@ function shardLine(id: string, core: CoreState): string {
   const n = core.shards[id] ?? 0, g = core.given?.[id] ?? 0;
   switch (id) {
     case 'shard_pulse': return `The Core gives **+${g}** more.`;
-    case 'shard_ember': return `**Echo:** give your minions **+${g}/+${g}**.`;
+    case 'shard_ember': return `**Echo:** give all friendly and summoned minions **+${g}/+${g}**.`;
     case 'shard_battle': return `**Rally:** give your minions **+${g}/+${g}**.`;
     case 'shard_mirror': return `Gave the minions next to it **+${g}/+${g}**.`;
     case 'shard_frothing': return `Got **${n}** ${s(n, 'Dwarven Ale')}.`;

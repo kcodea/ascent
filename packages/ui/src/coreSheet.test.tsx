@@ -23,7 +23,7 @@ const core = (o: Partial<CoreState> = {}): CoreState => ({ pulse: 3, shards: {},
 describe('what the Core says', () => {
   it('a socket says what all the Shards of its kind give, and an empty one how far off the Awakening is', () => {
     const c = core({ shards: { shard_ember: 2, shard_stone: 1 }, given: { shard_ember: 12, shard_stone: 3 } });
-    expect(socketTip('shard_ember', c)).toEqual({ title: '2 Ember Shards', text: '**Echo:** give your minions **+12/+12**.' });
+    expect(socketTip('shard_ember', c)).toEqual({ title: '2 Ember Shards', text: '**Echo:** give all friendly and summoned minions **+12/+12**.' });
     expect(socketTip('shard_stone', c)!.title).toBe('Stone Shard');
     expect(socketTip('', c)!.text).toBe('**3** more Shards and the Core awakens.');
     for (const d of CORE_SHARDS) {
@@ -50,7 +50,7 @@ describe('what the Core says', () => {
 it('a Shard prints the number your Shop Tier gives it, and Surge the Shards bought', () => {
   const at = (id: string, tier: number, shardsBought = 0): string => liveCardText(id, { shardsBought, tier, golden: false } as never).text;
   expect(at('shard_ember', 1)).toContain('**+1/+1**'); expect(at('shard_ember', 6)).toContain('**+10/+10**');
-  expect(at('shard_surge', 4, 7)).toContain('**+16/+16**');
+  expect(at('shard_surge', 4, 7)).toContain('**+32/+32**');
   for (const x of CORE_SHARDS) for (const t of [1, 3, 6, 7]) expect(at(x.id, t)).not.toMatch(/\{|undefined/);
 });
 
@@ -73,7 +73,7 @@ describe('the Shard sockets', () => {
     const view = { cardId: 'nexuscore', name: 'Core', tribe: 'neutral' as const, attack: 0, health: 2, keywords: [], text: '', tier: 1, core: core({ shards: { shard_ember: 2 }, given: { shard_ember: 4 } }) };
     const m = mount(<Card card={view as never} />), one = m.container.querySelector('.cshard')!, tip = (): string => document.querySelector('.cshard-pop')?.textContent ?? '';
     act(() => { one.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); });
-    expect(tip()).toContain('Echo: give your minions +4/+4');
+    expect(tip()).toContain('Echo: give all friendly and summoned minions +4/+4');
     act(() => { one.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })); });
     expect(tip()).toBe(''); m.unmount();
   });

@@ -9618,7 +9618,6 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   // ── ARENA-MIGRATED (Step 2): one body in arena.ts serves both phases.
   deathrattleBuffAll: (ctx, self, params) => {
     ARENA_EFFECTS.deathrattleBuffAll(shopArena(ctx.state, self), params);
-    if (isCore(self)) CORE_GIFT = { gift: 'echo' };
   },
 
   /** Deathrattle: buff all friends of `tribe` (+atk/+hp) — Grim / Mushy. A LIVING self is a member too:
@@ -9636,6 +9635,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
       return;
     }
     ARENA_EFFECTS.deathrattleBuffTribe(shopArena(ctx.state, self), params);
+    if (isCore(self)) CORE_GIFT = { gift: 'echo' };
   },
 
   /** Wick (Season 1) — a passive marker the fight reads (core `wick.ts`); nothing happens in the Shop. */

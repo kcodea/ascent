@@ -11,7 +11,7 @@ const shop = (...ids: string[]): { uid: string; cardId: string }[] => ids.map((i
 describe('the Shop goes up a Tier', () => {
   it('the Shards for sale whose number it raised, at the new number the card prints', () => {
     const s = shop('k_pouchpincher', 'shard_stone', 'shard_pulse', 'shard_surge', 'shard_battle');
-    expect(shardsRaised(s, s, 3, 4)).toEqual([{ uid: 's1', id: 'shard_stone', gain: '+8/+8' }, { uid: 's2', id: 'shard_pulse', gain: '+4' }, { uid: 's4', id: 'shard_battle', gain: '+7/+7' }]);
+    expect(shardsRaised(s, s, 3, 4)).toEqual([{ uid: 's1', id: 'shard_stone', gain: '+10/+10' }, { uid: 's2', id: 'shard_pulse', gain: '+5' }, { uid: 's4', id: 'shard_battle', gain: '+7/+7' }]);
   });
   it('nothing for a Shard that kept its number, one that has only just arrived, or a Tier that did not go up', () => {
     const s = shop('shard_mirror', 'shard_twin', 'shard_frothing');

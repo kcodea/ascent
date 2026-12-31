@@ -24,7 +24,7 @@ const buy = (s: RunState, id: string): RunState => reduce({ ...s, shop: [{ uid: 
 describe('the Core', () => {
   it('starts on the board as a 0/3, with a Shard in the first Shop', () => {
     const s = createRun(7, 'nexus') as RunState;
-    expect(s.board[0]).toMatchObject({ cardId: 'nexuscore', attack: 0, health: 3, core: { pulse: 2 } });
+    expect(s.board[0]).toMatchObject({ cardId: 'nexuscore', attack: 0, health: 3, core: { pulse: 1 } });
     for (let seed = 1; seed < 40; seed++) expect((createRun(seed, 'nexus') as RunState).shop.filter((o) => o.cardId.startsWith('shard_')), String(seed)).toHaveLength(1);
   });
   it('End of Turn: Attack left, Health right; only Shards raise it, never turns', () => {
@@ -50,6 +50,15 @@ describe('the Core', () => {
     const buffs = fight(s, foes(1, 0, 5000)).s.lastCombat!.events.filter((e) => e.type === 'buff' && 'attack' in e && e.attack === 9);
     const names = new Set(buffs.map((e) => (e as { target: string }).target));
     expect([...names].sort()).toEqual(['m0', 'm1', 'm2', 'm3']);
+  });
+  it('Ember Shard: its Echo reaches the minions summoned after the Core died, of any tribe (R-CORE-SHARDS-01)', () => {
+    const s = run([bag('z', { health: 900 })], core({ shards: { shard_ember: 1 }, given: { shard_ember: 9 } }, { attack: 0, health: 1, keywords: ['T'] }), [body('p', 'pack', { attack: 1, health: 3 })]);
+    const { events } = fight(s, foes(1, 5, 5000)).s.lastCombat!;
+    const died = events.findIndex((e) => e.type === 'death' && e.target === 'm1');
+    const late = events.flatMap((e, i) => (e.type === 'summon' && e.side === 'player' && died >= 0 && i > died ? [e.minion.uid] : []));
+    const got = events.filter((e) => e.type === 'buff' && e.source === 'm1' && e.attack === 9 && e.health === 9).map((e) => (e as { target: string }).target);
+    expect(late).toHaveLength(2);
+    expect(got.sort()).toEqual(['m0', 'm2', ...late].sort());
   });
   it('comes home from a fight with everything it held', () => {
     const s = run([], core({ pulse: 4, shards: { shard_ember: 1 }, given: { shard_ember: 6 } }), [bag('b')]);
@@ -155,19 +164,21 @@ describe('Shards', () => {
     n = buy({ ...n, tier: 6 } as RunState, 'shard_ember');
     expect(at(n, 'core').core).toMatchObject({ shards: { shard_ember: 2 }, given: { shard_ember: 11 } });
     expect(at(n, 'core').grantedEffects!.filter((e) => e.on === 'onDeath').map((e) => e.params!.attack)).toEqual([11]);
-    expect(shardNumber('shard_stone', 7)).toBe(14);
+    expect(shardNumber('shard_stone', 7)).toBe(20);
   });
-  it('Surge: +2/+2 for each Shard bought, itself included', () => {
+  it('Surge: +4/+4 for each Shard bought, itself included', () => {
     let n = { ...run([], core(), []), tier: 4 } as RunState;
     for (const id of ['shard_ember', 'shard_battle', 'shard_surge']) n = buy(n, id);
-    expect(stats(n, 'core')).toEqual([6, 12]);
+    expect(stats(n, 'core')).toEqual([12, 18]);
   });
   it('Pulse, Battle and the eight Awakenings\' own', () => {
     const go = (id: string, tier = 4): RunState => { const s = { ...run([bag('a')], core(), [bag('b')]), tier } as RunState; const prev = stampVaultkeeper(s); try { addShard(s, id); } finally { restoreVaultkeeper(prev); } return s; };
-    expect(at(go('shard_pulse'), 'core').core!.pulse).toBe(5);
+    expect(at(go('shard_pulse'), 'core').core!.pulse).toBe(6);
     expect(at(go('shard_battle'), 'core').keywords).toContain('RL');
     expect([stats(go('shard_mirror'), 'a'), stats(go('shard_mirror'), 'b')]).toEqual([[5, 5], [5, 5]]);
-    expect(stats(go('shard_giant'), 'core')).toEqual([15, 21]);
+    expect(stats(go('shard_giant'), 'core')).toEqual([20, 26]);
+    for (const t of [4, 5, 6]) expect(shardNumber('shard_giant', t), `Giant costs two Stones, Tier ${t}`).toBe(2 * shardNumber('shard_stone', t));
+    expect([1, 2, 3, 4, 5, 6].map((t) => shardNumber('shard_pulse', t))).toEqual([1, 2, 3, 5, 7, 9]);
     expect(ALE_IDS).toContain(go('shard_frothing').hand[0]!.cardId);
     expect(CARD_INDEX[go('shard_spellbound').hand[0]!.cardId]!.spell).toBe(true);
     const shopped = go('shard_hungry'), rubied = go('shard_tampered');

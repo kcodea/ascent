@@ -16,11 +16,11 @@ const shard = (id: string, name: string, cost: number, text: string, num?: reado
   ({ id: `shard_${id}`, name: `${name} Shard`, tier: 1, cost, text, num, ...more });
 /** An Awakening's Shard: one number up to Tier 3, then one for each Tier. */
 const late = (n: number, four: number, five: number, six: number): readonly number[] => [n, n, n, four, five, six];
-export const SURGE_PER = 2;
+export const SURGE_PER = 4;
 export const CORE_SHARDS: readonly CoreShard[] = [
-  shard('stone', 'Stone', 1, 'Give the Core **+{N}/+{N}**.', [3, 4, 6, 8, 10, 14]),
-  shard('pulse', 'Pulse', 1, 'The Core gives **+{N}** more.', [1, 2, 3, 4, 5, 6]),
-  shard('ember', 'Ember', 2, 'Give the Core "**Echo:** give your minions **+{N}/+{N}**".', [1, 2, 4, 6, 8, 10]),
+  shard('stone', 'Stone', 1, 'Give the Core **+{N}/+{N}**.', [3, 4, 6, 10, 15, 20]),
+  shard('pulse', 'Pulse', 1, 'The Core gives **+{N}** more.', [1, 2, 3, 5, 7, 9]),
+  shard('ember', 'Ember', 2, 'Give the Core "**Echo:** give all friendly and summoned minions **+{N}/+{N}**".', [1, 2, 4, 6, 8, 10]),
   shard('battle', 'Battle', 2, 'Give the Core "**Rally:** give your minions **+{N}/+{N}**".', [2, 3, 5, 7, 9, 12]),
   shard('surge', 'Surge', 2, `Give the Core **+{S}/+{S}** (**+${SURGE_PER}/+${SURGE_PER}** for each Shard bought this game).`, undefined, { tier: 4 }),
   // Each Awakening's own.
@@ -29,7 +29,7 @@ export const CORE_SHARDS: readonly CoreShard[] = [
   shard('spellbound', 'Spellbound', 1, 'Get a random Shop spell.', undefined, { awake: 'spellbound' }),
   shard('hungry', 'Hungry', 2, 'Minions in the Shop have **+{N}/+{N}** this game.', late(2, 3, 4, 5), { awake: 'hungry' }),
   shard('tampered', 'Tampered', 2, 'Your **Rubies** give **+{N}/+{N}** more this game.', late(1, 2, 2, 2), { awake: 'tampered' }),
-  shard('giant', 'Giant', 2, 'Give the Core **+{N}/+{N}**.', late(10, 15, 20, 25), { awake: 'giant' }),
+  shard('giant', 'Giant', 2, 'Give the Core **+{N}/+{N}**.', late(10, 20, 30, 40), { awake: 'giant' }),
   shard('twin', 'Twin', 2, '**Discover** a **Shard**. It is added twice.', undefined, { awake: 'twin' }),
   shard('resonant', 'Resonant', 2, 'Give a random friendly **Echo** minion **Rise**, or a random **Rally** minion **Flurry**.', undefined, { awake: 'resonant' }),
 ];

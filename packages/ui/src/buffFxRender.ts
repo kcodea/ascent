@@ -119,7 +119,7 @@ const OWN_EFFECT: ReadonlySet<string> = new Set([THANE_ID, GRIM_ID, RACHEL_ID]);
 export function tribeLookFor(cardId: string, o: { ancient?: AncientId; core?: CoreGift; shout?: unknown; fight?: unknown; arrived?: boolean } = {}): TribeLook | null {
   if (o.ancient || OWN_EFFECT.has(forkBaseId(cardId)) || (o.shout && cardId === CAPTAIN_ID) || shopSourceBuffDefFor(cardId)) return null;
   const look = buffLookOf(cardId, !o.fight, o.core);
-  return look === 'greenLights' && o.arrived ? null : look; // a Beast summoned after Armadiyo's Echo: his lights are long gone, it keeps the ribbon
+  return (look === 'greenLights' || look === 'coreEcho') && o.arrived ? null : look; // a Beast summoned after Armadiyo's Echo, or anything after the Core's: the lights are long gone, it keeps the ribbon
 }
 
 export function fireBuffFx(o: {

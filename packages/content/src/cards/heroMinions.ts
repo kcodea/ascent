@@ -55,7 +55,7 @@ export const HERO_MINIONS: readonly CardDef[] = [
     effects: [{ on: 'endOfTurn', do: 'corePulse' }],
     token: true,
     noGild: true,
-    text: '**End of Turn:** give minions to the left **+2** Attack and minions to the right **+2** Health.',
-    goldenText: '**End of Turn:** give minions to the left **+2** Attack and minions to the right **+2** Health.',
+    text: '**End of Turn:** give minions to the left **+1** Attack and minions to the right **+1** Health.',
+    goldenText: '**End of Turn:** give minions to the left **+1** Attack and minions to the right **+1** Health.',
   },
 ];

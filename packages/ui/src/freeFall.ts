@@ -3,9 +3,10 @@ import { shopActionEpoch, shopInputRapid } from './fx/actionPressure';
 import { shopFxLater } from './fx/shopFxQueue';
 import { hurryShop } from './fx/shopHurry';
 import { forgetLandingSpots, noteLandingSpot } from './landingSpot';
-import { playCoalesceDrift, warmCoalesceDrift } from './coalesceDrift';
+import { formPace } from './cardForm/formConfig';
+import { burnCopy, burnMs, type Clear } from './cardForm/formFx';
 import { fallLandMs, fallMotion, getFallConfig, poseTransform, REF_W, sampleTimes } from './freeFallMotion';
-import { rectToStage, toStage } from './stage';
+import { rectToStage, toScreen, toStage } from './stage';
 import { prefersReducedMotion } from './heroAttack/easing';
 
 /**
@@ -14,9 +15,9 @@ import { prefersReducedMotion } from './heroAttack/easing';
  *
  * The play itself counts the instant the card is let go. Only its PRESENTATION has a fall in it:
  *
- *   release     `armFall`: the plate burns off (`coalesceDrift.ts`) while the bare minion hangs
+ *   release     `armFall`: the plate burns away where it was let go (`cardForm/formFx.ts`) while the bare minion hangs and falls
  *   the commit  `startFall` (RowFlip, once the card is laid out in its slot): one baked transform animation on the real
- *               board card, one on its shadow, one on the light that rides it. Nothing runs per frame but the dust.
+ *               board card and one on its shadow. Nothing runs per frame but the light of the plate.
  *   touchdown   everything queued with `onTouchdown` runs on that frame: the landing dust, the thump, the voice
  *   on-play     `playMs` after release (its own clock, tuned apart from the landing): what the play set off, a Shout's burst,
  *               buffs, summons and offers, waits for it through `fallLeadMs`, `afterFall`, `onPlayed` and `useFallHold`
@@ -62,8 +63,8 @@ interface OnPlay { at: number; since: number; epoch: number; rapid: boolean; wai
 const plays = new Map<string, OnPlay>();
 /** Just dropped and not to be picked up yet, by uid: the timer that lets go of it. */
 const locks = new Map<string, number>();
-/** The light still on a minion after it landed, by uid (`endFallLight`). */
-const lights = new Map<string, () => void>();
+/** Told when a dropped minion is picked up while its plate's light still plays, by uid (`liftedOut`). */
+const lifts = new Map<string, () => void>();
 const watchers = new Set<() => void>();
 const now = (): number => performance.now();
 const tell = (): void => { for (const w of [...watchers]) w(); };
@@ -102,8 +103,10 @@ let fallOn = FREE_FALL_ON;
 const FAST_DROP_ON = false;
 let fastDropOn: boolean = FAST_DROP_ON;
 export function setFastDrop(on: boolean): void { fastDropOn = on; }
+/** How fast it plays: 1, unless a DEV panel slows it down to be looked at. */
+const fallRate = (): number => getFallConfig().speed * formPace();
 export const freeFallOn = (): boolean => fallOn;
-export function setFreeFallOn(on: boolean): void { fallOn = on; if (on) warmCoalesceDrift(); }
+export function setFreeFallOn(on: boolean): void { fallOn = on; }
 
 /**
  * A minion was let go over the board: from here until it lands it is falling. Call BEFORE the play is dispatched (its
@@ -116,7 +119,7 @@ export function armFall(uid: string, held: HeldMinion): boolean {
   land(uid);
   setOff(uid);
   const rapid = fastDropOn && shopInputRapid();
-  const landsIn = fallLandMs(rapid) / getFallConfig().speed;
+  const landsIn = fallLandMs(rapid) / fallRate();
   falls.set(uid, {
     held, rapid, waiting: [],
     shell: !rapid && held.plate && held.el ? plateShell(held.el) : null,
@@ -144,7 +147,7 @@ export function onTouchdown(uid: string, fn: () => void): void {
 function startPlayClock(uid: string): void {
   const p = plays.get(uid);
   if (!p) return;
-  const F = getFallConfig(), ms = (p.rapid ? fallLandMs(true) : F.playMs) / F.speed;
+  const F = getFallConfig(), ms = (p.rapid ? fallLandMs(true) : F.playMs) / fallRate();
   window.clearTimeout(p.timer);
   p.at = now() + ms;
   p.timer = window.setTimeout(() => setOff(uid), ms);
@@ -152,7 +155,7 @@ function startPlayClock(uid: string): void {
 
 /** (Re)start the wait before it can be picked up again: `grabMs` from now, or the landing in a fast drop. */
 function startGrabClock(uid: string, card?: HTMLElement): void {
-  const F = getFallConfig(), ms = (falls.get(uid)?.rapid ? fallLandMs(true) : F.grabMs) / F.speed;
+  const F = getFallConfig(), ms = (falls.get(uid)?.rapid ? fallLandMs(true) : F.grabMs) / fallRate();
   window.clearTimeout(locks.get(uid));
   if (ms <= 0) { letGrab(uid); return; }
   card?.setAttribute('data-nograb', '');
@@ -227,7 +230,7 @@ let lastPlay: OnPlay | null = null;
 export function replayLastFall(): boolean {
   const card = last && document.querySelector<HTMLElement>(`[data-zone="warband"] .row .card[data-uid="${last.uid}"]`);
   if (!last || !card || falls.size > 0) return false;
-  const { uid, fall } = last, landsIn = fallLandMs(fall.rapid) / getFallConfig().speed;
+  const { uid, fall } = last, landsIn = fallLandMs(fall.rapid) / fallRate();
   falls.set(uid, { ...fall, shell: fall.shell?.cloneNode(true) as HTMLElement ?? null, backstop: window.setTimeout(() => land(uid), landsIn + 400) });
   if (lastPlay) { plays.set(uid, { ...lastPlay, epoch: -1, waiting: [...lastPlay.waiting, ...lastPlay.again], timer: 0 }); startPlayClock(uid); }
   return startFall(uid, card);
@@ -236,15 +239,18 @@ export function replayLastFall(): boolean {
 /** The play's card never reached the board (it was merged or destroyed in the same action): land it at once. */
 export function abandonFall(uid: string): void { land(uid); setOff(uid); letGrab(uid); }
 
-/** Put out the light still on a minion: light travels with its minion. */
-function endFallLight(uid: string): void { lights.get(uid)?.(); }
+/** The minion the light of its plate stays clear of is somewhere else now. The light plays on to its end (Mike 2026-12-31: "this should always play
+ *  in full no matter what comes after"), and closes over the gap it left. */
+function liftedOut(uid: string): void { lifts.get(uid)?.(); }
+/** How long it takes to close over it, ms. */
+const CLOSE_MS = 140;
 
 /**
  * It was picked up again. Whatever its play has not shown yet goes off NOW (owner 2026-12-30: "the effects should go off the
  * moment it is grabbed"): its landing sounds if it was still in the air, and its on-play effects, however long they had left.
  */
 export function grabbed(uid: string): void {
-  endFallLight(uid);
+  liftedOut(uid);
   land(uid);
   const p = plays.get(uid), left = p ? p.at - now() : 0;
   setOff(uid);
@@ -281,7 +287,7 @@ export function startFall(uid: string, card: HTMLElement): boolean {
   const x0 = a.x - s.x - (b.x - s.x) * scale, y0 = a.y - s.y - (b.y - s.y) * scale;
   const landMs = fallLandMs(f.rapid, (Math.hypot(x0, y0) * REF_W) / W);
   const at = fallMotion({ x: x0, y: y0, scale, vx: toStage(f.held.vx), vy: toStage(f.held.vy), cardW: W, rapid: f.rapid, grip: f.held.grip ?? 1 });
-  const F = getFallConfig(), rate = F.speed;
+  const F = getFallConfig(), rate = fallRate();
   const paced = (a: Animation): Animation => { if (rate !== 1) a.playbackRate = rate; return a; };
   const poses = sampleTimes(landMs).map(at), end = landMs + F.pressMs;
   const body = poses.map((p) => ({ transform: poseTransform(p, W) }));
@@ -307,7 +313,7 @@ export function startFall(uid: string, card: HTMLElement): boolean {
     return { offset: t / (landMs + 90), opacity: fade * (0.75 - 0.25 * p.z), transform: `translate(${p.x - far * 0.75}px, ${p.y + far * 0.8}px) scale(${1.18 - 0.18 * p.z})` };
   }), { duration: landMs + 90, fill: 'both' }));
 
-  let stopLight: (() => void) | null = null;
+  let lifted = false, liftedAt = -1;
   if (!f.rapid && f.held.plate) {
     const drift = box('fall-drift', 0, 0, 0, 0);
     const c = rectToStage(f.held.card), p = rectToStage(f.held.plate);
@@ -323,15 +329,19 @@ export function startFall(uid: string, card: HTMLElement): boolean {
       // Its words and its blue "let go" glow go first, so no line of text hangs in the air.
       for (const el of f.shell.querySelectorAll<HTMLElement>('.drawer > :not(.plate-frame), .plate-tribe, .plateglow')) el.animate([{}, { opacity: 0 }], { duration: 70, easing: 'ease-in-out', fill: 'both' });
     }
-    // It shrinks about the minion's own middle, so the two stay together.
-    drift.style.transformOrigin = `${a.x - rowBox.left}px ${a.y - rowBox.top}px`;
-    paced(drift.animate(poses.map((q) => ({ transform: `translate(${q.driftX}px, ${q.driftY}px) scale(${q.ease})` })), { duration: landMs, fill: 'both' }));
-    const ride = box('fall-ride', seatL, seatT, W, seat.height);
-    paced(ride.animate(body, { duration: landMs, fill: 'both' }));
-    stopLight = playCoalesceDrift({
-      plate, over: drift, ride, rideW: W, gone: F.hangMs + 55, speed: rate,
-      plateBox: { left: p.left - rowBox.left, top: p.top - rowBox.top, width: p.width, height: p.height },
-    });
+    // It stays where it was let go and burns there, swelling about its own middle, while the minion drops out of it.
+    drift.style.transformOrigin = `${p.left + p.width / 2 - rowBox.left}px ${p.top + p.height / 2 - rowBox.top}px`;
+    // Its light is drawn over the table, so it stays out of the minion, wherever that is by now: three circles down its oval.
+    const mx = b.x - s.x, my = b.y - s.y, clear = (ms: number): Clear[] => {
+      if (lifted && liftedAt < 0) liftedAt = ms;
+      const left = lifted ? 1 - (ms - liftedAt) / CLOSE_MS : 1;
+      if (left <= 0) return [];
+      const q = at(Math.min(ms * F.speed, end)), z = q.scale * W / 142, y = s.y + q.y + my * q.scale;
+      return [-21, 0, 21].map((d) => ({ x: toScreen(s.x + q.x + mx * q.scale), y: toScreen(y + d * z), r: toScreen(86 * z * left) }));
+    };
+    const shell = f.shell;
+    // On the next frame, once the page is laid out again: reading it now would do that work twice.
+    if (shell) requestAnimationFrame(() => { burnCopy(shell, drift, 'drop', { clear }); });
   }
   row.appendChild(layer);
   row.setAttribute('data-fallrow', '');
@@ -341,22 +351,17 @@ export function startFall(uid: string, card: HTMLElement): boolean {
   startGrabClock(uid, card);
   noteLandingSpot(uid, { x: seatAt.left + seatAt.width / 2, y: seatAt.top + seatAt.height / 2, fx: frameAt.left + frameAt.width / 2, fy: frameAt.top + frameAt.height / 2 }, F.playMs / rate);
 
-  let down = false, timer = 0;
-  const putOut = (): void => {
-    window.clearTimeout(timer);
-    if (lights.get(uid) === putOut) lights.delete(uid);
-    stopLight?.();
-    layer.remove();
-  };
-  endFallLight(uid);
-  lights.set(uid, putOut);
+  let down = false;
+  const begun = now(), lift = (): void => { lifted = true; shadow.remove(); };
+  lifts.set(uid, lift);
   const touchdown = (): void => {
     if (down) return;
     down = true;
     card.removeAttribute('data-falling');
     layer.setAttribute('data-down', '');
     if (!row.querySelector('[data-falling]')) row.removeAttribute('data-fallrow');
-    timer = window.setTimeout(putOut, Math.max(F.pressMs, stopLight ? F.hangMs + 55 + 235 - landMs : 0) / rate);
+    // The plate in it burns first, however early this came. Its light is not in it, and outlives it.
+    window.setTimeout(() => { if (lifts.get(uid) === lift) lifts.delete(uid); layer.remove(); }, Math.max(F.pressMs / rate, burnMs('drop') + 60 - (now() - begun)));
     if (card.isConnected) {
       // THE PRESS, added on top of wherever the card rests. A card picked up behind this one may have opened a gap while
       // it fell: it lands in its old place and then makes room, instead of jumping to it.
@@ -373,16 +378,11 @@ export function startFall(uid: string, card: HTMLElement): boolean {
   return true;
 }
 
-if (FREE_FALL_ON && typeof window !== 'undefined') {
-  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
-  if (idle) idle(() => warmCoalesceDrift()); else window.setTimeout(() => warmCoalesceDrift(), 500);
-}
-
 /** Forget every fall without landing it (tests). */
 export function resetFallsForTests(): void {
   for (const f of falls.values()) window.clearTimeout(f.backstop);
   for (const p of plays.values()) window.clearTimeout(p.timer);
   for (const t of locks.values()) window.clearTimeout(t);
-  falls.clear(); lights.clear(); plays.clear(); locks.clear();
+  falls.clear(); lifts.clear(); plays.clear(); locks.clear();
   forgetLandingSpots();
 }

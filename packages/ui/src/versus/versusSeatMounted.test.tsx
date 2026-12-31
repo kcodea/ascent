@@ -18,8 +18,7 @@ import { act } from 'react';
 vi.hoisted(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']; });
 const backend = vi.hoisted(() => ({ records: [] as unknown[] }));
 vi.mock('../fx/playDef', async (orig) => ({ ...(await orig<typeof import('../fx/playDef')>()), playDef: () => null }));
-vi.mock('../plateCoalesce', async (orig) => ({ ...(await orig<typeof import('../plateCoalesce')>()), playPlateCoalesce: () => undefined }));
-vi.mock('../plateDissolve', async (orig) => ({ ...(await orig<typeof import('../plateDissolve')>()), playPlateDissolve: () => undefined }));
+vi.mock('../cardForm/formFx', async (orig) => ({ ...(await orig<typeof import('../cardForm/formFx')>()), formCard: () => undefined, burnPlace: () => () => undefined }));
 vi.mock('../remoteBoards', async (orig) => {
   const real = await orig<typeof import('../remoteBoards')>();
   const query = () => { const q = { select: () => q, in: () => q, eq: () => q, or: () => q, limit: () => Promise.resolve({ data: [], error: null }) }; return q; };

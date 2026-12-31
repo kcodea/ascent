@@ -12,7 +12,7 @@ import { expectCard } from './aleFist/fistFx';
 import { aleKeyAt } from './aleFist/fistPlan';
 import { expectPick } from './pickyChoice/pickyFx';
 import { isPickAt, pickKey } from './pickyChoice/pickyPlan';
-import { playPlateCoalesce } from './plateCoalesce';
+import { formCard } from './cardForm/formFx';
 import {
   EMPTY_START_HAND, oppHandBackSrc, oppHandFan, oppHandSignature, oppStartHand, opponentHandCards,
   type OppHandCard, type OppStartHand,
@@ -175,7 +175,7 @@ export const OpponentHand = memo(function OpponentHand({ events, through, summon
       const ale = at >= 0 ? aleKeyAt(events, at) : undefined;
       if (ale && expectCard(ale, el, useGame.getState().combatSpeed)) continue;
       if (n++ < COALESCE_PER_COMMIT) {
-        playPlateCoalesce(el);
+        formCard(el);
       } else el.classList.add('ohpop');
     }
   }, [cards, shown, events, active, foe?.seat]);

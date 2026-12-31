@@ -3,6 +3,7 @@
  * cards and buttons, and in front of them; the thing it plays on moves with `scale` and `translate` alone, and what lies behind a clear
  * ring or bubble is bent by the glass lens (`glassLens.ts`), where the browser can do that. A card's effect goes wherever its card goes.
  */
+import { burnCopy, onTable } from '../cardForm/formFx';
 import { cardCentre, frameBox } from '../shardStream/cardCut';
 import { CardFollow } from '../cardFollow';
 import { unitSelector } from '../fx/combatAnchors';
@@ -420,15 +421,15 @@ export function holdSold(): LookEnd | null {
   const f = card ? frameBox(card) : null;
   return drag && f ? { ...cardCentre(f), still: { k: f.w / SKETCH_CARD, el: copyHeld(drag) } } : null;
 }
-/** The spell card let go at `at` with no target, plate and all, for `spell-light` to play on. Taken before the cast. */
+/** The spell card let go at `at` with no target, plate and all, to burn away (`playSpent`). Taken before the cast. */
 export function holdSpent(at: { x: number; y: number }): LookEnd | null {
   const drag = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>(LIVE_DRAG), plate = drag?.querySelector<HTMLImageElement>('.cardplate'), r = plate?.getBoundingClientRect();
   if (!drag || !plate || !r || !(r.height > 0)) return null;
   const el = copyHeld(drag);
-  dress(el, plate);
+  dress(el);
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, still: { k: r.height / (2 * SPENT[1]), el, half: SPENT, light: '.cardplate', pivot: at } };
 }
-/** The option of a Choose One the player picked, to turn to light in the same way. Its look comes from the dialog it stands in, so the copy keeps
+/** The option of a Choose One the player picked, to burn away in the same way. Its look comes from the dialog it stands in, so the copy keeps
  *  every box it was in, emptied (`display: contents`), and is then laid exactly over the original. Taken before the pick has closed the dialog. */
 export function holdChosen(card: Element | null): LookEnd | null {
   const was = card?.querySelector<HTMLImageElement>('.cardplate'), r = was?.getBoundingClientRect(), host = typeof document === 'undefined' ? null : stageHost();
@@ -450,27 +451,27 @@ export function holdChosen(card: Element | null): LookEnd | null {
   for (const n of [copy, ...copy.querySelectorAll('*')]) for (const a of ['data-uid', 'data-ping', 'data-pick-sfx', 'role', 'tabindex']) n.removeAttribute(a);
   lay.append(copy);
   el.append(lay);
-  dress(el, was);
+  dress(el);
   host.append(el);
   const now = el.querySelector('.cardplate')?.getBoundingClientRect(), k = now && now.width > 0 ? r.width / now.width : 0;
   if (now && k > 0) lay.style.transform = `translate(${xToStage(r.left) - k * xToStage(now.left)}px, ${yToStage(r.top) - k * yToStage(now.top)}px) scale(${k})`;
   el.remove();
   return k > 0 ? { ...at, still: { k: r.height / (2 * SPENT[1]), el, half: SPENT, light: '.cardplate', less: Math.min(1, (2 * SPENT[1] * boardScale()) / r.height), pivot: at } } : null;
 }
-/** What a spell card's copy needs before its light: nothing standing on it, and the light's picture painted (the copy's own may not be loaded yet). */
-function dress(el: HTMLElement, plate: HTMLImageElement): void {
-  warmLight(plate, LOOKS['spell-light'].c);
+/** What a spell card's copy needs before it burns: nothing standing on its light. */
+function dress(el: HTMLElement): void {
   el.querySelector('.plate-tribe')?.remove(); // its words would stand on the light
   const badge = el.querySelector<HTMLElement>('.tierbadge');
   if (badge) badge.style.zIndex = '3'; // under the light, like the rest of the card
 }
-/** Put the copy where the card was and start `play` in the next frame, once the page is laid out again: reading it now would do that work twice.
- *  `play` gets what to call when it is over, and says whether it plays. */
-export function playSpent(spent: LookEnd, play: (onDone: () => void) => boolean): () => void {
-  const el = spent.still!.el;
-  stageHost().appendChild(el);
-  const frame = requestAnimationFrame(() => { if (!play(() => el.remove())) el.remove(); });
-  return () => { cancelAnimationFrame(frame); el.remove(); };
+/** Put the copy where the card was and burn it away (R-FX-COALESCE-01), from the next frame, once the page is laid out again: reading it now
+ *  would do that work twice. */
+export function playSpent(spent: LookEnd): () => void {
+  const el = spent.still!.el, root = onTable(el, spent), card = el.querySelector('.cardplate')?.closest<HTMLElement>('.card') ?? el;
+  let stop = (): void => root.remove();
+  stageHost().appendChild(root);
+  const frame = requestAnimationFrame(() => { stop = burnCopy(card, root, 'cast'); });
+  return () => { cancelAnimationFrame(frame); stop(); };
 }
 /** Sell it: the copy turns to light and is gone. Without a copy (a watched sale) the coins fly from the place alone. */
 export function playSold(sold: LookEnd | null | undefined, at: { x: number; y: number }): void {

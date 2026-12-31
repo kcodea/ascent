@@ -16,8 +16,6 @@ import type { TunerControl, TunerSpec, TunerUnit } from '../tunerSchema';
  */
 type Key = keyof DuosPassConfig;
 const ROWS: [Key, string, TunerUnit | undefined, string, string][] = [
-  ['sendFadeMs', 'Card fade', 'ms', 'How long the card you let go of takes to fade while its plate dissolves.', 'Sending'],
-  ['sendFadeScale', 'Card shrink', '×', 'How small it gets as it fades.', 'Sending'],
   ['streamDelay', 'Stream leaves at', 'ms', 'When the stream leaves the dissolving card, after you let go.', 'Sending'],
   ['streamFromY', 'Stream starts above', '×', 'How far above the card centre the stream starts, as a share of the plate height.', 'Sending'],
   ['sendSpeed', 'Stream speed', '×', "The send stream's speed (1 = as approved).", 'Sending'],

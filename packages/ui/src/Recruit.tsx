@@ -288,11 +288,10 @@ import { useOnLoanFx } from './useOnLoanFx';
 import { getAimFxConfig } from './aimFxConfig';
 import { getInfuseFxConfig } from './infuseFxConfig';
 import { playShardStream, SHARD } from './shardStream/shardFx';
-import { playPlateDissolve } from './plateDissolve';
+import { burnHeld, burnPlace, formCard, holdCard } from './cardForm/formFx';
 import { abandonFall, afterFall, armFall, fallLeadMs, grabbed, gripOf, isFalling, isGrabLocked, minionFrameRect, onTouchdown, restingRect, startFall, useFallHold, type HeldMinion } from './freeFall';
 import { releaseVelocity } from './freeFallMotion';
-import { mergeWhisperFade, planWhisperDissipate, WHISPER_DISSIPATE_MS, WHISPER_DISSIPATE_FX, type WhisperFadeItem } from './whisperDissipate';
-import { playPlateCoalesce } from './plateCoalesce';
+import { mergeWhisperFade, planWhisperDissipate, WHISPER_DISSIPATE_MS, type WhisperFadeItem } from './whisperDissipate';
 /* THE LASSO BEAM (owner ask 2026-09-22). Stealing a Shop minion throws the owner-authored `lasso` def from
    wherever the steal came FROM — the spell's drop point, Rope Wrangler's medallion, the Equipment slot, the
    rune badge — to the offer it takes, and the card only leaves the Shop (and only reaches the hand) when the
@@ -309,10 +308,11 @@ import { SHOCK_HIT } from './moveFx/gearLooks';
 import { AncientOfferOverlay } from './ancients/AncientOffer';
 import { awakeningWaits, useAwakeningHoldsForge } from './ancients/awakeningLeadsForge';
 import { pickInScene, useForgeBreak, useForgeBusy, useForgeStage } from './runeforgeBreak/useForgeBreak';
+import { braidGoldMs, braidHoldMs, clearBraids } from './gildBraid/braidFx';
 import { playGildTrail } from './gildTrail';
 import { commitSlidePlan, warbandSlide } from './rowSlides';
-import { resolveGildSources, snapshotGildCandidates, type GildSnap, type Pt } from './gildTrailSources';
-import { slideHome } from './rowSlide';
+import { freshGilds, gildSets, snapshotGildCandidates, type GildCopy, type GildSnap, type GildSource, type Pt } from './gildTrailSources';
+import { holdSlides, slideHome } from './rowSlide';
 import { playBuySlide, type BuyFrom } from './buySlide';
 import { clearHandSummonFx, isHandSummonInFlight, launchHandSummonFlights, playerGrantUidsOf, setPlayerGrantUids, shopHandSummonFlights } from './handSummonFx';
 import { fireBuffFx, playRuneBuffTrail, playRuneBuffUnit, tribeLookFor } from './buffFxRender';
@@ -619,13 +619,25 @@ function gildNeedOf(run: RunState, cardId: string): number {
   return gildCopiesNeeded(run, cardId); // the sim's rule: reads the WIELDED power (R-HERO-POWER-REPLACED-01)
 }
 
-/** A hand or warband card's on-screen centre, for the gild's trail sources — null when it isn't laid out. */
-function measureGildCentre(uid: string): Pt | null {
+/** A hand or warband card as it stands on screen, for the gild's sources (its node too: a copy of it stands there until it turns to
+ *  light, R-FX-TRIPLE-BRAID-01). Null when it isn't laid out. */
+function measureGildCopy(uid: string): GildSource | null {
   const el = document.querySelector<HTMLElement>(
     `[data-zone="hand"] .card[data-uid="${uid}"], [data-zone="warband"] .row .card[data-uid="${uid}"]`,
   );
+  return el ? gildCopyOf(el, el.closest('[data-zone="hand"]') !== null) : null;
+}
+function gildCopyOf(el: HTMLElement | null | undefined, hand = false): GildSource | null {
   const r = el?.getBoundingClientRect();
-  return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+  return el && r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2, el, hand, w: r.width, h: r.height } : null;
+}
+/** Where a copy starts from when nobody saw it (an effect made it, and the triple used it up in the same action): the end of the warband's
+ *  row, where it would have come to stand (R-FX-TRIPLE-BRAID-01). Never the middle of the screen. */
+function gildUnseenAt(): Pt {
+  const row = document.querySelectorAll<HTMLElement>(FLIP_SEL_WARBAND), r = row[row.length - 1]?.getBoundingClientRect();
+  if (r && r.width > 0) return { x: Math.min(window.innerWidth * 0.8, r.right + r.width / 2), y: r.top + r.height / 2 };
+  const z = document.querySelector('[data-zone="warband"]')?.getBoundingClientRect();
+  return z && z.width > 0 ? { x: z.left + z.width / 2, y: z.top + z.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight * 0.58 };
 }
 
 // SANDBOX ONLY: excludes the pinned-opponent cards (`sbfoe-N`, rendered in the tavern row when
@@ -2064,6 +2076,8 @@ export function Recruit() {
     if (b && t) playSwap(b, t, run.swapFxBy === 'hero' ? 'holy' : 'rift');
   }, [run.swapFxSeq, run.swapFxBoardUid, run.swapFxShopUid, run.swapFxBy]);
   useEffect(() => clearSwaps, [run.phase]);
+  useEffect(() => clearBraids, [run.phase]); // a triple still coming together is simply in the hand (R-FX-TRIPLE-BRAID-01)
+  const onDiscoverPicked = useCallback((cardId: string | undefined, at: GildSource | null): void => { gildCopyRef.current = cardId && at ? { cardId, at } : null; }, []);
   /** A card an Ale gave that a triple used up in the same commit: which one, and where its fist lands. */
   const aleGildFrom = (ales: readonly AleRecruitFx[], onScreen: readonly BoardCard[]): { uid: string; at: { x: number; y: number } } | null => {
     for (const r of ales) {
@@ -2548,6 +2562,11 @@ export function Recruit() {
   /** Where each would-be triple copy stood on the LAST commit — the gild's trails start there, because the sim
    *  consumes the copies inside the commit that reports the triple (see `gildTrailSources.ts`). */
   const gildSnapRef = useSwapRef<Map<string, GildSnap>>(new Map(), swapped);
+  /** The copy the player has just let go of or picked, if it finished a triple: it was made and used up in one action, so it was never in
+   *  a row. Set before the dispatch, read by the gild in the commit it makes. */
+  const gildCopyRef = useSwapRef<GildCopy | null>(null, swapped);
+  /** How long this commit's rows wait for the copies of a triple still standing in them (the hand's glide reads it once). */
+  const gildHoldMsRef = useRef(0);
   /* Set at the `buy` dispatch: a bought card was already visible in the tavern, so it is acquired rather
      than conjured. It gets its own shop→hand slide (`buySlide`) instead of the arcane coalesce, so this
      carries the release point the slide starts from (owner ruling 2026-07-22).
@@ -2724,7 +2743,7 @@ export function Recruit() {
   /* A TRIPLE MADE AT START OF TURN (R-SOT-GILD-01, `turnStartGild.ts`): its golden card stays out of its row and its gild
      is parked until the Shop is in front of the player (the wipe at rest, the Start-of-Turn beats done, no offer such as
      the Runeforge covering it). Parked during render, below the wipe state, so no frame paints the golden early. */
-  const [gildHold, setGildHold] = useSwapState<HeldGild | null>(null, swapped);
+  const [gildHold, setGildHold] = useSwapState<readonly HeldGild[] | null>(null, swapped);
   const [gildTriplesSeen, setGildTriplesSeen] = useSwapState(run.triplesMade ?? 0, swapped);
   // QUEST (minion keyword): the Shop's Quest stamps. EVERY stamp is its own live entry (round 8, owner 2026-11-30: rapid
   // play completed Quests close together and the second one used to cancel the first's evolve and release its reward
@@ -2790,7 +2809,7 @@ export function Recruit() {
       if (buff) for (const o of run.shop) holdStat(o.uid, buff, { origin: 'cue', startAt: QUEST_REWARD_AT_MS, keepUnderRapidInput: true });
     }
   }, [questLive, run.shop]);
-  const handHeldBack = (uid: string): boolean => !!gambleHold?.includes(uid) || lassoHolds.hand.has(uid) || !!sotHolds.hand?.has(uid) || questRewardHeld.hand.has(uid) || gildHold?.uid === uid;
+  const handHeldBack = (uid: string): boolean => !!gambleHold?.includes(uid) || lassoHolds.hand.has(uid) || !!sotHolds.hand?.has(uid) || questRewardHeld.hand.has(uid) || !!gildHold?.some((g) => g.uid === uid);
   const gambleHand = gambleHold || lassoHolds.hand.size || sotHolds.hand?.size || gildHold || questRewardHeld.hand.size ? handShown.filter((c) => !handHeldBack(c.uid)) : handShown;
   /* WHISPER DISSIPATE (owner 2026-10-14, `whisperDissipate.ts`). On End Turn every unused Whisper plays its drift-and-fade
      in the hand row while the End-of-Turn beats and the combat transition run (never delaying them). The commit removes
@@ -3109,18 +3128,10 @@ export function Recruit() {
     if ((run.triplesMade ?? 0) > gildTriplesSeen && gildMustWait(run.phase, wipe)) {
       const prevHand = prevHandUidsRef.current!, prevBoard = prevBoardUidsRef.current!;
       const onScreen = [...run.hand, ...run.board];
-      const gold = onScreen.find((c) => c.golden && !prevHand.has(c.uid) && !prevBoard.has(c.uid));
-      if (gold) {
-        const sources = resolveGildSources({
-          prev: gildSnapRef.current,
-          present: new Set(onScreen.map((c) => c.uid)),
-          cardId: gold.cardId,
-          need: gildNeedOf(run, gold.cardId),
-          bought: null,
-          fallback: { x: window.innerWidth / 2, y: window.innerHeight * 0.46 },
-        });
-        setGildHold({ uid: gold.uid, sources });
-      }
+      const golds = freshGilds({ onScreen, before: (uid) => prevHand.has(uid) || prevBoard.has(uid), made: (run.triplesMade ?? 0) - gildTriplesSeen, prev: gildSnapRef.current });
+      // The copies' own rows are long gone by the time it plays, so only where they stood is kept: they are lights from the start.
+      if (golds.length) setGildHold(gildSets({ golds, prev: gildSnapRef.current, onScreen, need: (id) => gildNeedOf(run, id), copies: [], unseen: { x: window.innerWidth / 2, y: window.innerHeight * 0.58 } })
+        .map((g) => ({ uid: g.uid, sources: g.sources.map(({ x, y }) => ({ x, y })) })));
     }
   }
   // Every duration, the easing, the shape and the edge come from the Screen wipe tuner (screenWipeConfig.ts;
@@ -3429,7 +3440,7 @@ export function Recruit() {
     power: !!run.powerOffer, powerMin,
     chooseOne: !!run.chooseOne, scouting: (run.scoutedNextOpponent?.length ?? 0) > 0, ancientOffer: (run.ancients?.offer?.length ?? 0) > 0, ancientMin,
   });
-  const gildPlayRef = useSwapRef<HeldGild | null>(null, swapped);
+  const gildPlayRef = useSwapRef<readonly HeldGild[] | null>(null, swapped);
   useEffect(() => {
     if (!gildHold) return undefined;
     if (run.phase !== 'recruit') { setGildHold(null); return undefined; }
@@ -3438,13 +3449,16 @@ export function Recruit() {
     return () => window.clearTimeout(t);
   }, [gildHold, run.phase, wipe, sotPlaying, gildOfferCovering]);
   useLayoutEffect(() => {
-    const g = gildPlayRef.current;
-    if (!g || gildHold) return;
+    const held = gildPlayRef.current;
+    if (!held || gildHold) return;
     gildPlayRef.current = null;
-    const el = document.querySelector<HTMLElement>(`.row .card[data-uid="${CSS.escape(g.uid)}"]`);
-    if (!el) return; // sold, or the Shop left, before it formed: nothing to show
-    sfx.triple();
-    playGildTrail(g.sources, el, g.uid);
+    let n = 0;
+    for (const g of held) {
+      const el = document.querySelector<HTMLElement>(`.row .card[data-uid="${CSS.escape(g.uid)}"]`);
+      if (!el) continue; // sold, or the Shop left, before it formed: nothing to show
+      if (n === 0) sfx.triple();
+      playGildTrail(g.sources, el, n++);
+    }
   }, [gildHold]);
   /**
    * DEV handle so the ceremony can be replayed without reaching a rune wave — the same shape as
@@ -4583,8 +4597,9 @@ export function Recruit() {
   useLayoutEffect(() => {
     const prevHand = prevHandUidsRef.current!; // seeded at render (the ??= above) — never null in effects
     const prevBoard = prevBoardUidsRef.current!;
-    const tripled = (run.triplesMade ?? 0) > prevTriplesRef.current;
-    const bought = buyPendingRef.current;
+    const made = (run.triplesMade ?? 0) - prevTriplesRef.current, tripled = made > 0;
+    const bought = buyPendingRef.current, picked = gildCopyRef.current;
+    gildCopyRef.current = null;
     prevTriplesRef.current = run.triplesMade ?? 0;
     buyPendingRef.current = null;
     const granted = grantPlayedRef.current;
@@ -4611,36 +4626,38 @@ export function Recruit() {
        claim a card. The new gilded card is normally in hand, but lands on the BOARD when the hand is full,
        so both are searched.
 
-       Each consumed copy throws a golden trail from where it stood into the new card (owner redesign
-       2026-09-24). How MANY copies comes from the SIM'S OWN RULE — two-copy gilds (the Twin-Gilding rune OR
-       Midas) mirror `need` at reducer.ts (`runeTwinGilding || midasTouch`) — never from counting the uids
-       that vanished: a third copy you BUY is minted and consumed inside one commit, so it never shows up as
-       "gone" (owner report 2026-07-23). `resolveGildSources` launches that one from the buy's release point. */
+       Each copy turns into a light where it stood, and the lights braid into the new card (R-FX-TRIPLE-BRAID-01).
+       How MANY copies comes from the SIM'S OWN RULE — two-copy gilds (the Twin-Gilding rune OR Midas) mirror `need`
+       at reducer.ts (`runeTwinGilding || midasTouch`) — never from counting the uids that vanished: a third copy you
+       BUY or Discover is minted and consumed inside one commit, so it never shows up as "gone" (owner report
+       2026-07-23). It leaves from where you let go of it or picked it. EVERY set one action finished plays. */
+    let rewardAfter = 0; // a Triple Reward the same action gave comes after its triples (R-FX-TRIPLE-FIRST-01)
     const onScreen = [...run.hand, ...run.board];
     // A triple parked for the Shop (R-SOT-GILD-01) plays from the release below, not here.
     if (tripled && run.phase === 'recruit' && !gildHold) {
-      const gold = onScreen.find((c) => c.golden && !prevHand.has(c.uid) && !prevBoard.has(c.uid));
-      const el = gold ? document.querySelector<HTMLElement>(`.row .card[data-uid="${gold.uid}"]`) : null;
-      if (gold && el) {
-        const sources = resolveGildSources({
-          prev: gildSnapRef.current,
-          present: new Set(onScreen.map((c) => c.uid)),
-          cardId: gold.cardId,
-          need: gildNeedOf(run, gold.cardId),
-          bought: bought
-            ? { uid: bought.uid, at: { x: bought.from.x + bought.from.w / 2, y: bought.from.y + bought.from.h / 2 } }
-            // …or the one an Ale gave, minted and used up in the same commit: it leaves from under the fist.
-            : aleGildFrom(ales, onScreen),
-          fallback: { x: window.innerWidth / 2, y: window.innerHeight * 0.46 },
-        });
-        playGildTrail(sources, el, gold.uid);
+      const golds = freshGilds({ onScreen, before: (uid) => prevHand.has(uid) || prevBoard.has(uid), made, prev: gildSnapRef.current });
+      const copies: GildCopy[] = [];
+      if (picked) copies.push(picked);
+      if (bought && !onScreen.some((c) => c.uid === bought.uid)) copies.push({ at: { x: bought.from.x + bought.from.w / 2, y: bought.from.y + bought.from.h / 2 } });
+      const ale = aleGildFrom(ales, onScreen); // one an Ale gave leaves from under the fist
+      if (ale) copies.push({ at: ale.at });
+      const sets = gildSets({ golds, prev: gildSnapRef.current, onScreen, need: (id) => gildNeedOf(run, id), copies, unseen: gildUnseenAt() });
+      let n = 0;
+      for (const g of sets) {
+        const el = document.querySelector<HTMLElement>(`.row .card[data-uid="${CSS.escape(g.uid)}"]`);
+        if (el && playGildTrail(g.sources, el, n)) rewardAfter = Math.max(rewardAfter, braidGoldMs(g.sources.length, ++n));
+      }
+      // The rows close once the copies standing in them have left.
+      if (n > 0) {
+        gildHoldMsRef.current = braidHoldMs(sets[0]!.sources.length, n);
+        holdSlides(document.querySelectorAll(FLIP_SEL_WARBAND), gildHoldMsRef.current);
       }
     }
     /* Remember where every would-be triple copy stands NOW, for the next commit's gild above. Refreshed AFTER
        the read, so the read always sees the previous layout. Skipped mid-drag (renders are frequent there and
        the settled pre-drag layout is the one worth launching from), and outside the recruit phase. */
     if (run.phase === 'recruit' && !dragStore.get().drag?.active) {
-      gildSnapRef.current = snapshotGildCandidates(onScreen, (cardId) => gildNeedOf(run, cardId), measureGildCentre);
+      gildSnapRef.current = snapshotGildCandidates(onScreen, (cardId) => gildNeedOf(run, cardId), measureGildCopy);
     }
 
     const core = run.board.find((c) => c.core), held = (core?.core?.shards.shard_frothing ?? 0) + (core?.core?.shards.shard_spellbound ?? 0);
@@ -4681,7 +4698,7 @@ export function Recruit() {
       // canvas for most of its life. At three or more actions a second the card simply arrives, ready to take.
       if (RAPID_FX.skipPlates && shopInputRapid()) continue;
       if (ales.some((r) => r.uids.includes(c.uid)) && expectCard(shopKey(c.uid), card)) continue; // it jumps up off the table
-      playPlateCoalesce(card);
+      formCard(card, 'hand', { after: c.cardId === 'discoverspell' ? rewardAfter : 0 });
     }
   });
 
@@ -4749,7 +4766,7 @@ export function Recruit() {
         const key = inCombat ? pickedKeys.get(i) : undefined;
         // …and one a Reinforcing Ale gave jumps up off the table (R-FX-REINFORCING-ALE-01).
         const ale = inCombat ? aleKeys.get(i) : undefined;
-        if (!(key ? expectPick(key, el, useGame.getState().combatSpeed) : ale ? expectCard(ale, el, useGame.getState().combatSpeed) : !inCombat && (claimPick('eot:', el) || claimCard(handPreviews[i]!, el)))) playPlateCoalesce(el);
+        if (!(key ? expectPick(key, el, useGame.getState().combatSpeed) : ale ? expectCard(ale, el, useGame.getState().combatSpeed) : !inCombat && (claimPick('eot:', el) || claimCard(handPreviews[i]!, el)))) formCard(el);
         grantPlayedRef.current.push(handPreviews[i]!);   // so it doesn't materialise again as it commits
       }
     }
@@ -5157,10 +5174,10 @@ export function Recruit() {
     // A body a Start-of-Turn beat summons stays off the row until its beat lands it (R-SOT-BEAT-01).
     const sotOff = sotHolds.board;
     // …and a golden whose Start-of-Turn gild is parked (a full hand puts it on the board; R-SOT-GILD-01).
-    const gildOff = gildHold?.uid;
+    const gildOff = gildHold ? new Set(gildHold.map((g) => g.uid)) : null;
     // …and a card a Quest's reward overflowed onto the board waits for the Quest beat to end (`questRewardHeld`).
     const questOff = questRewardHeld.board;
-    const board = sotOff?.size || gildOff || questOff.size ? run.board.filter((c) => !sotOff?.has(c.uid) && c.uid !== gildOff && !questOff.has(c.uid)) : run.board;
+    const board = sotOff?.size || gildOff?.size || questOff.size ? run.board.filter((c) => !sotOff?.has(c.uid) && !gildOff?.has(c.uid) && !questOff.has(c.uid)) : run.board;
     if (chooseOnePreview) {
       const out = [...board];
       out.splice(Math.min(chooseOnePreview.at, out.length), 0, chooseOnePreview.card);
@@ -5203,7 +5220,7 @@ export function Recruit() {
       out.splice(s.index !== undefined ? Math.min(s.index, out.length) : out.length, 0, ghost);
     }
     return out;
-  }, [run.board, sotHolds.board, gildHold?.uid, eotSummons, eotKeywords, eotTransforms, eotEvolveAloft, chooseOnePreview, questEvolveHold, questEvolveKw, eotQuestPaid, eotQuestTally, eotCastTally, questRewardHeld.board]);
+  }, [run.board, sotHolds.board, gildHold, eotSummons, eotKeywords, eotTransforms, eotEvolveAloft, chooseOnePreview, questEvolveHold, questEvolveKw, eotQuestPaid, eotQuestTally, eotCastTally, questRewardHeld.board]);
   // `view:board` / `view:hand` (perf export): building the per-card view + live text for every board/hand card.
   // Memoized, but rebuilds whenever `run.board`/`run.hand` identity changes — i.e. every dispatch (buy/play/weld).
   // If a heavily-attached late-game board makes these dominate a fanout frame, this is where it shows.
@@ -5271,11 +5288,13 @@ export function Recruit() {
     const views = new Map(items.flatMap((i) => { const v = handViews.get(i.uid); return v ? [[i.uid, v] as const] : []; }));
     setWhisperFade({ items, ghosts, views, ended: new Set() });
     for (const it of items) {
-      // The wisps: the plate breaks up in the Whisper palette as its fade starts (one rect read per Whisper).
+      // It burns away in its slot: a copy does, and the real card holds the slot open, unseen.
       whisperFadeTimersRef.current.push(window.setTimeout(() => {
-        const plate = document.querySelector<HTMLElement>(`.row.hand > .card[data-uid="${it.uid}"] .cardplate`);
-        const r = plate?.getBoundingClientRect();
-        if (r && r.width > 0) playPlateDissolve(r, WHISPER_DISSIPATE_FX);
+        const card = document.querySelector<HTMLElement>(`.row.hand > .card[data-uid="${it.uid}"]`), held = holdCard(card);
+        if (!card || !held) return; // nothing can be drawn: it fades (`.whisperdissipate`)
+        card.style.animation = 'none';
+        card.style.opacity = '0';
+        burnHeld(held, 'whisper');
       }, it.delayMs));
       // Its fade is over: out of the row (the hand glides shut, `whisperGlideRef`).
       whisperFadeTimersRef.current.push(window.setTimeout(() => {
@@ -6726,14 +6745,14 @@ export function Recruit() {
   // the Choose One it is previewing, a gild, a Rise coming back, or a Start of Turn arrival (it forms out of arcane dust): each of
   // those has its own. A LAYOUT effect declared after the hand's, so the card is hidden on its first painted frame.
   const rowSeenRef = useSwapRef<Set<string> | null>(null, swapped);
-  const rowWasRef = useSwapRef<{ triples: number; held: string | undefined; hand: ReadonlySet<string> }>({ triples: run.triplesMade ?? 0, held: undefined, hand: EMPTY_UIDS }, swapped);
+  const rowWasRef = useSwapRef<{ triples: number; held: readonly HeldGild[] | null; hand: ReadonlySet<string> }>({ triples: run.triplesMade ?? 0, held: null, hand: EMPTY_UIDS }, swapped);
   useLayoutEffect(() => {
     const prev = rowSeenRef.current, was = rowWasRef.current, shop = !inCombat && run.phase === 'recruit';
     rowSeenRef.current = shop ? new Set(displayBoard.map((c) => c.uid)) : null;
-    rowWasRef.current = { triples: run.triplesMade ?? 0, held: gildHold?.uid, hand: new Set(run.hand.map((c) => c.uid)) };
+    rowWasRef.current = { triples: run.triplesMade ?? 0, held: gildHold, hand: new Set(run.hand.map((c) => c.uid)) };
     if (!prev || !shop) return;
     const tripled = (run.triplesMade ?? 0) > was.triples, back = new Set((run.shopDeathFx ?? []).filter((f) => f.kind === 'rise').map((f) => f.uid));
-    const fresh = displayBoard.filter((c) => !prev.has(c.uid) && !was.hand.has(c.uid) && !playerPlacedRef.current.has(c.uid) && c.uid !== chooseOnePreview?.card.uid && !(c.golden && (tripled || c.uid === was.held))
+    const fresh = displayBoard.filter((c) => !prev.has(c.uid) && !was.hand.has(c.uid) && !playerPlacedRef.current.has(c.uid) && c.uid !== chooseOnePreview?.card.uid && !(c.golden && (tripled || was.held?.some((g) => g.uid === c.uid)))
       && !back.has(c.uid) && !sotArrivedRef.current.has(c.uid) && !isHandSummonInFlight(c.uid));
     if (fresh.length === 0) return;
     const fall = fallLeadMs();
@@ -7736,7 +7755,7 @@ export function Recruit() {
       const el = document.querySelector<HTMLElement>(`.card[data-uid="${CSS.escape(uid)}"]`);
       if (!el) continue;
       sotArrivedRef.current.delete(uid);
-      playPlateCoalesce(el);
+      formCard(el, 'turn');
     }
   });
   useEffect(() => () => { sotTimersRef.current.forEach(window.clearTimeout); sotTimersRef.current = []; }, [screenId]);
@@ -8602,7 +8621,7 @@ export function Recruit() {
     // Two frames: after the render that reveals the card, and after the layout effect that measures it.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${handUid}"]`);
-      if (el) playPlateCoalesce(el);
+      if (el) formCard(el);
     }));
   }, []);
   /* The cascade's three hooks into the screen, handed over by plain assignment DURING render — the component
@@ -8785,6 +8804,8 @@ export function Recruit() {
     // unconditionally so a later count-change (buy/play) still glides normally.
     const glidedByFlip = reorderGlidedRef.current;
     reorderGlidedRef.current = false;
+    const hold = gildHoldMsRef.current;
+    gildHoldMsRef.current = 0;
     // A dissipated Whisper leaving the row glides the hand shut even when combat has already begun (owner 2026-10-14).
     const whisperGlide = whisperGlideRef.current;
     whisperGlideRef.current = false;
@@ -8807,10 +8828,14 @@ export function Recruit() {
       el.style.setProperty('--hand-glide', `${d}px`);
     }
     void document.body.offsetWidth;                    // commit the seed before releasing it
-    for (const [el] of moved) {
-      el.style.removeProperty('transition');           // hand the motion back to the CSS transition
-      el.style.setProperty('--hand-glide', '0px');
-    }
+    const release = (): void => {
+      for (const [el] of moved) {
+        el.style.removeProperty('transition');         // hand the motion back to the CSS transition
+        el.style.setProperty('--hand-glide', '0px');
+      }
+    };
+    // A triple's copies are still standing in the hand (R-FX-TRIPLE-BRAID-01): it closes once they have left.
+    if (hold > 0) window.setTimeout(release, hold); else release();
     // Deliberately NO cleanup timer: the var settles at `0px`, which is what the default already resolves
     // to, so leaving it inline is inert. A timer here would be one more hold to leak (see the 2026-07-27
     // stuck-cue audit).
@@ -10385,8 +10410,8 @@ export function Recruit() {
   // raise never beat `.pixifx` (the dust always painted over the card anyway) and only lifted the card over the hand
   // zone (z25). Worse, hovering a hand card DISSOLVES `.app` (the hand-hover rule in styles.css), and then the z111
   // card outranked the lifted hand card (zone z70): play a minion, lift the next hand card, and the new minion's
-  // badges and tier banner painted across its top edge. The dust now simply plays over the card, the look it already
-  // had at rest and on Ward / Reborn cards.
+  // badges and tier banner painted across its top edge. The dust itself draws on the canvas BEHIND the cards (the def's
+  // `slot: 'under'`, owner 2026-12-31), so nothing has to be raised and no hole is cut in it for the card.
   const puffOnBoard = (uid: string): void => {
     // Next frame, not after the Flip settles (a 200 ms wait read as the dust arriving late, owner 2026-12-02):
     // the card is mounted by then, and its RESTING slot comes from layout (`restingCenterOf`, transform-immune),
@@ -10416,8 +10441,7 @@ export function Recruit() {
       const el = document.querySelector<HTMLElement>(`[data-zone="tavern"] .row > .card[data-uid="${uid}"]`);
       const c = el && restingCenterOf(el);
       if (!el || !c) return;
-      // A SPELL's frame is smaller than a minion's, and the def's card-shaped hole (the dust stays under the card) is
-      // cut for a minion: at full size the hole shows around the spell. Its dust is shrunk to fit (Shop Deal tuner).
+      // A SPELL's frame is smaller than a minion's, so its dust is shrunk to start at that frame's edge (Shop Deal tuner).
       const fit = el.classList.contains('spellcard') ? getShopDealConfig().landDustSpellSize : 1;
       playDef('landing-dust', { source: c, target: c },
         { scale: cardFxScale(toScreen(el.offsetWidth)) * fit, intensity, uids: { source: uid, target: uid } });
@@ -10469,10 +10493,8 @@ export function Recruit() {
       case 'played':
         // IT IS FALLING (freeFall.ts, R-PLAY-FREE-FALL-01): its plate already burns off up there, and the dust is the landing's.
         if (isFalling(a.uid)) { onTouchdown(a.uid, () => puffOnBoard(a.uid)); return; }
-        // The hand-card backplate's exit: an arcane wireframe of itself burning off to blue dust (`plateDissolve.ts`),
-        // on its own clock, built on <body> at the plate's rect so it survives the card unmounting under it.
-        // (Not under rapid input, R-PERF-APM-01: a per-frame 2D canvas for each play, stacking when plays do.)
-        if (a.plate && a.plate.width > 0 && !(RAPID_FX.skipPlates && shopInputRapid())) playPlateDissolve(a.plate);
+        // It landed at once: the light its plate burns off in, where the plate was (`cardForm/formFx.ts`). Not under rapid input (R-PERF-APM-01).
+        if (a.plate && a.plate.width > 0 && !(RAPID_FX.skipPlates && shopInputRapid())) burnPlace(a.plate, 'drop');
         puffOnBoard(a.uid);
         return;
       case 'repositioned': puffOnBoard(a.uid); return;
@@ -10559,6 +10581,7 @@ export function Recruit() {
       const s0 = useGame.getState().run;
       const before = new Set(s0.hand.map((c) => c.uid));
       const triples0 = s0.triplesMade ?? 0;
+      const held = gildCopyOf(document.querySelector<HTMLElement>(`${LIVE_DRAG} .card`)); // as it is let go: the dispatch takes it away
       dispatch({ type: 'buy', uid: d.uid });
       const s1 = useGame.getState().run;
       const added = s1.hand.find((c) => !before.has(c.uid));
@@ -10567,7 +10590,9 @@ export function Recruit() {
          the copy you bought was consumed on the spot and the only new hand card is the GILDED one. Sliding
          that card would hand the gild's own card two owners — and worse, the slide's `opacity: 1 !important`
          would cancel the gild's hide, so the gilded card sat in hand from the first frame and its flight home
-         had nothing left to deliver (owner report 2026-07-23). The gild owns that moment; no slide. */
+         had nothing left to deliver (owner report 2026-07-23). The gild owns that moment; no slide, and the copy you
+         let go of leaves from right there. */
+      if ((s1.triplesMade ?? 0) > triples0) gildCopyRef.current = { cardId: d.view.cardId, at: held ?? { x: x - d.ox + d.w / 2, y: y - d.oy + d.h / 2 } };
       if (added && (s1.triplesMade ?? 0) === triples0) {
         buyPendingRef.current = { uid: added.uid, from: { x: x - d.ox, y: y - d.oy, w: d.w, h: d.h } };
       }
@@ -10660,6 +10685,8 @@ export function Recruit() {
         // Handout / CueBee's Pass: a Golden minion is no target, on the board or in the Shop (R-DUOS-PASS-GOLDEN-TARGET-01).
         { const cd = CARD_INDEX[d.view.cardId]; const tc = [...run.board, ...run.shop].find((c) => c.uid === targetUid);
           if (cd && tc && spellRefusesTarget(cd, tc)) return false; } // + Second Draft never takes Recaller
+        // Its card stands in its slot, unseen, while it is aimed: the copy that burns away there once it is cast (R-FX-COALESCE-01).
+        const spentCard = d.view.ruby || (RAPID_FX.skipPlates && shopInputRapid()) ? null : holdCard(document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${CSS.escape(d.uid)}"]`));
         if (d.view.cardId === 'devour') {
           // Capture the devoured minion's centre BEFORE the cast removes it, then fling its stats over.
           const el = document.querySelector(`[data-zone="warband"] .row.warband .card[data-uid="${targetUid}"]`);
@@ -10667,6 +10694,7 @@ export function Recruit() {
           const fromX = r ? r.left + r.width / 2 : x;
           const fromY = r ? r.top + r.height / 2 : y;
           if (!cast(targetUid)) return false;
+          burnHeld(spentCard, 'aimed');
           const fx = useGame.getState().run.devourFx;
           if (fx) {
             sparkKeyRef.current += 1;
@@ -10677,6 +10705,7 @@ export function Recruit() {
         const castCard = run.hand.find((c) => c.uid === d.uid); // the instance, before the cast removes it
         noteDuosRelease(d, x, y, true);
         if (!cast(targetUid)) return false;
+        burnHeld(spentCard, 'aimed');
         presentAction({ kind: 'cast', cardId: d.view.cardId, at: { x, y }, ...(castCard ? { card: castCard } : {}), targetUid });
         return true;
       }
@@ -11175,7 +11204,7 @@ export function Recruit() {
 
       <ChooseOneOverlay overlaysHeld={overlaysHeld} run={run} spellBonus={spellBonus} spellBonusH={spellBonusH} dispatch={dispatch} captureCoalesce={captureCoalesce} />
 
-      <DiscoverOverlay overlaysHeld={discoverHeld} run={run} discoverMin={discoverMin} setDiscoverMin={setDiscoverMin} cardBuffsLive={cardBuffsLive} dispatch={dispatch} discoverBurstRef={discoverBurstRef} />
+      <DiscoverOverlay overlaysHeld={discoverHeld} run={run} discoverMin={discoverMin} setDiscoverMin={setDiscoverMin} cardBuffsLive={cardBuffsLive} dispatch={dispatch} discoverBurstRef={discoverBurstRef} onPicked={onDiscoverPicked} />
 
       <ScoutOverlay overlaysHeld={overlaysHeld} scouted={run.scoutedNextOpponent} dispatch={dispatch} />
 
@@ -12679,7 +12708,9 @@ const ChooseOneOverlay = memo(function ChooseOneOverlay({ overlaysHeld, run, spe
 
 /** The Discover overlay + its minimize toggle. The three option views are built here, so they are rebuilt only
  *  when this component renders (a dispatch), not on every render of the shop. */
-const DiscoverOverlay = memo(function DiscoverOverlay({ overlaysHeld, run, discoverMin, setDiscoverMin, cardBuffsLive, dispatch, discoverBurstRef }: {
+const DiscoverOverlay = memo(function DiscoverOverlay({ overlaysHeld, run, discoverMin, setDiscoverMin, cardBuffsLive, dispatch, discoverBurstRef, onPicked }: {
+  /** The option the player is about to take, as it stands on screen: if it finishes a triple, it leaves from there. */
+  onPicked: (cardId: string | undefined, at: GildSource | null) => void;
   overlaysHeld: boolean; run: RunState; discoverMin: boolean; setDiscoverMin: React.Dispatch<React.SetStateAction<boolean>>;
   cardBuffsLive: Record<string, { attack: number; health: number }>; dispatch: (a: Action) => void; discoverBurstRef: React.RefObject<HTMLDivElement>;
 }) {
@@ -12729,7 +12760,7 @@ const DiscoverOverlay = memo(function DiscoverOverlay({ overlaysHeld, run, disco
               chooseBothKey: chooseBothActive(run, undefined, c) ? `disc:${i}` : undefined };
           })}
           triples={discoverTriples(run)}
-          onPick={(i) => dispatch({ type: 'discover', index: i })}
+          onPick={(i) => { onPicked(run.discover?.[i], gildCopyOf(discoverBurstRef.current?.parentElement?.querySelectorAll<HTMLElement>('.disc-slot')[i]?.querySelector<HTMLElement>('.card'))); dispatch({ type: 'discover', index: i }); }}
           pingSet="disc"
           occasion={discoverOccasion(run)}
           speed={replaySpeed}

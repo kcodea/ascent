@@ -21,7 +21,7 @@
  *
  * Kept free of the DOM so the rules are unit-tested; the Shop (`Recruit.tsx`) does the hiding and the playing.
  */
-import type { Pt } from './gildTrailSources';
+import type { GildSource } from './gildTrailSources';
 import type { WipeState } from './wipeMachine';
 
 /** Breath between the Shop becoming free and the parked gild's first trail (the same pad the Start-of-Turn beats use
@@ -32,7 +32,7 @@ export const HELD_GILD_PAD_MS = 300;
  *  consumed copy stood, resolved at the commit while the pre-combat layout was still the one on record. */
 export interface HeldGild {
   uid: string;
-  sources: Pt[];
+  sources: readonly GildSource[];
 }
 
 /** Whether a triple that just landed must wait: the commit came in while the wipe was moving (the return trip). */

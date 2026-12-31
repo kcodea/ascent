@@ -223,6 +223,8 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       // plays, fired from the lunge's wind-up / contact / settle anchors (`choreo/channels/immuneShield.ts`).
       'immune-shield-deflect', 'immune-shield-form',
       'impact-dust', 'landing-dust',
+      // 'landing-dust-room' joined on 2026-12-31: a Versus room seat's landing, split off when the board's dust went behind the cards.
+      'landing-dust-room',
       // 'lasso' joined on 2026-09-22: the owner-authored Shop-steal rope, fired from `Recruit.tsx` for all four
       // steal sources (the Lasso spell, Rope Wrangler, Whiplass-o, Rune of Lassoing).
       'lasso',

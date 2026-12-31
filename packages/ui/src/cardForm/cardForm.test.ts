@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CardFollow as Follow } from '../cardFollow';
 import { FireBuf, frag } from '../felFire/fireMesh';
 
 const updaters = new Set<(dt: number) => void>();
@@ -149,7 +150,7 @@ describe('a card that forms', () => {
   it('several at once: each frame finds every card before it changes any (each change makes the page work its styles out again)', async () => {
     const { CardFollow } = await import('../cardFollow');
     const cards = [card(), card(), card()], order: string[] = [], real = CardFollow.prototype.update;
-    const look = vi.spyOn(CardFollow.prototype, 'update').mockImplementation(function (this: InstanceType<typeof CardFollow>) { order.push('look'); return real.call(this); });
+    const look = vi.spyOn(CardFollow.prototype, 'update').mockImplementation(function (this: Follow) { order.push('look'); return real.call(this); });
     for (const el of cards) formCard(el);
     run(120);
     order.length = 0;

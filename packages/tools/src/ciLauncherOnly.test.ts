@@ -87,5 +87,5 @@ describe('ci.yml', () => {
       expect(verify([], { WAIT_FOR: '' })).toBe(0);
       expect(verify(['success'], { LAUNCHER_ONLY: 'false' })).toBe(1);
     } finally { rmSync(dir, { recursive: true, force: true }); }
-  }, 20_000);
+  });
 });

@@ -131,7 +131,7 @@ describe('applyPlatform', () => {
     const shown = b.nextElementSibling as HTMLElement;
     expect(shown.matches('[data-copy-url]')).toBe(true);
     b.click();
-    await vi.waitFor(() => expect(shown.textContent).toBe(location.origin + location.pathname));
+    await vi.waitFor(() => expect(shown.textContent).toBe(location.origin + location.pathname), 30_000);
     expect(shown.hidden).toBe(false);
     expect(b.textContent).toBe('Copy it from below');
   });

@@ -229,7 +229,14 @@ const oneRamp = (C: readonly string[]): string => `vec3 ramp(float h) {
   c = mix(c, ${C[2]}, smoothstep(1., 2., h)); c = mix(c, ${C[3]}, smoothstep(2., 3., h));
   return mix(c, ${C[4]}, smoothstep(3., 4., h));
 }`;
-export const frag = (fuel: Fuel): string => /* glsl */ `#version 300 es
+const FRAGS = new WeakMap<Fuel, string>();
+/** A fuel's shader text: put together once (about 14 KB for the board's looks), then the same string for every layer that burns it (R-PERF-FX-STAGE-REUSE-01). */
+export const frag = (fuel: Fuel): string => {
+  let text = FRAGS.get(fuel);
+  if (text === undefined) FRAGS.set(fuel, text = fragOf(fuel));
+  return text;
+};
+const fragOf = (fuel: Fuel): string => /* glsl */ `#version 300 es
 precision highp float;
 in vec2 uv; in float heat; in float alpha; in vec3 p; in vec2 at;
 flat in float kind; flat in float add; flat in float seed;

@@ -24,7 +24,10 @@ import { type Colour, colourAt, cssAt, MOVE_FUEL } from './moveMesh';
 
 /** Above this playback speed (a Skip) nothing is drawn. */
 export const MAX_SPEED = 8;
-const POOL_MAX = 3;
+/** How many drawing stages are kept for the next play. One rune that buffs a full board plays at least one look per minion at once, and a stage past this
+ *  is thrown away and built again for the next one, in the middle of play (R-PERF-FX-STAGE-REUSE-01). Only stages a play has used are kept;
+ *  none is built ahead. About 0.25 MB each, so a phone keeps 3. */
+export const POOL_MAX = LITE_ART ? 3 : 16;
 /** One thing shows at most this many plays of a look at once; the oldest leaves. */
 const PER_THING = 2;
 /** One keyframe of a thing's own move every this many ms. */

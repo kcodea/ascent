@@ -24656,4 +24656,19 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2027-01-01. What takes the pointer is the same in the Shop, in a fight, while dragging, while aiming and while watching (compared element by element).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/bodyClassRestyle.test.ts', 'packages/ui/src/lobbyRailStagedInert.test.tsx'], lastVerifiedAt: '2027-01-01' },
   },
+  {
+    id: 'R-PERF-FX-STAGE-REUSE-01',
+    title: 'A full board of effects reuses its drawing stages',
+    statement:
+      'When one source plays the board\'s own effects on every minion at once, the next time it does so nothing is built and nothing is thrown away: the drawing stages the last plays used are kept, up to sixteen. A phone keeps three, to hold less memory. No stage is built ahead of need, and the text of an effect\'s shader is put together once.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project thread 2027-01-01', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/moveFx.ts (POOL_MAX); packages/ui/src/felFire/fireMesh.ts (frag)' },
+    ],
+    example: 'Eleven looks at once (seven trails and the first four bursts of a rune that buffs seven minions): with three stages kept, eight were built and eight thrown away at every trigger.',
+    currentBehaviour: 'Conforms from 2027-01-01. The first such gift of a session still builds its stages as it plays. The other effects built on the same stage keep their own, smaller pools.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/stageReuse.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
 ];

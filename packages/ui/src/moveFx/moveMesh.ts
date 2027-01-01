@@ -61,12 +61,16 @@ export const cssNumber = (c: Colour, heat: number): number => cssAt(c, heat).sli
 /** Rolling mist (the fire surface's own), a ring of uneven smoke (p = how far, thickness, thinning), a flat shard, and a heart with a gold outline whatever
  *  its own colour is. */
 export const MIST = 10, MIST_RING = 22, SHARD = 24, HEART = 26;
-const SHAPES = /* glsl */ `
-  else if (k == 22) { vec2 bend = vec2(N(uv * .16 + s + p.x * .10).r, N(uv * .16 + s.yx + .37 - p.x * .08).g) - .5, e = uv + bend * (.05 + .17 * p.x) + (vec2(N(uv * .42 + s.yx + .11).g, N(uv * .42 + s + .63).r) - .5) * .10 * p.x;
+const MIST_RING_KIND = /* glsl */ `else if (k == 22) { vec2 bend = vec2(N(uv * .16 + s + p.x * .10).r, N(uv * .16 + s.yx + .37 - p.x * .08).g) - .5, e = uv + bend * (.05 + .17 * p.x) + (vec2(N(uv * .42 + s.yx + .11).g, N(uv * .42 + s + .63).r) - .5) * .10 * p.x;
     float r = length(e); vec2 way = e / max(r, .001); float n = N(way * .13 + vec2(r * .20 - p.x * .30) + s).r * .45 + N(uv * .34 + s - way * p.x * .16).g * .35 + N(uv * .8 + s.yx - way * p.x * .3).r * .2, q = (r - p.x) / p.y;
-    float body = exp(-q * q * (q > 0. ? 2.2 : .55)), wisp = smoothstep(.30 + .22 * p.z, .62 + .22 * p.z, n); a = body * mix(.30, 1., wisp) * (1. - p.z * (1. - wisp)) * smoothstep(1., .84, d); c = ramp(h * (.52 + .75 * n * body + .18 * wisp)); }
+    float body = exp(-q * q * (q > 0. ? 2.2 : .55)), wisp = smoothstep(.30 + .22 * p.z, .62 + .22 * p.z, n); a = body * mix(.30, 1., wisp) * (1. - p.z * (1. - wisp)) * smoothstep(1., .84, d); c = ramp(h * (.52 + .75 * n * body + .18 * wisp)); }`;
+const SHAPES = /* glsl */ `
+  ${MIST_RING_KIND}
   else if (k == 24) { float v2 = 1. - abs(uv.x) - abs(uv.y); a = smoothstep(0., .14, v2); c = ramp(h * (uv.y > 0. ? .74 : 1.) + .15 * v2); }
   else if (k == 26) { vec2 q = vec2(abs(uv.x), .62 - uv.y) / 1.24, g = q - vec2(0., 1.); float m = .5 * max(q.x + q.y, 0.); vec2 w = q - vec2(m); float f = q.y + q.x > 1. ? length(q - vec2(.25, .75)) - .3536 : sqrt(min(dot(g, g), dot(w, w))) * sign(q.x - q.y);
     float body = smoothstep(.03, -.03, f), rim = smoothstep(-.17, -.11, f); vec3 gold = mix(${glslColour(COLOURS.gold[3])}, ${glslColour(COLOURS.gold[2])}, smoothstep(-.5, .5, uv.y));
     c = mix(ramp(h), mix(ramp(h * (.84 + .3 * smoothstep(.1, -.7, uv.y))), gold, rim), body); a = max(body, .45 * exp(-max(f, 0.) * 6.) * smoothstep(1., .8, d)); }`;
 export const MOVE_FUEL: Fuel = { ...TRIBE_FUEL, ramp: COLOURS.gold, ramps: NAMES.map((n) => COLOURS[n]), own: TRIBE_FUEL.own + SHAPES };
+/** The mist's own program: its two shapes, none of the other looks' (lookStage.ts). */
+export const MIST_FUEL: Fuel = { ramp: COLOURS.gold, dark: TRIBE_FUEL.dark, ramps: NAMES.map((n) => COLOURS[n]), own: MIST_RING_KIND };
+export const isMist = (kind: number): boolean => kind === MIST || kind === MIST_RING;

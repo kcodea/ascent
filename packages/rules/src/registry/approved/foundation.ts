@@ -24626,4 +24626,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Built 2026-12-31. Shards owed from a cast in combat or at End of Turn are simply in the next Shop, with no light of their own. With reduced motion there is no light.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/dealtShards.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
+  {
+    id: 'R-MOBILE-UPDATE-BIG-01',
+    title: 'In the phone app, an update is a full-width bar with one big button, and it never covers anything',
+    statement:
+      'When the phone app has a newer game to download or to restart into, the Play screen shows a full-width bar along its foot with one large gold button, readable and tappable at phone size; the whole bar is the button. '
+      + 'The bar takes its own room in the layout, so it never covers START, a drawer or a dialog. '
+      + 'A state with nothing to tap (downloading, or a newer app is needed first) shows no button.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code project thread "Fix mobile update button", 2027-01-01', quote: 'Can we adjust the update now button on mobile to be much larger and easier to see when a new update is installed?' },
+      { kind: 'code', ref: 'packages/ui/src/MobileUpdateNotice.tsx, mobileUpdateNotice.css, mobileUpdate.ts (mobileUpdateLine), partyHome/PartyHome.tsx, partyHome/shell/sideNav.css (--ph-updrow)' },
+    ],
+    currentBehaviour:
+      'Since 2027-01-01. Before, the phone reused the desktop notice, whose text was about 7 px tall on an iPhone. The full-width place, the wording and the soft glow are implementer choices. PARTIAL: the test pins the words, the buttons and the layout rules in the source; the look was checked in Chromium phone pictures, not on a real phone.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/mobileUpdate.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
 ];

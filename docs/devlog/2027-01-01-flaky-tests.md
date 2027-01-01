@@ -15,4 +15,7 @@ The 5 s limit was the wider problem: several async tests that nobody had seen fa
 (`poolRollingWindow.db`, `compendiumSetPicker`, `phInfoPages`, `packs.db`). The default is now 60 s for tests and hooks, and the shorter
 hand-set limits (15 and 20 s) are gone. A hung test still fails, just later. No `retry`: it would hide the next one of these.
 
+A run on a deliberately overloaded machine found one more: tests that wait for a lazily loaded page by looking every 10 ms gave up after
+300 looks (about 3 s), and `vi.waitFor` after 1 s. Those waits now go on for 30 s or more; they still end the moment the thing appears.
+
 To look for the next one, compare test durations in green CI logs with their limits, and compare failures on `main` with the run after.

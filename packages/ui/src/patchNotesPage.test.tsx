@@ -49,7 +49,7 @@ const plaque = (root: ParentNode, label: string): HTMLElement | undefined =>
 /** The changelog is its own lazy chunk: let it resolve and render. Up to 3 s (the test allows 15): a loaded CI shard can take far longer than
  *  the 200 ms this used to allow (main went red on 632f6ab61 with the chunk still loading). */
 const settle = async (): Promise<void> => {
-  for (let i = 0; i < 300 && !ui?.container.querySelector('.pnpatch'); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+  for (let i = 0; i < 3000 && !ui?.container.querySelector('.pnpatch'); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
 };
 
 afterEach(() => {

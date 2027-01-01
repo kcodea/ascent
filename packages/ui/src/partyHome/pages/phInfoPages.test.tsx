@@ -41,7 +41,7 @@ let ui: Mounted | null = null;
 const click = (el: Element | null | undefined): void => { act(() => { (el as HTMLElement).click(); }); };
 /** Let a lazy chunk resolve and render (up to 3 s). */
 const settle = async (sel: string): Promise<void> => {
-  for (let i = 0; i < 300 && !ui?.container.querySelector(sel); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+  for (let i = 0; i < 3000 && !ui?.container.querySelector(sel); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
 };
 
 beforeEach(() => { localStorage.clear(); act(() => { useGame.setState({ ...CLOSED } as never); }); });
@@ -91,7 +91,7 @@ describe('the gate: shell pages only with the switch on, on the menus', () => {
   it('Compendium: registers its page with the shell route on the menus; the window otherwise', async () => {
     act(() => { setPartyHome(true); useGame.setState({ showBook: true } as never); });
     ui = mount(<MinionBook />);
-    for (let i = 0; i < 300 && usePhShell.getState().compendiumPage !== PhCompendium; i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    for (let i = 0; i < 3000 && usePhShell.getState().compendiumPage !== PhCompendium; i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     expect(usePhShell.getState().compendiumPage, 'the page the shell route (PhBookNav) mounts').toBe(PhCompendium);
     expect(ui.container.querySelector('.book-ov'), 'no window on the menus').toBeNull();
     ui.unmount();

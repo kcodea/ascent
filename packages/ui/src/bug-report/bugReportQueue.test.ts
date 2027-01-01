@@ -170,7 +170,7 @@ describe('submitBugReport (store seam)', () => {
     // upload fails) — exactly the §13 "IndexedDB unavailable" row, so the toast is its non-blocking WARNING
     // rather than the §1.3 offline confirmation (which needs a durable write). Either way the report is
     // RETAINED in the queue.
-    for (let i = 0; i < 20 && useGame.getState().bugReportToast === null; i++) {
+    for (let i = 0; i < 3000 && useGame.getState().bugReportToast === null; i++) {
       await new Promise((r) => setTimeout(r, 5));
     }
     expect(useGame.getState().bugReportToast).toBe('Report could not be saved on this device. It will send only if you stay connected this session.');

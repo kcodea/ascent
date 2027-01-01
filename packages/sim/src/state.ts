@@ -3838,6 +3838,11 @@ export function deserialize(json: string, opts: { turnRemaining?: number } = {})
   // power the same turn. Force the saved values (absent = cleared), like the Discover family above.
   state.powerOffer = parsed.powerOffer;
   state.pendingPowerOffer = parsed.pendingPowerOffer;
+  // A run-start CHOICE or BOOKING is an action too (R-PERSIST-02, player report 2027-01-01): The Storyteller's turn-1
+  // adventure came back on every Continue, and a second pick swapped the Quest but kept its count; Guardian's turn-8
+  // Epic Runeforge was booked again, so each Continue after it opened one more. `resumeRunStart.test.ts` covers every hero.
+  state.questOffer = parsed.questOffer;
+  state.epicForgeWave = parsed.epicForgeWave;
   // Heal saves from before the generalized Discover queue: fold the old single spell-Discover counter
   // (golden Black Belt Brian) into the new queue as that many spell specs.
   if (parsed.pendingSpellDiscovers && parsed.pendingSpellDiscovers > 0) {

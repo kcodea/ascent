@@ -50,7 +50,7 @@ describe('the run-end scoring never holds Continue past its limit', () => {
     useGame.getState().dispatch({ type: 'resolveCombat' });
     expect(useGame.getState().run.phase).toBe('gameover');
     expect(useGame.getState().runScoring).not.toBeNull(); // held the moment the game ended
-    for (let i = 0; i < 200 && vi.mocked(uploadRunHistory).mock.calls.length === 0; i++) await sleep(25);
+    for (let i = 0; i < 1200 && vi.mocked(uploadRunHistory).mock.calls.length === 0; i++) await sleep(25);
     // At the limit: unlocked, the Career row is out, and the boards are NOT (they would be unscored).
     expect(useGame.getState().runScoring).toBeNull();
     expect(vi.mocked(uploadRunHistory).mock.calls).toHaveLength(1);

@@ -91,7 +91,7 @@ describe('lobby rail guides view', () => {
   });
 
   const waitCards = async (c: HTMLElement): Promise<void> => {
-    for (let i = 0; i < 300 && !c.querySelector('.gdbook-page .book-cell'); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    for (let i = 0; i < 3000 && !c.querySelector('.gdbook-page .book-cell'); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
   };
 
   it('R-GUIDES-QUICKLOOK-01: the first guide is open in full at once: its write-up, then Core and Enablers as the Compendium cells', async () => {

@@ -25,7 +25,7 @@ const setDesktop = (ready: string | null = null): void => {
 };
 /** The notes are a lazy chunk (~400 KB of changelog text): poll for `selector` instead of a fixed wait (up to 3 s). */
 const flush = async (selector = '.pnlist > li'): Promise<void> => {
-  for (let i = 0; i < 300 && !document.querySelector(selector); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+  for (let i = 0; i < 3000 && !document.querySelector(selector); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
 };
 /** For "nothing appears" cases: a short fixed wait is enough (there is no chunk to wait for). */
 const nothing = async (): Promise<void> => { await act(async () => { await new Promise((r) => setTimeout(r, 30)); }); };

@@ -124,6 +124,8 @@ parallel PRs stop queueing behind GitHub's concurrent-job cap:
   waits for it, so pictures can merge at any time. If that commit failed, everything runs.
 - **Concurrency:** a new push to a PR cancels that PR's in-flight run. Runs on `main`, nightly and dispatch are
   never cancelled. Adding an unrelated label starts a separate run that does not cancel the real one.
+- **A test that fails at random is a bug to fix at its cause** (R-CI-FLAKE-01): never re-run until green, never add `retry`. Time
+  limits (60 s) only catch hung tests. Fix every random roll in advance (`setseed` in a database test) and leave no timer running.
 - **A slow case gets its own file** (R-CI-SPEED-01): vitest runs files side by side but one file's tests in turn. The heavy groups are
   globs (`bots{,.*}.test.ts`), so a new `bots.<case>.test.ts` joins its group by itself (the self-play
   lobby's two groups name their files instead).

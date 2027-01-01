@@ -1402,7 +1402,9 @@ const settingsSync = createSettingsSync({
   ],
   onApplied: noteSettingsApplied,
 });
-if (typeof window !== 'undefined') installSettingsSyncTriggers(settingsSync);
+// Not in tests: the first look writes to localStorage 2 s after this file loads, in the middle of whichever test is running
+// by then, and failed runs at random (R-CI-FLAKE-01). `settingsSync.test.ts` installs the triggers itself.
+if (typeof window !== 'undefined' && import.meta.env?.MODE !== 'test') installSettingsSyncTriggers(settingsSync);
 /**
  * THE PHASE-BOUNDARY AUTOSAVE, OFF THE FRAME (perf 2026-09-17). `writeSave` serializes the whole run + the
  * action log + the captured boards + the telemetry to JSON and pushes it through localStorage — and it ran

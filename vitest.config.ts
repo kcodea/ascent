@@ -77,5 +77,10 @@ export default defineConfig(({ mode }) => ({
     // Polyfill `navigator` for Node < 21 (CI pins Node 20) so pixi.js's module-load `isSafari()` doesn't throw
     // when a test transitively imports pixiFx (the choreographer impact/lunge/engine tests). See the setup file.
     setupFiles: ['./vitest.setup.ts'],
+    // A time limit is here to stop a HUNG test, not to grade a slow machine (R-CI-FLAKE-01). Vitest's own 5 s (10 s for hooks)
+    // turned runs red at random: the same passing test took 4 to 6 s on a busy CI runner. Speed has its own checks (`npm run perf`).
+    // Never add `retry` here: it hides a test that fails at random instead of fixing it.
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
   },
 }));

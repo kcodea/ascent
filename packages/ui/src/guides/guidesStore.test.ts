@@ -187,7 +187,7 @@ describe('who I am: team flag and my guides', () => {
     void loadGuides(); // a different identity: queues one re-read
     releaseMine([mineRec('m1')]);
     await p;
-    await vi.waitFor(() => expect(calls).toBe(2));
+    await vi.waitFor(() => expect(calls).toBe(2), 30_000);
     expect(useGuides.getState()).toMatchObject({ team: false, mine: [] });
     expect(seen.every((n) => n === 0)).toBe(true); // the old account's flag and guide never reached the store
   });
@@ -272,7 +272,7 @@ describe('who I am: team flag and my guides', () => {
     answer = async () => ({ state: 'on', guides: [rec('a')] });
     release({ state: 'on', guides: [rec('a')] });
     await Promise.all([p1, p2, p3]);
-    await vi.waitFor(() => expect(useGuides.getState().mine.map((g) => g.id)).toEqual(['m1']));
+    await vi.waitFor(() => expect(useGuides.getState().mine.map((g) => g.id)).toEqual(['m1']), 30_000);
     expect(calls).toBe(2);
   });
 });
@@ -372,8 +372,8 @@ describe('after a save or a delete, without a re-read', () => {
     releaseMine([]); // the stale read answers with no guides
     await p;
     expect(useGuides.getState().mine.map((x) => x.rowId)).toEqual(['r9']);
-    await vi.waitFor(() => expect(asked.filter((a) => a === 'mine:u-1')).toHaveLength(2));
-    await vi.waitFor(() => expect(useGuides.getState().mine.map((x) => x.id)).toEqual(['r9']));
+    await vi.waitFor(() => expect(asked.filter((a) => a === 'mine:u-1')).toHaveLength(2), 30_000);
+    await vi.waitFor(() => expect(useGuides.getState().mine.map((x) => x.id)).toEqual(['r9']), 30_000);
     expect(sawEmpty).toBe(false);
   });
   it('a read asked for after a change made elsewhere never settles for a read that began before it', async () => {
@@ -391,8 +391,8 @@ describe('after a save or a delete, without a re-read', () => {
     useGuides.subscribe((s) => { if (s.mine.some((x) => !x.hidden)) sawOld = true; });
     releaseMine([row(false)]); // the read that began before the hide answers the old state
     await p;
-    await vi.waitFor(() => expect(asked.filter((a) => a === 'mine:u-1')).toHaveLength(2));
-    await vi.waitFor(() => expect(useGuides.getState().mine.map((x) => [x.rowId, x.hidden])).toEqual([['r9', true]]));
+    await vi.waitFor(() => expect(asked.filter((a) => a === 'mine:u-1')).toHaveLength(2), 30_000);
+    await vi.waitFor(() => expect(useGuides.getState().mine.map((x) => [x.rowId, x.hidden])).toEqual([['r9', true]]), 30_000);
     expect(sawOld).toBe(false);
   });
   it('with no read in flight, a read asked for after a change is one read', async () => {

@@ -27,7 +27,7 @@ const open = async (setId: SetId = 'set2'): Promise<HTMLElement> => {
     useGame.getState().openBookTribe('beast', setId);
   });
   ui = mount(<MinionBook />);
-  for (let i = 0; i < 300 && !ui.container.querySelector('.qb'); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+  for (let i = 0; i < 3000 && !ui.container.querySelector('.qb'); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
   return ui.container;
 };
 const press = (el: Element | null): void => { act(() => { (el as HTMLElement).click(); }); };

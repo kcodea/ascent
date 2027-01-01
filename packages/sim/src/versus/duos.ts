@@ -41,11 +41,6 @@ import type { VersusGroupSeat } from './group';
 
 /** A team id: a letter per seat pair (a = p1 + p2, b = p3 + p4, ...). The 2v2 round uses a and b. */
 export type VersusDuosTeam = 'a' | 'b';
-/** The two teams of today's 2v2, by seat pair: p1 + p2 vs p3 + p4 (`duosTeamSeats` for any team). */
-export const VERSUS_DUOS_TEAMS: Readonly<Record<VersusDuosTeam, readonly [VersusGroupSeat, VersusGroupSeat]>> = {
-  a: ['p1', 'p2'],
-  b: ['p3', 'p4'],
-};
 /** The Gold a pass costs the sender (owner 2026-10-25: "passing should cost 1 gold"). */
 export const VERSUS_DUOS_PASS_GOLD = 1;
 /** Server cap on passes per seat per round (Gold bounds it anyway; this bounds a misbehaving client). Mirrored in SQL. */

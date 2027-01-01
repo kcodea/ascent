@@ -32,7 +32,6 @@ body:has(.sv-root) .inspect-ov { z-index: 4030; }
   font-size: 16px; box-shadow: var(--ph-gild-s); }
 .sv-close:hover { background: rgba(255, 206, 128, 0.16); }
 .sv-dim { color: var(--ph-muted); }
-.sv-small { font-size: 11px; }
 
 .sv-banner { display: flex; gap: 12px; align-items: center; padding: 8px 18px; font-size: 13px;
   background: color-mix(in srgb, var(--ph-teal) 16%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--ph-teal) 40%, transparent); }
@@ -142,7 +141,6 @@ body:has(.sv-root) .inspect-ov { z-index: 4030; }
 .sv-review-head strong { flex: 1; font-family: var(--ph-font); font-weight: 800; font-size: 16px; color: var(--ph-ink); }
 .sv-review-list { margin: 0; padding: 8px 14px 20px 34px; overflow-y: auto; flex: 1; }
 .sv-review-item { padding: 5px 0; }
-.sv-review-row { display: flex; gap: 6px; align-items: flex-start; }
 .sv-review-text { flex: 1; border: 0; background: none; padding: 0; color: var(--ph-text); font: inherit; font-size: 13px; text-align: left; }
 .sv-review-text:hover { color: var(--ph-gold-hi); }
 .sv-review-item.k-removeRun .sv-review-text, .sv-review-item.k-removeMinion .sv-review-text { color: var(--ph-foe); }

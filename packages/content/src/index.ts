@@ -101,8 +101,6 @@ for (const [legacy, current] of Object.entries(LEGACY_CARD_IDS)) {
   if (!CARD_INDEX[current]) throw new Error(`LEGACY_CARD_IDS: '${legacy}' points at unknown card '${current}'`);
   Object.defineProperty(CARD_INDEX, legacy, { value: CARD_INDEX[current], enumerable: false, writable: false, configurable: false });
 }
-/** The current id for a possibly-legacy card id (identity for every live id). */
-export const canonicalCardId = (id: string): string => LEGACY_CARD_IDS[id] ?? id;
 
 /**
  * The ACTIVE set's shop-offerable minions.

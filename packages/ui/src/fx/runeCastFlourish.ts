@@ -29,8 +29,6 @@ import { CAST_HIT } from '../moveFx/runeLooks';
 
 type Point = { x: number; y: number };
 
-export const RUNE_CAST_FLOURISH_DEF = 'rune-cast-flourish';
-export const RUNE_CAST_MOTE_DEF = 'rune-cast-mote';
 /** When the bead of light lands, as approved (R-FX-RUNE-LOOKS-01); the tuner's `moteMs` rescales the play to it. */
 export const RUNE_CAST_MOTE_AUTHORED_MS = CAST_HIT;
 /** A mote shorter than this has nowhere to go (the effect lands on the node itself): skip it. */

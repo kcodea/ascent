@@ -92,17 +92,7 @@
 .ach-hidden-label { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: 16px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ach-gold); }
 
 /* ── The post-game "Achievement unlocked" rows (in the Account XP panel) ─────────────────────────────────── */
-.acctxp-ach { list-style: none; margin: 0; padding: 10px 0 0; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(196, 160, 92, 0.25); }
-.acctxp-ach-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 10px; border-radius: 10px;
-  background: linear-gradient(90deg, rgba(232, 200, 119, 0.16), rgba(232, 200, 119, 0.04)); border: 1px solid rgba(232, 200, 119, 0.4); }
-.acctxp-ach-text { display: flex; flex-direction: column; min-width: 0; }
-.acctxp-ach-eyebrow { font-weight: 800; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(232, 200, 119, 0.85); }
-.acctxp-ach-name { font-weight: 900; font-size: 16px; color: #fff6e4; overflow-wrap: anywhere; }
-.acctxp-ach-row b { flex: none; font-weight: 900; font-size: 15px; font-variant-numeric: tabular-nums; color: #8ff0a4; }
-.acctxp-ach-more { text-align: center; font-weight: 800; font-size: 13px; color: rgba(255, 246, 228, 0.7); }
 /* One-shot entrance, staggered by the inline delay (the panel's own acctxp-in keyframes: transform + opacity). */
-.acctxp.animated .acctxp-ach-row, .acctxp.animated .acctxp-ach-more { animation: acctxp-in 0.3s ease-out both; }
-@media (prefers-reduced-motion: reduce) { .acctxp-ach-row, .acctxp-ach-more { animation: none !important; } }
 /* The one line that replaced the post-game achievement / title / crate rows (owner 2026-09-28): new rewards wait in
    the Collection. Static. */
 .acctxp-waiting { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 12px 2px; margin-top: 4px; border-top: 1px solid rgba(196, 160, 92, 0.18); font-family: var(--font-ui); font-weight: 800; font-size: 15px; color: #ffb45a; }

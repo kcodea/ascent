@@ -459,7 +459,6 @@ export type HeroEnragedSpeed = (typeof HERO_ENRAGED_SPEEDS)[number];
 let speed: HeroEnragedSpeed = 1;
 /** The tuner's slow motion. Always 1 in production. */
 export function heroEnragedPreviewSpeed(): HeroEnragedSpeed { return import.meta.env.DEV ? speed : 1; }
-export function setHeroEnragedPreviewSpeed(s: HeroEnragedSpeed): void { speed = s; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

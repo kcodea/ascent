@@ -340,7 +340,6 @@ export type HeroArcanaSpeed = (typeof HERO_ARCANA_SPEEDS)[number];
 let speed: HeroArcanaSpeed = 1;
 /** The tuner's slow motion. Always 1 in production. */
 export function heroArcanaPreviewSpeed(): HeroArcanaSpeed { return import.meta.env.DEV ? speed : 1; }
-export function setHeroArcanaPreviewSpeed(s: HeroArcanaSpeed): void { speed = s; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

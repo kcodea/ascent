@@ -324,7 +324,6 @@ const store = configStore<HeroStarsConfig>({
 export const heroStarsStore = store;
 export const getHeroStarsConfig = store.get;
 export const clampHeroStarsValue = store.clamp;
-export const sanitizeHeroStarsConfig = store.sanitize;
 export const heroStarsConfigJson = store.json;
 /** The preview speed hook (Recruit + the Collection read one per style). Always 1. */
 export function heroStarsPreviewSpeed(): number { return 1; }

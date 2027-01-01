@@ -54,11 +54,6 @@ function linkedHolders(s: RunState): BoardCard[] {
   return [...s.board, ...s.hand, ...(s.duos?.waiting ?? []).map((w) => w.card)];
 }
 
-/** Is this card one of a Linked pair (the "Linked" line on its text)? */
-export function isLinkedCard(card: Pick<BoardCard, 'duosLink'>): boolean {
-  return !!card.duosLink;
-}
-
 /**
  * THE ACTION BOUNDARY (`settleAction`, every action the settle included). Measure each linked card's gain since its
  * baseline and send it to the twin's run; notice a twin that left this run and end the link on both. A no-op (nothing

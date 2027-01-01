@@ -76,9 +76,6 @@ export function showAllCosmetics(): void {
 /** Subscribe a cosmetic surface to the switches: changes only when one flips. */
 export const useCosmeticVisEpoch = (): number => useCosmeticVisibility((s) => s.epoch);
 
-/** One switch's value, reactive (the settings row). */
-export const useCosmeticShown = (id: CosmeticToggle): boolean => useCosmeticVisibility((s) => s.hidden[id] !== true);
-
 /** Tests: re-read storage. */
 export function reloadCosmeticVisibilityForTest(): void {
   useCosmeticVisibility.setState({ hidden: read(), epoch: useCosmeticVisibility.getState().epoch + 1 });

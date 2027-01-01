@@ -19,7 +19,7 @@
  */
 import { simulate, makeRng, type BoardMinion } from '@game/core';
 import { CARD_INDEX, validateCards } from '@game/content';
-import { createRun, reduce, CONFIG, HEROES, type RunState, type ShopCard } from '@game/sim';
+import { createRun, reduce, CONFIG, HEROES, type RunState } from '@game/sim';
 import { playRun } from './perfBot';
 
 validateCards();

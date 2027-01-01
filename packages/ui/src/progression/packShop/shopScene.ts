@@ -579,9 +579,6 @@ class ShopSceneImpl implements ShopScene {
   private readonly shake = newShake();
   private readonly swing = newSwing();
   private readonly lastMove = { x: 0, y: 0 };
-  private tag: Container | null = null;
-  private tagPlate: Graphics | null = null;
-  private tagText: Text | null = null;
   private lineBase: Graphics | null = null;
   private lineLit: Graphics | null = null;
   private readonly line = { base: LINE_REST, lit: 0 };

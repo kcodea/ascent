@@ -84,5 +84,3 @@ export const VERSUS_LIMITS = {
 
 /** Players in a match. */
 export type VersusSeat = 'p1' | 'p2';
-export const VERSUS_SEATS: readonly VersusSeat[] = ['p1', 'p2'];
-export const otherSeat = (s: VersusSeat): VersusSeat => (s === 'p1' ? 'p2' : 'p1');

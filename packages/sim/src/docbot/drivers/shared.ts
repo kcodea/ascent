@@ -580,11 +580,6 @@ export function combatKeywords(sim: Sim): Array<{ target: string; keyword: strin
   return out;
 }
 
-/** Named spells a combat effect cast (`sc` events with a spellId), by spell id. */
-export function combatCasts(sim: Sim): string[] {
-  return evs(sim).filter((e) => e.type === 'sc' && typeof e.spellId === 'string').map((e) => e.spellId as string);
-}
-
 /** The whole `simulate()` result with the source's / control's identity masked (combatScan's rule: any
  *  object whose cardId is one of `ids` loses cardId / name / tribe / tribe2 / universalTribe / golden; display
  *  `text` strings go too), and the trigger TELEMETRY that ticks regardless of what a factory did stripped

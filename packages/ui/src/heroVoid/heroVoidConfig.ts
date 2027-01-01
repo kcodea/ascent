@@ -363,7 +363,6 @@ export type HeroVoidSpeed = (typeof HERO_VOID_SPEEDS)[number];
 let speed: HeroVoidSpeed = 1;
 /** The tuner's slow motion. Always 1 in production. */
 export function heroVoidPreviewSpeed(): HeroVoidSpeed { return import.meta.env.DEV ? speed : 1; }
-export function setHeroVoidPreviewSpeed(s: HeroVoidSpeed): void { speed = s; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

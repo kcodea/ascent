@@ -267,7 +267,6 @@ export type FormationSpeed = (typeof FORMATION_SPEEDS)[number];
 let speed: FormationSpeed = 1;
 /** The tuner's slow motion. Always 1 in production. */
 export function formationPreviewSpeed(): FormationSpeed { return import.meta.env.DEV ? speed : 1; }
-export function setFormationPreviewSpeed(s: FormationSpeed): void { speed = s; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

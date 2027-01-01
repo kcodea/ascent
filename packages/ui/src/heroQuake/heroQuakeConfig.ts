@@ -355,7 +355,6 @@ export type HeroQuakeSpeed = (typeof HERO_QUAKE_SPEEDS)[number];
 let speed: HeroQuakeSpeed = 1;
 /** The tuner's slow motion. Always 1 in production. */
 export function heroQuakePreviewSpeed(): HeroQuakeSpeed { return import.meta.env.DEV ? speed : 1; }
-export function setHeroQuakePreviewSpeed(s: HeroQuakeSpeed): void { speed = s; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

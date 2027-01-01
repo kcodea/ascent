@@ -195,7 +195,6 @@ const store = configStore<HeroBubbleConfig>({
 export const heroBubbleStore = store;
 export const getHeroBubbleConfig = store.get;
 export const clampHeroBubbleValue = store.clamp;
-export const sanitizeHeroBubbleConfig = store.sanitize;
 export const heroBubbleConfigJson = store.json;
 /** The preview speed hook (Recruit + the Collection read one per style). Always 1: the Rare tuners have none. */
 export function heroBubblePreviewSpeed(): number { return 1; }

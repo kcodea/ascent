@@ -53,15 +53,6 @@ export const CARD_ART_RANGES: Record<keyof CardArt, [number, number, number]> = 
   contrast: [0, 2.5, 0.01],
 };
 
-export const CARD_ART_DESC: Record<keyof CardArt, string> = {
-  x: 'Nudge the illustration left/right, as a % of the window. Negative moves it left.',
-  y: 'Nudge it up/down, as a % of the window. Negative moves it up.',
-  zoom: 'Zoom into the illustration. Above 1 crops tighter; below 1 shows more of it.',
-  hue: 'Rotate the colours, in degrees. 0 leaves them alone.',
-  sat: 'Saturation. 1 leaves it alone, 0 is greyscale.',
-  contrast: 'Contrast. 1 leaves it alone.',
-};
-
 /**
  * THE SHIPPED OVERRIDES — the committed result of tuning sessions, keyed by cardId.
  *

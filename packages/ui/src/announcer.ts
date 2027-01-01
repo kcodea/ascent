@@ -881,10 +881,6 @@ const lines = createLineCache<AudioBuffer>(
   },
   audioBufferBytes,
 );
-/** Decoded announcer audio held right now, in MB (the measuring scripts read it). */
-export function announcerDecodedMB(): number {
-  return lines.bytes() / 1048576;
-}
 /** Elements on the no-context path that are currently sounding, each with its event multiplier (their `volume`
  *  follows the level). */
 const liveElements = new Map<HTMLAudioElement, number>();

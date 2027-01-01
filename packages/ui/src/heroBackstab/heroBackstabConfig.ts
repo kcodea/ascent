@@ -188,7 +188,6 @@ const store = configStore<HeroBackstabConfig>({
 export const heroBackstabStore = store;
 export const getHeroBackstabConfig = store.get;
 export const clampHeroBackstabValue = store.clamp;
-export const sanitizeHeroBackstabConfig = store.sanitize;
 export const heroBackstabConfigJson = store.json;
 /** The preview speed hook (Recruit + the Collection read one per style). Always 1: the Rare tuners have none. */
 export function heroBackstabPreviewSpeed(): number { return 1; }

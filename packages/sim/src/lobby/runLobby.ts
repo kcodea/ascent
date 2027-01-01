@@ -7,7 +7,7 @@ import { makeRng, simulate } from '@game/core';
 import { seatCombatSide } from '../boardSide';
 import { setIdOf } from '../cardPool';
 import { CARD_INDEX } from '@game/content';
-import { HEROES, playableHeroes } from '../heroes';
+import { playableHeroes } from '../heroes';
 import { roundLossCap, seatsAliveOf } from '../reducer';
 import { createRun, liveSetFor, type RunState, type PracticeConfig } from '../state';
 import { releaseAncients } from '../ancientsRelease';
@@ -398,8 +398,6 @@ export function setWatchedSeatRuns(boards: readonly BoardSnapshot[] | null): str
   for (const run of boards ? playerRunsFrom(boards, MIN_RUN_WAVES) : []) WATCHED_RUNS.set(run.key, run);
   return [...WATCHED_RUNS.keys()];
 }
-/** Is this run held for a watched game (`setWatchedSeatRuns`)? */
-export const hasWatchedSeatRun = (key: string): boolean => WATCHED_RUNS.has(key);
 
 /**
  * RECORDED SEATS THAT WOULD BE SERVED BY A STAND-IN (R-LOBBY-SERVE-01, owner 2026-10-17: "we need the game serving

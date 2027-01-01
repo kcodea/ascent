@@ -62,7 +62,6 @@ const NET_W = 512;
 const NET_H = 96;
 const WORD_H = 128;
 const SCORE_W = 320;
-const SCORE_H = 112;
 const STAMP_H = 160;
 
 interface WordFx { s: Sprite; age: number; dur: number; k: number; rise: number; y: number; on: boolean }

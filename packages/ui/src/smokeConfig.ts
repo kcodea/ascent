@@ -35,7 +35,6 @@ export const SMOKE_RANGES: Record<keyof SmokeConfig, [number, number, number]> =
   impPulseDur: [100, 700, 10],
   impPulseRings: [0, 2, 1],
 };
-export const SMOKE_KEYS = Object.keys(DEFAULTS) as (keyof SmokeConfig)[];
 /** The shipped values, exported so the tuner can mark which controls you have moved away from them. */
 export { DEFAULTS as SMOKE_DEFAULTS };
 

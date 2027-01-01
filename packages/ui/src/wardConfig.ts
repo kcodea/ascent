@@ -223,12 +223,6 @@ export function getWardConfig(): WardConfig {
   return cfg;
 }
 
-/** Keys currently differing from the shipped DEFAULTS — drives the tuner's "modified" banner so a dialled-in
- *  override is never silent. */
-export function wardOverrides(): (keyof WardConfig)[] {
-  return (Object.keys(DEFAULTS) as (keyof WardConfig)[]).filter((k) => cfg[k] !== DEFAULTS[k]);
-}
-
 /** Reflect the config to the `--wg-*` CSS vars the shell reads. */
 export function applyWardVars(): void {
   if (typeof document === 'undefined') return;

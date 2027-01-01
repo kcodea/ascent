@@ -610,7 +610,6 @@ export function registerInviteHandler(kind: InviteKind, h: InviteHandler): () =>
   handlers.set(kind, h);
   return () => { if (handlers.get(kind) === h) handlers.delete(kind); };
 }
-export const inviteHandlerOf = (kind: InviteKind): InviteHandler | undefined => handlers.get(kind);
 
 /** Open invites I can act on: not expired (on the server's clock), not answered here, of a kind with a handler. Newest
  *  first (the server's order). */
@@ -628,7 +627,3 @@ export async function answerInvite(invite: FriendInvite, accept: boolean): Promi
   }
 }
 
-/** Just hide it (the notice's timer ran out or it was dismissed without an answer). */
-export function dropInvite(id: string): void {
-  set({ answered: { ...get().answered, [id]: true } });
-}

@@ -77,8 +77,6 @@ const playing = (uid: string): Play | undefined => { for (const s of live) for (
 /** Whose fist rang lately, and until when that stands for the sound of what its Avenge does. */
 const began = new Map<string, number>();
 export const avengeRings = (uid: string): boolean => (began.get(uid) ?? 0) > performance.now();
-/** How many are on screen: a test and bench hook. */
-export const avengesLive = (): number => [...live].reduce((n, s) => n + s.plays.length, 0);
 
 /** This card's Avenge plays the fist: unless it has an effect of its own, or is told to play nothing. */
 export const avengeIsFist = (cardId: string | null | undefined): boolean => !!cardId && triggerFxFor(cardId, 'avenge') === null && bindingAt(cardId, 'avenge')?.binding !== null;

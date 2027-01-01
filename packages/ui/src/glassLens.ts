@@ -339,8 +339,6 @@ export interface SpawnLens extends LensSpec {
 }
 
 let live = 0;
-/** How many short-lived lenses are alive right now (for the DEV perf readout and tests). */
-export const liveLenses = (): number => live;
 
 export interface OpenLens extends LensSpec {
   /** Size, in SCREEN pixels. `height` defaults to `width`. */

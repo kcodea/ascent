@@ -27,7 +27,7 @@ import type { DmReplyPreview } from '@game/versus-cf/hub';
 import { GameScroll } from '../../GameScroll';
 import { sfx } from '../../sfx';
 import { useGame } from '../../store';
-import { ChatBody, ChatRow, chatTime, CHAT_FLASH_MS, isTouchUi, useQuoteJump } from '../../chat/ChatMessage';
+import { ChatBody, ChatRow, chatTime, isTouchUi, useQuoteJump } from '../../chat/ChatMessage';
 import { ChatComposer, chatEmotePickerOpen } from '../../chat/ChatComposer';
 import { useFriendsPrefs } from '../friendsPrefs';
 import type { Friend } from '../friendsRemote';
@@ -39,9 +39,6 @@ import './dm.css';
 
 /** "14:05", or "Oct 28, 14:05" for an older day (the shared chat time). */
 export const dmTime = (iso: string, now = new Date()): string => chatTime(iso, now);
-
-/** How long a quoted message flashes after its quote is pressed (one-shot). */
-export const DM_FLASH_MS = CHAT_FLASH_MS;
 
 /** The emote picker is open (the chat window's Escape leaves it to the picker). */
 export const dmEmotePickerOpen = chatEmotePickerOpen;

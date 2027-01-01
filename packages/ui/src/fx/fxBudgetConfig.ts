@@ -126,17 +126,6 @@ export function fxBudgetDefaultsFor(phone: boolean): FxBudgetConfig {
   return { ...(phone ? PHONE_DEFAULTS : DEFAULTS) };
 }
 
-/** Slider bounds for a DEV tuner — [min, max, step] per key. */
-export const FXBUDGET_RANGES: Record<keyof FxBudgetConfig, [number, number, number]> = {
-  maxParticles: [500, 20_000, 100],
-  maxPerDef: [1, 64, 1],
-  maxFilters: [4, 200, 1],
-  maxParticlesDiscover: [500, 20_000, 100],
-  maxParticlesShop: [500, 20_000, 100],
-  maxPlays: [1, 200, 1],
-  maxStarts: [1, 200, 1],
-};
-
 /** The shipped values, exported so a tuner can mark which controls have moved away from them. */
 export { DEFAULTS as FXBUDGET_DEFAULTS, PHONE_DEFAULTS as FXBUDGET_PHONE_DEFAULTS };
 

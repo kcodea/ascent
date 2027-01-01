@@ -291,8 +291,6 @@ function Lab(): JSX.Element {
 
 const api: ClatterLabApi = { ready: false, hit, strip, clear };
 
-export function isClatterLabShown(): boolean { return host !== null; }
-
 export function openClatterLab(): void {
   if (host || typeof document === 'undefined') return;
   void ensureDefsReady(); // the authored hit effects (Game.tsx warms them too; this is the same memoised load)
@@ -330,8 +328,3 @@ export function toggleClatterLab(): void {
   if (host) closeClatterLab(); else openClatterLab();
 }
 
-/** The lab's own hit, for a tuner button: opens the lab if it is closed. */
-export function clatterLabHit(amount: number, opts?: ClatterLabHitOpts): void {
-  if (!host) { openClatterLab(); return; }
-  hit(amount, opts);
-}

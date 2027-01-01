@@ -371,7 +371,6 @@ export type HeroBladesSpeed = (typeof HERO_BLADES_SPEEDS)[number];
 let speed: HeroBladesSpeed = 1;
 /** The tuner's slow motion. Always 1 in production. */
 export function heroBladesPreviewSpeed(): HeroBladesSpeed { return import.meta.env.DEV ? speed : 1; }
-export function setHeroBladesPreviewSpeed(s: HeroBladesSpeed): void { speed = s; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

@@ -2955,7 +2955,6 @@ function payRuneThresholdInner(state: RunState, t: NonNullable<RunState['runeThr
   if (t.demonConsumeShop && t.meter === 'gold' && state.grubBitesDeferred !== undefined) { state.grubBitesDeferred += t.demonConsumeShop; return; }
   if (t.demonConsumeShop && !grubCanBite(state) && !t.grantCards?.length && !t.buff) return;
   procRuneId(state, t.sourceId);
-  const pool = poolOf(state);
   if (t.grantSpell) conjureToHand(state, runSpells(state).filter((c) => c.tier <= state.tier && !ALE_IDS.includes(c.id)), t.grantSpell, runeGrantOverflow());
   if (t.grantAle) conjureToHand(state, runSpells(state).filter((c) => ALE_IDS.includes(c.id)), t.grantAle, runeGrantOverflow());
   if (t.grantRuby) mintRubies(state, t.grantRuby);
@@ -4541,7 +4540,6 @@ export function destroyMinionInShop(
   const state = ctx.state;
   const idx = state.board.indexOf(target);
   if (idx < 0) return;
-  const def = CARD_INDEX[target.cardId];
   // RUNE OF THE OPEN GRAVE (Set 3 design pass): the first Shop destroy each turn gains Rise BEFORE the Rise check.
   if (opts?.rise !== false) armOpenGrave(state, target);
   // REBIRTH (owner 2026-09-16) resolves BEFORE Rise, exactly as combat's `killOrReborn` orders them: a body holding
@@ -15779,14 +15777,6 @@ export function consumeShopOffer(
   return true;
 }
 
-/** The RIGHT-most edible shop offer's index, or -1. "Right-most" is the tail of the row, which is what the
- *  cards say; spells/Rubies sitting in the row are skipped since they aren't minions. */
-/** Set 2 — Bathing Matriarch: which stat its next grant will pump. Attack on the instance's FIRST turn, then
- *  alternating each turn. Shared by the effect and the printed text so the two can never disagree. */
-export function alternateModeOf(card: { eotTick?: number }): 'attack' | 'health' {
-  return ((card.eotTick ?? 0) % 2) === 0 ? 'attack' : 'health';
-}
-
 /** Gold for Grub's precondition: a friendly Demon on the board AND an edible minion in the Shop. */
 export function grubCanBite(state: RunState): boolean {
   return state.board.some((c) => isTribe(c, 'demon')) && rightmostShopMinion(state) >= 0;
@@ -18088,11 +18078,6 @@ export function eldersVoiceHeld(state: Pick<RunState, 'runeEldersVoice' | 'quest
 
 /** How many times ONE Elder's Voice fire repeats the recorded Shout ("twice"). Each is its own End-of-Turn tick. */
 export const ELDERS_VOICE_REPEATS = 2;
-
-/** The card Elder's Voice will repeat at this End of Turn (undefined = no Shout played yet). Live-text read. */
-export function eldersVoiceShoutOf(state: Pick<RunState, 'eldersVoiceShout'>): { cardId: string; golden?: boolean } | undefined {
-  return state.eldersVoiceShout;
-}
 
 /** RECURSION GUARD: a repeated Shout that itself reaches an End of Turn (Roomworks) cannot re-enter Elder's Voice. */
 let eldersVoiceDepth = 0;

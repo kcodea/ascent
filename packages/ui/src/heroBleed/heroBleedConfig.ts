@@ -398,7 +398,6 @@ export type HeroBleedSpeed = (typeof HERO_BLEED_SPEEDS)[number];
 let speed: HeroBleedSpeed = 1;
 /** The tuner's slow motion. Always 1 in production. */
 export function heroBleedPreviewSpeed(): HeroBleedSpeed { return import.meta.env.DEV ? speed : 1; }
-export function setHeroBleedPreviewSpeed(s: HeroBleedSpeed): void { speed = s; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

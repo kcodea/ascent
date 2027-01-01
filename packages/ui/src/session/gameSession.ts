@@ -21,10 +21,6 @@ import { runKeyOf } from '../cloudSave';
 import { sessionSeatsOf } from './seatProvider';
 import { lastSessionGame, linkRunKey, noteSessionGame, prefetchSessionConfig, sessionCall, sessionGame } from './sessionRemote';
 
-
-/** Tests. */
-export function resetGameSessionForTests(): void { noteSessionGame(null); pinned.clear(); entryPinned.clear(); }
-
 const pinned = new Map<string, string>();
 
 /** Pin (or re-send) the table. Looked at once per shop phase at most; it sends only when the recordings changed shape (a

@@ -43,16 +43,6 @@ export const BFD_RANGES: Record<keyof BuffDrawerConfig, [number, number, number]
   minW: [60, 320, 2],
 };
 
-/** One-line definitions, shown as a hover tooltip on each slider's name in the DEV tuner. */
-export const BFD_DESC: Record<keyof BuffDrawerConfig, string> = {
-  bodyX: 'Panel — how far right of the portrait’s left edge it sits.',
-  bodyY: 'Panel — vertical nudge. Negative lifts it further off the portrait.',
-  bodyS: 'Panel — overall size (×).',
-  textS: 'Panel — buff row text size.',
-  titleS: 'Panel — "BUFFS" title text size.',
-  minW: 'Panel — minimum width, so short values don’t make it collapse narrow.',
-};
-
 /** The shipped values, exported so the tuner can mark which controls you have moved away from them. */
 export { DEFAULTS as BFD_DEFAULTS };
 

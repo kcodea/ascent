@@ -29,7 +29,7 @@ console.log('set2 buyable:', poolFor('set2').buyable.length);"
 - **Cards** — `packages/content/src/cards/<set>/` (`set1`, `set2`, `set3`, `set4`, `set5`), split by tribe plus `spells.ts`,
   `tokens.ts`, `neutral.ts`. Shared: `cards/archive.ts` (retired), `cards/henchmen.ts`.
 - **Set manifests** — `packages/content/src/sets.ts`. A set declares its `tribes` and which card arrays it
-  `own`s. `activeSet()` is first-enabled-wins; a run **pins** its set at creation.
+  `own`s. Several can be live at once; a new run's set comes from `liveSetFor(seed)` and the run **pins** it at creation.
 - **Runes** — `packages/content/src/runes.ts` (`RUNES`, `EPIC_RUNES`, `ARCHIVED_RUNES`). Pool membership is
   **array membership**, not the `epic` flag — that flag is only the card's kicker. A `sets: [...]` field gates
   a rune to particular sets; omit it for "every set".

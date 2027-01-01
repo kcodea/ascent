@@ -1,6 +1,9 @@
 # Replay v2 — state-replay: design handoff
 
-> **Status: TABLED (2026-08-11).** Spec extended 2026-08-19 with the round rail + per-turn stats panel (§7). The action-replay spectator (branch `feat/replay-driver`, PR #956) was
+> **Update: replay v2 has since SHIPPED** (`packages/ui/src/replay/`, `docs/replay-v2-causality.md`). This is the original
+> design spec, kept because code comments cite it; the status below and some file names are historical.
+>
+> **Status when written: TABLED (2026-08-11).** Spec extended 2026-08-19 with the round rail + per-turn stats panel (§7). The action-replay spectator (branch `feat/replay-driver`, PR #956) was
 > built end-to-end and then **killed** because the underlying approach cannot produce a *faithful* replay of a
 > real run (evidence below). This document is the durable plan for rebuilding it correctly as **state replay**
 > when the game is more complete. Nothing here is started; it is a spec to pick up cold.

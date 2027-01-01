@@ -20,7 +20,6 @@ const OUT = 0.001; // painted, and not seen
 interface Card { el: HTMLElement; speed: number; timer: ReturnType<typeof setTimeout>; flight: Flight | null; off: () => void }
 const cards = new Map<string, Card>();
 export const cardsWaiting = (): number => cards.size;
-export const isWaiting = (key: string): boolean => cards.has(key);
 
 /** This card of the hand came from an Ale: keep it out of sight until it jumps up off the table. */
 export function holdCard(key: string, el: HTMLElement, speed = 1): boolean {

@@ -351,7 +351,6 @@ export type HeroPrismSpeed = (typeof HERO_PRISM_SPEEDS)[number];
 let speed: HeroPrismSpeed = 1;
 /** The tuner's slow motion. Always 1 in production. */
 export function heroPrismPreviewSpeed(): HeroPrismSpeed { return import.meta.env.DEV ? speed : 1; }
-export function setHeroPrismPreviewSpeed(s: HeroPrismSpeed): void { speed = s; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

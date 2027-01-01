@@ -54,9 +54,6 @@ export function setWatchers(list: readonly Watcher[]): void {
 /** The name the indicator shows for a watcher. */
 export const watcherName = (w: Pick<Watcher, 'name'>): string => w.name.trim() || 'Spectator';
 
-/** `n` watchers whose rows carry no identity (an older server): a plain "Spectator" each, never a guess. */
-export const anonymousWatchers = (n: number): Watcher[] => Array.from({ length: Math.max(0, n) }, (_, i) => ({ id: `anon:${i}`, name: '', profile: null }));
-
 /**
  * The most a watcher's profile may weigh, as JSON. The live game's object (workers/versus/src/core/liveCore.ts `watch`)
  * DROPS a bigger profile whole, avatar and all, so every other spectator saw this one with no art (owner report

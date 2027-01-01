@@ -25,12 +25,6 @@ export function readRect(el: Element): DOMRect {
   return el.getBoundingClientRect();
 }
 
-/** `el.offsetLeft` — a layout read too, even though it looks like a property. */
-export function readOffsetLeft(el: HTMLElement): number {
-  perfMonitor.noteLayoutRead();
-  return el.offsetLeft;
-}
-
 /** `document.elementFromPoint(x, y)` — a hit test IS a layout read (it needs up-to-date geometry). */
 export function elementAtPoint(x: number, y: number): Element | null {
   perfMonitor.noteLayoutRead();

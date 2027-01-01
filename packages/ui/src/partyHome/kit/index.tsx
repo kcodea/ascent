@@ -582,38 +582,6 @@ export function PhPlate({ heading, children, className }: { heading?: ReactNode;
   );
 }
 
-/** A podium card (a leaderboard's top three): the placing crest, the portrait, the name, one line and one stat. */
-export function PhPodiumCard({ place, art, name, sub, stat, onClick, label }: {
-  place: number; art?: string; name: ReactNode; sub?: ReactNode; stat?: ReactNode; onClick?: () => void; label?: string;
-}) {
-  const body = (
-    <>
-      <PhPlace place={place} size="l" />
-      {art && <img className="phk-podart" src={art} alt="" draggable={false} decoding="sync" />}
-      <span className="phk-podname">{name}</span>
-      {sub && <span className="phk-podsub">{sub}</span>}
-      {stat && <span className="phk-podstat">{stat}</span>}
-    </>
-  );
-  return onClick
-    ? <button type="button" className={cx('phk-podium', `p-${place}`)} onClick={onClick} aria-label={label}>{body}</button>
-    : <div className={cx('phk-podium', `p-${place}`)}>{body}</div>;
-}
-
-/**
- * A table row on a shared column grid: pass the same `cols` (a CSS grid-template-columns) to the header row (`head`) and
- * every body row, so the columns line up. Cells are the children.
- */
-export function PhGridRow({ cols, head, selected, onClick, label, className, children }: {
-  cols: string; head?: boolean; selected?: boolean; onClick?: () => void; label?: string; className?: string; children: ReactNode;
-}) {
-  const style = { gridTemplateColumns: cols } as React.CSSProperties;
-  if (onClick) {
-    return <button type="button" role="row" className={cx('phk-grow', selected && 'sel', 'press', className)} style={style} onClick={onClick} aria-label={label}>{children}</button>;
-  }
-  return <div role="row" className={cx('phk-grow', head && 'head', selected && 'sel', className)} style={style}>{children}</div>;
-}
-
 /** Digits in the name serif (the inscription serif's 1 reads as an I): wraps every run of digits in a span. */
 export function phNum(text: string): ReactNode {
   const parts = text.split(/(\d+)/);

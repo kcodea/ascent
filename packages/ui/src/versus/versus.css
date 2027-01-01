@@ -288,8 +288,6 @@ body.vsroom-on .pixifx { z-index: 470; }
 .vsplate:disabled { opacity: 0.55; }
 .vsplate:focus-visible { outline: 2px solid var(--ui-edge-hi); outline-offset: 2px; }
 .vsprimary { position: relative; }
-/* READY: two fighters sit, so the host's Start game appears (never a dead button) and pops once. */
-@keyframes vsreadypop { from { transform: scale(0.86); } to { transform: none; } }
 .vsroomtop { position: absolute; top: calc(var(--edge-t, 0px) + 20 * var(--u)); left: calc(var(--edge-l, 0px) + 24 * var(--u)); display: flex; align-items: center; gap: calc(16 * var(--u)); }
 /* THE HEADER PLATE (owner 2026-10-21: "give the room a proper header"): the room's name and its host on the Gem plate,
    top centre, level with Back (the screen edge's safe inset, never the letterbox), always fully on screen. One heading
@@ -655,12 +653,6 @@ html[data-touch-ui] .mdd-panel.vsoptions { zoom: var(--touch-p, 1); width: min(7
 :root[data-hp-look="gem"] .vsfoe-guides.hudpill-name.on { color: #fff; background: var(--pill-plate-hover) padding-box; border-color: var(--pill-edge-hover); }
 .vsfoe-guides:hover { transform: translateY(-1px); }
 .vsfoe-guides:focus-visible { outline: 2px solid var(--ui-title); outline-offset: 2px; }
-/* THE GUIDES DRAWER: the rail's own Guides face, over the right side, sliding in from the edge (one-shot transform +
-   opacity) and back out on close. Above the opponent block; nothing under it moves. */
-@keyframes vsdrawerin { from { transform: translateX(calc(60 * var(--u))); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes vsdrawerout { from { transform: none; opacity: 1; } to { transform: translateX(calc(60 * var(--u))); opacity: 0; } }
-/* The drawer's close: Match details' round ✕, small, at the header's right end. */
-/* The header sits a clear step above the panel's edge (measured: fully on-stage at 16:9 and 1366x768). */
 @media (prefers-reduced-motion: reduce) { .vsfoe-status, .vsfoe-hp.hit, .vsfoe-shine > span { animation: none; } .vsfoe-shine { display: none; } }
 
 /* VERSUS scout card: a seat with no runes says "None yet" rather than three empty sockets. (Its fight log read in hearts

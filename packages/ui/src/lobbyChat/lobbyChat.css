@@ -32,7 +32,6 @@
    the edge from Friends, a quarter-square apart (bottomLeft.ts's measured --bl-l / --bl-b / --bl-cb). The dev tuner moved
    to the bottom-right cluster (styles.css). */
 html[data-bl="game"] .lchat-pill { left: var(--bl-l); top: auto; bottom: calc(var(--bl-b) + var(--bl-cb) * 1.25); }
-@keyframes lchatin { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
 /* MOVE: the header is the handle (the open gauntlet; the closed hand while moving, dm.css). */
 .lchat-unmute { font-size: 11.5px; font-weight: 700; font-family: var(--font-ui); }
 /* WHO READS THIS CHAT (R-LOBBY-CHAT-OPTIN-01): one quiet line over the history when watching a live game. Static. */

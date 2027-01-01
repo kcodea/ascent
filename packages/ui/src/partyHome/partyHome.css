@@ -152,9 +152,7 @@ html[data-ph-compact] .ph-modes .phk-tab { min-height: calc(72 * var(--phu)); }
 html[data-ph-compact] .phk-btn.s-s { height: calc(64 * var(--phu)); padding: 0 calc(24 * var(--phu)); font-size: var(--ph-t2); }
 /* Phone head slot: the team plate and the saved game stack (two rows, always reserved). */
 html[data-ph-compact] .ph-stagehead { height: calc(112 * var(--phu)); flex-direction: column; gap: calc(6 * var(--phu)); }
-/* The locked tab's toast: under the tabs, fades out by itself (opacity, one shot). */
 .ph-modes { position: relative; }
-@keyframes ph-toast { 0% { opacity: 0; transform: translateY(-4px); } 8% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
 /* A disabled START: the same gold jewel, dimmed. */
 .ph-start:disabled { filter: saturate(0.55) brightness(0.72); opacity: 0.85; color: #2a1a06; }
 /* The active mode tab never sits higher than the others. */

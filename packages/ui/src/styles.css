@@ -1765,7 +1765,6 @@ body.tvb-glow-preview .tvbwrap:not(:disabled) .tvb-glow {
 /* The press FLASH — a warm-white pop of the gem masking the tier-pip advance. Static bright filter; the
    one-shot animation (duration from the tuner via --tvb-flash-ms) fades OPACITY only, then the layer
    unmounts — never a loop. */
-@keyframes tvbflash { 0% { opacity: 1; } 100% { opacity: 0; } }
 /* Ambient SHEEN — a narrow glare bar sweeping the gem's face on a slow cycle, clipped to the gem's circle
    (inside the gembox, so it rides the gem seat). The bar animates TRANSFORM only (compositor-cheap loop);
    sweep occupies the first quarter of the cycle, then parks off-gem. Cycle/strength are 🍺-tuner dials. */
@@ -4935,11 +4934,6 @@ body.dragging .statusbar .heropanel { pointer-events: none; } /* let a corner-re
 /* ANCIENT AVENGE COUNTDOWN in the CENTRE of the power (owner 2026-09-30: Frank × War's Avenge (3), Hunch × Death's
    Avenge (4)), on a small dark disc with a crimson rim so it reads over any art. Static paint; each change re-keys it
    and plays the one-shot centred bump (transform only). One rule for both heroes (the shared `ancientAvengeCountdown`). */
-@keyframes avengecenterbump {
-  0% { transform: translate(-50%, -50%) scale(1); }
-  45% { transform: translate(-50%, -50%) scale(1.22); }
-  100% { transform: translate(-50%, -50%) scale(1); }
-}
 /* THE FACE (owner 2026-12-03, R-HUD-POWER-COUNTERS-01: "the 0/6 counter should sit as text over his hero power").
    An x/y PROGRESS count (Drakko's Drumline, Gorr's Four Peat, Quillen's Archive, Pete, Juggler, Cia, Odelle, Aevor, ...)
    prints ON the medallion art, centred, in the stat numerals' look (the UI face, 800, white, a dark edge), over a soft
@@ -6272,8 +6266,6 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
 /* a CRITICAL STRIKE hits harder — a punchier board shake (owner-tuned ~13px), fired at the crit's contact
    (`.app.shaking-crit`, see useCombatReplay's onCritImpact). Two-axis so it reads distinctly from a plain kill. */
 @keyframes boardshake-crit { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-13px, 3px); } 35% { transform: translate(11px, -3px); } 55% { transform: translate(-8px, 2px); } 78% { transform: translate(5px, -1px); } 92% { transform: translate(-2px, 0); } }
-/* result vignette keyframe — used by .app.combat.done::after */
-@keyframes resulttint { from { opacity: 0; } to { opacity: 1; } }
 /* A combat-granted card (Arcane Weaver → Spirit Fire) pops in centre-screen, then flies down + fades
    toward the hand, so the player sees it being added. */
 /* The in-combat grant. It used to POP in at centre and fly 52vh down the screen, shrinking as it went

@@ -5470,7 +5470,7 @@ export const FOUNDATION_RULES: GameRule[] = [
         quote: 'the lobby rail shouldnt be able to be moused over here',
       },
       { kind: 'fix-pr', ref: 'PR fix/rail-no-hover-in-combat (2026-10-06): staged rail descendants pointer-inert + LobbyPanel closes / gates the scout card on combatStaged' },
-      { kind: 'code', ref: 'packages/ui/src/styles.css (.app.staged .lobbyrail *, .app.staged .lobbyrailhead *, .app.staged .gauntletfoe *); packages/ui/src/LobbyPanel.tsx (combatStaged gate)' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (.lobbyrail.railaway *, .lobbyrailhead.railaway *, .gauntletfoe.railaway *); packages/ui/src/LobbyPanel.tsx (combatStaged gate)' },
     ],
     example: 'Hover a seat in the shop so its scout card opens, then end the turn: the card closes as the curtain covers the board. During the fight, moving the cursor to the right margin of the window (where the faded rail sits on a wider-than-16:9 window) opens nothing.',
     currentBehaviour: 'Conforms as of 2026-10-06. Root cause of the bug: `.lobbyrail > * { pointer-events: auto }` overrode `pointer-events: none` on the staged rail for its children, and the slid-away rail lands in the visible margin when the window is wider than the 16:9 `.app` box.',
@@ -24640,5 +24640,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'At Shop Tier 6 six copies of the lit pips flicker for the whole Shop phase, each with two glows and a mask.',
     currentBehaviour: 'PARTIAL from 2027-01-01. The lit Tier pips, the triple arrows (yours and a teammate\'s) and the Versus Ready gem conform, pixel for pixel the same as before. The Choose One (Both) glow and the plated triple glow still loop on the element that holds their filter.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/loopStaticPaint.test.tsx', 'packages/ui/src/endTurnReadyToggle.test.tsx'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-PERF-APP-CLASS-01',
+    title: 'No class that flips on the game root restyles the whole game',
+    statement:
+      'A class that comes and goes on the game root (.app: Shop or fight, covered, shaking, watching) never stands in front of a part of a style rule that matches any element, not even inside :where(), :is() or :not(). Such a rule makes the browser restyle every element of the game each time the class changes. The part that is styled puts the class on itself, or is named.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project thread 2027-01-01', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (.railaway, :where(.app .row.warband)); packages/ui/src/LobbyPanel.tsx; packages/ui/src/gauntlet/GauntletFoe.tsx' },
+    ],
+    example: 'On a page of 160 elements with the real stylesheets, the class for a fight and the class for the covered Shop each restyled all of them; they now restyle 5 and 6.',
+    currentBehaviour: 'Conforms from 2027-01-01. What takes the pointer is the same in the Shop, in a fight, while dragging, while aiming and while watching (compared element by element).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/bodyClassRestyle.test.ts', 'packages/ui/src/lobbyRailStagedInert.test.tsx'], lastVerifiedAt: '2027-01-01' },
   },
 ];

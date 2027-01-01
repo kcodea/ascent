@@ -4314,7 +4314,9 @@ body.modalup .app { z-index: auto; }
    Drag, drop and spell aim never read the row's pointer events (they hit-test cards or cached rects). Pairs with the
    warband row's matching rule (R-RUNE-RACK-HOVER-01). */
 .app:not(.combat) .zone[data-zone='tavern'] .row { pointer-events: none; }
-:where(.app:not(.combat) .zone[data-zone='tavern'] .row) > * { pointer-events: auto; }
+/* No `:not(.combat)` here: a class that flips on `.app` in front of a bare `*` restyles the whole game at every Shop and
+   fight (R-PERF-APP-CLASS-01). In a fight the row takes the pointer itself, so its children do anyway. */
+:where(.app .zone[data-zone='tavern'] .row) > * { pointer-events: auto; }
 /* The shop cards show OVER the Freeze button (owner 2026-12-02: "have cards show over the freeze button not under"):
    the row sits at z 40 and the button at z 39 (both in the same parent). The sell tint (.sellzone, z 40, later in the
    DOM) still paints over both, as before. freezeLayer.test.ts pins the order. */
@@ -4327,7 +4329,7 @@ body.modalup .app { z-index: auto; }
    zero-weight rule, so a child's own `pointer-events` rule still wins. Drag and drop never read the row's pointer
    events (they hit-test cached rects). */
 .app:not(.combat) .row.warband { pointer-events: none; }
-:where(.app:not(.combat) .row.warband) > * { pointer-events: auto; }
+:where(.app .row.warband) > * { pointer-events: auto; }
 /* THE HAND'S EMPTY BOX PASSES THE POINTER THROUGH, in the Shop and in a fight (R-ANCIENT-PLATE-01, 2026-12-22). The strip
    is far wider than a small hand, and at z25 its empty box sat over the Ancients plate on the table frame, so hovering
    or tapping the plate opened nothing. The cards take the pointer as before, through a zero-weight rule. During a card
@@ -13773,12 +13775,14 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
    `pointer-events: none` on a parent does NOT stop a child that sets its own `auto`, and `.lobbyrail > *` /
    `.lobbyrailhead > *` do exactly that. `.app` is a 16:9 box, so on a wider window the slid-away rail lands in the
    visible right-hand margin at opacity 0, where its seats still caught the cursor and opened their scout card over
-   the fight. The open card itself is portaled out of `.app`, so LobbyPanel also closes it on `combatStaged`. */
-.app.staged .lobbyrail *, .app.staged .lobbyrailhead * { pointer-events: none; }
+   the fight. The open card itself is portaled out of `.app`, so LobbyPanel also closes it on `combatStaged`.
+   Keyed on `.railaway`, which the rail, its header and the Gauntlet foe put on THEMSELVES for that same window, never on
+   `.app.staged`: that restyled every element of the game at each change of phase (R-PERF-APP-CLASS-01). */
+.app .lobbyrail.railaway *, .app .lobbyrailhead.railaway * { pointer-events: none; }
 /* The Gauntlet foe's box is a zero-size anchor (see `.gauntletfoe`), so it slides a fixed distance instead of 115%.
    Same hover-through as the rail: `.gauntletfoe-runerow` re-enables pointer events for its rune tips. */
 .app.staged .gauntletfoe { transform: translateX(calc(520 * var(--u))); opacity: 0; }
-.app.staged .gauntletfoe * { pointer-events: none; }
+.app .gauntletfoe.railaway * { pointer-events: none; }
 
 /* 1b. THE FOE ARRIVES — the opponent's hero portrait drops onto the Refresh button's anchor (that button is
    inert in combat, so the space is free). Same top-right base point as `.rfbwrap`, so the two occupy the same

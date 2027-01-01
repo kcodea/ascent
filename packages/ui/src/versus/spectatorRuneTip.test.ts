@@ -51,7 +51,7 @@ describe('R-RUNE-RACK-HOVER-01: a spectator reads the watched player\'s rune tip
   it('the Shop warband row lets the pointer through its empty box to the rune nodes; its minions still take it', () => {
     expect(decls('.app:not(.combat) .row.warband')).toMatch(/pointer-events:\s*none/);
     // The children come back at zero weight, so a child's own pointer-events rule still decides for it.
-    expect(decls(':where(.app:not(.combat) .row.warband) > *')).toMatch(/pointer-events:\s*auto/);
+    expect(decls(':where(.app .row.warband) > *')).toMatch(/pointer-events:\s*auto/);
   });
 
   it('a rune node or power lit by the mirrored hover (`.tt-on`) lifts the bar and the rack like a real hover', () => {

@@ -52,6 +52,48 @@ export function wholeSubtreeClasses(css: string): { cls: string; sel: string }[]
   return out;
 }
 
+// ── R-PERF-APP-CLASS-01: the same for the classes that flip on `.app`, the game's own root, and for a class written inside
+// `:where()` / `:is()` / `:not()`, which keys the invalidation just the same (measured in Chromium, 2027-01-01).
+
+/** The bodies of the top-level functional pseudo-classes of a compound, by name. */
+function functions(c: string): { name: string; body: string }[] {
+  const out: { name: string; body: string }[] = [];
+  for (let i = 0; i < c.length; i++) {
+    const m = /^:([a-z-]+)\(/i.exec(c.slice(i));
+    if (!m) continue;
+    let depth = 1, j = i + m[0].length;
+    const from = j;
+    for (; j < c.length && depth > 0; j++) { if (c[j] === '(') depth++; else if (c[j] === ')') depth--; }
+    out.push({ name: m[1]!.toLowerCase(), body: c.slice(from, j - 1) });
+    i = j - 1;
+  }
+  return out;
+}
+/** A compound without its functional pseudo-classes. */
+const bare = (c: string): string => functions(c).reduce((t, f) => t.replace(`:${f.name}(${f.body})`, ''), c);
+/** Can the browser find the elements this compound may match by a class, id, attribute or tag? */
+const keyed = (c: string): boolean => !featureless(bare(c)) || functions(c).some((f) => (f.name === 'is' || f.name === 'where')
+  && splitTop(f.body, ',').every((b) => { const cs = compounds(b); return cs.length > 0 && keyed(cs[cs.length - 1]!); }));
+/** Every class a piece of selector names, however deep inside a functional pseudo-class. */
+const allClasses = (c: string): string[] => [...c.matchAll(/\.([a-zA-Z_-][a-zA-Z0-9_-]*)/g)].map((m) => m[1]!);
+
+/** As `wholeSubtreeClasses`, and it also sees classes inside functional pseudo-classes, on either side. */
+export function wholeSubtreeClassesDeep(css: string): { cls: string; sel: string }[] {
+  const out: { cls: string; sel: string }[] = [];
+  postcss.parse(css).walkRules((r) => {
+    const parent = r.parent as { type?: string; name?: string } | undefined;
+    if (parent?.type === 'atrule' && /keyframes/i.test(parent.name ?? '')) return;
+    for (const sel of splitTop(r.selector, ',')) {
+      const cs = compounds(sel), last = cs[cs.length - 1];
+      if (!last) continue;
+      if (!keyed(last)) for (const cls of cs.slice(0, -1).flatMap(allClasses)) out.push({ cls, sel: sel.trim() });
+      // `:where(.app.x .row > *)`: a whole selector inside the subject, with a bare subject of its own.
+      for (const f of functions(last)) if (f.name === 'is' || f.name === 'where') out.push(...wholeSubtreeClassesDeep(`${f.body}{}`));
+    }
+  });
+  return out;
+}
+
 const SRC = __dirname;
 const files = (ext: RegExp): string[] =>
   (readdirSync(SRC, { recursive: true }) as string[]).filter((f) => ext.test(f) && !/\.test\.tsx?$/.test(f));
@@ -90,6 +132,42 @@ describe('R-PHONE-DRAG-02: no class toggled on <body> keys a whole-subtree resty
         if (roots.has(cls)) bad.push(`${relative(SRC, join(SRC, f))}: .${cls} in "${sel}"`);
       }
     }
+    expect(bad).toEqual([]);
+  });
+});
+
+/** The classes that come and go on `.app`: every quoted one in Recruit's className, and every one a stylesheet tests for. */
+function appClasses(): Set<string> {
+  const out = new Set<string>();
+  const src = readFileSync(join(SRC, 'Recruit.tsx'), 'utf8'), from = src.indexOf('className={`app$');
+  expect(from, "Recruit's .app className").toBeGreaterThan(0);
+  for (const m of src.slice(from, src.indexOf('onPointerDown', from)).matchAll(/['`} ] ([a-z][a-z-]*)(?=['`$ ])/g)) out.add(m[1]!);
+  for (const f of files(/\.css$/)) {
+    for (const m of readFileSync(join(SRC, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.app((?:\.[a-zA-Z0-9_-]+|:(?:not|is|where)\([^()]*\))+)/g)) for (const c of allClasses(m[1]!)) out.add(c);
+  }
+  return out;
+}
+
+describe('R-PERF-APP-CLASS-01: no class that flips on .app keys a whole-game restyle', () => {
+  const found = (css: string): string[] => wholeSubtreeClassesDeep(css).map((x) => x.cls);
+  it('the detector sees through :where, :is and :not, and passes a subject the browser can find', () => {
+    expect(found(".app.staged .lobbyrail * { pointer-events: none }")).toEqual(['app', 'staged', 'lobbyrail']);
+    expect(found(".app .lobbyrail.railaway * { pointer-events: none }")).not.toContain('staged');
+    expect(found(":where(.app:not(.combat) .zone[data-zone='tavern'] .row) > * { pointer-events: auto }")).toEqual(['app', 'combat', 'zone', 'row']);
+    expect(found(':is(.app.x .y) > :not(.z) { color: red }')).toEqual(['app', 'x', 'y']);
+    expect(found('.app :where(.a.x > *) { color: red }')).toContain('x');
+    expect(found('.app.x :is(.a, .b) { color: red } .app.x :is(.a, button):hover { color: red } .app:not(.x) .row { color: red }')).toEqual([]);
+    expect(found('.app.x :is(.a, *) { color: red }')).toContain('x');
+  });
+
+  it('the collector sees the classes the game toggles on .app', () => {
+    const on = appClasses();
+    for (const c of ['lobby', 'combat', 'staged', 'fighting', 'shaking', 'shaking-crit', 'done', 'combatout', 'combatin', 'viewing', 'spectating']) expect(on.has(c), c).toBe(true);
+  });
+
+  it('every stylesheet in the UI package is clean', () => {
+    const on = appClasses(), bad: string[] = [];
+    for (const f of files(/\.css$/)) for (const { cls, sel } of wholeSubtreeClassesDeep(readFileSync(join(SRC, f), 'utf8'))) if (on.has(cls)) bad.push(`${f}: .${cls} in "${sel}"`);
     expect(bad).toEqual([]);
   });
 });

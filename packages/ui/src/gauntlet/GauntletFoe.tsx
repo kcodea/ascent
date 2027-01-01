@@ -36,6 +36,8 @@ export const GauntletFoe = memo(function GauntletFoe(): JSX.Element | null {
   // The lobby's round runs one past the last once the stage is over; the readout holds at the final round.
   const round = useGame((s) => Math.min(s.run.lobby?.round ?? 1, GAUNTLET_ROUNDS));
   const cap = useGame((s) => roundLossCap(s.run.lobby?.rules, Math.min(s.run.lobby?.round ?? 1, GAUNTLET_ROUNDS)));
+  // While the fight covers the Shop it has slid away: nothing in it takes the pointer (styles.css, `.railaway`).
+  const staged = useGame((s) => s.combatStaged);
   // The SAME ring the combat opponent wears (null = the baked gold CSS border).
   const frame = usePortraitFrame('opp');
   const { art, tribe } = foePortrait(stage);
@@ -45,7 +47,7 @@ export const GauntletFoe = memo(function GauntletFoe(): JSX.Element | null {
     { from: 6, id: stageRunes?.round6 }, { from: 9, id: stageRunes?.round9 },
   ];
   return (
-    <div className="gauntletfoe" aria-label={`Your opponent: ${name}`}>
+    <div className={`gauntletfoe${staged ? ' railaway' : ''}`} aria-label={`Your opponent: ${name}`}>
       <div className="gauntletfoe-group">
         <div className="combatopp-name hudpill-name">{name}</div>
         <div className="gauntletfoe-face" aria-hidden="true">

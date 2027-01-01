@@ -84,7 +84,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     id: 'next-opponent-glow',
     topic: 'lobby',
     q: "How do I know who I'm fighting next?",
-    a: "Look at the player list: your next opponent wears **crossed swords** and a red ring. You can hover it to scout their board before you end your turn.",
+    a: "Look at the player list: your next opponent wears a **gold VS badge** and a red ring. You can hover it to scout their board before you end your turn.",
     aliases: ['next opponent', 'who am i facing', 'glowing seat', 'highlighted player'],
     seeAlso: ['scout-a-player', 'who-do-i-fight'],
   },

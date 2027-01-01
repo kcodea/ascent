@@ -14328,7 +14328,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'the same height. The Refresh pill, the End Turn gem and the Gold coin cut clean shapes out of the slices beside '
       + 'them. Each slice shows the hero art fading out to the right, the player’s name and a Health bar (red Health, a '
       + 'steel-blue Armor chunk, both out of the seat’s max Health); your slice is edged in gold and your next opponent’s '
-      + 'in red with a breathing glow and crossed swords. A knocked-out seat keeps its slice, greyed with a skull, so a '
+      + 'in red with a breathing glow and a gold VS badge. A knocked-out seat keeps its slice, greyed with a skull, so a '
       + 'knockout never moves the stack (the rail order is still the standing). Hovering a slice opens the compact scout card: '
       + 'name, Health and Armor, shop tier, Gilded made, top tribe, runes, last three fights. Where the rail cannot dock (the '
       + 'Guides view, a Duos team rail, the Versus 1v1 block) it is the Gem rail as before. Presentation only.',
@@ -14960,7 +14960,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'In Versus Duos and Ranked Duos on the Docked lobby rail, a team\x27s dark backing never shows past its slices\x27 outlines: it '
       + 'takes the union of its members\x27 slice shapes, the gap between them (starting where both edges are clear of a board '
       + 'piece\x27s cut), and the strip for its side bracket, so a cut slice reads cut through its backing too. A team\x27s name over '
-      + 'its pair is right-aligned, kept clear of the round corner chip (YOU, the next foe\x27s swords), with a 2px black outline. '
+      + 'its pair is right-aligned, kept clear of the round corner chip (YOU, the next foe\x27s VS), with a 2px black outline. '
       + 'The Health and Armor column on a team rail sits 10px further right than on a solo rail.',
     domain: 'foundation',
     status: 'approved',
@@ -15000,9 +15000,9 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-RAIL-CHIP-TOP-01',
-    title: 'The Docked rail\x27s corner chips (YOU, the next foe\x27s swords, the teammate\x27s ready check) are drawn above every other rail piece',
+    title: 'The Docked rail\x27s corner chips (YOU, the next foe\x27s VS, the teammate\x27s ready check) are drawn above every other rail piece',
     statement:
-      'On the Docked lobby rail, a round corner chip on a slice (YOU, the next foe\x27s crossed swords, the Duos teammate\x27s ready '
+      'On the Docked lobby rail, a round corner chip on a slice (YOU, the next foe\x27s VS, the Duos teammate\x27s ready '
       + 'check) is never covered by another rail piece: not the placement column beside it, not a neighbouring slice. Every mode.',
     domain: 'foundation',
     status: 'approved',

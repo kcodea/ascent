@@ -9486,7 +9486,6 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
    Measured, not guessed. The stacked single-column layout (1300 and under) keeps the plain steps: the page scrolls
    as a whole there and the plots are full-width. A 2x2 grid was rejected: at 320px it leaves ~95px of plot. */
 :root:not([data-lv~="h1360"]) { @container cv2 (width > 1300px) { .cv2-trends { gap: 8px; } } }
-:root:not([data-lv~="h1200"]) { }
 /* Narrower pages give the tiles the room first (the side columns shrink); under 1300 the columns stack and
    the page scrolls as a whole. CONTAINER queries on `.cv2-page` (the width beside the sidebar), not viewport
    media queries — the 1700 / 1360 thresholds the page had before the sidebar took its 240px; the stack point

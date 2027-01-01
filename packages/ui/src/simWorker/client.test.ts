@@ -156,7 +156,7 @@ describe('runBackgroundOdds', () => {
     for (let i = 0; i < 200 && got.length === 0; i++) await new Promise((r) => setTimeout(r, 10));
     expect(got.length).toBe(1);
     expect(got[0]!.win + got[0]!.draw + got[0]!.lose).toBeCloseTo(1);
-  }, 20_000);
+  });
 
   it('a worker that dies mid-job falls back to the page, which still answers', async () => {
     const f = fakeWorker();
@@ -166,7 +166,7 @@ describe('runBackgroundOdds', () => {
     f.w.onerror?.(new Error('gone'));
     for (let i = 0; i < 200 && got.length === 0; i++) await new Promise((r) => setTimeout(r, 10));
     expect(got.length).toBe(1);
-  }, 20_000);
+  });
 });
 
 // ── The strength scorer over the worker ─────────────────────────────────────────────────────────────────────

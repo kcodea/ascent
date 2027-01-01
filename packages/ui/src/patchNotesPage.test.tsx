@@ -83,7 +83,7 @@ describe('R-PATCHNOTES-PAGE-01: Patch Notes is a sidebar page', () => {
     expect(page.querySelector('[role="tablist"]')).not.toBeNull();
     expect(ui.container.querySelector('.pnov, .pnpanel, .pnclose'), 'the old overlay and its close are gone').toBeNull();
     expect(ui.container.querySelector('[title]')).toBeNull();
-  }, 15_000);
+  });
 
   it('on the menus Escape closes it, and so does the rail\'s Home', () => {
     onMenus();

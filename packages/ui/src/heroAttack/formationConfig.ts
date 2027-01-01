@@ -264,9 +264,8 @@ export function formationConfigJson(c: FormationConfig = cfg): string {
 
 export const FORMATION_SPEEDS = [1, 0.5, 0.25] as const;
 export type FormationSpeed = (typeof FORMATION_SPEEDS)[number];
-let speed: FormationSpeed = 1;
-/** The tuner's slow motion. Always 1 in production. */
-export function formationPreviewSpeed(): FormationSpeed { return import.meta.env.DEV ? speed : 1; }
+/** The preview speed. Nothing sets it any more, so it is always 1. */
+export function formationPreviewSpeed(): FormationSpeed { return 1; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

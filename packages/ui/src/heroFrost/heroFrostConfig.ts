@@ -385,9 +385,8 @@ export function heroFrostConfigJson(c: HeroFrostConfig = cfg): string {
 
 export const HERO_FROST_SPEEDS = [1, 0.5, 0.25] as const;
 export type HeroFrostSpeed = (typeof HERO_FROST_SPEEDS)[number];
-let speed: HeroFrostSpeed = 1;
-/** The tuner's slow motion. Always 1 in production. */
-export function heroFrostPreviewSpeed(): HeroFrostSpeed { return import.meta.env.DEV ? speed : 1; }
+/** The preview speed. Nothing sets it any more, so it is always 1. */
+export function heroFrostPreviewSpeed(): HeroFrostSpeed { return 1; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

@@ -384,9 +384,8 @@ export function heroFireConfigJson(c: HeroFireConfig = cfg): string {
 
 export const HERO_FIRE_SPEEDS = [1, 0.5, 0.25] as const;
 export type HeroFireSpeed = (typeof HERO_FIRE_SPEEDS)[number];
-let speed: HeroFireSpeed = 1;
-/** The tuner's slow motion. Always 1 in production. */
-export function heroFirePreviewSpeed(): HeroFireSpeed { return import.meta.env.DEV ? speed : 1; }
+/** The preview speed. Nothing sets it any more, so it is always 1. */
+export function heroFirePreviewSpeed(): HeroFireSpeed { return 1; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

@@ -456,9 +456,8 @@ export function heroEnragedConfigJson(c: HeroEnragedConfig = cfg): string {
 
 export const HERO_ENRAGED_SPEEDS = [1, 0.5, 0.25] as const;
 export type HeroEnragedSpeed = (typeof HERO_ENRAGED_SPEEDS)[number];
-let speed: HeroEnragedSpeed = 1;
-/** The tuner's slow motion. Always 1 in production. */
-export function heroEnragedPreviewSpeed(): HeroEnragedSpeed { return import.meta.env.DEV ? speed : 1; }
+/** The preview speed. Nothing sets it any more, so it is always 1. */
+export function heroEnragedPreviewSpeed(): HeroEnragedSpeed { return 1; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

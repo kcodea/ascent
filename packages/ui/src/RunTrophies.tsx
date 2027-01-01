@@ -23,7 +23,7 @@ export function RunTrophies({ quests, runes }: { quests?: string[]; runes?: stri
       {rs.map((rune) => {
         const art = runeArt(rune.id);
         return (
-          <div className="runtrophy runetrophy" key={`r-${rune.id}`}>
+          <div className="runtrophy runetrophy" key={`r-${rune.id}`} data-refs={`rune:${rune.id}`}>
             <div className="runtrophy-inner">
               {art ? <img decoding="sync" className="runtrophy-art" src={art} alt="" aria-hidden /> : <span className="runtrophy-emblem" aria-hidden><Icon name="anvil" /></span>}
             </div>
@@ -38,7 +38,7 @@ export function RunTrophies({ quests, runes }: { quests?: string[]; runes?: stri
       {qs.map((def) => {
         const art = questArt(def.id);
         return (
-          <div className="runtrophy" style={{ ['--c' as string]: def.tribe === 'neutral' ? 'var(--t-neutral)' : `var(--t-${def.tribe})` }} key={`q-${def.id}`}>
+          <div className="runtrophy" style={{ ['--c' as string]: def.tribe === 'neutral' ? 'var(--t-neutral)' : `var(--t-${def.tribe})` }} key={`q-${def.id}`} data-refs={`quest:${def.id}`}>
             <div className="runtrophy-inner">
               {art ? <img decoding="sync" className="runtrophy-art" src={art} alt="" aria-hidden /> : <span className="runtrophy-emblem" aria-hidden><Icon name={TRIBE_ICON[def.tribe]} /></span>}
             </div>

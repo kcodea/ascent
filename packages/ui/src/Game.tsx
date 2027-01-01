@@ -106,6 +106,7 @@ import { EmoteLayer } from './emotes/EmoteLayer';
 import { PingLayer } from './pings/PingLayer';
 import { StatusBar } from './StatusBar';
 import { Inspect } from './Inspect';
+import { NamedCardsLayer } from './NamedCardsLayer';
 import { RuneInspect } from './RuneInspect';
 import { MinionBook } from './MinionBook';
 import compendiumBookArt from './compendium-book.png';
@@ -853,6 +854,7 @@ export function Game() {
       {/* THE PARTY HOME PROTOTYPE (DEV): on the menus the Compendium is a page under the shell's top nav. */}
       {showBook && preRun && !heroPicking && PhBookNav && PhGuard && <PhGuard onBack={() => useGame.getState().closeBook()}><PhBookNav /></PhGuard>}
       <Inspect />
+      <NamedCardsLayer />
       {/* A Runeforge offer's tap-to-inspect view (touch only, R-TOUCH-TAPINSPECT-01): renders nothing until a finger opens it. */}
       <RuneInspect />
       </OwnSkins>

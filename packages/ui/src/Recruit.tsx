@@ -121,7 +121,7 @@ import { RuneLockIn, type RuneLockInCard } from './RuneLockIn';
 import { captureRuneLockIn } from './runeLockInCapture';
 import { getRuneLockInConfig, stretchLockIn } from './runeLockInConfig';
 import { FightRecap } from './FightRecap';
-import { provideRefViewBuilders } from './refViews';
+import { equipmentViewsFor, optionRefViews, provideRefViewBuilders } from './refViews';
 import { instView, liveCardText, playsAsSpell, rolledFormOf, tribeFace, type LiveTextParams, type SellTextState } from './instView';
 import { grantedTriggersOfBoard } from './grantedTriggers';
 import { completesTriple, discoverTriples } from './tripleHint';
@@ -5092,7 +5092,8 @@ export function Recruit() {
       const or = owner?.buffs?.find((b) => b.source === 'Ruby');
       const ownerRuby = { attack: or?.attack ?? 0, health: or?.health ?? 0, golden: owner?.golden };
       const pool = relatedPickOneIds(cardId);
-      if (refs.length || pool.length) m.set(uid, [...refs.map((id) => tokenRefView(id, cardBuffsLive, run.impBuff, spellLive, run.rubyBonus, ownerRuby, run.clueBonus, run.starCrashBonus, refLive)), ...pool.map((id) => ({ ...tokenRefView(id, cardBuffsLive, run.impBuff, spellLive, run.rubyBonus, ownerRuby, run.clueBonus, run.starCrashBonus, refLive), refPick: true }))]);
+      const equipment = equipmentViewsFor(cardId, owner?.golden, run); // the Equipment an Equip minion gives, first
+      if (equipment.length || refs.length || pool.length) m.set(uid, [...equipment, ...refs.map((id) => tokenRefView(id, cardBuffsLive, run.impBuff, spellLive, run.rubyBonus, ownerRuby, run.clueBonus, run.starCrashBonus, refLive)), ...pool.map((id) => ({ ...tokenRefView(id, cardBuffsLive, run.impBuff, spellLive, run.rubyBonus, ownerRuby, run.clueBonus, run.starCrashBonus, refLive), refPick: true }))]);
     };
     for (const c of run.board) add(c.uid, c.cardId, c);
     for (const c of run.hand) add(c.uid, c.cardId, c);
@@ -12640,6 +12641,7 @@ const ChooseOneOverlay = memo(function ChooseOneOverlay({ overlaysHeld, run, spe
                           text: gilded ? (opt.goldenText ?? opt.text) : opt.text,
                           goldenText: opt.goldenText ?? opt.text,
                         }}
+                        refCards={optionRefViews({ text: opt.text }, run)}
                         forceFull
                         plated
                         suppressPop
@@ -12676,6 +12678,8 @@ const ChooseOneOverlay = memo(function ChooseOneOverlay({ overlaysHeld, run, spe
                         // of what's being chosen (owner 2026-07-25).
                         chosenOption: i,
                       }}
+                      // Only what THIS option makes or names, never the other option's cards.
+                      refCards={optionRefViews({ def: c, index: i }, run)}
                       // `forceFull` regardless of the compact-cards preference: on every other surface the text
                       // drawer is optional detail you can hover for, but here the two texts ARE the decision —
                       // a Choose One with both drawers collapsed is two identical portraits.

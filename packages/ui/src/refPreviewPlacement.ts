@@ -31,6 +31,14 @@ export function refPopupLeft(args: {
   return Math.max(edge, Math.round((viewportW - tipW) / 2));
 }
 
+/** How much smaller a chain too wide for either side is drawn, so it stops short of what was hovered instead of lying over it
+ *  (R-REFS-EVERYWHERE-01: more cards carry two or three now). Never under 0.7: past that the words are too small, and centred wins. */
+export function refPopupFitScale(args: { anchorLeft: number; anchorRight: number; w: number; viewportW: number; gap?: number; edge?: number }): number {
+  const { anchorLeft, anchorRight, w, viewportW, gap = 10, edge = 6 } = args;
+  const room = Math.max(anchorLeft, viewportW - anchorRight) - gap - edge - 1;
+  return w <= room || room / w < 0.7 ? 1 : room / w;
+}
+
 /** Where an OPEN popup settles once its real size is known (`useFitRefPopup`). */
 export interface RefPopupFit { left: number; top: number; origin: 'left' | 'right' }
 

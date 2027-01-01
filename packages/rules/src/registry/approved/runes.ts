@@ -2952,7 +2952,7 @@ export const RUNES_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner report 2026-10-23 (Lantern Keeper hover showed two Lantern of Souls)', quote: 'this doesnt need both previews' },
-      { kind: 'code', ref: 'packages/ui/src/RuneCard.tsx previewIdsOf; packages/ui/src/QuestCard.tsx rewardCards' },
+      { kind: 'code', ref: 'packages/ui/src/cardRefs.ts previewIdsOf; packages/ui/src/QuestCard.tsx rewardCards' },
     ],
     contentIds: ['rune_lantern_keeper', 'rune_overture'],
     currentBehaviour: 'Conforms as of 2026-10-23: the collector dedupes by id + gilding (was a plain flatMap of every grant).',

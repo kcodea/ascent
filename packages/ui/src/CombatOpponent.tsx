@@ -235,7 +235,7 @@ export const CombatOpponent = memo(function CombatOpponent(): JSX.Element | null
             const rune = RUNE_INDEX[id]!;
             const rart = runeArt(rune.id);
             return (
-              <div className={`questbadge runebadge combatopp-rune${rune.epic ? ' runebadge-epic' : ''}`} data-tribe={runeAccentTribe(rune)} style={{ '--rt': `var(--t-${runeAccentTribe(rune)})` } as React.CSSProperties} key={`${id}#${i}`} data-source-id={id}>
+              <div className={`questbadge runebadge combatopp-rune${rune.epic ? ' runebadge-epic' : ''}`} data-tribe={runeAccentTribe(rune)} style={{ '--rt': `var(--t-${runeAccentTribe(rune)})` } as React.CSSProperties} key={`${id}#${i}`} data-source-id={id} data-refs={`rune:${id}`}>
                 {/* Keyed on the fire count, like the player's badge: each fire remounts it and RESTARTS the one-shot
                     bounce (never stacks a second one), and the glow ring rides inside in lockstep. */}
                 <div className="questbadge-inner" key={foePulses[id] ?? 0} data-pulse={foePulses[id] ?? 0}>
@@ -266,7 +266,7 @@ export const CombatOpponent = memo(function CombatOpponent(): JSX.Element | null
         a child: the wrapper's transform would hijack this element's fixed positioning. */}
     {!gauntlet && foePowerArt && (
       <>
-      <div className="heropowerbtn opp-power passive">
+      <div className="heropowerbtn opp-power passive" data-refs={`hero:${foePowerId}${foeAncient ? ` ancient:${foePowerId}:${foeAncient.id}` : ''}`}>
         <span className="hpb-artwrap" aria-hidden="true"><img decoding="sync" className="hpb-art" src={foePowerArt} alt="" draggable={false} /></span>
         {/* The foe's picked ANCIENT cracks its power open exactly as the player's own button does once picked
             (R-COMBAT-FOE-ANCIENT-ICON-01): the same settled split face (`AncientSplitStatic`, what the live button

@@ -74,7 +74,7 @@ export const GauntletFoe = memo(function GauntletFoe(): JSX.Element | null {
               }
               const rart = runeArt(rune.id);
               return (
-                <div className={`questbadge runebadge gauntletfoe-rune${rune.epic ? ' runebadge-epic' : ''}`} data-tribe={runeAccentTribe(rune)} style={{ '--rt': `var(--t-${runeAccentTribe(rune)})` } as React.CSSProperties} key={from} data-source-id={rune.id}>
+                <div className={`questbadge runebadge gauntletfoe-rune${rune.epic ? ' runebadge-epic' : ''}`} data-tribe={runeAccentTribe(rune)} style={{ '--rt': `var(--t-${runeAccentTribe(rune)})` } as React.CSSProperties} key={from} data-source-id={rune.id} data-refs={`rune:${rune.id}`}>
                   <div className="questbadge-inner">
                     {rart
                       ? <img decoding="sync" className="questbadge-art" src={rart} alt="" aria-hidden />

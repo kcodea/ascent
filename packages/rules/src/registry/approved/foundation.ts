@@ -23919,9 +23919,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-23 (approving the proposed previews)', quote: 'build the previews' },
       { kind: 'code', ref: 'packages/ui/src/refViews.ts; packages/ui/src/Inspect.tsx; packages/ui/src/RuneInspect.tsx; packages/ui/src/RuneCard.tsx; packages/ui/src/cardRefs.ts (pickOnePoolFor); packages/content/src/index.ts (referencedCardIds)' },
     ],
-    currentBehaviour: 'PARTIAL since 2026-12-23 (feat/phone-card-previews): cards and offered runes conform. Runes you own still open a text tip on touch, and hero powers and Equipment name cards without previewing them.',
+    currentBehaviour: 'Conforms since 2027-01-01. Cards and offered runes from 2026-12-23; the runes you own, hero powers and Equipment, which only named their cards, from R-REFS-EVERYWHERE-01.',
     example: 'Tap Angie with your Imps grown by +6/+7: a 7/8 Imp stands beside it.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refViews.test.tsx', 'packages/content/src/refPreview.test.ts', 'packages/content/src/runePreview.test.ts'], lastVerifiedAt: '2026-12-23' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refViews.test.tsx', 'packages/content/src/refPreview.test.ts', 'packages/content/src/runePreview.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
   {
     id: 'R-PHONE-SPECTATE-END-01',
@@ -24625,5 +24625,27 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Built 2026-12-31. Shards owed from a cast in combat or at End of Turn are simply in the next Shop, with no light of their own. With reduced motion there is no light.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/dealtShards.test.ts'], lastVerifiedAt: '2026-12-31' },
+  },
+  {
+    id: 'R-REFS-EVERYWHERE-01',
+    title: 'Anything that gives, makes, casts or names a card shows that card, on every screen',
+    statement:
+      'Wherever a minion, spell, rune, quest, hero power or Equipment is shown, resting on it (or tapping it on touch) also shows the cards it gives, makes, casts or names, so a choice never needs a trip to another screen. '
+      + 'This holds most of all on the screens where the player decides: a Discover, a Choose One, a hero offer, a rune offer. An Equip minion shows its Equipment first, as a card with its price and rule. '
+      + 'A card that is handed over brings what it names with it (a rune that gives a Jeweler shows the Chisel too) while there is room: at most three cards stand beside what was hovered. '
+      + 'A Choose One option shows only its own cards. A group (an Ale, a Special Ruby, a Reveler, a Whisper, a Gift) shows one of the group, drawn each time. A card named only as an exception is not shown. '
+      + 'Yours print what you would get right now; anybody else\x27s print the printed card. The preview never lies over the words it explains when there is room beside them. '
+      + 'The cards are found from the rules text and the effects, so new content needs no list.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01', quote: 'there are certain discover moments where when you hover a card, it may be an equip unit that you can select from the discover, but you actually don\x27t see the equip card also on hovering over the unit. [...] it\x27s extremely important that the player has all of the information available to them without having to navigate during those big decision moments.' },
+      { kind: 'code', ref: 'packages/ui/src/cardRefs.ts (which cards); packages/ui/src/refViews.ts (their faces and numbers); packages/ui/src/Card.tsx (autoRefs); packages/ui/src/NamedCardsLayer.tsx (data-refs)' },
+    ],
+    example: 'A Discover offers a Jeweler. Resting on it shows the Jeweler, the Chisel (2 Gold: get 4 Rubies) and a Ruby.',
+    currentBehaviour:
+      'Built 2027-01-01. Before, Discover and Choose One options, units in a fight, end screens and saved teams showed no second card, the Equipment was never shown as a card anywhere, and owned runes, quests, hero powers and the Equipment slot only named theirs. '
+      + 'The limit of three, the one card per group and leaving out exceptions are ours, not yet confirmed by the owner. Patch notes and the small boards that open no hover at all are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refsEverywhere.test.tsx', 'packages/ui/src/refViews.test.tsx'], lastVerifiedAt: '2027-01-01' },
   },
 ];

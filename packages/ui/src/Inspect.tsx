@@ -110,6 +110,7 @@ export function Inspect() {
           }}
           forceFull
           plated
+          {...(useGame.getState().inspectFrom?.of === inspect ? { refCards: useGame.getState().inspectFrom?.refs, mine: useGame.getState().inspectFrom?.mine } : {})}
         />
         {refs.length > 0 && (
           <div className="inspect-refs" data-n={refs.length}>

@@ -36,6 +36,7 @@ describe('R-VERSUS-READY-02: the End Turn gem as a Ready toggle', () => {
     expect(btn().classList.contains('readyon')).toBe(true);
     expect(btn().getAttribute('aria-pressed')).toBe('true');
     expect(btn().querySelector('.etb-readyglow')).not.toBeNull();
+    expect(btn().querySelector('span.etb-readyglow > img.etb-readyglow-art')).not.toBeNull(); // R-PERF-LOOP-STATIC-PAINT-01
     expect(btn().querySelector('.etb-tip')!.textContent).toBe('Ready 1/2. Press again to cancel');
     act(() => { btn().click(); });
     expect(onEndTurn).toHaveBeenCalledTimes(1);

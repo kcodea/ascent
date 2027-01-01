@@ -24,6 +24,8 @@ function props(sel: string): Map<string, string> {
 /** [what loops, its still child]. */
 const LOOPS: [string, string][] = [
   ['.tvbwrap .tvb-pipglow', '.tvbwrap .tvb-pipglow-art'],
+  ['.triparrows .ta', '.triparrows .ta::before'],
+  ['.etbwrap .etb-readyglow', '.etbwrap .etb-readyglow-art'],
 ];
 
 let ui: Mounted | null = null;
@@ -32,10 +34,16 @@ afterEach(() => { ui?.unmount(); ui = null; });
 describe('R-PERF-LOOP-STATIC-PAINT-01: a loop never carries its own filter or mask', () => {
   it.each(LOOPS)('%s moves, %s holds the paint', (loop, still) => {
     const l = props(loop), s = props(still);
-    expect([...l.keys()].some((p) => p.startsWith('animation'))).toBe(true);
+    // (the Ready gem's loop is on its lit state)
+    expect([...l.keys(), ...props(loop.replace('.etbwrap ', '.etbwrap.readyon ')).keys()].some((p) => p.startsWith('animation'))).toBe(true);
     for (const p of l.keys()) expect(p).not.toMatch(/filter|mask|blend-mode|clip-path/);
     expect(s.get('filter')).toContain('drop-shadow(');
     for (const p of s.keys()) expect(p).not.toMatch(/^(animation|transition|opacity|transform)/);
+  });
+
+  it('the teal arrows of a teammate\'s triple recolour the still triangle, not the moving arrow', () => {
+    expect(props('.triparrows.mate .ta').size).toBe(0);
+    expect(props('.triparrows.mate .ta::before').get('border-bottom-color')).toBe('#60e2f4');
   });
 
   it('each lit pip is a wrapper on its own clock with one still picture in it', () => {

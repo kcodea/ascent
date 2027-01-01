@@ -1537,16 +1537,20 @@ body.etb-glow-preview .etbwrap:not(.pressed):not(:disabled) .etb-gem {
    'ready' status that the player can toggle on/off"). In a live Versus / Ranked Duos game End Turn is a READY toggle:
    while I am ready and the round is open the gem stays LIT (not the spent crack, which now means "the round closed, the
    fight is coming") under a green ready glow, and a press takes it back. The glow is a green copy of the gem with a
-   STATIC tint + halo; it fades in on opacity and breathes on opacity only (a compositor loop, never a paint loop). */
+   STATIC tint + halo; it fades in on opacity and breathes on opacity only (a compositor loop, never a paint loop). The opacity
+   is on a plain wrapper, the tint and halo on the still picture inside it (R-PERF-LOOP-STATIC-PAINT-01). */
 .etbwrap.pressed.readyon .etb-gem.lit { display: block; }
 .etbwrap.pressed.readyon .etb-gem.cracked { display: none; }
 .etbwrap.pressed.readyon .etb-gem { filter: none; }
 .etbwrap .etb-readyglow {
-  position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; pointer-events: none;
+  position: absolute; inset: 0; pointer-events: none;
   opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.etbwrap .etb-readyglow-art {
+  position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none;
   filter: sepia(1) saturate(3.2) hue-rotate(72deg) brightness(1.3)
     drop-shadow(0 0 calc(9 * var(--u)) rgba(120, 240, 140, 1)) drop-shadow(0 0 calc(26 * var(--u)) rgba(70, 220, 110, 0.85));
-  transition: opacity 0.35s ease;
 }
 .etbwrap.readyon .etb-readyglow { opacity: 1; animation: etbreadybreathe 2.4s ease-in-out 0.35s infinite; }
 @keyframes etbreadybreathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
@@ -2694,7 +2698,10 @@ html[data-aura-still~='rebirth'] .card.compact .kwfx-rebirth.shield { background
 .card.tripready::before { content: ''; position: absolute; inset: 0; border-radius: var(--arch-radius); pointer-events: none; box-shadow: 0 0 40px 12px rgba(255, 198, 80, 1); animation: kwglow 1.15s ease-in-out infinite; will-change: opacity; }
 
 .triparrows { position: absolute; inset: 0; pointer-events: none; z-index: 26; overflow: visible; }
-.triparrows .ta { position: absolute; bottom: 7%; width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 14px solid #ffc23c; filter: drop-shadow(0 0 6px rgba(255, 185, 50, 0.95)); opacity: 0; animation: triparrow 1.3s ease-in-out infinite; }
+/* The arrow moves, its triangle and glow are the still ::before: a filter on the moving element itself is drawn again on the GPU
+   every frame (R-PERF-LOOP-STATIC-PAINT-01). */
+.triparrows .ta { position: absolute; bottom: 7%; width: 18px; height: 14px; opacity: 0; animation: triparrow 1.3s ease-in-out infinite; }
+.triparrows .ta::before { content: ''; position: absolute; left: 0; top: 0; width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 14px solid #ffc23c; filter: drop-shadow(0 0 6px rgba(255, 185, 50, 0.95)); }
 .triparrows .ta:nth-child(1) { left: 12%; animation-delay: 0s; }
 .triparrows .ta:nth-child(2) { left: 37%; animation-delay: 0.34s; }
 .triparrows .ta:nth-child(3) { left: 62%; animation-delay: 0.66s; }
@@ -2717,7 +2724,7 @@ html[data-aura-still~='rebirth'] .card.compact .kwfx-rebirth.shield { background
   filter: drop-shadow(0 0 2px #bff6ff) drop-shadow(0 0 4px rgba(64, 214, 236, 0.95)) drop-shadow(0 0 12px rgba(64, 214, 236, 0.9));
   transition: none; animation: kwglow 1.15s ease-in-out infinite; will-change: opacity;
 }
-.triparrows.mate .ta { border-bottom-color: #60e2f4; filter: drop-shadow(0 0 6px rgba(64, 214, 236, 0.95)); }
+.triparrows.mate .ta::before { border-bottom-color: #60e2f4; filter: drop-shadow(0 0 6px rgba(64, 214, 236, 0.95)); }
 @media (prefers-reduced-motion: reduce) {
   .card.matetrip:not(.plated)::before, .card.plated.matetrip .plateglow:not(.bothglow) { animation: none; opacity: 1; }
 }

@@ -228,6 +228,12 @@ function poseKeys(el: HTMLElement, steps: readonly Step[], on: Step['on'], end: 
   });
 }
 
+/** Whether any step is drawn behind the cards: the same choice of layer as `playLook` makes for each picture. */
+export const drawsBehind = (steps: readonly Step[], front = false): boolean => !front && steps.some((s) => {
+  const m = MOVES[s.move] as Move;
+  return !s.p.over && (m.kind === 'run' || (m.kind === 'draw' && !m.over));
+});
+
 const pool: FireStage[] = [];
 /** The same for the canvas above a window. Its own: a surface stays with the canvas it was first drawn on. */
 const poolAbove: FireStage[] = [];
@@ -252,7 +258,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   const mine = steps.filter((s) => s.on === 'S'), theirs = steps.filter((s) => s.on !== 'S');
   const stage = idle.pop() ?? new FireStage(MOVE_FUEL);
   const front = look.front || look.above === true || c.front, wait = Math.max(0, c.wait ?? 0);
-  stage.mount(1, !!look.above);
+  stage.mount(1, !!look.above, drawsBehind(steps, front));
   const addSprite: Parameters<typeof lightCard>[2] = (s) => { stage.overBox.addChildAt(s, stage.overBox.children.length - 1); };
   const T = c.to.map((e) => thingOf(look, e, scale, colour, theirs, addSprite));
   const S = c.from ? thingOf({ ...look, el: look.fromSize ? undefined : look.from ?? LOOKS.refresh.el, size: look.fromSize ?? (c.from.card ? look.size : PLACE_SIZE) }, c.from, 1, colour, mine, addSprite) : null;

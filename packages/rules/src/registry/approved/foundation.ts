@@ -24671,4 +24671,19 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2027-01-01. The first such gift of a session still builds its stages as it plays. The other effects built on the same stage keep their own, smaller pools.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/stageReuse.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
+  {
+    id: 'R-PERF-FX-UNDER-IDLE-01',
+    title: 'An effect drawn only in front leaves the canvas behind the cards alone',
+    statement:
+      'An effect of the board puts something on the canvas behind the cards only when it draws there. While anything is on that canvas, even an empty box, the whole screen-sized picture is cleared and shown again every frame. When the last effect that used it ends, it is cleared once more and then rests.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project thread 2027-01-01', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/moveFx.ts (drawsBehind); packages/ui/src/felFire/fireStage.ts (FireStage.mount)' },
+    ],
+    example: 'A rune\'s trail of light, the sale of a card and a hero power\'s spark are all in front: none of them wakes the canvas behind the cards.',
+    currentBehaviour: 'Conforms from 2027-01-01 for the board\'s own looks (looks.ts). The other effects that use a FireStage (the fires, horns, hearts) still put their box on both canvases for as long as they play.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/stageReuse.test.ts', 'packages/ui/src/fx/auxCanvasClearsOnRetire.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
 ];

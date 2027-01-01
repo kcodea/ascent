@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-/** R-PERF-FX-STAGE-REUSE-01: the drawing stages behind the board's own looks. */
+vi.setConfig({ testTimeout: 30_000 }); // every case loads the effects afresh
+/** R-PERF-FX-STAGE-REUSE-01 and R-PERF-FX-UNDER-IDLE-01: the drawing stages behind the board's own looks. */
 const fx = vi.hoisted(() => ({
   ticks: new Set<(dt: number) => void>(), mounted: [] as string[], log: [] as string[], built: 0, destroyed: 0, lite: false,
   /** The most pictures any layer behind the cards was asked to draw since the last reset. */
@@ -82,4 +83,35 @@ describe('R-PERF-FX-STAGE-REUSE-01: a full board of looks reuses its drawing sta
     expect(reads).toBe(1);
     expect(frag(IMP)).not.toBe(text);
   });
+});
+
+describe('R-PERF-FX-UNDER-IDLE-01: a look that draws nothing behind the cards leaves that canvas alone', () => {
+  it('a rune\'s trail takes only the front canvas, its burst both', async () => {
+    const m = await load();
+    m.playLook('rune-buff-trail', { from, to: [at(0)] });
+    expect(fx.mounted).toEqual(['over']);
+    m.clearLooks();
+    m.playLook('rune-buff-unit', { to: [at(0)] }); // on the stage the trail gave back
+    expect(fx.mounted).toEqual(['over', 'under']);
+    m.playLook('rune-buff-unit', { to: [at(1)], front: true });
+    expect(fx.mounted).toEqual(['over', 'under', 'over']);
+    m.clearLooks();
+  });
+  it('no look ever draws behind the cards without its canvas', async () => {
+    const m = await load();
+    const without: string[] = [], drew: string[] = [];
+    for (const id of Object.keys(m.LOOKS) as (keyof typeof m.LOOKS)[]) {
+      const look: import('./look').Look = m.LOOKS[id];
+      if (look.above) continue; // both of its layers are on the canvas over the dialog
+      fx.underMost = 0; fx.log = [];
+      const stop = m.playLook(id, { from, to: [at(0), at(1)] });
+      if (!stop) throw new Error(`${id} did not play`);
+      for (let t = 0; t < Math.min(6000, (look.lasts ? 1500 : look.ms / look.pace + 400)); t += 24) tick(24);
+      stop();
+      if (fx.underMost > 0) drew.push(id);
+      if (!fx.log.includes('under')) { without.push(id); expect(fx.underMost, id).toBe(0); }
+    }
+    expect(without.length).toBeGreaterThan(40);
+    expect(drew.length).toBeGreaterThan(40);
+  }, 60_000);
 });

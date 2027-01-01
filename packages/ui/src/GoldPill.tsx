@@ -24,6 +24,7 @@ export const GoldPill = memo(function GoldPill({ gold, nextTurnGold, afterNextGo
     <div className={`goldpill${combat ? ' combat' : ''}`} role="status" aria-label={combat ? `Gold left over: ${gold}` : `Gold: ${gold}`}>
       {/* A CIRCLE seated in the board's bottom-right notch — the yellow plate reads as the coin, so the main
           face shows just the number (the coin glyph stays in the hover breakdown below). */}
+      <span className="goldpill-short" aria-hidden="true" /> {/* the red glow of a buy refused for Gold (refusedDrop.ts) */}
       <span className="goldpill-v">{shown}</span>
       {/* Hover: this turn's Gold + the projected START of the next two waves (cascading up, cap-aware). */}
       <div className="sbtip goldtip" role="tooltip">

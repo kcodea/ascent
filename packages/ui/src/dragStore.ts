@@ -51,6 +51,7 @@ export interface DragSnapshot {
   /** A targeted spell/Ruby dragged above its cast line (aiming). Derived alongside `decision`. */
   castingSpell: boolean;
   snapping: boolean;      // the invalid-drop snap-back is animating (React/CSS own the floating card's transform)
+  refused: boolean;       // ...because a buy or play was refused: the slower glide (refusedDrop.ts)
   magSlide: boolean;      // a Magnetic card sliding into its Mech
   magTargetUid: string | null; // the Mech being merged into (crackles)
   sellTop: number;        // px — the sell region is the whole upper screen above the warband, measured per drag
@@ -69,7 +70,7 @@ export interface DragSnapshot {
 
 const INITIAL: DragSnapshot = {
   drag: null, overZone: null, decision: NO_DRAG_DECISION, castingSpell: false,
-  snapping: false, magSlide: false, magTargetUid: null, sellTop: 0, buyTop: 0, handSlotW: 0, touch: false,
+  snapping: false, refused: false, magSlide: false, magTargetUid: null, sellTop: 0, buyTop: 0, handSlotW: 0, touch: false,
   aimTargetUid: null, aimHeldUid: null, passOver: null, passReason: null,
 };
 
@@ -93,7 +94,7 @@ export const dragStore = {
    *  it belongs to the hero-power gesture, which has its own lifecycle. */
   endDrag: (): void => {
     dragStore.pos = null;
-    dragStore.set({ drag: null, overZone: null, decision: NO_DRAG_DECISION, castingSpell: false, snapping: false, magSlide: false });
+    dragStore.set({ drag: null, overZone: null, decision: NO_DRAG_DECISION, castingSpell: false, snapping: false, refused: false, magSlide: false });
   },
   subscribe: (l: () => void): (() => void) => {
     listeners.add(l);

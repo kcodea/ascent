@@ -24645,4 +24645,23 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'leaves no timer that writes to storage. Random rolls are fixed in advance test by test (the Versus test bot pins its database seed): nothing yet fails a new test that forgets to.',
     enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciTestGroups.test.ts', 'packages/ui/src/testQuietStore.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
+  {
+    id: 'R-REFUSED-DROP-01',
+    title: 'A refused buy or play glides home, shakes its head and sounds the deny',
+    statement:
+      'When letting go of a card would buy or play it and the game refuses, the card glides back to its slot, gives a very small shake there, and the '
+      + 'deny sound plays. When Gold is the only thing in the way, the Gold counter glows red for a moment. No message is shown. A card put back by '
+      + 'choice, short of the buy or play line, just goes home.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, after trying the playable page "Shop feel lab"', quote: 'I would want the glide to be 160 milliseconds, the head shake to only be 3 pixels, and I would not want the actual message to show up, just the sound we have today of denial and having the gold glow red for a brief moment of time.' },
+      { kind: 'code', ref: 'packages/ui/src/refusedDrop.ts; packages/ui/src/Recruit.tsx (applyDrop, onUp); packages/ui/src/GoldPill.tsx' },
+    ],
+    example: 'With 1 Gold, a 3 Gold minion dragged down to buy glides back to the Shop and shakes while the Gold counter glows red. With a full hand and plenty of Gold it does the same, and the counter stays as it is.',
+    currentBehaviour:
+      'Built 2027-01-01. Before, a refused buy reappeared in the Shop at once, and a play onto a full board went home with no sound. The red glow lasts 600 ms and the shake 300 ms, both choices of the build. '
+      + 'With reduced motion there is no shake. A spell with no legal target keeps its own way home.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refusedDrop.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
 ];

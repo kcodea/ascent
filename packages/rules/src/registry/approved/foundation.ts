@@ -24626,4 +24626,19 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Built 2026-12-31. Shards owed from a cast in combat or at End of Turn are simply in the next Shop, with no light of their own. With reduced motion there is no light.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/dealtShards.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
+  {
+    id: 'R-PERF-LOOP-STATIC-PAINT-01',
+    title: 'An endless loop never carries its own filter or mask',
+    statement:
+      'An effect that fades or moves for as long as it is on screen animates a plain element. Its glow, tint and mask are on a still child inside that element, so they are drawn once and only moved or faded after that. On the animated element itself they are drawn again every frame.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project thread 2027-01-01', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'code', ref: 'packages/ui/src/TavernUpButton.tsx, packages/ui/src/styles.css (.tvb-pipglow, .tvb-pipglow-art)' },
+    ],
+    example: 'At Shop Tier 6 six copies of the lit pips flicker for the whole Shop phase, each with two glows and a mask.',
+    currentBehaviour: 'PARTIAL from 2027-01-01. The lit Tier pips conform, pixel for pixel the same as before. The Choose One (Both) glow and the plated triple glow still loop on the element that holds their filter.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/loopStaticPaint.test.tsx'], lastVerifiedAt: '2027-01-01' },
+  },
 ];

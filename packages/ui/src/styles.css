@@ -1760,23 +1760,32 @@ body.dragging .tvbwrap { pointer-events: none; } /* a card dragged across it dro
    one too. Size/strength/flicker are the 🍺 tuner's "Lit pips" dials (fallbacks mirror DEFAULTS).
    PER-PIP FLICKER: TavernUpButton renders one copy of the lit arc per pip, UNDER the arc art (z2 < the arc's z3), each
    masked to its own slice of the arc (pip k of n, soft-edged), so each pip's halo flickers on its own clock. The
-   shadow is STATIC; only each copy's OPACITY animates (compositor-only, the kwglow pattern in docs/performance.md). */
+   shadow is STATIC; only each copy's OPACITY animates (compositor-only, the kwglow pattern in docs/performance.md), and it
+   animates on a PLAIN wrapper: a filter or mask on the animated element itself is drawn again on the GPU every frame
+   (R-PERF-LOOP-STATIC-PAINT-01). The picture, its halo and its mask are the still child. */
 .tvbwrap .tvb-pipglow {
-  position: absolute; z-index: 2; pointer-events: none; -webkit-user-drag: none; height: auto;
+  position: absolute; z-index: 2; pointer-events: none; height: auto;
   transform: translateX(-50%);
+  /* The same padded box as the picture inside (its halo's room, see below), so both are centred alike, to the pixel. */
+  box-sizing: content-box;
+  padding: calc(var(--tvb-pip-glow-blur, 5px) * 2.5);
+  margin-top: calc(var(--tvb-pip-glow-blur, 5px) * -2.5); /* horizontal centring is translateX(-50%) of the padded box */
+  animation-name: tvbpipflicker; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+.tvbwrap .tvb-pipglow-art {
+  display: block; width: 100%; height: auto; -webkit-user-drag: none;
   filter: drop-shadow(0 0 calc(var(--tvb-pip-glow-blur, 5px) * 0.45) rgb(20 90 255 / var(--tvb-pip-glow-a, 0.85)))
           drop-shadow(0 0 var(--tvb-pip-glow-blur, 5px) rgb(140 210 255 / calc(var(--tvb-pip-glow-a, 0.85) * 0.8)));
   --soft: calc(18% / var(--n));
   -webkit-mask-image: linear-gradient(to right, transparent calc(var(--a) - var(--soft)), #000 calc(var(--a) + var(--soft)), #000 calc(var(--b) - var(--soft)), transparent calc(var(--b) + var(--soft)));
   mask-image: linear-gradient(to right, transparent calc(var(--a) - var(--soft)), #000 calc(var(--a) + var(--soft)), #000 calc(var(--b) - var(--soft)), transparent calc(var(--b) + var(--soft)));
   /* A mask clips everything outside the element's box, and the halo spills past the arc art. So the copy carries a
-     transparent PADDING ring wide enough for the halo (the top is cancelled by an equal negative margin; sideways, translateX(-50%) of the padded box keeps it centred):
+     transparent PADDING ring wide enough for the halo, cancelled by an equal negative margin so it exactly covers its wrapper's own padded box:
      the masked box then includes the halo. The end slices' --a/--b run past 0%/100% (set inline) so nothing is cut. */
   box-sizing: content-box;
   padding: calc(var(--tvb-pip-glow-blur, 5px) * 2.5);
-  margin-top: calc(var(--tvb-pip-glow-blur, 5px) * -2.5); /* horizontal centring is translateX(-50%) of the padded box */
+  margin: calc(var(--tvb-pip-glow-blur, 5px) * -2.5);
   -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  animation-name: tvbpipflicker; animation-timing-function: linear; animation-iteration-count: infinite;
 }
 @keyframes tvbpipflicker {
   0%, 100% { opacity: 1; }

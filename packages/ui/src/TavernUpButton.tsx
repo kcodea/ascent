@@ -121,10 +121,9 @@ export const TavernUpButton = memo(function TavernUpButton({ tier, maxTier, cost
           (`--a`..`--b` of the box), sitting UNDER the arc art so only its halo shows. Each slice flickers on its own clock (opacity
           only, see `.tvb-pipglow`), so the pips shimmer independently instead of pulsing together. */}
       {Array.from({ length: Math.min(pipTier, 6) }, (_, i) => (
-        <img decoding="sync"
+        <span
           key={`glow-${pipTier}-${i}`}
           className="tvb-pipglow"
-          src={publicArt(`frames/tavernup_tier${pipTier}.webp`)}
           style={{
             ...pipSeat(pipTier),
             // Pip i's slice of the arc (% of the box); the end slices run past the box so the outer halo is never cut.
@@ -134,8 +133,10 @@ export const TavernUpButton = memo(function TavernUpButton({ tier, maxTier, cost
             animationDuration: `${(1.6 + ((i * 37) % 11) / 10).toFixed(2)}s`,
             animationDelay: `-${(((i * 53) % 17) / 10).toFixed(2)}s`,
           }}
-          alt="" draggable={false} aria-hidden="true"
-        />
+          aria-hidden="true"
+        >
+          <img decoding="sync" className="tvb-pipglow-art" src={publicArt(`frames/tavernup_tier${pipTier}.webp`)} alt="" draggable={false} />
+        </span>
       ))}
       {/* Hover glow — a circular halo hugging the gem. NOT the diamond's drop-shadow-of-the-art trick: a
           drop-shadow halo is clipped at its element box (any real blur floods the box and reads SQUARE).

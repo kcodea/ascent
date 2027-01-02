@@ -52,11 +52,19 @@ export function isReferenced(rel: string, src: string): boolean {
   return false;
 }
 
+/**
+ * Public folders that are NEVER in the preload list, whatever the source text looks like (R-PERF-PRELOAD-SCOPE-01).
+ * `locations/` is fetched for the one location being played (locationReveal/revealGl.ts). Its `layer0.webp` and
+ * `flat.webp` names used to match unrelated text (`hsc-layer${…}`, `vista-flat.webp`), which put 100 pictures in the
+ * loading screen of every launch.
+ */
+export const NEVER_PRELOADED = /^locations\//;
+
 /** Every referenced public image, as a BASE_URL-relative path (`frames/oval-beast.webp`), sorted. */
 export function publicArtList(publicDir: string, uiSrcDirs: string[]): string[] {
   const src = sourceText(uiSrcDirs);
   return walk(publicDir)
     .map((f) => relative(publicDir, f).split('\\').join('/'))
-    .filter((rel) => IMG.test(rel) && isReferenced(rel, src))
+    .filter((rel) => IMG.test(rel) && !NEVER_PRELOADED.test(rel) && isReferenced(rel, src))
     .sort();
 }

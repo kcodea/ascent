@@ -1,9 +1,10 @@
 /**
  * WARD APPLIED AND WARD BROKEN, as pure arithmetic (R-FX-WARD-SNAP-01; the concept page the owner picked is the spec).
  *
- * GAIN: the shell grows out of the chest with its ring already on the edge, too big, ripples of light running out through
- * it. It hangs for a blink, then snaps down into place with a flash and a ring of sparks. One soft wave rolls off it.
- * RIM: a Ward a minion gives itself. Two small lights run up its rim and meet at the top, the glass filling in behind them.
+ * GAIN: streams of light spiral in from all around while two lights climb the rim, and clear glass lights up behind them tile by tile.
+ * It grows a little too big, hangs for a blink and snaps down into place. Mist and motes stay where they were let go and play to their end;
+ * the glass, its lights and the streams go wherever the card goes, also into the player's hand.
+ * MELT: the minion was sold. The glass is eaten away into light; a Ward still forming lets its streams open out again and fade.
  * SHOTS: what carries a Ward one minion gives another. Two white hot motes swing wide of each other and meet in the chest,
  * shedding magic that is joined to nothing: it drifts, thins, tears into holes and dies where it was let go.
  * BREAK: the shell holds white for a blink where the blow landed, then its plates burst away from that point.
@@ -12,8 +13,8 @@
  * No Pixi and no DOM here, so it is unit-tested directly. Timing is `wardSnapClock.ts`.
  */
 import {
-  WARD_AURA_MS, WARD_BREAK_END_MS, WARD_BREAK_HOLD_MS, WARD_DROP_MS, WARD_GAIN_END_MS, WARD_GATHER_MS, WARD_GLARE_MS, WARD_GROWN_MS,
-  WARD_HIT_MS, WARD_RIM_END_MS, WARD_RIM_GLINT_MS, WARD_RIM_MEET_MS, WARD_RIM_SEAT_MS, WARD_SEAT_MS, WARD_SHOTS_END_MS, WARD_TRAVEL_MS, type WardSnapMode,
+  WARD_BREAK_END_MS, WARD_BREAK_HOLD_MS, WARD_DROP_MS, WARD_GAIN_END_MS, WARD_GATHER_MS, WARD_GROWN_MS,
+  WARD_MELT_MS, WARD_SCATTER_MS, WARD_SEAT_MS, WARD_SHOTS_END_MS, WARD_TRAVEL_MS, type WardSnapMode,
 } from './wardSnapClock';
 
 /** The shell in the frame the look was drawn in; everything scales by the real shell's width over this. */
@@ -33,6 +34,8 @@ export const PICTURE = 4;
 export const STRAND = 5;
 export const PLATE = 6;
 export const WISP = 7;
+export const GLASS = 8;
+export const MIST = 9;
 
 export const SNAP_FLOATS = 14;
 /** Where the card's two stat badges sit (art px from the shell's centre, left and right alike): a forming Ward is drawn
@@ -41,7 +44,7 @@ export const BADGE_X = 61;
 export const BADGE_Y = 71;
 /** "Nowhere near a badge". */
 const CLEAR = 9999;
-export const SNAP_MAX_QUADS = 460;
+export const SNAP_MAX_QUADS = 780;
 
 const TAU = Math.PI * 2;
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
@@ -96,40 +99,15 @@ export const PLATES: readonly Plate[] = (() => {
 
 export interface PlatePose { x: number; y: number; rot: number; scale: number; alpha: number; light: number }
 
-/** THE ONE MOVE: how big the shell and its ring are against the seated shell. Out fast, a hang, then hard down to 1. */
-const TOO_BIG = 1.4;
+/** How big the forming glass is against the seated Ward: it grows out past its size, hangs, and drops to exactly 1 as it seats. */
+const TOO_BIG = 1.204;
 export function shellSize(t: number): number {
-  if (t < WARD_HIT_MS) return 0.2;
-  if (t < WARD_GROWN_MS) return lerp(0.24, TOO_BIG, 1 - Math.pow(1 - seg(t, WARD_HIT_MS, WARD_GROWN_MS), 2.6));
-  if (t < WARD_DROP_MS) return TOO_BIG + 0.035 * Math.sin(Math.PI * 0.5 * seg(t, WARD_GROWN_MS, WARD_DROP_MS));
-  return lerp(TOO_BIG + 0.035, 1, Math.pow(seg(t, WARD_DROP_MS, WARD_SEAT_MS), 1.7));
+  if (t >= WARD_SEAT_MS) return 1;
+  if (t < WARD_DROP_MS) return lerp(0.55, TOO_BIG, 1 - Math.pow(1 - seg(t, WARD_SEAT_MS * 0.15, WARD_GROWN_MS), 2.4));
+  return lerp(TOO_BIG, 1, Math.pow(seg(t, WARD_DROP_MS, WARD_SEAT_MS), 1.8));
 }
-
-/** Three ripples of light run out through the shell while it is up, and are gone as it drops. */
-const RIPPLES = 3;
-const rippleAt = (t: number, z: number): number => t - WARD_HIT_MS - 62 - z * 78;
-const dropping = (t: number): number => 1 - smooth(WARD_DROP_MS, WARD_SEAT_MS, t);
-
-/** Where a plate is while the shell forms, on a shell of size 1. Null before the shell has reached it. */
-export function platePoseIn(t: number, p: Plate): PlatePose | null {
-  const u = clamp((t - WARD_HIT_MS - 190 * Math.pow(p.rr, 0.8)) / 130);
-  if (u <= 0) return null;
-  const g = easeOut(u);
-  let light = 0.62 * (1 - smooth(0.2, 1, u));
-  for (let z = 0; z < RIPPLES; z++) light += 0.34 * Math.exp(-Math.pow((p.rr - rippleAt(t, z) / 210) / 0.13, 2)) * dropping(t);
-  return { x: -Math.cos(p.an) * 14 * (1 - g), y: -Math.sin(p.an) * 18 * (1 - g), rot: 0, scale: lerp(0.5, 1, g), alpha: smooth(0, 0.5, u), light };
-}
-
-/** How far up the rim the two lights are (0 at the foot, 1 at the top): they leave and arrive softly. */
-export const rimReach = (t: number): number => easeInOut(clamp(t / WARD_RIM_MEET_MS));
-/** How far up the rim a plate is. */
-const rimPlace = (p: Plate): number => 1 - Math.abs(Math.atan2(p.dx / 92, p.dy / 118)) / Math.PI;
-/** A plate of a Ward a minion gives itself: it never moves, it lights up as the lights pass it. Null before that. */
-export function platePoseRim(t: number, p: Plate): PlatePose | null {
-  const l = rimReach(t) - (1 - rimPlace(p)) * 0.85;
-  if (l <= 0) return null;
-  return { x: 0, y: 0, rot: 0, scale: 1, alpha: smooth(0, 0.14, l), light: 0.45 * Math.exp(-l * 7) };
-}
+/** How far up the rim the two lights, and the glass behind them, are (0 at the foot, 1 at the top). The streams set out first. */
+export const rimReach = (t: number): number => easeInOut(seg(t, WARD_SEAT_MS * 0.2, WARD_SEAT_MS * 0.8));
 
 /** Where a plate is while the shell breaks from a blow on its `aim` side. Null once it has gone. */
 export function platePoseOut(t: number, p: Plate, i: number, aim: number): PlatePose | null {
@@ -157,15 +135,17 @@ export function platePoseOut(t: number, p: Plate, i: number, aim: number): Plate
   };
 }
 
-/** THE GLARE, `q` ms after the ring seats: full, then an eased fade that reaches nothing with no step in it. */
-export const glare = (q: number): number => Math.pow(1 - smooth(0, WARD_GLARE_MS, q), 2);
-
-/** How much the warded card swells while the shell grows, and gives as it lands. It never leaves its place. */
-export function cardSwell(t: number): number {
-  if (t < WARD_HIT_MS) return 1;
+/** The flash as it lands, over the card's own Ward: `t` ms into the arrival. It eases out, with no step in it. */
+export function landFlash(t: number): number {
   const q = t - WARD_SEAT_MS;
-  if (q < 0) return 1 + 0.045 * (smooth(WARD_HIT_MS, WARD_DROP_MS, t) - smooth(WARD_DROP_MS, WARD_SEAT_MS, t));
-  return 1 - 0.1 * Math.exp(-q * 0.014) * Math.cos(q * 0.04);
+  const fade = (ms: number): number => Math.pow(1 - clamp(q / ms), 2);
+  return 0.7125 * smooth(-30, 0, q) * fade(300) + 0.1 * smooth(-50, 0, q) * fade(240);
+}
+
+/** How much the warded card swells as the glass closes, and gives as it lands. It never leaves its place. */
+export function cardSwell(t: number): number {
+  const q = t - WARD_SEAT_MS;
+  return 1 + 1.85 * (q < 0 ? 0.035 * smooth(0, WARD_SEAT_MS, t) : 0.035 * Math.exp(-q * 0.02) - 0.05 * Math.exp(-q * 0.012) * Math.sin(q * 0.03));
 }
 
 /** One effect in flight, in art px round the shell's centre. */
@@ -184,6 +164,30 @@ export interface WardSnapShot {
   sx: number;
   sy: number;
   lead: boolean;
+  /** GAIN: how far the card leans (radians), when it was sold (ms into the effect, -1 = it was not), and where the shell was `ms` in. */
+  tilt: number;
+  sold: number;
+  trail: WardTrail | null;
+}
+
+/** Where a forming Ward has been, a sample a frame: what it lets go of stays there. */
+export class WardTrail {
+  private readonly data: number[] = [];
+  readonly at = { x: 0, y: 0, k: 1 };
+  add(t: number, x: number, y: number, k: number): void { this.data.push(t, x, y, k); }
+  /** Into `at`, which is the same object every time. */
+  find(t: number): WardTrail['at'] {
+    const { data: d, at } = this;
+    let lo = 0;
+    let hi = d.length / 4 - 1;
+    if (hi < 0) return at;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (d[m * 4]! <= t) lo = m; else hi = m - 1; }
+    const a = lo * 4;
+    const b = Math.min(a + 4, d.length - 4);
+    const u = b > a ? seg(t, d[a]!, d[b]!) : 0;
+    at.x = lerp(d[a + 1]!, d[b + 1]!, u); at.y = lerp(d[a + 2]!, d[b + 2]!, u); at.k = lerp(d[a + 3]!, d[b + 3]!, u);
+    return at;
+  }
 }
 
 /** The quads of one frame. Everything drawn is in art px; `begin` places it in the world. */
@@ -195,9 +199,26 @@ export class SnapBuffer {
   private oy = 0;
   private k = 1;
   private pal = 0;
+  private c = 1;
+  private s = 0;
   private badges = false;
+  private bx = 0;
+  private by = 0;
+  private bk = 1;
+  private bc = 1;
+  private bs = 0;
 
-  begin(x: number, y: number, k: number, resilient: boolean, badges = false): void { this.badges = badges; this.quads = 0; this.ox = x; this.oy = y; this.k = k; this.pal = resilient ? 1 : 0; }
+  /** `badges`: keep clear of the stat badges of the card that stands here. */
+  begin(x: number, y: number, k: number, resilient: boolean, badges = false, tilt = 0): void {
+    this.quads = 0;
+    this.pal = resilient ? 1 : 0;
+    this.badges = badges;
+    this.onto(x, y, k, tilt);
+    this.bx = x; this.by = y; this.bk = k || 1; this.bc = this.c; this.bs = this.s;
+  }
+
+  /** What is drawn from here on is in art px round this place (0, 0, 1 = already in the world's own px). */
+  onto(x: number, y: number, k: number, tilt = 0): void { this.ox = x; this.oy = y; this.k = k; this.c = Math.cos(tilt); this.s = Math.sin(tilt); }
 
   /** Collapse whatever the previous frame drew past this one's end. Returns how many floats changed. */
   finish(): number {
@@ -211,10 +232,14 @@ export class SnapBuffer {
   private vertex(i: number, x: number, y: number, u: number, v: number, kind: number, heat: number, alpha: number, add: number, a: number, b: number, seed = 0): void {
     const o = (this.quads * 4 + i) * SNAP_FLOATS;
     const D = this.data;
-    D[o] = this.ox + x * this.k; D[o + 1] = this.oy + y * this.k; D[o + 2] = u; D[o + 3] = v;
+    const X = this.ox + (x * this.c - y * this.s) * this.k;
+    const Y = this.oy + (x * this.s + y * this.c) * this.k;
+    D[o] = X; D[o + 1] = Y; D[o + 2] = u; D[o + 3] = v;
     D[o + 4] = kind; D[o + 5] = heat; D[o + 6] = alpha; D[o + 7] = add;
     D[o + 8] = a; D[o + 9] = b; D[o + 10] = this.pal; D[o + 11] = seed;
-    D[o + 12] = this.badges ? x : CLEAR; D[o + 13] = this.badges ? y : CLEAR;
+    const dx = (X - this.bx) / this.bk;
+    const dy = (Y - this.by) / this.bk;
+    D[o + 12] = this.badges ? dx * this.bc + dy * this.bs : CLEAR; D[o + 13] = this.badges ? dy * this.bc - dx * this.bs : CLEAR;
   }
 
   /** A centred quad: half sizes w, h. Its uv runs -reach..reach. */
@@ -252,6 +277,28 @@ export class SnapBuffer {
     this.quads++;
   }
 
+  /** The forming glass. `front`: how far it has formed; `gone`: how much of it has melted away; `white`: how white hot it is. */
+  glass(front: number, alpha: number, white: number, gone: number, scale = 1): void {
+    if (alpha <= 0.003 || this.quads >= SNAP_MAX_QUADS) return;
+    for (let i = 0; i < 4; i++) {
+      const u = ((i & 1) - 0.5) * 1.12;
+      const v = ((i >> 1) - 0.5) * 1.12;
+      this.vertex(i, u * PIC_W * scale, v * PIC_H * scale, u + 0.5, v + 0.5, GLASS, front, alpha, white, gone, 0);
+    }
+    this.quads++;
+  }
+
+  /** One stretch of a ribbon of mist. */
+  mist(a: Puff, b: Puff, seed: number, wide = 1, alpha = 1, ageing = 1, older = 0, along = 1, shift = 0): void {
+    if (this.quads >= SNAP_MAX_QUADS || (a.alpha <= 0.003 && b.alpha <= 0.003)) return;
+    for (let j = 0; j < 4; j++) {
+      const p = j < 2 ? a : b;
+      const side = j & 1 ? 1 : -1;
+      this.vertex(j, p.x + p.nx * p.w * wide * side, p.y + p.ny * p.w * wide * side, p.v * along + shift, side, MIST, 0, p.alpha * alpha, 0, p.age * ageing + older, 0, seed);
+    }
+    this.quads++;
+  }
+
   plate(p: Plate, at: PlatePose, alpha: number, scale = 1): void {
     const al = at.alpha * alpha;
     if (al <= 0.004) return;
@@ -284,6 +331,8 @@ export class SnapBuffer {
     this.quads++;
   }
 }
+/** A point of a ribbon of mist: which way is across it, half its width, how far along, how old (0 new, 1 gone). */
+interface Puff { x: number; y: number; nx: number; ny: number; w: number; v: number; age: number; alpha: number }
 interface Hair { x: number; y: number; nx: number; ny: number; w: number; v: number; heat: number; alpha: number }
 
 /** A curve from (x0, y0) to the shell's centre, bent through (mx, my). */
@@ -320,76 +369,173 @@ function sparks(b: SnapBuffer, l: number, x: number, y: number, n: number, seed:
   }
 }
 
-function drawGain(b: SnapBuffer, half: 'over' | 'under', t: number, s: WardSnapShot): void {
-  const hit = t - WARD_HIT_MS;
-  const seat = t - WARD_SEAT_MS;
-  if (hit < 0) return;
-  const size = shellSize(t);
-  if (half === 'under') {
-    b.halo(1.2 + 0.9 * size, 0.5, 0.55 * smooth(0, 120, hit) * dropping(t));
-    if (seat < 0) return;
-    b.halo(2.1, 0.62, 0.8 * glare(seat));
-    // One soft breath of light, wide and with no hard edge.
-    const u = clamp(seat / WARD_AURA_MS);
-    const o = 1 - Math.pow(1 - u, 2.4);
-    const f = smooth(0, 0.06, u) * Math.pow(1 - u, 1.6);
-    for (let z = -2; z <= 2; z++) b.ring(lerp(1, 1.42, o) * (1 + z * 0.085 * (0.5 + o)), 0.38 * f * (1 - Math.abs(z) * 0.22), 0.34, 0.22);
-    b.halo(lerp(1.4, 2.7, o), 0.4, 0.36 * f, 0.45);
-    return;
-  }
-  const plates = 1 - smooth(WARD_SEAT_MS, WARD_SEAT_MS + 10, t);
-  if (plates > 0 && !s.seated) for (const p of PLATES) { const at = platePoseIn(t, p); if (at) b.plate(p, at, plates, size); }
-  if (!s.seated) b.shell(0.55 * smooth(WARD_GROWN_MS - 150, WARD_DROP_MS, t) + 0.45 * smooth(WARD_DROP_MS, WARD_SEAT_MS, t), 0, size);
-  b.glow(0, 0, lerp(60, 150, easeOut(clamp(hit / 170))), 0.95, 0.9 * Math.exp(-hit * 0.014), 0.5);
-  if (seat < 0) {
-    for (let z = 0; z < RIPPLES; z++) {
-      const u = rippleAt(t, z) / 215;
-      if (u > 0 && u < 1) b.ring(size * lerp(0.18, 0.97, Math.pow(u, 0.85)), 0.5 * Math.sin(Math.PI * Math.pow(u, 0.7)) * dropping(t), 0.13, 0.09);
-    }
-    const down = seg(t, WARD_DROP_MS, WARD_SEAT_MS);
-    if (down > 0) for (let z = 6; z > 0; z--) b.ring(shellSize(t - z * 5), 0.42 * (1 - z / 7), 0.08, 0.04);
-    b.ring(size, smooth(0, 70, hit), 0.085, 0.04);
-    b.ring(size, (0.35 + 0.65 * down) * smooth(40, 150, hit), 0.035, 0.022);
-    if (down > 0) b.shell(0.8 * down * down, 1, size);
-    return;
-  }
-  // The flash sits on the card's own Ward, which gives with the card as it lands.
-  const g = glare(seat);
-  const give = cardSwell(t);
-  b.shell(g, 1, give);
-  b.shell(g * 0.7, 1, give);
-  b.ring(0.98 * give, g, 0.09, 0.045);
-  for (let z = 0; z < 24; z++) {
-    const u = seat / (150 + 120 * roll(z, 5));
-    if (u >= 1) continue;
-    const d = ((z + roll(z, 1) * 0.8) / 24) * TAU;
-    const r = (14 + 58 * roll(z, 2)) * easeOut(u);
-    b.shape(SPARK, Math.cos(d) * (SNAP_SHELL_W * 0.5 + r), Math.sin(d) * (SNAP_SHELL_H * 0.5 + r),
-      (28 * (1 - u) + 4) * (0.5 + roll(z, 3)), 2.3 + 2 * roll(z, 4), d, 0.95 - 0.3 * u, 1 - u * u, 0.5);
+const RIM_X = SNAP_SHELL_W * 0.485;
+const RIM_Y = SNAP_SHELL_H * 0.485;
+/** Streams of light, and how many pieces each is drawn in. */
+const STREAMS = 9;
+const STREAM_STEPS = 14;
+const STREAM_TAIL = 0.51;
+const MIST_STEPS = 27;
+const MOTES = 48;
+const TRAIL = 22;
+const puffs = (n: number): Puff[] => Array.from({ length: n }, () => ({ x: 0, y: 0, nx: 0, ny: 0, w: 0, v: 0, age: 0, alpha: 0 }));
+const STREAM = puffs(STREAM_STEPS + 1);
+const RIBBON = puffs(MIST_STEPS + 1);
+/** Each point's way across, from its neighbours. */
+function square(p: Puff[], n: number): void {
+  for (let i = 0; i < n; i++) {
+    const a = p[Math.max(0, i - 1)]!;
+    const b = p[Math.min(n - 1, i + 1)]!;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const l = Math.hypot(dx, dy) || 1;
+    p[i]!.nx = -dy / l; p[i]!.ny = dx / l;
   }
 }
 
-/** The trail behind each light, in steps along the rim. */
-const RIM_TRAIL = 22;
-function drawRim(b: SnapBuffer, half: 'over' | 'under', t: number, s: WardSnapShot): void {
-  const q = t - WARD_RIM_MEET_MS;
-  const glint = q < 0 ? 0 : 0.28 * Math.pow(1 - clamp(q / WARD_RIM_GLINT_MS), 2);
-  if (half === 'under') { b.halo(1.55, 0.5, 0.8 * glint); return; }
-  if (!s.seated) {
-    const plates = 1 - smooth(WARD_RIM_MEET_MS, WARD_RIM_SEAT_MS, t);
-    for (const p of PLATES) { const at = platePoseRim(t, p); if (at) b.plate(p, at, plates); }
-    b.shell(smooth(WARD_RIM_MEET_MS - 60, WARD_RIM_SEAT_MS, t), 0);
+/** The glass eaten away into light, `q` ms after the sale. `front`: how much of it there was. */
+function drawMelt(b: SnapBuffer, q: number, front: number, scale: number): void {
+  const e = q / WARD_MELT_MS;
+  if (e >= 1) return;
+  b.glass(front, 1 - smooth(0.6, 1, e), e < 0.71 ? 0.5 * Math.sin(Math.PI * e * 1.4) : 0, Math.max(e, 0.001), scale * (1 + 0.1 * easeOut(e)));
+  for (let z = 0; z < 26; z++) {
+    const a = roll(z, 40) * TAU;
+    const far = 1 + 0.3 * easeOut(e) * roll(z, 41);
+    const s = 3 + 5 * roll(z, 42);
+    b.shape(GLOW, Math.cos(a) * RIM_X * far, Math.sin(a) * RIM_Y * far, s, s, 0, 0.9, 0.8 * front * Math.sin(Math.PI * e), 0.5);
   }
-  const v = rimReach(t);
-  const lit = smooth(0, 30, t) * (1 - smooth(WARD_RIM_MEET_MS - 50, WARD_RIM_MEET_MS + 60, t));
-  for (const side of [-1, 1]) for (let z = 0; z < RIM_TRAIL; z++) {
-    const w = v - z * 0.011;
+}
+
+function drawGain(b: SnapBuffer, half: 'over' | 'under', t: number, s: WardSnapShot): void {
+  const T = WARD_SEAT_MS;
+  const q = s.sold < 0 ? -1 : t - s.sold;
+  /** How much of a sold card is left. */
+  const left = q < 0 ? 1 : 1 - clamp(q / 180);
+  if (half === 'under') {
+    const a = 0.32 * smooth(0, T * 0.7, t) * (1 - smooth(T, T + 260, t)) + 0.5 * smooth(T - 60, T, t) * (1 - smooth(T, T + 240, t));
+    b.shape(GLOW, 0, 0, 157.5, 191, 0, 0.52, 2 * a * left, 0.7);
+    return;
+  }
+  const reach = rimReach(t);
+  const flash = landFlash(t);
+  if (!s.seated) { if (q < 0) b.glass(reach, 1, flash, 0, shellSize(t)); else drawMelt(b, q, rimReach(s.sold), shellSize(s.sold)); }
+  else if (left > 0) b.shell(flash * left, 1);
+  // The two lights.
+  const lit = smooth(0, 45, t) * (1 - smooth(T - 40, T + 90, t)) * left;
+  if (lit > 0) for (const side of [-1, 1]) for (let z = 0; z < TRAIL; z++) {
+    const w = reach - z * 0.023;
     if (w < 0) break;
     const a = Math.PI / 2 + side * w * Math.PI;
-    const h = 1 - z / RIM_TRAIL;
-    b.shape(GLOW, Math.cos(a) * SNAP_SHELL_W * 0.485, Math.sin(a) * SNAP_SHELL_H * 0.485, 5 + 11 * h, 4 + 7 * h, a + Math.PI / 2, lerp(0.6, 1, h), 0.42 * lit * h * h, 0.3);
+    const h = 1 - z / TRAIL;
+    b.shape(GLOW, Math.cos(a) * RIM_X, Math.sin(a) * RIM_Y, (4 + 12 * h) * 1.35, (3 + 7 * h) * 1.35, a + Math.PI / 2, lerp(0.55, 0.95, h * h), 0.42 * lit * h * h, 0.35);
   }
-  b.shell(glint, 1);
+  // From here on everything is placed in the world: some of it stays where it was let go.
+  b.onto(0, 0, 1);
+  drawStreams(b, t, s, q);
+  drawMist(b, t, s);
+  drawMotes(b, t, s);
+}
+
+/** Streams of light spiral in from all around and end in the glass. They go after the card when it is picked up. Sold: no new one sets
+ *  out, and those in the air open out again and fade where they were. */
+function drawStreams(b: SnapBuffer, t: number, s: WardSnapShot, sold: number): void {
+  const T = WARD_SEAT_MS;
+  const out = sold < 0 ? 0 : clamp(sold / WARD_SCATTER_MS);
+  if (out >= 1) return;
+  for (let z = 0; z < STREAMS; z++) {
+    const born = Math.max(0, T * 0.3 * ((z * 0.618) % 1) - 40);
+    const head = (t - T * 0.3 * ((z * 0.618) % 1) + 40) / (T * (0.58 + 0.12 * roll(z, 60)));
+    if (head <= 0 || head - STREAM_TAIL >= 1 || (s.sold >= 0 && born > s.sold)) continue;
+    const a0 = ((z + 0.6 * roll(z, 61)) / STREAMS) * TAU;
+    const from = (0.85 + 0.75 * roll(z, 62)) * 0.6;
+    const turn = (2.7 + 0.9 * roll(z, 63)) * 1.7;
+    const al = 1.1 * smooth(0, 0.1, head) * (1 - out) * (1 - out);
+    const o = s.trail?.find(born) ?? s;
+    const { x: ox, y: oy, k: ok } = o;
+    const place = (v: number, p: Puff): number => {
+      const join = Math.pow(v, 1.5);
+      const far = (1 + from * Math.pow(1 - v, 1.35) + 0.35 * easeOut(out) * (0.4 + v)) * (1 + 0.03 * Math.sin(v * 11 + z * 2));
+      const a = a0 + turn * Math.pow(v, 1.25) + 0.5 * out;
+      const k = lerp(ok, s.k, join);
+      p.x = lerp(ox, s.x, join) + Math.cos(a) * RIM_X * far * k;
+      p.y = lerp(oy, s.y, join) + Math.sin(a) * RIM_Y * far * k;
+      return k;
+    };
+    const stop = Math.min(1, head);
+    const start = Math.max(0, head - STREAM_TAIL);
+    if (stop - start > 0.01 && al > 0.004) {
+      for (let i = 0; i <= STREAM_STEPS; i++) {
+        const f = i / STREAM_STEPS;
+        const v = lerp(start, stop, f);
+        const p = STREAM[i]!;
+        p.w = (7 + 27 * Math.sin(Math.PI * Math.pow(f, 0.75)) * (1 - 0.5 * v)) * place(v, p);
+        p.v = v * 1.1;
+        p.age = lerp(0.42, 0.04, f) + 0.3 * out;
+        p.alpha = al * smooth(0, 0.3, f) * (1 - smooth(0.9, 1, f)) * (1 - 0.5 * smooth(0.85, 1, v));
+      }
+      square(STREAM, STREAM_STEPS + 1);
+      for (let i = 0; i < STREAM_STEPS; i++) b.mist(STREAM[i]!, STREAM[i + 1]!, z * 2.3 + 5, 2, 0.4, 1, 0.12, 0.6); // a faint, wide breath
+      for (let i = 0; i < STREAM_STEPS; i++) b.mist(STREAM[i]!, STREAM[i + 1]!, z * 5.3 + 2);
+      for (let i = 0; i < STREAM_STEPS; i++) b.mist(STREAM[i]!, STREAM[i + 1]!, z * 3.1 + 7, 0.3, 1, 0.5, 0, 1, 3); // its bright thread
+    }
+    if (head < 1) {
+      const k = place(head, STREAM[0]!);
+      const { x, y } = STREAM[0]!;
+      const a = al * (1 - smooth(0.86, 1, head));
+      b.shape(GLOW, x, y, 17 * k, 17 * k, 0, 0.58, 0.4 * a, 0.5);
+      b.shape(GLOW, x, y, 6.5 * k, 6.5 * k, 0, 0.96, 0.85 * a, 0.4);
+    }
+  }
+}
+
+/** Curls of mist the two lights leave behind them. They stay where they were let go, and play to their end. */
+function drawMist(b: SnapBuffer, t: number, s: WardSnapShot): void {
+  const T = WARD_SEAT_MS;
+  for (const side of [-1, 1]) for (let z = 0; z < 3; z++) {
+    const life = 217 * (0.75 + 0.35 * roll(z, 3 + side));
+    let n = 0;
+    const flush = (): void => {
+      if (n > 1) { square(RIBBON, n); for (let i = 0; i < n - 1; i++) b.mist(RIBBON[i]!, RIBBON[i + 1]!, z * 3.7 + side * 1.9 + 9); }
+      n = 0;
+    };
+    for (let i = 0; i <= MIST_STEPS; i++) {
+      const v = i / MIST_STEPS;
+      const born = T * (v < 0.5 ? Math.cbrt(v / 4) : 1 - Math.cbrt((1 - v) / 4)) + z * 26;
+      const age = (t - born) / life;
+      if (age <= 0 || age >= 1 || (s.sold >= 0 && born > s.sold)) { flush(); continue; }
+      const o = s.trail?.find(born) ?? s;
+      const a = Math.PI / 2 + side * (v * Math.PI * 1.6 + 0.042 * age * (1 + 0.5 * z));
+      const far = 1.02 + 0.04 * z + Math.sin(v * 7 + z * 2.1 + side + age * 2.4) * 0.015 * (0.35 + age) + age * (0.2 + 0.12 * z) * 0.575;
+      const p = RIBBON[n++]!;
+      p.x = o.x + Math.cos(a) * RIM_X * far * o.k;
+      p.y = o.y + Math.sin(a) * RIM_Y * far * o.k - 22 * age * age;
+      p.w = (9 + 26 * age + 5 * z) * 1.35 * o.k * (0.55 + 0.45 * Math.sin(Math.PI * clamp(v * 1.05)));
+      p.v = v * 1.6;
+      p.age = age;
+      p.alpha = 1.17 * smooth(0, 0.06, v) * smooth(0, 0.05, 1 - v) * smooth(0, 0.06, age);
+    }
+    flush();
+  }
+}
+
+/** Motes drift in from well outside the card. Sold: those in the air finish where they are. */
+function drawMotes(b: SnapBuffer, t: number, s: WardSnapShot): void {
+  const T = WARD_SEAT_MS;
+  for (let z = 0; z < MOTES; z++) {
+    const born = T * 0.62 * roll(z, 1) - 20;
+    const w = (t - born) / (T * (0.42 + 0.3 * roll(z, 2)));
+    if (w <= 0 || w >= 1 || (s.sold >= 0 && born > s.sold)) continue;
+    const o = s.trail?.find(born) ?? s;
+    const a = roll(z, 3) * TAU + (1 - w) * 0.9;
+    const far = 1 + (0.25 + 0.5 * roll(z, 4)) * 2.2 * Math.pow(1 - w, 1.6);
+    const join = w * w;
+    const x = lerp(o.x, s.x, join) + Math.cos(a) * RIM_X * far * o.k;
+    const y = lerp(o.y, s.y, join) + Math.sin(a) * RIM_Y * far * o.k;
+    const r = (3 + 5.5 * roll(z, 5)) * 0.85 * o.k;
+    const al = Math.sin(Math.PI * Math.pow(w, 0.8));
+    b.shape(GLOW, x, y, r * 2.2, r * 2.2, 0, 0.6, 0.35 * al, 0.5);
+    b.shape(GLOW, x, y, r, r, 0, 0.95, 0.9 * al, 0.4);
+  }
 }
 
 function drawBreak(b: SnapBuffer, half: 'over' | 'under', t: number, s: WardSnapShot): void {
@@ -555,12 +701,15 @@ function drawMote(b: SnapBuffer, t: number, sd: number, g: number): void {
   b.glow(AT.x, AT.y, 7 * g, 1, i, 0);
 }
 
+/** When an arrival is over. One whose minion is sold part way gives its light the time to go. */
+export const wardGainEndMs = (sold: number): number => (sold < 0 ? WARD_GAIN_END_MS : Math.max(WARD_GAIN_END_MS, sold + WARD_SCATTER_MS));
+
 /** Write one frame of `s` at `t` ms into `b`: the half drawn over the cards, or the light that lies under them. */
 export function writeWardSnap(b: SnapBuffer, half: 'over' | 'under', t: number, s: WardSnapShot): void {
-  b.begin(s.x, s.y, s.k, s.resilient, (s.mode === 'gain' || s.mode === 'rim') && half === 'over');
+  b.begin(s.x, s.y, s.k, s.resilient, (s.mode === 'gain' || s.mode === 'melt') && half === 'over', s.tilt);
   if (t < 0) return;
-  if (s.mode === 'gain') { if (t < WARD_GAIN_END_MS) drawGain(b, half, t, s); }
-  else if (s.mode === 'rim') { if (t < WARD_RIM_END_MS) drawRim(b, half, t, s); }
+  if (s.mode === 'gain') { if (t < wardGainEndMs(s.sold)) drawGain(b, half, t, s); }
+  else if (s.mode === 'melt') { if (half === 'over') drawMelt(b, t, 1, 1); }
   else if (s.mode === 'break') { if (t < WARD_BREAK_END_MS) drawBreak(b, half, t, s); }
   else if (t < WARD_SHOTS_END_MS) drawShots(b, half, t, s);
 }

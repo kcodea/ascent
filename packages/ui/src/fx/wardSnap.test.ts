@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PLATES, SNAP_FLOATS, SNAP_MAX_QUADS, SnapBuffer, cardSwell, glare, platePoseRim, rimReach, shellSize, writeWardSnap, type WardSnapShot } from './wardSnapDraw';
-import { WARD_BREAK_END_MS, WARD_BREAK_HOLD_MS, WARD_DROP_MS, WARD_FORM_READ_MS, WARD_GAIN_END_MS, WARD_GROWN_MS, WARD_HIT_MS, WARD_RIM_MEET_MS, WARD_RIM_SEAT_MS, WARD_SEAT_MS, WARD_SHOTS_END_MS, wardSeatMs, wardSnapEndMs } from './wardSnapClock';
-import { claimWard, clearWardSnaps, releaseWard, wardInFlight, wardLands, wardLeaves, wardLost, wardSounding } from './wardSnapLive';
+import { PLATES, SNAP_FLOATS, SNAP_MAX_QUADS, SnapBuffer, WardTrail, cardSwell, landFlash, rimReach, shellSize, wardGainEndMs, writeWardSnap, type WardSnapShot } from './wardSnapDraw';
+import { WARD_BREAK_END_MS, WARD_BREAK_HOLD_MS, WARD_DROP_MS, WARD_FORM_READ_MS, WARD_GAIN_END_MS, WARD_GROWN_MS, WARD_HIT_MS, WARD_MELT_MS, WARD_SCATTER_MS, WARD_SEAT_MS, WARD_SHOTS_END_MS, wardSnapEndMs } from './wardSnapClock';
+import { claimWard, clearWardSnaps, noteMelt, releaseWard, wardInFlight, wardLands, wardLeaves, wardLost, wardSounding } from './wardSnapLive';
 import { WARD_MIX, WARD_MIXES, wardGroupLevel } from './wardMix';
 import { isWardHeld } from './wardHold';
 import { swellFrames, wardSnapPrimitive } from './primitives/wardSnap';
@@ -12,16 +12,19 @@ import { bindingFor } from '../choreo/bindings';
 import { KEYWORD_BEAMS } from './keywordBeam';
 import { extraWardGainsIn, givesItselfWard, isOwnWard } from '../choreo/channels/wardGiven';
 import { getDef } from './fxDefs';
+import { forgetLandingSpots, noteSoldSpot } from '../landingSpot';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 // THE WARD SNAP (R-FX-WARD-SNAP-01): one clock for the drawing, the hand-over to the card's own Ward and the sounds.
-const shot = (o: Partial<WardSnapShot> = {}): WardSnapShot => ({ mode: 'gain', x: 500, y: 300, k: 1, resilient: false, seated: false, aim: Math.PI / 2, sx: -300, sy: 40, lead: true, ...o });
+const shot = (o: Partial<WardSnapShot> = {}): WardSnapShot => ({ mode: 'gain', x: 500, y: 300, k: 1, resilient: false, seated: false, aim: Math.PI / 2, sx: -300, sy: 40, lead: true, tilt: 0, sold: -1, trail: null, ...o });
 
 describe('the drawing', () => {
   it('fits its buffer at every moment of every mode, on both canvases, and is over when it says it is', () => {
-    for (const mode of ['gain', 'rim', 'shots', 'break'] as const) for (const resilient of [false, true]) for (const half of ['over', 'under'] as const) {
+    for (const mode of ['gain', 'melt', 'shots', 'break'] as const) for (const resilient of [false, true]) for (const half of ['over', 'under'] as const) {
       const b = new SnapBuffer();
       for (let t = 0; t <= wardSnapEndMs(mode); t += 4) {
-        writeWardSnap(b, half, t, shot({ mode, resilient, seated: (mode === 'gain' || mode === 'rim') && t >= wardSeatMs(mode) }));
+        writeWardSnap(b, half, t, shot({ mode, resilient, seated: mode === 'gain' && t >= WARD_SEAT_MS }));
         expect(b.quads, `${mode} ${half} ${t}`).toBeLessThan(SNAP_MAX_QUADS);
         expect(b.data.subarray(0, b.quads * 4 * SNAP_FLOATS).every(Number.isFinite), `${mode} ${half} ${t}`).toBe(true);
       }
@@ -29,34 +32,46 @@ describe('the drawing', () => {
       expect(b.quads, `${mode} ${half} at its end`).toBe(0);
     }
   });
-  it('the glare fades without a step, and is out before the effect is (owner: "needs an eased fade")', () => {
-    let last = glare(0); // it counts from the seat
-    expect(last).toBeGreaterThan(0.8);
-    for (let t = 4; t <= WARD_GAIN_END_MS - WARD_SEAT_MS; t += 4) { const v = glare(t); expect(v).toBeLessThanOrEqual(last + 1e-6); expect(last - v).toBeLessThan(0.05); last = v; }
+  it('sold at any moment: it still fits, the streams in the air play to their end, and then it is over', () => {
+    for (let sold = 0; sold <= WARD_GAIN_END_MS; sold += 50) {
+      const b = new SnapBuffer(), end = wardGainEndMs(sold), s = (t: number): WardSnapShot => shot({ sold: t < sold ? -1 : sold, seated: sold >= WARD_SEAT_MS && t >= WARD_SEAT_MS });
+      expect(end).toBeGreaterThanOrEqual(sold + WARD_SCATTER_MS);
+      for (let t = 0; t < end; t += 16) { writeWardSnap(b, 'over', t, s(t)); expect(b.quads, `${sold} ${t}`).toBeLessThan(SNAP_MAX_QUADS); }
+      writeWardSnap(b, 'over', end, s(end)); expect(b.quads).toBe(0);
+    }
+    const b = new SnapBuffer();
+    writeWardSnap(b, 'over', 260, shot({ sold: 200 })); // 60 ms after the sale there is still plenty of it
+    expect(b.quads).toBeGreaterThan(100);
+  });
+  it('what a forming Ward lets go of stays there while the glass goes on with the card', () => {
+    const trail = new WardTrail();
+    trail.add(0, 100, 100, 1); trail.add(200, 100, 100, 1); trail.add(300, 500, 100, 1);
+    expect({ ...trail.find(100) }).toEqual({ x: 100, y: 100, k: 1 });
+    expect(trail.find(250).x).toBeCloseTo(300);
+    expect(trail.find(900).x).toBe(500);
+  });
+  it('the flash fades without a step, and is out before the effect is (owner: "needs an eased fade")', () => {
+    let last = landFlash(WARD_SEAT_MS);
+    expect(last).toBeGreaterThan(0.7);
+    for (let t = WARD_SEAT_MS + 4; t <= WARD_GAIN_END_MS; t += 4) { const v = landFlash(t); expect(v).toBeLessThanOrEqual(last + 1e-6); expect(last - v).toBeLessThan(0.05); last = v; }
     expect(last).toBeLessThan(0.01);
   });
-  it('is one move: up past its size, a hang, then down into place in about a twentieth of a second', () => {
-    expect(shellSize(WARD_HIT_MS)).toBeLessThan(0.3);
-    for (let t = WARD_HIT_MS; t < WARD_GROWN_MS; t += 4) expect(shellSize(t + 4)).toBeGreaterThanOrEqual(shellSize(t));
-    expect(shellSize(WARD_GROWN_MS)).toBeGreaterThan(1.35);
-    expect(shellSize(WARD_DROP_MS)).toBeGreaterThan(1.35);
+  it('is one move: up past its size, a hang, then down into place', () => {
+    for (let t = 0; t < WARD_GROWN_MS; t += 4) expect(shellSize(t + 4)).toBeGreaterThanOrEqual(shellSize(t));
+    expect(shellSize(WARD_GROWN_MS)).toBeCloseTo(1.204);
+    expect(shellSize(WARD_DROP_MS)).toBeCloseTo(1.204);
     expect(shellSize(WARD_SEAT_MS)).toBe(1);
-    expect(WARD_SEAT_MS - WARD_DROP_MS).toBeLessThanOrEqual(60);
+    expect(WARD_SEAT_MS, 'the owner\'s time to form').toBe(400);
+  });
+  it('the two lights only climb, and the glass is whole before the card takes over', () => {
+    for (let t = 0; t < WARD_SEAT_MS; t += 5) expect(rimReach(t + 5)).toBeGreaterThanOrEqual(rimReach(t));
+    expect([rimReach(0), rimReach(WARD_SEAT_MS)]).toEqual([0, 1]);
   });
   it('the warded card only swells: it never leaves its place, and ends at rest', () => {
     const f = swellFrames();
     expect(f[f.length - 1]!.transform).toBe('scale(1.0000)');
     for (const k of f) expect(k.transform).toMatch(/^scale\([\d.]+\)$/);
     for (let t = 0; t < WARD_GAIN_END_MS; t += 5) expect(Math.abs(cardSwell(t) - 1)).toBeLessThan(0.12);
-  });
-  it('Round the Rim: the lights only climb, no plate ever leaves its seat, and all are in before the card takes over (R-FX-WARD-OWN-01)', () => {
-    for (let t = 0; t < WARD_RIM_MEET_MS; t += 5) expect(rimReach(t + 5)).toBeGreaterThanOrEqual(rimReach(t));
-    expect([rimReach(0), rimReach(WARD_RIM_MEET_MS)]).toEqual([0, 1]);
-    for (const p of PLATES) {
-      expect(platePoseRim(WARD_RIM_MEET_MS, p)!.alpha).toBeGreaterThan(0.98);
-      for (let t = 0; t <= WARD_RIM_SEAT_MS; t += 10) { const at = platePoseRim(t, p); if (at) expect([at.x, at.y, at.rot, at.scale]).toEqual([0, 0, 0, 1]); }
-    }
-    expect(WARD_RIM_SEAT_MS).toBeLessThan(WARD_SEAT_MS);
   });
   it('has plates', () => { expect(PLATES.length).toBeGreaterThan(6); });
 });
@@ -86,7 +101,7 @@ describe('who has the Ward', () => {
 });
 
 describe('nothing is left behind', () => {
-  const play = (mode: 'gain' | 'rim' | 'break', uid: string) => {
+  const play = (mode: 'gain' | 'break', uid: string) => {
     const container = new Container();
     const it = wardSnapPrimitive.spawn({ container, uids: { source: null, target: uid } } as never, { mode, resilient: false });
     it.setHead?.(300, 300);
@@ -102,12 +117,25 @@ describe('nothing is left behind', () => {
     fx.update(110); expect(drawn()).toBe(false); expect(fx.isComplete?.()).toBe(true);
     fx.destroy();
   });
-  it('a calm Ward is handed to the card as it seats, and never swells the card', () => {
-    const { it: fx } = play('rim', 'n1');
-    expect(isWardHeld('n1')).toBe(true);
-    expect(document.querySelector('[data-uid="n1"]')!.getAttribute('style')).toBeNull();
-    fx.update(WARD_RIM_SEAT_MS + 1); expect(isWardHeld('n1')).toBe(false);
+  it('sold while it forms: the Ward is let go of, and what is in the air plays on', () => {
+    noteSoldSpot('n1', { x: 300, y: 300, w: 100 });
+    const { it: fx, drawn } = play('gain', 'n1');
+    fx.update(200); document.body.innerHTML = '';
+    fx.update(60); expect(isWardHeld('n1')).toBe(false); expect(drawn()).toBe(true); expect(fx.isComplete?.()).toBe(false);
+    fx.update(WARD_GAIN_END_MS); expect(fx.isComplete?.()).toBe(true);
+    fx.destroy(); forgetLandingSpots();
+  });
+  it('a minion sold with its Ward on: the Ward melts where it was let go', () => {
+    noteMelt('sold-1', { x: 300, y: 300, w: 120, tilt: 0, resilient: false });
+    const container = new Container(), fx = wardSnapPrimitive.spawn({ container, uids: { source: null, target: 'sold-1' } } as never, { mode: 'melt', resilient: false });
+    fx.setHead?.(300, 300); fx.update(100);
+    expect(container.children.some((m) => m.visible)).toBe(true);
+    fx.update(WARD_MELT_MS); expect(fx.isComplete?.()).toBe(true);
     fx.destroy();
+  });
+  it('the held copy of a card waits for its Ward too, so there are never two (R-FX-WARD-HELD-01)', () => {
+    expect(readFileSync(join(__dirname, '../Recruit.tsx'), 'utf8')).toMatch(/<Card card=\{drag\.view\}[^>]*copyOf=\{drag\.uid\}/);
+    expect(readFileSync(join(__dirname, '../Card.tsx'), 'utf8')).toContain('const id = uid ?? copyOf; return id ? isWardHeld(id) : false;');
   });
   it('a Ward broken while it forms: the forming one is gone and only the break is drawn', () => {
     const a = play('gain', 'n1');
@@ -134,10 +162,10 @@ describe('the sounds are on the effect\'s clock', () => {
     }
     expect(WARD_MIXES.todayPlus.gain(true, false, true)[0]!.gain).toBeLessThan(WARD_MIXES.todayPlus.gain(true, false, false)[0]!.gain);
   });
-  it('a Ward a minion gives itself is half as loud, and lands as the lights meet', () => {
+  it('a Ward a minion gives itself is half as loud, and lands with the shield', () => {
     const [own, big] = [WARD_MIXES.todayPlus.own, WARD_MIXES.todayPlus.gain(false, false, false)];
     expect(own).toHaveLength(1);
-    expect([own[0]!.clip, own[0]!.at]).toEqual(['shieldgain', WARD_RIM_MEET_MS]);
+    expect([own[0]!.clip, own[0]!.at]).toEqual(['shieldgain', WARD_SEAT_MS]);
     expect(own[0]!.gain / big[0]!.gain).toBeCloseTo(0.526, 2);
   });
   it('a group is heard once, twice when one minion gives them', () => {
@@ -152,7 +180,7 @@ describe('where it plays', () => {
     expect(bindingFor('n2_lastlight', 'wardGiven')?.def).toBe('ward-twin-shot');
     expect(KEYWORD_BEAMS.DS.def).toBe('ward-twin-shot');
   });
-  it('a minion that gives ITSELF Ward forms the calm one, in the Shop and in a fight; a Ward from anything else is the big one', () => {
+  it('a minion that gives ITSELF Ward is heard softer, in the Shop and in a fight; a Ward from anything else is as loud as ever', () => {
     for (const id of ['dw_orin', 's6_u_blackice', 'k_gembastion', 'dw3_foamguard', 'u3_revenant']) expect(givesItselfWard(id), id).toBe(true);
     for (const id of ['n2_lastlight', 'dw_brunni', null]) expect(givesItselfWard(id), String(id)).toBe(false);
     const up = (key?: string): CombatEvent => ({ type: 'shieldUp', target: 'a', ...(key ? { key, srcCard: 'dw_orin' } : {}) });
@@ -162,7 +190,7 @@ describe('where it plays', () => {
     const events = [up(), up('dw_orin:battlecryGainKeyword:battlecry')];
     const gains = extraWardGainsIn({ kind: 'shout', start: 0, end: 2 } as never, events, new Map([['a', 'dw_orin']]), () => false);
     expect(gains.map((g) => g.own === true)).toEqual([false, true]);
-    expect(getDef('ward-gain-rim')).toBeTruthy();
+    expect(getDef('ward-melt')).toBeTruthy();
   });
   it('a Ward about to break is seated first', () => { expect(WARD_FORM_READ_MS).toBeGreaterThan(WARD_SEAT_MS); expect(WARD_BREAK_END_MS).toBeLessThan(700); expect(WARD_SHOTS_END_MS).toBeGreaterThan(0); });
 });

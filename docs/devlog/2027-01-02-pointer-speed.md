@@ -7,4 +7,6 @@
   copied to the card once.
 - In a cloud browser with the same 6x slowdown, script per frame over a minion went from about 11 ms to 3 ms (spell) and 9 ms to 2.5 ms (Ruby), leaving out the
   copy to the card. The picture was compared with the old one on all three pointers while forming, aiming and firing: at most 8 pixel values differ, by 7 of 255.
-- Not yet measured on a real graphics card.
+- Measured on Michael's PC with the processor slowed 6 times, average fps while aiming, old line / before / after: spell 80 / 52 / 126, Ruby 114 / 73 / 129,
+  hero power 65 / 42 / 102. Normal speed: 172 to 173 in all three. Not improved: the single worst frame (80 to 150 ms slowed, in every build), and Ruby's slowest
+  1% of frames is a touch behind the old line's (27 to 28 ms against 24 to 26).

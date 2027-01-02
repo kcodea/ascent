@@ -2567,7 +2567,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'A hero skin replaces one hero\'s portrait; a minion skin replaces one card\'s art, by stable id. It shows wherever '
       + 'that target appears for the player who wears it: hero select, the seat list, your portrait (also the combat hero), '
-      + 'the NOW FACING and fight-recap portraits, the end screen, the Career (favourite hero, match history), and every '
+      + 'the NOW FACING portrait, the end screen, the Career (favourite hero, match history), and every '
       + 'card of that id in the shop, hand, board, combat, Discover, the end screen board, the Career boards and the Minion '
       + 'Book. A Gilded copy wears the skin with the normal Gilded frame and effects on top (no separate unlock). Tokens are '
       + 'their own card ids and stay unskinned. Balance, targeting and hitboxes never change. A run RECORDS the loadout when '
@@ -2591,7 +2591,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Settings has a "Show opponent cosmetics" switch (labelled "Show opponent skins" until hero attacks became cosmetics on '
       + '2026-09-28; same stored setting), on by default and stored like the other client settings. Off, every '
       + 'opponent\'s hero and minion skins render as default art everywhere they appear: the lobby seat list, combat, the '
-      + 'NOW FACING and fight-recap portraits, the scouted board, replays, and another player\'s Career page, and an '
+      + 'NOW FACING portrait, the scouted board, replays, and another player\'s Career page, and an '
       + 'opponent who strikes you plays the Classic hero attack instead of their equipped one. Your own equipped cosmetics '
       + 'always show. It is a pure display switch: it changes nothing recorded or sent.',
     domain: 'foundation',
@@ -4753,7 +4753,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Collection, your Career) wears your equipped frame from the live loadout; in a run (status bar, lobby rail, end '
       + 'screen) it wears the frame RECORDED on the run, like a hero skin. The run snapshot carries the frame '
       + '(cosmetics.portraitFrame) on every captured board and lobby seat, so opponents see it on that seat (combat '
-      + 'portrait, Now Facing, next-foe frame, fight recap, lobby rail, Match details, the Hall, Career match rows), but '
+      + 'portrait, Now Facing, next-foe frame, lobby rail, Match details, the Hall, Career match rows), but '
       + 'only while "Show opponent cosmetics" is on; off, theirs fall back to the default. No frame, an unknown id or a '
       + 'retired one (item or category, TS or server kill switch) paints exactly today\x27s default ring. Each frame seats '
       + 'on the disc from its hole measured off the master\x27s alpha (npm run art:frames).',
@@ -24668,5 +24668,27 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Crossing the open seat\x27s own overhang to its card is ours (the runes on the card must stay reachable), not a separate owner ruling.',
     example: 'Ann moves the pointer from the End Turn gem across the navy end of Soren\x27s slice: nothing opens. She reaches his Health number: his card opens.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailDockedClickThrough.test.ts', 'packages/ui/src/lobbyRailDockedModes.test.tsx'], lastVerifiedAt: '2026-12-31' },
+  },
+  {
+    id: 'R-SUMMARY-PANEL-01',
+    title: 'The fight Summary is one small panel out of the gem: the same result, damage and chances every time, with what you keep under them',
+    statement:
+      'The Summary opens out of its gem as one small panel over a dimmed, blurred board, clear of the hand, and closing it plays the way back into the gem before the board returns. '
+      + 'The result, the damage and the chance to win, draw and lose look and sit the same whether or not the fight left anything behind. What you keep goes under them: every lasting gain '
+      + 'the fight carried back (your Shop, your Rubies, your spells, your tribes, cards on the board and in hand), each with its amount, and gains that last for the next Shop only are told apart by color. '
+      + 'The fight log is behind a button that looks like a button.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Casey, Ascent project thread, 2027-01-02 (the ask)', quote: 'gives us the win rate stuff, any highlighted permanent effects like shop buffs or spell buffs, etc. I want it to also have loose animations when opening and closing as well that fit the vibe' },
+      { kind: 'owner-chat', ref: 'Casey, same thread, 2027-01-02 (the layout and the sounds)', quote: 'I love how it looks with the kept nothing. I like the stone sounds. I don\x27t mind how it looks with the kept stuff but I\x27m wondering if we have it shown slightly differently so that the main look is the same' },
+      { kind: 'owner-chat', ref: 'Casey, same thread, 2027-01-02, on the small panel with real buttons', quote: 'This looks good.' },
+      { kind: 'code', ref: 'packages/ui/src/FightRecap.tsx; packages/ui/src/fightRecap/ (fightRecap.css, recapMix.ts); packages/ui/src/fightRecapData.ts combatGainItems' },
+    ],
+    example: 'You win and your Shop gained +2/+2: Victory, 14 damage dealt, 61% to win and 31% to lose, and under the bar Your Shop +2/+2. The next fight leaves nothing: the same panel with that space empty.',
+    currentBehaviour:
+      'Conforms since 2027-01-02. Before, the panel listed the spell, Gold, Undead, Imp, Fodder and per-minion gains only, and its layout moved with them. It no longer shows the foe\x27s portrait and name, the round, the average '
+      + 'damage or the Upset and Heartbreaker tag. Growth of a rune\x27s own number (Beastial Swarm, Packcraft) is still not listed.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/FightRecap.test.tsx', 'packages/ui/src/fightRecapData.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
 ];

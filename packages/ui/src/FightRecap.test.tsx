@@ -1,32 +1,23 @@
 // @vitest-environment jsdom
 /**
- * FIGHT RECAP (owner ask 2026-09-24, condensed 2026-09-25), rendered. Pins: no Stars of the fight section at
- * all; ONE damage line (You dealt on a win, You took on a loss); the Fight outcome odds title with the average
- * win / loss damage flanking the bar; empty sections HIDE (no "What you keep" and never the old "No lasting
- * gains" line); Details is one drawer, closed by
- * default, holding Procs + Log; the Upset / Heartbreaker tag renders; Watch replay renders only when offered;
- * no `title=` anywhere (native tooltips are banned).
+ * THE FIGHT SUMMARY (R-SUMMARY-PANEL-01, Casey 2027-01-02), rendered. Pins: the result, one damage line and the win / draw / lose
+ * chances are the same with and without gains; every gain shows its amount and name; Log swaps in Procs + Log and comes back;
+ * Replay only when offered; Close plays the way back first and closes once; the sounds; nothing in its stylesheet loops; no `title=`.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import type { CombatResult, MinionSnapshot } from '@game/core';
-import { createLobbyRun, getHero, playerOpponent } from '@game/sim';
+import { createLobbyRun, playerOpponent } from '@game/sim';
 import { mount, type Mounted } from './renderedText.mount';
 import { FightRecap, type FightRecapProps } from './FightRecap';
 
-/** Stage 1 wears a portrait card and stage 2 has none, regardless of what the shipped stage files carry (the test owns its fixture). */
-vi.mock('@game/content', async (importOriginal) => {
-  const m = await importOriginal<typeof import('@game/content')>();
-  return {
-    ...m,
-    gauntletStage: (n: number) => {
-      const s = m.gauntletStage(n);
-      if (n === 1) return { ...s!, portraitCardId: 'dm_grobbus' };
-      if (n === 2) return { ...s!, portraitCardId: undefined }; // stage 2 has no portrait card -> tribe-emblem fallback
-      return s;
-    },
-  };
-});
+const played = vi.hoisted(() => [] as string[]);
+vi.mock('./sfx', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./sfx')>()),
+  playFxSound: (clip: string) => { played.push(clip); return null; },
+}));
 
 let ui: Mounted | null = null;
 afterEach(() => { ui?.unmount(); ui = null; });
@@ -44,120 +35,118 @@ const props = (over: Partial<FightRecapProps> = {}): FightRecapProps => ({
   procs: [{ text: '0 attacks', kind: 'total' }], fullLog: [], onClose: () => {}, ...over,
 });
 
-const text = (): string => ui!.container.textContent ?? '';
+const text = (): string => document.querySelector('.fr-ov')?.textContent ?? '';
 const click = (el: Element | null): void => { act(() => { (el as HTMLElement).click(); }); };
 
-describe('FightRecap', () => {
-  it('hides What you keep when there is nothing to show, and shows ONE damage line', () => {
-    ui = mount(<FightRecap {...props()} />);
-    expect(text()).toContain('Defeated by:');
-    expect(text()).toContain('Round 3');
-    expect(ui.container.querySelectorAll('.fr-dmgline')).toHaveLength(1);
-    expect(ui.container.querySelector('.fr-dmgline.taken')?.textContent).toBe('You took4');
-    expect(text()).not.toContain('Armor');
-    expect(text()).not.toContain('You dealt');
-    expect(text()).not.toContain('What you keep');
-    expect(text()).not.toContain('No lasting gains');
-    expect(ui.container.querySelector('[title]')).toBeNull();
+const $ = <T extends Element = HTMLElement>(sel: string): T | null => document.querySelector<T>(sel);
+const button = (label: string): HTMLButtonElement | undefined => [...document.querySelectorAll<HTMLButtonElement>('.fr-btn')].find((b) => b.textContent === label);
+const odds = { win: 0.61, draw: 0.08, lose: 0.31, avgLossDamage: 4, avgWinDamage: 6.2 };
+beforeEach(() => { played.length = 0; vi.useFakeTimers(); });
+afterEach(() => { vi.useRealTimers(); });
+
+describe('the fight Summary', () => {
+  it('reads the same with and without gains: result, one damage line, the three chances', () => {
+    const win: CombatResult = { ...empty, result: 'win', enemyDamage: 5 };
+    const main = (): string => `${$('.fr-head')!.textContent} | ${$('.fr-odds')!.textContent}`;
+    ui = mount(<FightRecap {...props({ result: 'win', lastCombat: win, combatOdds: odds })} />);
+    const bare = main();
+    expect(bare).toBe('Victory5 damage dealt | 61% to win31% to lose8% draw');
+    expect(document.querySelectorAll('.fr-gain')).toHaveLength(0);
+    expect($('.fr-ov [title]')).toBeNull();
+    ui.render(<FightRecap {...props({ result: 'win', lastCombat: { ...win, playerFreeRolls: 2, playerTavernBuyGain: { attack: 2, health: 2 } }, combatOdds: odds })} />);
+    expect(main()).toBe(bare);
+    expect([...document.querySelectorAll('.fr-gain')].map((g) => g.getAttribute('aria-label'))).toEqual(['Your Shop: +2/+2', 'Free rerolls: +2']);
+    expect(document.querySelectorAll('.fr-gain.next')).toHaveLength(1); // the rerolls: next Shop only
   });
 
-  it('never shows Stars of the fight; a win shows You dealt; What you keep shows when the fight has it', () => {
-    const r: CombatResult = {
-      ...empty, result: 'win', enemyDamage: 5,
-      events: [{ type: 'dmg', target: 'e1', amount: 6, remainingHp: 0, source: 'p1' }, { type: 'death', target: 'e1', side: 'enemy' }],
-      playerFreeRolls: 2,
-    };
-    ui = mount(<FightRecap {...props({ result: 'win', lastCombat: r })} />);
-    expect(text()).not.toContain('Stars of the fight');
-    expect(text()).toContain('Won against:');
-    expect(ui.container.querySelector('.fr-dmgline.dealt')?.textContent).toBe('You dealt5');
-    expect(text()).not.toContain('You took');
-    expect(text()).toContain('What you keep');
-    expect(text()).toContain('Free rerolls');
+  it('a loss says what it cost, and a draw says No damage', () => {
+    ui = mount(<FightRecap {...props()} />);
+    expect($('.fr-head')!.textContent).toBe('Defeat4 damage taken');
+    ui.render(<FightRecap {...props({ result: 'draw', lastCombat: { ...empty, result: 'draw', playerDamage: 0 } })} />);
+    expect($('.fr-head')!.textContent).toBe('DrawNo damage');
   });
 
-  it('keeps Procs + Log in one Details drawer, closed by default', () => {
-    ui = mount(<FightRecap {...props()} />);
-    const toggle = ui.container.querySelector('.fr-details-toggle');
-    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
-    expect(ui.container.querySelector('.fr-lines')).toBeNull();
-    click(toggle);
-    expect(ui.container.querySelector('.fr-details-toggle')?.getAttribute('aria-expanded')).toBe('true');
+  it('the bar splits by the chances, and a side with no chance is not drawn', () => {
+    ui = mount(<FightRecap {...props({ combatOdds: odds })} />);
+    expect($('.fr-side.win')!.style.width).toBe('61%');
+    expect($('.fr-side.draw')!.style.left).toBe('61%');
+    expect($('.fr-side.lose')!.style.width).toBe('31%');
+    ui.render(<FightRecap {...props({ combatOdds: { win: 1, draw: 0, lose: 0, avgLossDamage: 0 } })} />);
+    expect($('.fr-side.lose')).toBeNull();
+    expect($('.fr-draw')).toBeNull();
+    expect($('.fr-odds')!.textContent).toBe('100% to win0% to lose');
+  });
+
+  it('Log swaps in Procs and Log in the same panel, and Summary comes back without replaying the entrance', () => {
+    ui = mount(<FightRecap {...props({ combatOdds: odds })} />);
+    expect($('.fr-lines')).toBeNull();
+    click(button('Log')!);
+    expect($('.fr-odds')).toBeNull();
     expect(text()).toContain('0 attacks');
-    click([...ui.container.querySelectorAll('[role="tab"]')].find((t) => t.textContent === 'Log') ?? null);
+    click([...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent === 'Log') ?? null);
     expect(text()).toContain('No blows were struck.');
+    click(button('Summary')!);
+    expect($('.fr-odds')).not.toBeNull();
+    expect($('.fr-panel')!.classList.contains('seen')).toBe(true);
   });
 
-  it('tags an upset and a heartbreaker from the odds', () => {
-    ui = mount(<FightRecap {...props({ result: 'win', lastCombat: { ...empty, result: 'win' }, combatOdds: { win: 0.3, draw: 0, lose: 0.7, avgLossDamage: 4, avgWinDamage: 6.2 } })} />);
-    expect(text()).toContain('Upset!');
-    expect(text()).toContain('Fight outcome odds');
-    expect(text()).not.toContain('chance to win');
-    expect(text()).not.toContain('usually costs');
-    // The average damage flanks the bar: a win's on the left, a loss's on the right.
-    expect(ui.container.querySelector('.fr-odds-dmg.win .fr-odds-dmg-num')?.textContent).toBe('6');
-    expect(ui.container.querySelector('.fr-odds-dmg.lose .fr-odds-dmg-num')?.textContent).toBe('4');
-    // The bar is always there, with all three numbers.
-    expect(ui.container.querySelector('.fr-oddsbar')).not.toBeNull();
-    expect(text()).toContain('30% Win');
-    expect(text()).toContain('0% Draw');
-    expect(text()).toContain('70% Loss');
-    ui.render(<FightRecap {...props({ combatOdds: { win: 0.8, draw: 0, lose: 0.2, avgLossDamage: 4 } })} />);
-    expect(text()).toContain('Heartbreaker');
-  });
-
-  it('offers Watch replay only when a replay is available', () => {
+  it('offers Replay only when a replay is available', () => {
     ui = mount(<FightRecap {...props()} />);
-    expect(text()).not.toContain('Watch replay');
+    expect(button('Replay')).toBeUndefined();
     const onWatch = vi.fn();
     ui.render(<FightRecap {...props({ onWatchReplay: onWatch })} />);
-    click([...ui.container.querySelectorAll('button')].find((b) => b.textContent?.includes('Watch replay')) ?? null);
+    click(button('Replay')!);
     expect(onWatch).toHaveBeenCalledOnce();
   });
-});
 
-describe('FightRecap vs the Gauntlet opponent (invulnerable, R-GAUNTLET-02)', () => {
-  const winFight: CombatResult = { ...empty, result: 'win', enemyDamage: 5 };
-  const odds = { win: 0.6, draw: 0, lose: 0.4, avgLossDamage: 3, avgWinDamage: 5 };
-  const gauntletLobby = () => {
-    const lobby = createLobbyRun(11, 'aster', {}, 'lobby').lobby!;
-    const foe = playerOpponent(lobby)!;
-    foe.seat.invulnerable = true;
-    foe.seat.label = 'The Demon Host';
-    return { lobby, heroName: getHero(foe.seat.heroId)?.name };
-  };
-
-  it('never shows damage dealt, nor an average dealt, and wears the stage tribe emblem with no hero name', () => {
-    const { lobby, heroName } = gauntletLobby();
-    ui = mount(<FightRecap {...props({ result: 'win', lastCombat: winFight, combatOdds: odds, lobby, mode: 'gauntlet', gauntletStage: 2 })} />);
-    expect(text()).toContain('Won against:');
-    expect(text()).toContain('The Demon Host');
-    expect(text()).not.toContain('You dealt');
-    expect(ui.container.querySelector('.fr-dmgline.zero')?.textContent).toBe('No damage');
-    expect(text()).not.toContain('avg dealt');
-    expect(text()).toContain('avg taken');
-    expect(ui.container.querySelector('.fr-foe-pic img')).toBeNull();
-    expect(ui.container.querySelector('.fr-foe-pic .fr-foe-emblem svg')).not.toBeNull();
-    expect(ui.container.querySelector('.fr-foe-hero')).toBeNull();
-    if (heroName) expect(text()).not.toContain(heroName);
+  it('Close plays the way back to the board, then closes once', () => {
+    const onClose = vi.fn();
+    ui = mount(<FightRecap {...props({ onClose })} />);
+    click(button('Close')!);
+    click($('.fr-ov')); // a second press while it is leaving does nothing
+    expect($('.fr-ov')!.classList.contains('closing')).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => { vi.advanceTimersByTime(1200); });
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(played.filter((c) => c === 'fx/summary-back')).toHaveLength(1);
   });
 
-  it('a stage with a portrait card shows that card art in the foe disc instead of the emblem', () => {
-    const { lobby } = gauntletLobby();
-    ui = mount(<FightRecap {...props({ result: 'win', lastCombat: winFight, combatOdds: odds, lobby, mode: 'gauntlet', gauntletStage: 1 })} />);
-    const img = ui.container.querySelector<HTMLImageElement>('.fr-foe-pic img.fr-foe-cardart')!;
-    expect(img).not.toBeNull();
-    expect(img.getAttribute('decoding')).toBe('sync');
-    expect(ui.container.querySelector('.fr-foe-emblem')).toBeNull();
+  it('plays the Stone sounds: the result once per opening, and a thud per gain', () => {
+    const win: CombatResult = { ...empty, result: 'win', playerFreeRolls: 2, playerMaxGoldGain: 1 };
+    ui = mount(<FightRecap {...props({ result: 'win', lastCombat: win })} />);
+    ui.render(<FightRecap {...props({ result: 'win', lastCombat: win, combatOdds: odds })} />); // the odds arrive late
+    expect(played).toEqual(['fx/summary-win', 'fx/summary-card', 'fx/summary-card']);
+    ui.unmount(); played.length = 0;
+    ui = mount(<FightRecap {...props()} />);
+    expect(played).toEqual(['fx/summary-lose']);
   });
 
-  it('a lobby foe is unchanged: its portrait, hero name, You dealt and avg dealt all show', () => {
+  it('nothing in its stylesheet loops, and reduced motion drops every animation', () => {
+    const css = fs.readFileSync(path.join(__dirname, 'fightRecap/fightRecap.css'), 'utf8');
+    expect(css).not.toMatch(/infinite/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.fr-ov,[^}]*animation: none !important/);
+  });
+
+  it('holds the board\'s endless loops still while it is up, so the blur costs nothing, and lets them go after', () => {
+    const anim = (iterations: number) => { const a = { playState: 'running', effect: { getTiming: () => ({ iterations }) }, pause: vi.fn(() => { a.playState = 'paused'; }), play: vi.fn(() => { a.playState = 'running'; }) }; return a; };
+    const loop = anim(Infinity), once = anim(1);
+    (document as unknown as { getAnimations?: () => unknown[] }).getAnimations = () => [loop, once];
+    ui = mount(<FightRecap {...props()} />);
+    expect(loop.playState).toBe('paused');
+    expect(once.pause).not.toHaveBeenCalled();
+    ui.unmount(); ui = null;
+    expect(loop.playState).toBe('running');
+    delete (document as unknown as { getAnimations?: () => unknown[] }).getAnimations;
+  });
+
+  it('an invulnerable foe (the Gauntlet opponent, R-GAUNTLET-02) is never dealt damage; a lobby foe is', () => {
     const lobby = createLobbyRun(11, 'aster', {}, 'lobby').lobby!;
-    const heroName = getHero(playerOpponent(lobby)!.seat.heroId)?.name;
-    ui = mount(<FightRecap {...props({ result: 'win', lastCombat: winFight, combatOdds: odds, lobby, mode: 'lobby' })} />);
-    expect(ui.container.querySelector('.fr-dmgline.dealt')?.textContent).toBe('You dealt5');
-    expect(text()).toContain('avg dealt');
-    expect(ui.container.querySelector('.fr-foe-emblem')).toBeNull();
-    if (heroName) expect(ui.container.querySelector('.fr-foe-hero')?.textContent).toBe(heroName);
+    const win: CombatResult = { ...empty, result: 'win', enemyDamage: 5 };
+    ui = mount(<FightRecap {...props({ result: 'win', lastCombat: win, lobby })} />);
+    expect($('.fr-head')!.textContent).toBe('Victory5 damage dealt');
+    ui.unmount();
+    playerOpponent(lobby)!.seat.invulnerable = true;
+    ui = mount(<FightRecap {...props({ result: 'win', lastCombat: win, lobby: { ...lobby }, mode: 'gauntlet' })} />);
+    expect($('.fr-head')!.textContent).toBe('VictoryNo damage');
   });
 });

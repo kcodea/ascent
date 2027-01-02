@@ -351,8 +351,8 @@ html[data-touch-ui][data-touch-small][data-phone-zoom] .frzwrap .frz-pill { tran
   html[data-touch-ui][data-touch-small][data-phone-zoom]:has(.discover-ov:not(.anc-offer):not(.forge-ov) .disc-slot .card.plated) .disc-toggle.disc-peek:not(.inspect-act):not(.anc-peek):not(.forge-peek) .disc-peek-label { max-width: 4.6em; white-space: normal; line-height: 1.15; text-align: center; }
 }
 /* The round summary's buttons: finger-sized hit areas on a zoomed phone. */
-html[data-touch-ui][data-phone-zoom] .fr-btn { padding: calc(14 * var(--u)) calc(28 * var(--u)); }
-html[data-touch-ui][data-phone-zoom] .fr-details-toggle { padding: calc(14 * var(--u)) calc(10 * var(--u)); }
+html[data-touch-ui][data-phone-zoom] .fr-btn::after { content: ''; position: absolute; inset: calc(-8 * var(--u)) calc(-4 * var(--u)); }
+html[data-touch-ui][data-phone-zoom] .fr-tab { padding: calc(10 * var(--u)) calc(14 * var(--u)); }
 /* Zoomed phone: the build label is on the title only (in a game it crowds the rail's corner). */
 html[data-touch-ui][data-phone-zoom] .version { display: none; }
 /* Zoomed phone: minions a little larger in their rows, still inside the felt with the desktop gaps. */
@@ -382,7 +382,7 @@ html[data-touch-ui][data-phone-zoom] .zone:is([data-zone='tavern'], [data-zone='
 html[data-touch-ui][data-phone-zoom] .combathud-skip { transform: translate(-50%, -50%) scale(1.3); }
 html[data-touch-ui][data-phone-zoom] .etbwrap .etb-tip { display: none; }
 /* Zoomed phone: the round summary a size up (its labels were 6-7 pt). */
-html[data-touch-ui][data-phone-zoom] .fr-panel { zoom: 1.45; }
+html[data-touch-ui][data-phone-zoom] .fr-ov { --q: calc(var(--u) * 1.3); }
 
 /* The Ancients' offer on a phone (owner 2026-12-16: "the text on the ancient cards is too small. also increase the size of the board peak button and make sure its lower
    down as its blocking some text"): each card takes a third of the screen so the words can be ~14 pt, the square art stays its size over them, and Peek sits at the foot. */
@@ -514,7 +514,7 @@ html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .msb .msb-nav { f
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .msb .msb-group { margin-top: 8px; }
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .msb .sbbtn { gap: 9px; }
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .msb .sbbtn .mblabel { letter-spacing: 0.03em; }
-/* Zoomed phone: the rail's header ("Round N", the max-damage chip) and the round summary's odds captions a size up
+/* Zoomed phone: the rail's header ("Round N", the max-damage chip) a size up
    (they read at 4-6 px). */
 html[data-touch-ui][data-phone-zoom] .lobbyrailhead { --lby-font: 2.1; }
 html[data-touch-ui]:root[data-phone-zoom] .lobbyrailhead.lrv-docked.lrv-wrap:not(.guidesview) > .lobbyround { font-size: calc(21px * var(--dk-s, 1)); letter-spacing: 0.02em; }
@@ -522,7 +522,6 @@ html[data-touch-ui]:root[data-phone-zoom] .lobbyrailhead.lrv-docked.lrv-wrap:not
 html[data-touch-ui]:root[data-phone-zoom] .lobbyrail.lrv-docked .lrv-hpnum { translate: 9px -50%; }
 /* Hero names on the rail, larger (owner 2026-12-16: "increase the size of the opponent hero name text on the lobby rail"). */
 html[data-touch-ui]:root[data-phone-zoom] .lobbyrail.lrv-docked .lrv-name { font-size: calc(17.5px * var(--dk-s, 1)); left: calc(45px * var(--dk-s, 1)); translate: 2.5px calc(-50% + 25px); }
-html[data-touch-ui][data-phone-zoom] .fr-odds-dmg-label { font-size: calc(16 * var(--u)); }
 
 /* ── THE PAGE SCALE (R-PHONE-PAGESCALE-01, owner report 2026-10-25, a real iPhone: "Mobile looks like this"). A phone
    lays the page out at the stage's layout size and the browser scales the page (stage.ts `applyPageStage`, the meta

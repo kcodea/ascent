@@ -11209,7 +11209,7 @@ export function Recruit() {
       <PerfProfiler key={screenId} id="render:recruit:overlays">
       <CombatLogOverlay
         showLog={showLog} result={replay.result} combatOdds={shownOdds} lastCombat={run.lastCombat}
-        lobby={run.lobby} board={run.board} wave={run.wave} mode={run.mode} gauntletStage={run.gauntletStage}
+        lobby={run.lobby} board={run.board} hand={run.hand} wave={run.wave} mode={run.mode}
         procs={replay.procs} fullLog={replay.fullLog}
         onWatchReplay={run.combatSettled && !spectatorOn ? watchReplay : undefined} onClose={closeLog}
       />
@@ -12557,17 +12557,17 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
 /** The post-combat FIGHT RECAP (owner redesign 2026-09-24; was the "Combat Summary"). Memoized so that, while it
  *  is closed (the whole shop phase), a Recruit render costs it a handful of prop compares and nothing else; the
  *  recap itself (FightRecap.tsx) only mounts while open. */
-const CombatLogOverlay = memo(function CombatLogOverlay({ showLog, result, combatOdds, lastCombat, lobby, board, wave, mode, gauntletStage, procs, fullLog, onWatchReplay, onClose }: {
+const CombatLogOverlay = memo(function CombatLogOverlay({ showLog, result, combatOdds, lastCombat, lobby, board, hand, wave, mode, procs, fullLog, onWatchReplay, onClose }: {
   showLog: boolean; result: 'win' | 'lose' | 'draw' | null; combatOdds: CombatOdds | null; lastCombat: RunState['lastCombat'];
-  lobby: RunState['lobby']; board: RunState['board']; wave: number; mode: RunState['mode']; gauntletStage?: number;
+  lobby: RunState['lobby']; board: RunState['board']; hand: RunState['hand']; wave: number; mode: RunState['mode'];
   procs: ReturnType<typeof useCombatReplay>['procs']; fullLog: ReturnType<typeof useCombatReplay>['fullLog'];
   onWatchReplay?: () => void; onClose: () => void;
 }) {
   if (!showLog) return null;
   return (
     <FightRecap
-      result={result} combatOdds={combatOdds} lastCombat={lastCombat} lobby={lobby} board={board} wave={wave} mode={mode}
-      gauntletStage={gauntletStage} procs={procs} fullLog={fullLog} onWatchReplay={onWatchReplay} onClose={onClose}
+      result={result} combatOdds={combatOdds} lastCombat={lastCombat} lobby={lobby} board={board} hand={hand} wave={wave} mode={mode}
+      procs={procs} fullLog={fullLog} onWatchReplay={onWatchReplay} onClose={onClose}
     />
   );
 });

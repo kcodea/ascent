@@ -475,3 +475,7 @@
   .pkop-holo-rim, .pkop-holo-call { opacity: 1; }
   .pkop-holo-call { transform: translateX(-50%); }
 }
+
+/* ONE OF A WHOLE STACK (R-PROG-PACK-51): which pack this is, and the way out, at the left, under the shop's bar (back during the end screen). */
+.pkop-run { position: absolute; left: 36px; top: 200px; display: flex; align-items: center; gap: 16px; font-size: 20px; font-weight: 800; color: var(--pk-text); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8); }
+.pkop-run .crate-btn { font-size: 16px; padding: 10px 22px; border-radius: 10px; }

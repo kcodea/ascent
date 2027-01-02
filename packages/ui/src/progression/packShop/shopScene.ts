@@ -66,9 +66,10 @@ import {
   Placard, SHOP_GROMMET_SRC, SHOP_TAG_SRC, loadTexture, paintContactShadow, paintPackGlow, paintPackShadow, paintTray, placardBadge, placardCount,
 } from './shopDressing';
 import { AETHER_ICON_SRC } from '../AetherIcon';
-import { arrived, buySettled, cancelHeld, moveHeld, newDrag, pickUp, release, zoneAt, type ShopDrag } from './shopDrag';
+import { REFUSED_DROP, shakeAt } from '../../refusedDrop';
+import { arrived, buySettled, cancelHeld, canGrabNext, moveHeld, newDrag, pickUp, release, zoneAt, type ShopDrag } from './shopDrag';
 import { HAND_FAN_MAX, HAND_RECLINE, clampRack, handPoseInto, isLoopRack, isPairRack, shelfPoseInto, wrapIndex, shopLayout, type PackPose, type ShopLayout } from './shopLayout';
-import {
+import { HOP_PX, HOP_STEP_MS, hopAt, hopGlowAt, refusedGlide,
   SETTLE_DEPTH, SETTLE_FRAMES, arrivingPlaceHidden, bindFan, handFanInto, hiddenAsleep, inRotatedRect, newPointerVel,
   newShake, newSwing, parksOnArrival, pointerVelDecay, resetPointerVel, resetShake, rubberY, samplePointerVel, settleDip,
   softDead, staggerArrivals, stepShake, stepSwing, chargePoseInto, newChargePose, roomFadeTo, newWarpRing, pulsePoseInto, warpRingInto,
@@ -111,6 +112,13 @@ export interface ShopScene {
    * pedestal) back to `offerId`'s place on the shelf. Call it BEFORE the hand drops them (`setHand`).
    */
   takeBack(packIds: readonly string[], offerId: string): void;
+  /** The counter has no room for `look`: the stack in the way (its own, when that is full), or every stack, hops and glows red. */
+  hopFull(look: PackOffer['look']): void;
+  /**
+   * The counter pack `packId` (its stack's top) goes to the pedestal by itself, as if clicked (`onPickUp`, never `onDrop`).
+   * The id of the pack that went, or null when none could.
+   */
+  playFromCounter(packId: string): string | null;
   /** Measured from the scene's own numbers, never the DOM. Null when the pack is not in view. */
   rectOf(id: string): ScreenRect | null;
   /**
@@ -196,6 +204,8 @@ const SHIMMER_RATE = 0.11;
 const BUY_HANG = 0.18;
 /** A hovered hand pack rises this share of its height, at full lift. */
 const HAND_RISE = 0.35;
+/** The glow of a stack in the way of a purchase (the Aether count's refusal red). */
+const FULL_RED = 0xff3a2c;
 /** A hovered shelf pack's two neighbours lean away (radians) and step aside (pack widths), at full lift. */
 const LEAN_ROT = 0.012;
 const LEAN_PUSH = 0.03;
@@ -493,6 +503,15 @@ class ShopSceneImpl implements ShopScene {
   private readonly hAimX = new Float64Array(HAND_FAN_MAX);
   private readonly hAimY = new Float64Array(HAND_FAN_MAX);
   private readonly hSettle = new Float64Array(HAND_FAN_MAX).fill(-1);
+  /**
+   * A pack still gliding in when the next one was grabbed (`handOff`): 1 as it is handed to its own view, easing to 0 on
+   * its place; the height it had; whether it lands as a new pack (its sound, its count).
+   */
+  private readonly hCarry = new Float64Array(HAND_FAN_MAX);
+  private readonly hCarryH = new Float64Array(HAND_FAN_MAX);
+  private readonly hLands = new Uint8Array(HAND_FAN_MAX);
+  /** A hop's start (`this.time`), or -1. */
+  private readonly hHop = new Float64Array(HAND_FAN_MAX).fill(-1);
   /** Fan place -> view (-1: none), and the views bound fresh by the last `bindFan`. */
   private readonly placeView = new Int32Array(HAND_FAN_MAX).fill(-1);
   private readonly viewFresh = new Uint8Array(HAND_FAN_MAX);
@@ -538,7 +557,11 @@ class ShopSceneImpl implements ShopScene {
     box: false,
     /** Where the pointer went down (canvas px), and whether it has since travelled past `INSPECT_SLOP` (then not a click). */
     downX: 0, downY: 0, slid: false,
+    /** A refused pack's way home (R-PROG-PACK-48): how far into it (ms; -1: not refused), and where it set off. */
+    no: -1, nx: 0, ny: 0, nh: 0, nr: 0,
   };
+  /** When the carried pack was let go (`performance.now()`). */
+  private letGoAt = 0;
   /** The pointer's velocity while a pack is held, from its coalesced samples (`shopMotion.ts`). */
   private readonly vel = newPointerVel();
   /** A pointer sample in canvas px (scratch). */
@@ -1064,8 +1087,41 @@ class ShopSceneImpl implements ShopScene {
     const was = this.drag.phase;
     buySettled(this.drag, ok);
     if (was !== 'buying') return;
-    if (ok) this.sounds.till(); else this.sounds.refuse();
+    if (ok) this.sounds.till(); else { this.sounds.refuse(); this.startRefusal(); }
     this.wake();
+  }
+
+  /** The carried pack was refused: it goes home on its own clock, then shakes its head. */
+  private startRefusal(): void {
+    const H = this.held;
+    H.no = 0; H.nx = H.x; H.ny = H.y; H.nh = H.h; H.nr = H.rot;
+  }
+
+  hopFull(look: PackOffer['look']): void {
+    if (this.destroyed || !this.app) return;
+    this.syncFan();
+    if (!this.handBound) this.bindHandViews();
+    const own = this.stackOf(lookKeyOf(look));
+    let k = 0;
+    for (let j = 0; j < Math.min(this.fan.places, this.hand.length); j++) {
+      if (own >= 0 && j !== own) continue;
+      const v = this.viewAtPlace(j);
+      if (v >= 0) this.hHop[v] = this.time + (k++ * HOP_STEP_MS) / FRAME_MS;
+    }
+    this.wake();
+  }
+
+  playFromCounter(packId: string): string | null {
+    if (!this.app || this.destroyed || !this.inputOn || this.showcase || !this.freeHands()) return null;
+    this.syncFan();
+    const j = this.handIndexOf(packId);
+    if (j < 0 || j >= this.fan.places || this.handPlaceHidden(j)) return null;
+    const id = this.take('hand', j);
+    if (id === null) return null;
+    release(this.drag, 'pedestal', true);
+    this.sounds.play();
+    this.wake();
+    return id;
   }
 
   takeBack(packIds: readonly string[], offerId: string): void {
@@ -1078,14 +1134,8 @@ class ShopSceneImpl implements ShopScene {
     for (const p of this.handAll) if (lookKeyOf(p.look) === type) newest = p.packId;
     const from = refusedFrom(d.phase, d.id, this.parkedId, ids, offerId, ids.has(newest));
     if (from === 'none') return;
-    let slot = this.returns.find((r) => r.offerId === null);
-    if (!slot) {
-      // all in the air (many refusals at once): the one that set off first makes way
-      slot = this.returns.shift();
-      if (!slot) return;
-      this.returns.push(slot);
-      slot.offerId = null;
-    }
+    const slot = this.freeReturn();
+    if (!slot) return;
     const F = slot.fly;
     if (from === 'carried') {
       const q = this.heldPose;
@@ -1119,6 +1169,62 @@ class ShopSceneImpl implements ShopScene {
     slot.pack.setGlow(F.glow, slot.tint);
     slot.pack.pose(F, 0, 0, 0, F.lie); // drawn from this frame on
     this.wake();
+  }
+
+  /** A flight for a pack going back. All in the air (many at once): the one that set off first makes way. */
+  private freeReturn(): (typeof this.returns)[number] | null {
+    let slot = this.returns.find((r) => r.offerId === null);
+    if (!slot) {
+      slot = this.returns.shift();
+      if (!slot) return null;
+      this.returns.push(slot);
+      slot.offerId = null;
+    }
+    return slot;
+  }
+
+  /**
+   * NEVER MISS A GRAB (R-PROG-PACK-49): whether a new pack may be taken. A pack still travelling is handed over to finish by
+   * itself (`handOff`), so the hand is free again.
+   */
+  private freeHands(): boolean {
+    if (this.drag.phase === 'idle') return true;
+    return canGrabNext(this.drag.phase, performance.now() - this.letGoAt) && this.handOff();
+  }
+
+  /** The travelling pack finishes without the carry: one for the shelf on a `returns` flight, one for the counter on its own view. */
+  private handOff(): boolean {
+    const d = this.drag, H = this.held, P = this.heldPose, id = d.id, ph = d.phase;
+    if (id === null) return false;
+    if (ph === 'toShelf' || H.box) {
+      // (a box sinking into the counter has no place of its own: it just fades out where it is)
+      const offer = this.offers[this.offerIndexOf(id)], slot = offer ? this.freeReturn() : null;
+      if (slot && offer) {
+        const F = slot.fly, home = ph === 'toShelf';
+        F.x = P.x; F.y = P.y; F.h = P.h; F.rot = P.rot; F.alpha = P.alpha; F.lie = 0; F.glow = 0;
+        slot.fills = home && !this.returningTo(id);
+        slot.offerId = home ? id : '';
+        slot.pack.setLook(offer.look);
+        slot.pack.pose(F, 0, 0, 0, 0);
+      }
+      arrived(d);
+    } else {
+      const key = ph === 'toHand' ? H.buyKey : this.keyOfPack(id);
+      const own = this.stackOf(key);
+      if (own < 0) return false; // (bought this instant: the hand does not hold it yet)
+      arrived(d);
+      this.fanKey = -1; // the reserved place (if any) is released
+      this.syncFan();
+      this.bindHandViews();
+      const v = this.viewAtPlace(Math.min(own, this.fan.shown));
+      if (v >= 0) {
+        this.hx[v] = P.x; this.hy[v] = P.y; this.hr[v] = P.rot;
+        this.hCarry[v] = 1; this.hCarryH[v] = P.h; this.hLands[v] = ph === 'toHand' ? 1 : 0;
+        this.hAimX[v] = H.aimX; this.hAimY[v] = H.aimY;
+      }
+    }
+    this.fanKey = -1;
+    return true;
   }
 
   /** Whether offer `id`'s place stands empty for a refused pack flying back to it. */
@@ -1742,7 +1848,7 @@ class ShopSceneImpl implements ShopScene {
       if (!this.viewFresh[v]) continue;
       this.viewFresh[v] = 0;
       this.handPacks[v]!.setLook(this.hand[j]!.look);
-      this.handLift[v] = 0; this.hAimX[v] = 0; this.hAimY[v] = 0; this.hSettle[v] = -1;
+      this.handLift[v] = 0; this.hAimX[v] = 0; this.hAimY[v] = 0; this.hSettle[v] = -1; this.hCarry[v] = 0; this.hLands[v] = 0; this.hHop[v] = -1;
       const p = handPoseInto(this.pose, L, j, f.places);
       this.hx[v] = p.x; this.hr[v] = snap ? p.rot : 0;
       this.hy[v] = snap ? p.y : p.y + HAND_RISE_FROM * p.h;
@@ -1773,6 +1879,7 @@ class ShopSceneImpl implements ShopScene {
       p.x = this.hx[v]!; p.y = this.hy[v]!; p.rot = this.hr[v]!;
       const st = this.hSettle[v]!;
       if (st >= 0) p.y += SETTLE_DEPTH * p.h * settleDip((this.time - st) / SETTLE_FRAMES);
+      p.h += (this.hCarryH[v]! - p.h) * this.hCarry[v]!;
     }
     // (the neighbours stay put: they lie on the counter. Owner 2026-11-25: "the other packs slide away, this shouldnt happen")
     const lift = this.liftAt(j);
@@ -1885,17 +1992,17 @@ class ShopSceneImpl implements ShopScene {
     let pending = 0;
     for (let j = 0; j < count; j++) {
       const v = this.placeView[j]!, id = this.hand[j]!.packId;
-      const rest = handPoseInto(this.pose, L, j, f.places);
+      const rest = handPoseInto(this.pose, L, j, f.places), rx = rest.x, ry = rest.y, rr = rest.rot; // (`pose` is reused below)
       const waiting = this.pendingArrival(id);
       if (!waiting && this.arrivals.size > 0 && this.arrivals.has(id)) this.arrivals.delete(id); // its turn: it rises
       const hidden = waiting || this.handPlaceHidden(j);
       if (waiting) {
         // below its place until its turn comes
-        this.hx[v] = rest.x; this.hy[v] = rest.y + HAND_RISE_FROM * rest.h; this.hr[v] = 0;
+        this.hx[v] = rest.x; this.hy[v] = rest.y + HAND_RISE_FROM * rest.h; this.hr[v] = 0; this.hCarry[v] = 0;
         moving = true;
       } else if (hidden) {
         // out of the fan (held, travelling, parked): kept at its place, so it is there when it shows again
-        this.hx[v] = rest.x; this.hy[v] = rest.y; this.hr[v] = rest.rot;
+        this.hx[v] = rest.x; this.hy[v] = rest.y; this.hr[v] = rest.rot; this.hCarry[v] = 0; this.hLands[v] = 0;
       } else {
         const dx = rest.x - this.hx[v]!, dy = rest.y - this.hy[v]!, dr = rest.rot - this.hr[v]!;
         if (dx !== 0 || dy !== 0 || dr !== 0) {
@@ -1906,6 +2013,26 @@ class ShopSceneImpl implements ShopScene {
           }
           moving = true;
         }
+      }
+      // a pack handed over mid-glide (`handOff`) comes down onto its stack, and lands
+      let carry = this.hCarry[v]!;
+      if (carry > 0) {
+        carry -= carry * kg;
+        if (carry < 0.02) {
+          carry = 0;
+          this.hSettle[v] = this.time;
+          if (this.hLands[v]) { this.hLands[v] = 0; this.sounds.land(); }
+        }
+        this.hCarry[v] = carry;
+        moving = true;
+      }
+      // the counter is full: the stacks in the way hop and glow red (R-PROG-PACK-48)
+      let hop = 0, red = 0;
+      if (this.hHop[v]! >= 0) {
+        const ms = (this.time - this.hHop[v]!) * FRAME_MS;
+        hop = -HOP_PX * hopAt(ms); red = hopGlowAt(ms, REFUSED_DROP.goldMs);
+        if (ms >= REFUSED_DROP.goldMs) this.hHop[v] = -1;
+        moving = true;
       }
       const st = this.hSettle[v]!;
       if (st >= 0) { if (this.time - st >= SETTLE_FRAMES) this.hSettle[v] = -1; moving = true; }
@@ -1919,10 +2046,12 @@ class ShopSceneImpl implements ShopScene {
       }
       const q = this.handPlacePose(j);
       if (hidden) q.alpha = 0;
+      q.y += hop;
       // (the lift is already in q: pose it unlifted) lying back on the counter, standing up as it lifts
-      const up = this.handLift[v]!, lie = HAND_RECLINE * (1 - up);
+      const up = this.handLift[v]!, lie = HAND_RECLINE * (1 - up) * (1 - carry);
       const away = 1 + (HAND_CONTACT.away - 1) * up;
-      this.handPacks[v]!.setGlow(HAND_GLOW * up, GLOW_TINT[packGlowRarity(this.hand[j]!.look)] ?? 0xffd27a);
+      if (red > 0) this.handPacks[v]!.setGlow(red, FULL_RED);
+      else this.handPacks[v]!.setGlow(HAND_GLOW * up, GLOW_TINT[packGlowRarity(this.hand[j]!.look)] ?? 0xffd27a);
       this.handPacks[v]!.setShadow(HAND_CONTACT.alpha * (1 - (1 - HAND_CONTACT.lifted) * up), HAND_CONTACT.dx * away, HAND_CONTACT.dy * away);
       this.handPacks[v]!.pose(q, ax, ay, 0, lie);
       // the rest of this pack's stack lies under it, askew, and stays on the wood while the top lifts or is carried off
@@ -1930,7 +2059,9 @@ class ShopSceneImpl implements ShopScene {
       const sr = this.stackRests[v];
       if (sr) {
         sr.setTexture(this.handPacks[v]!.texture);
-        sr.pose(this.hx[v]!, this.hy[v]!, rh, this.hr[v]!, waiting ? 0 : 1, HAND_RECLINE, under, v);
+        // (it stays on its place while its top is still gliding in)
+        const on = carry > 0;
+        sr.pose(on ? rx : this.hx[v]!, (on ? ry : this.hy[v]!) + hop, rh, on ? rr : this.hr[v]!, waiting ? 0 : 1, HAND_RECLINE, under, v);
       }
       const ct = this.stackCounts[v];
       if (ct) {
@@ -1938,14 +2069,14 @@ class ShopSceneImpl implements ShopScene {
         ct.visible = showN;
         if (showN) {
           if (this.stackCountN[v] !== stackN) { this.stackCountN[v] = stackN; ct.text = `x${stackN}`; }
-          ct.position.set(this.hx[v]! + rh * ASPECT * STACK_COUNT.x, this.hy[v]! + rh * STACK_COUNT.y);
+          ct.position.set((carry > 0 ? rx : this.hx[v]!) + rh * ASPECT * STACK_COUNT.x, (carry > 0 ? ry : this.hy[v]!) + hop + rh * STACK_COUNT.y);
         }
       }
       const sh = this.handShadows[v];
       if (sh && (q.alpha > 0 || (under > 0 && !waiting))) {
         // the pack's own outline, flat on the wood (always the full lie: it stays down while the pack stands up)
         const spread = 1 + HAND_SHADOW.spread * up, cs = castShadowTune();
-        sh.pose(q.x + q.h * cs.x, q.y, q.h, q.rot, cs.alpha * (1 - (1 - HAND_SHADOW.lifted) * up), HAND_RECLINE,
+        sh.pose(q.x + q.h * cs.x, q.y, q.h, q.rot, cs.alpha * (1 - (1 - HAND_SHADOW.lifted) * up) * (1 - carry), HAND_RECLINE,
           cs.w * spread, cs.h * spread, cs.y + HAND_SHADOW.lift * up);
       }
     }
@@ -2019,29 +2150,42 @@ class ShopSceneImpl implements ShopScene {
   private stackShown(j: number): number {
     const n = this.stackN[j] ?? 1, H = this.held, ph = this.drag.phase;
     const arriving = H.onto && (ph === 'buying' || ph === 'toHand') && this.handAll.length > H.buyTotal && this.handKeys[j]?.packId === H.buyKey;
-    return arriving ? Math.max(1, n - 1) : n;
+    const v = this.viewAtPlace(j);
+    return arriving || (v >= 0 && this.hLands[v]) ? Math.max(1, n - 1) : n;
   }
 
-  /** Pick up the pack at shelf slot / hand place `at` (posed for the hit in `lifted`, as drawn). */
+  /** Pick up the pack at shelf slot / hand place `at` (posed for the hit in `lifted`, as drawn) with the pointer. */
   private startHold(e: PointerEvent, from: 'shelf' | 'hand', at: number): void {
-    const app = this.app;
+    const app = this.app, H = this.held;
+    if (!app || this.take(from, at) === null) return;
+    H.pointerId = e.pointerId; H.touch = e.pointerType === 'touch';
+    H.ax = H.x - this.pointer.x; H.ay = H.y - this.pointer.y;
+    H.downX = this.pointer.x; H.downY = this.pointer.y; H.slid = false;
+    resetPointerVel(this.vel, this.pointer.x, this.pointer.y, e.timeStamp);
+    this.lastMove.x = this.pointer.x; this.lastMove.y = this.pointer.y;
+    try { app.canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+    e.preventDefault();
+    this.sounds.pickUp();
+  }
+
+  /** The pack at shelf slot / hand place `at` leaves it and is the carried one, where it was drawn. Its id, or null. */
+  private take(from: 'shelf' | 'hand', at: number): string | null {
     const offer = from === 'shelf' ? this.offers[wrapIndex(this.slotIdx[at]!, this.offers.length)] : undefined;
     const owned = from === 'hand' ? this.hand[at] : undefined;
     const id = offer?.offerId ?? owned?.packId;
     const look = offer?.look ?? owned?.look;
-    if (!app || !id || !look || !this.heldPack) return;
-    if (!pickUp(this.drag, from, id)) return;
+    if (!id || !look || !this.heldPack) return null;
+    if (!pickUp(this.drag, from, id)) return null;
     this.parkedId = null;
     this.clearCharge(); // a pack charging on the pedestal is put down by any new pick-up
     this.chargeTint = shelfGlowTint(look);
     this.shownAgain = false;
     const H = this.held, q = from === 'shelf' ? this.lifted : this.handPlacePose(at); // the shelf hit left its pose in `lifted`
-    H.pointerId = e.pointerId; H.touch = e.pointerType === 'touch'; H.from = from;
+    H.pointerId = -1; H.touch = false; H.from = from; H.no = -1;
     H.x = q.x; H.y = q.y; H.h = q.h; H.rot = q.rot;
     H.srcH = this.L.packH; // carried at shelf pack size, wherever it came from (a pedestal-sized pack hid the stage)
-    H.ax = q.x - this.pointer.x; H.ay = q.y - this.pointer.y;
+    H.ax = 0; H.ay = 0;
     H.vx = 0; H.vy = 0; H.pvx = 0; H.rub = 0; H.tagA = 0; H.alpha = 1; H.box = false;
-    H.downX = this.pointer.x; H.downY = this.pointer.y; H.slid = false;
     // the pack starts tilted exactly as it was drawn (its hover tilt and the idle wave), so the dive takes over smoothly
     if (from === 'shelf') {
       const t = this.slotTilt[at]!;
@@ -2050,18 +2194,14 @@ class ShopSceneImpl implements ShopScene {
       const v = this.placeView[at]!;
       H.aimX = v >= 0 ? this.hAimX[v]! : 0; H.aimY = v >= 0 ? this.hAimY[v]! : 0;
     }
-    resetPointerVel(this.vel, this.pointer.x, this.pointer.y, e.timeStamp);
-    this.heldPose.x = q.x; this.heldPose.y = q.y; this.heldPose.h = q.h; this.heldPose.rot = q.rot;
-    this.lastMove.x = this.pointer.x; this.lastMove.y = this.pointer.y;
+    this.heldPose.x = q.x; this.heldPose.y = q.y; this.heldPose.h = q.h; this.heldPose.rot = q.rot; this.heldPose.alpha = 1;
     resetShake(this.shake);
     this.swing.a = 0; this.swing.v = 0;
     this.heldPack.setLook(look);
     if (offer) this.dressTag(offer);
-    try { app.canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
-    e.preventDefault();
-    this.sounds.pickUp();
     this.emit('onPickUp', () => this.events.onPickUp(from, id));
     this.wake();
+    return id;
   }
 
   /** Write the carried pack's tag for its offer (on a pick-up: never per frame). */
@@ -2105,6 +2245,7 @@ class ShopSceneImpl implements ShopScene {
     const H = this.held;
     const click = !H.slid && Math.hypot(this.pointer.x - H.downX, this.pointer.y - H.downY) <= INSPECT_SLOP;
     const action = release(d, zone, this.affordable.has(id), click);
+    this.letGoAt = performance.now();
     this.endHold(wasOver);
     if (action === 'none') return;
     if (action === 'buy') {
@@ -2118,7 +2259,7 @@ class ShopSceneImpl implements ShopScene {
     }
     else if (action === 'play') this.sounds.play();
     const short = action === 'return' && fromShelf && zone === 'hand'; // carried across but not affordable
-    if (short) this.sounds.refuse();
+    if (short) { this.sounds.refuse(); this.startRefusal(); }
     const rect = this.screenRect(this.heldPose) ?? ZERO_RECT;
     this.emit('onDrop', () => this.events.onDrop(action, id, rect));
     if (short) this.emit('onShort', () => this.events.onShort(id));
@@ -2131,6 +2272,7 @@ class ShopSceneImpl implements ShopScene {
     if (!id || !this.isHeld()) return;
     const wasOver = d.overLine;
     const action = cancelHeld(d);
+    this.letGoAt = performance.now();
     this.endHold(wasOver);
     if (action !== 'return') return;
     const rect = this.screenRect(this.heldPose) ?? ZERO_RECT;
@@ -2230,10 +2372,22 @@ class ShopSceneImpl implements ShopScene {
       k = easeK(TRAVEL_EASE, dt);
       kh = k;
     }
-    const sx = (g.x - H.x) * k, sy = (g.y - H.y) * k;
+    let sx = (g.x - H.x) * k, sy = (g.y - H.y) * k;
+    // a refused pack goes home on a clock (R-PROG-PACK-48), and shakes its head once it is there
+    const refused = d.phase === 'toShelf' && H.no >= 0;
+    let shake = 0;
+    if (refused) {
+      H.no += dt * FRAME_MS;
+      const e = refusedGlide(H.no, REFUSED_DROP.glideMs);
+      sx = H.nx + (g.x - H.nx) * e - H.x; sy = H.ny + (g.y - H.ny) * e - H.y;
+      H.h = H.nh + (g.h - H.nh) * e;
+      H.rot = H.nr + (g.rot - H.nr) * e;
+      shake = shakeAt((H.no - REFUSED_DROP.glideMs) / REFUSED_DROP.shakeMs, REFUSED_DROP.shakePx);
+    } else {
+      H.h += (g.h - H.h) * kh;
+      H.rot += (g.rot - H.rot) * kh;
+    }
     H.x += sx; H.y += sy;
-    H.h += (g.h - H.h) * kh;
-    H.rot += (g.rot - H.rot) * kh;
     // THE DIVE: the leading edge leans down into the motion. Held, the motion is the POINTER'S, measured from its own
     // timestamped samples (smooth whatever the event rate); travelling, it is the pack's own eased travel.
     const idt = 1 / Math.max(dt, 1e-3);
@@ -2265,10 +2419,11 @@ class ShopSceneImpl implements ShopScene {
     }
 
     const arrivedNow = !held && d.phase !== 'buying' && !parked
+      && (!refused || H.no >= REFUSED_DROP.glideMs + REFUSED_DROP.shakeMs)
       && (!found || (Math.abs(g.x - H.x) < ARRIVE_PX && Math.abs(g.y - H.y) < ARRIVE_PX && Math.abs(g.h - H.h) < ARRIVE_PX));
     if (arrivedNow && found) { H.x = g.x; H.y = g.y; H.h = g.h; H.rot = g.rot; }
     const P = this.heldPose;
-    P.x = H.x; P.y = H.y; P.h = H.h; P.rot = H.rot; P.alpha = H.alpha;
+    P.x = H.x + shake; P.y = H.y; P.h = H.h; P.rot = H.rot; P.alpha = H.alpha;
     // the charge, on top of the parked pose (so the opener's crossfade still meets the sealed pose underneath)
     if (parked && this.chargeOn) {
       let c;
@@ -2328,7 +2483,7 @@ class ShopSceneImpl implements ShopScene {
         this.slotShow[s] = 1;
         const t = this.slotTilt[s]!;
         t.ax = H.aimX - this.idleAim(this.slotIdx[s]!, 0); t.ay = H.aimY;
-        this.slotSettle[s] = this.time;
+        if (H.no < 0) this.slotSettle[s] = this.time; // (a refused pack has already settled: it shook)
       }
     }
     if ((ph === 'toHandBack' || (ph === 'toHand' && !H.box)) && id !== null) {
@@ -2496,11 +2651,17 @@ class ShopSceneImpl implements ShopScene {
 
   private readonly onDown = (e: PointerEvent): void => {
     const app = this.app;
-    if (!app || !this.inputOn || this.slide.phase !== SLIDE_NONE || this.scrollDrag.active || this.drag.phase !== 'idle') return;
+    if (!app || !this.inputOn || this.scrollDrag.active || this.isHeld()) return;
     if (e.button > 0 && e.button !== 2) return; // the main button (or a touch / pen contact), or the right button
     this.cacheRect();
     if (!this.toCanvas(e)) return;
     const { x, y } = this.pointer;
+    // the pack last let go, caught again on its way (R-PROG-PACK-49), else free the hand for another
+    if (e.button <= 0 && this.catchAgain(e, x, y)) return;
+    if (!this.freeHands()) return;
+    // a tab change: the counter can be picked from at once, the shelf as soon as the new one is on its way in
+    const sliding = this.slide.phase !== SLIDE_NONE;
+    if (sliding && e.button === 2) return;
     // under the showcase only the counter can be picked from (R-PROG-PACK-28)
     if (this.showcase) {
       if (e.button === 0 && y >= this.L.lineY) { const j = this.handAt(x, y); if (j >= 0) this.startHold(e, 'hand', j); }
@@ -2516,10 +2677,32 @@ class ShopSceneImpl implements ShopScene {
       if (j >= 0) this.startHold(e, 'hand', j);
       return;
     }
-    const s = this.packAt(x, y);
+    const s = this.slide.phase === SLIDE_OUT_PHASE ? -1 : this.packAt(x, y);
     if (s >= 0) { this.startHold(e, 'shelf', s); return; }
-    this.startScrollDrag(e, x);
+    if (!sliding) this.startScrollDrag(e, x);
   };
+
+  /** A press on the very pack that was just let go, still on its way (or on the place it is going to): it is taken again from where it is. */
+  private catchAgain(e: PointerEvent, x: number, y: number): boolean {
+    const d = this.drag, id = d.id, ph = d.phase, P = this.heldPose, g = this.goal;
+    if (ph === 'idle' || id === null || this.held.box || this.showcase || !canGrabNext(ph, performance.now() - this.letGoAt)) return false;
+    const on = inRotatedRect(x, y, P.x, P.y, P.h * ASPECT, P.h, P.rot)
+      || (this.goalInto(g) && inRotatedRect(x, y, g.x, g.y, g.h * ASPECT, g.h, g.rot));
+    if (!on) return false;
+    if (ph === 'toShelf') {
+      const s = this.slotId.indexOf(id);
+      if (s < 0) return false;
+      const q = this.lifted;
+      q.x = P.x; q.y = P.y; q.h = P.h; q.rot = P.rot;
+      arrived(d);
+      this.startHold(e, 'shelf', s);
+      return true;
+    }
+    const j = ph === 'toHand' ? this.stackOf(this.held.buyKey) : this.handIndexOf(id);
+    if (j < 0 || j >= this.fan.places || !this.handOff()) return false;
+    this.startHold(e, 'hand', j);
+    return true;
+  }
 
   private startScrollDrag(e: PointerEvent, x: number): void {
     const d = this.scrollDrag;

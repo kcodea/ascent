@@ -72,6 +72,8 @@ const sceneFactory: NonNullable<PackShopProps['sceneFactory']> = (_host, events)
     setAffordable: (s) => { f.calls.push('setAffordable:' + [...s].join(',')); },
     scrollBy: (n) => { f.calls.push('scrollBy:' + n); },
     buySettled: (ok) => { f.calls.push('buySettled:' + ok); },
+    hopFull: (look) => { f.calls.push('hopFull:' + look.id); },
+    playFromCounter: (id) => { f.calls.push('playFromCounter:' + id); return id; },
     rectOf: () => R,
     gainAether: (_to, progress) => { f.calls.push('gain'); progress(1, true); },
     payAether: (_from, id, progress) => {
@@ -381,6 +383,10 @@ describe('PackShop', () => {
     expect(gulps.n).toBe(2);
     expect(live()).toBe('Need 350 more Aether');
     expect(buys).toHaveLength(0);
+    // the reason is spoken, never shown, and the red glow stands ready over the count (R-PROG-PACK-48)
+    expect(document.querySelector('.pks-live')!.classList.contains('pks-sr')).toBe(true);
+    expect(document.querySelector('.pks-short')).not.toBeNull();
+    expect(fake().calls.some((c) => c.startsWith('hopFull'))).toBe(false);
     // a sold-out pack only says so
     render({ aether: 150, offers: [offer('rare', 'Rare Pack', 100, { soldOut: true }), ...OFFERS.slice(1)] });
     fire((e) => { e.onPickUp('shelf', 'rare'); e.onDrop('return', 'rare', R); e.onShort('rare'); });
@@ -427,6 +433,82 @@ describe('PackShop', () => {
     render({ onClose, modalAbove: false });
     key('Escape');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('a full counter is what answers, not the wallet, even when the Aether is short too (R-PROG-PACK-48)', () => {
+    const hand = ['a', 'b', 'c', 'd', 'e'].map((t): OwnedPack => ({ packId: t, look: look(t, t) }));
+    render({ hand, aether: 10 });
+    fire((e) => { e.onPickUp('shelf', 'epic'); });
+    expect(document.querySelector('.pks-line-words')).toBeNull(); // the Aether is not what is in the way
+    fire((e) => { e.onDrop('return', 'epic', R); e.onShort('epic'); });
+    expect(fake().calls.at(-1)).toBe('hopFull:epic');
+    expect(gulps.n).toBe(0);
+    expect(live()).toBe(NO_ROOM_NOTE);
+    expect(document.querySelector('.pks-live')!.classList.contains('pks-sr')).toBe(true);
+  });
+
+  it('marks the page while the shop is up, so the menu behind it rests (R-PROG-PACK-52)', () => {
+    render();
+    expect(document.documentElement.hasAttribute('data-pks-up')).toBe(true);
+    m!.unmount(); m = null;
+    expect(document.documentElement.hasAttribute('data-pks-up')).toBe(false);
+  });
+
+  describe('opening a whole stack (R-PROG-PACK-51)', () => {
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+    const queue = (): string | null => document.querySelector('[data-testid="fake-opener"]')?.getAttribute('data-queue') ?? null;
+    const all = (): HTMLButtonElement | undefined => [...document.querySelectorAll<HTMLButtonElement>('.pks-openall')][0];
+    const epic = (packId: string): OwnedPack => ({ packId, look: look('epic', 'Epic Pack') });
+    const open1 = (packId: string): void => { act(() => { openerProps!.onOpened!({ packId, pack: look('rare', 'Rare Pack'), cards: [] }); }); };
+    const leave = (): void => { act(() => { openerProps!.onClose!(); }); act(() => { openerProps!.onClosed!(); }); };
+    const begin = (): void => {
+      render({ hand: [owned('h1'), epic('x'), owned('h2'), owned('h3')] });
+      click(all()!);
+      act(() => { vi.advanceTimersByTime(OPEN_MS); });
+    };
+
+    it('offers it only on a stack of two or more', () => {
+      render({ hand: [owned('h1'), epic('x')] });
+      expect(all()).toBeUndefined();
+      render({ hand: [owned('h1'), epic('x'), owned('h2')] });
+      expect(all()!.textContent).toBe('Open all 2');
+    });
+
+    it('plays every pack of that type, one after another, and no other; the shelf comes back after the last', () => {
+      begin();
+      expect(fake().calls).toContain('playFromCounter:h1');
+      expect(queue()).toBe('h1');
+      expect(openerProps!.run).toMatchObject({ at: 1, of: 3 });
+      open1('h1');
+      act(() => { openerProps!.showcase!.start(); });
+      leave();
+      expect(queue()).toBe('h2');
+      expect(openerProps!.run).toMatchObject({ at: 2, of: 3 });
+      expect(fake().calls).not.toContain('showcase:false'); // the shelf stays away in between
+      open1('h2'); leave();
+      expect(queue()).toBe('h3');
+      open1('h3'); leave();
+      expect(queue()).toBeNull();
+      expect(fake().calls).toContain('showcase:false');
+      expect(handLabels()).toEqual(['Epic Pack, Open']);
+    });
+
+    it('a stop finishes the pack that is open and leaves the rest', () => {
+      begin();
+      open1('h1');
+      act(() => { openerProps!.run!.stop(); });
+      leave();
+      expect(queue()).toBeNull();
+      expect(handLabels()).toHaveLength(3);
+    });
+
+    it('a sealed pack closed unopened ends it', () => {
+      begin();
+      leave();
+      expect(queue()).toBeNull();
+      expect(handLabels()).toHaveLength(4);
+    });
   });
 
   describe('playing a hand pack', () => {

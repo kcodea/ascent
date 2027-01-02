@@ -16,4 +16,8 @@ describe('packShop.css', () => {
     // list shrinks it, cutting off its foot and sitting the letters low (owner 2026-12-04: "the button is off", "wrong.")
     expect(rule('.pks-session-back')).toMatch(/(^|;)\s*flex:\s*none\s*;/);
   });
+
+  it('the main menu rests behind the shop, and the nav bar on top keeps its lights (R-PROG-PACK-52)', () => {
+    expect(rule('html[data-pks-up] :is(.phk-aura, .ph-playaura):not(.ph-navhost *)')).toMatch(/display:\s*none/);
+  });
 });

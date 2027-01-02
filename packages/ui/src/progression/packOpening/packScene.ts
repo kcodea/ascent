@@ -23,7 +23,7 @@
  *    (Epic and up; Common / Rare glows are static), big-pull burst or pack aura still fading) and restarts on input, `flipTop`, `setBacks`, `quickOpen` and `resetSealed`.
  *  - No allocation per frame in the tear / sleeve loops: pooled flecks, reused points and in-place geometry buffers.
  */
-import { Application, type Texture, type Ticker } from 'pixi.js';
+import { Application, Graphics, type Texture, type Ticker } from 'pixi.js';
 import type { CrateRarity, PackLook } from '@game/progression';
 import { stageScale } from '../../stage';
 import { detachPixiDomEvents } from '../../pixiNoDomEvents';
@@ -40,6 +40,7 @@ import { getPackFeel, PACK_BASE_SIZE, type PackFeel } from './packFxConfig';
 import { CARD_GLOW_TIERS, PACK_GLOW_TIERS, glowAlphaAt, packGlowRarity, type GlowTier } from './packGlow';
 import { bindRelief, flatRelief } from './packRelief';
 import type { PackSounds } from './packSounds';
+import { SLEEVE_CUE, sleeveCueInto } from './sleeveCue';
 import {
   teaseAt, teaseAuraLevel, teaseBeatFrames, teaseFrames, teaseGlowAlpha, teaseGlowFade, teaseGlowPop, teasePop, teaseRarityAt, teaseTremble,
   type TeaseAt,
@@ -290,6 +291,11 @@ class PackSceneImpl implements PackScene {
   // input (pack base units)
   private tearHeld = false;
   private sleeveHeld = false;
+  /** The cue on a wrapper left alone (sleeveCue.ts): since it was last touched (ms), the cue now, its eased dip (base units) and its arrow. */
+  private sleeveIdle = 0;
+  private readonly cue = { dip: 0, arrow: 0 };
+  private cueDip = 0;
+  private cueArrow: Graphics | null = null;
   private pointerId = -1;
   private hasCursor = false;
   private readonly cursor: Pt = { x: 0, y: 0 };
@@ -489,6 +495,12 @@ class PackSceneImpl implements PackScene {
       vw.pack.addChildAt(this.spill.mesh, vw.pack.getChildIndex(vw.sleeveFront));
     }
     this.sheen = makeSheen(webgl);
+    this.cueArrow = new Graphics();
+    for (const [w, color, alpha] of [[34, 0x1a1030, 0.35], [19, 0xffffff, 1]] as const) {
+      this.cueArrow.moveTo(0, -44).lineTo(0, 44).moveTo(-34, 12).lineTo(0, 46).lineTo(34, 12).stroke({ width: w, color, alpha, cap: 'round', join: 'round' });
+    }
+    this.cueArrow.visible = false;
+    vw.pack.addChild(this.cueArrow); // over the wrapper
     if (this.sheen) { vw.cardsC.addChild(this.sheen.mesh); vw.cardsC.addChild(vw.backLogo); }
 
     const canvas = app.canvas;
@@ -1546,10 +1558,25 @@ class PackSceneImpl implements PackScene {
     if (flap.alpha <= 0) { this.flying = false; flap.visible = false; v.lining.visible = false; }
   }
 
+  /** The torn wrapper, left alone: it dips and an arrow points down (R-PROG-PACK-50). Transform and opacity only. */
+  private cueStep(dt: number): void {
+    const v = this.v!, a = this.cueArrow;
+    if (!a) return;
+    const waiting = this.phase === 'sleeve' && !this.sleeveHeld && !this.sleeve.falling && !this.quick.active && this.inputOn;
+    this.sleeveIdle = waiting ? this.sleeveIdle + dt * FRAME_MS : 0;
+    const c = sleeveCueInto(this.cue, this.sleeveIdle);
+    const dip = (c.dip * SLEEVE_CUE.dipPx) / Math.max(0.05, v.root.scale.x); // stage px into pack units
+    // (taken mid-dip, it eases out of it under the hand)
+    this.cueDip = waiting ? dip : Math.abs(this.cueDip) < 0.05 ? 0 : this.cueDip * Math.pow(0.7, dt);
+    a.visible = c.arrow > 0;
+    if (a.visible) { a.alpha = c.arrow * 0.95; a.position.set(W / 2, H + this.sleeve.dy + BODY_H * 0.62 + this.cueDip * 1.6); }
+  }
+
   /** The sleeve (model step + the body deform), its drop, and the stack's zoom spring. */
   private sleeveStep(dt: number, feel: PackFeel): void {
     const v = this.v!;
     const sl = this.sleeve;
+    this.cueStep(dt);
     if (this.phase === 'sleeve') {
       const inp = this.sleeveInput;
       inp.held = this.sleeveHeld;
@@ -1567,7 +1594,7 @@ class PackSceneImpl implements PackScene {
         if (a <= 0) { this.phase = 'zoom'; v.sleeveFront.visible = false; v.sleeveBack.visible = false; }
       } else this.sounds.slide(this.sleeveHeld && sl.freed ? Math.abs(r.speed) : 0);
       this.writeBody(true);
-      v.sleeveFront.y = sl.dy; v.sleeveBack.y = sl.dy;
+      v.sleeveFront.y = sl.dy + this.cueDip; v.sleeveBack.y = sl.dy + this.cueDip;
       v.sleeveFront.rotation = this.sleeveRot; v.sleeveBack.rotation = this.sleeveRot;
       v.cardsC.y = CARDS_Y + sl.card;
     }

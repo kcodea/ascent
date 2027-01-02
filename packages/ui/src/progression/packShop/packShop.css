@@ -143,6 +143,16 @@
 .pks-live { position: absolute; left: 6%; top: calc(86% + 22px); max-width: 22%; font-size: 15px; line-height: 1.3; color: var(--pk-text); opacity: 0.8;
   pointer-events: none; }
 .pks-close { position: absolute; top: calc(var(--pks-nav, 0px) + 24px); right: 36px; }
+/* The Aether count's red glow when it is what stops a purchase (R-PROG-PACK-48), the in-game Gold counter's own: a still
+   shadow laid over the count, only its opacity moves. */
+.pks-short { position: fixed; z-index: 960; border-radius: 999px; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 4px 2px #ff5a48, 0 0 22px 8px rgba(255, 58, 44, 0.75), inset 0 0 12px rgba(255, 40, 28, 0.6); }
+/* Open a whole stack (R-PROG-PACK-51): a small button under each stack of two or more. */
+.pks-openall { position: absolute; translate: -50% 0; font-size: 15px; line-height: 1; padding: 9px 18px; border-radius: 10px; white-space: nowrap; }
+/* THE MENU BEHIND THE SHOP RESTS (R-PROG-PACK-52): its wisps, motes and rays loop for ever, and none can be seen under the
+   shop. The nav bar on top of the shop keeps its own, and rests while it is faded out for the opener. */
+html[data-pks-up] :is(.phk-aura, .ph-playaura):not(.ph-navhost *) { display: none; }
+html[data-pks-navaway] .ph-navhost .phk-aura > i { animation-play-state: paused; }
 /* UNDER THE MAIN MENU'S NAV (owner 2026-11-26): the nav bar stays up and paints over the shop (it is lifted above the
    shop's layer while the shop is up, and drops back under the opener). The shop's own bar is a slimmer, quieter band at
    the nav's foot (`--pks-nav`, measured once): the shelf tabs and the reward gauge (no Close: the nav leaves). The nav's Aether count is the wallet, so the

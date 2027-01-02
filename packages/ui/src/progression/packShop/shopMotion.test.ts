@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
+import { REFUSED_DROP } from '../../refusedDrop';
+import { HOP_MS, HOP_PX, hopAt, hopGlowAt, refusedGlide,
   arrivingPlaceHidden, bindFan, handFanInto, hiddenAsleep, inRotatedRect, newPointerVel, newShake, newSwing,
   parksOnArrival, pointerVelDecay, resetPointerVel, rubberY, samplePointerVel, settleDip, shelfDropLeft, softDead, staggerArrivals,
   stepShake, stepSwing, chargePoseInto, newChargePose, pulsePoseInto, warpRingInto, newWarpRing, pulseAt, roomFadeTo,
@@ -406,5 +407,21 @@ describe('a refused purchase flies back to the shelf (R-PROG-PACK-14)', () => {
     for (let i = 0; i < 20; i++) stepReturn(b, goal, false, 0.5);
     expect(a.x).toBeCloseTo(b.x, 6);
     expect(a.h).toBeCloseTo(b.h, 6);
+  });
+});
+
+describe('a refused pack (R-PROG-PACK-48)', () => {
+  it('is home at 160 ms, and only ever gets nearer', () => {
+    expect(refusedGlide(0, REFUSED_DROP.glideMs)).toBe(0);
+    expect(refusedGlide(160, REFUSED_DROP.glideMs)).toBe(1);
+    expect(refusedGlide(400, REFUSED_DROP.glideMs)).toBe(1);
+    for (let t = 0; t < 160; t += 10) expect(refusedGlide(t + 10, 160)).toBeGreaterThan(refusedGlide(t, 160));
+  });
+
+  it('a full counter hops 14 px and glows for 600 ms, both starting and ending at rest', () => {
+    expect(HOP_PX).toBe(14);
+    expect(REFUSED_DROP.goldMs).toBe(600);
+    expect(hopAt(0)).toBe(0); expect(hopAt(HOP_MS / 2)).toBeCloseTo(1); expect(hopAt(HOP_MS)).toBe(0);
+    expect(hopGlowAt(0, 600)).toBe(0); expect(hopGlowAt(300, 600)).toBeCloseTo(1); expect(hopGlowAt(600, 600)).toBe(0);
   });
 });

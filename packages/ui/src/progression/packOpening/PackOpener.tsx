@@ -89,6 +89,11 @@ export interface PackOpenerProps {
    * under each new card the shop says can be worn (`packEquip.ts`). Omitted = no buttons (the Pack Lab).
    */
   equip?: PackEquip;
+  /**
+   * This pack is one of a whole stack being opened (R-PROG-PACK-51): a line at the top says which, with a button to stop.
+   * Stopping a sealed pack leaves it unopened; stopping an open one finishes it first. Esc stops too.
+   */
+  run?: { at: number; of: number; stop: () => void };
   /** The end screen stands over the shop (see `PackShowcase`). Omitted = its own dark backdrop (the Pack Lab). */
   showcase?: PackShowcase;
   /** Tests inject a fake. */
@@ -161,7 +166,7 @@ export function summaryBest(cards: readonly PackCard[]): number[] {
     .map((x) => x.i);
 }
 
-export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMotion, speed = 1, entryFadeMs = 0, exitFadeMs = 0, doneLabel = 'Done', equip, showcase, sceneFactory = createPackScene }: PackOpenerProps) {
+export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMotion, speed = 1, entryFadeMs = 0, exitFadeMs = 0, doneLabel = 'Done', equip, run, showcase, sceneFactory = createPackScene }: PackOpenerProps) {
   /** The scene said Pixi is unavailable (not allowed, or init failed): the reduced-motion path from then on. */
   const [pixiFailed, setPixiFailed] = useState(false);
   const reduced = (reducedMotion ?? prefersReducedMotion()) || pixiFailed;
@@ -540,8 +545,10 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
     exitTimerRef.current = setTimeout(() => { exitTimerRef.current = null; closeOutRef.current.onClosed?.(); }, ms);
   }, []);
 
+  const runRef = useRef(run); runRef.current = run;
   const requestClose = useCallback((): void => {
     if (closingRef.current) return;
+    runRef.current?.stop();
     if (phaseRef.current === 'summary' || !poppedRef.current) { close(); return; }
     if (resultRef.current) { goSummary(); return; }
     // Popped but no answer yet: the cards are not known. Wait for them, then show the summary.
@@ -856,6 +863,12 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
         </div>
       )}
 
+      {run && (
+        <div className="pkop-run" data-testid="pkop-run">
+          <span>{`Pack ${run.at} of ${run.of}`}</span>
+          <button type="button" className="crate-btn crate-btn-quiet pressable" onClick={() => { if (poppedRef.current) run.stop(); else requestClose(); }}>Stop here</button>
+        </div>
+      )}
       {phase === 'waiting' && <div className="pkop-note" role="status">Still opening</div>}
       {note && phase === 'sealed' && <div className="pkop-note" role="status">{note}</div>}
       <div className="pkop-live" role="status">{announce}</div>

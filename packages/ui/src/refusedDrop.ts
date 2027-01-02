@@ -17,12 +17,12 @@ export function refusedForGold(run: RunState, buy: Extract<Action, { type: 'buy'
   return reduce(rich, buy) !== rich;
 }
 
-/** The shake as sideways px at even steps: three swings that die away, starting and ending at rest. */
+/** The shake at `p` (0..1) of its time, as sideways px: three swings that die away, starting and ending at rest. */
+export const shakeAt = (p: number, px: number): number => (p <= 0 || p >= 1 ? 0 : Math.sin(p * Math.PI * 6) * px * (1 - p));
+
+/** The shake as sideways px at even steps. */
 export function shakeSteps(px: number, steps = 24): number[] {
-  return Array.from({ length: steps + 1 }, (_, i) => {
-    const p = i / steps;
-    return i === 0 || i === steps ? 0 : Math.sin(p * Math.PI * 6) * px * (1 - p);
-  });
+  return Array.from({ length: steps + 1 }, (_, i) => shakeAt(i / steps, px));
 }
 
 /** Shake the card in its slot, once it is home. `translate` is its own property, so the row's `transform` slides are untouched. */
@@ -32,10 +32,12 @@ export function shakeRefused(uid: string): void {
   el?.animate?.(shakeSteps(REFUSED_DROP.shakePx).map((x) => ({ translate: `${x.toFixed(2)}px 0` })), { duration: REFUSED_DROP.shakeMs });
 }
 
-/** One red glow around the Gold counter. Only its opacity moves, so nothing is repainted per frame. */
-export function glowGoldShort(): void {
-  const el = document.querySelector<HTMLElement>('.goldpill-short');
+/** One red glow: `el` is a still red shadow and only its opacity moves, so nothing is repainted per frame. */
+export function glowShort(el: HTMLElement | null): void {
   if (!el?.animate) return;
   el.getAnimations().forEach((a) => a.cancel()); // a second refusal starts it again
   el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: REFUSED_DROP.goldMs, easing: 'ease-out' });
 }
+
+/** The Gold counter's red glow. */
+export const glowGoldShort = (): void => glowShort(document.querySelector<HTMLElement>('.goldpill-short'));

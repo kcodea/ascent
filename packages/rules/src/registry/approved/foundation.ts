@@ -24757,4 +24757,80 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2027-01-01. Before, only the first finished game of a sitting was sent, with every second since the game was opened.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/perfGameSpan.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
+  {
+    id: 'R-PROG-PACK-48',
+    title: 'A refused buy in the Pack Shop glides home and shakes, and only what is in the way glows red',
+    statement:
+      'When a pack carried to buy is refused, it glides back to the shelf, gives a very small shake there, and the deny sound plays. If the Aether is short, the Aether count glows red for a moment. If the counter has no room, the packs on the counter that are in the way hop and glow red instead. No message is shown for the refusal: the reason is only spoken to a screen reader.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, picks sent from the playable page "Pack shop lab"', quote: 'ON One clear “no”: Glide home 160 ms, Shake 3 px, Glow time 600 ms, Packs hop 14 px' },
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, on the same refusal in the in-game Shop', quote: 'I would not want the actual message to show up, just the sound we have today of denial' },
+      { kind: 'code', ref: 'packages/ui/src/progression/packShop/PackShop.tsx (refuseShort, pks-short), shopScene.ts (startRefusal, hopFull), shopMotion.ts (refusedGlide, hopAt, hopGlowAt); packages/ui/src/refusedDrop.ts' },
+    ],
+    currentBehaviour:
+      'Built 2027-01-01. Before, the reason was small text at the bottom left that ran behind the counter packs and stayed. A full counter is checked before the Aether. The words on a pack still being carried ("Need 50 more Aether") are kept, because they come before the refusal. The scene drawing the glide, shake and hop is not under test (no renderer in the tests); their timings are.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopMotion.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-PROG-PACK-49',
+    title: 'A pack still travelling never holds up the next grab in the Pack Shop',
+    statement:
+      'In the Pack Shop the next pack can be picked up 40 ms after the last one was let go, while that one is still on its way to the counter or back to the shelf. The travelling pack finishes its trip on its own and lands as it would have. A pack in hand, one waiting on its purchase and one on its way to the pedestal are never dropped for another.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, picks sent from the playable page "Pack shop lab"', quote: 'ON Never miss a grab: Wait between grabs 40 ms' },
+      { kind: 'code', ref: 'packages/ui/src/progression/packShop/shopDrag.ts (canGrabNext, GRAB_GAP_MS), shopScene.ts (handOff, catchAgain)' },
+    ],
+    currentBehaviour:
+      'Built 2027-01-01. Before, a press was ignored until the last pack had landed, and during a tab slide. Now a press during a slide works on the counter, and on the new shelf as it slides in.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/shopDrag.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-PROG-PACK-50',
+    title: 'After a pack is torn, a cue shows that the wrapper is pulled down',
+    statement:
+      'Once the top of a pack is torn off and the wrapper has to be pulled down, a player who does nothing for a second sees the wrapper dip a little and an arrow point down, again and again until they take hold of it. Nothing pulls it down for them.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, picks sent from the playable page "Pack shop lab"', quote: 'ON Show me what comes next: Wait before the cue 1000 ms, Dip 10 px, Finish the tear after 100 %' },
+      { kind: 'code', ref: 'packages/ui/src/progression/packOpening/sleeveCue.ts, packScene.ts (cueStep)' },
+    ],
+    currentBehaviour:
+      'Built 2027-01-01. Before, nothing said what to do after the tear. 100 % means the tear is never finished for the player. The dip repeats every 1.4 s, a choice of the build.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/sleeveCue.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-PROG-PACK-51',
+    title: 'A stack of the same pack can be opened in one go, one pack after another',
+    statement:
+      'A stack of two or more of the same pack on the Pack Shop counter offers to open them all. Each pack is still opened by the player in the normal way; when its cards are in the deck the next one comes up by itself, without the pedestal charge (R-PROG-PACK-21), and the shelf stays away until the last. The screen says which pack this is and how many there are. Stopping, Escape, or picking a pack up off the counter ends it: a pack already torn finishes, and every pack not opened stays owned.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, picks sent from the playable page "Pack shop lab"', quote: 'Open a whole stack at once = Yes' },
+      { kind: 'code', ref: 'packages/ui/src/progression/packShop/PackShop.tsx (openStack, run, openerGone), packOpening/PackOpener.tsx (run, pkop-run)' },
+    ],
+    currentBehaviour:
+      'Built 2027-01-01. How it plays (one after another, rather than every card at once) is a choice of the build, for the owner to confirm. The first pack charges on the pedestal. Each pack is still its own request to the server, so a failure can only touch the pack that is open.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packOpening/PackOpener.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-PROG-PACK-52',
+    title: 'The main menu rests while the Pack Shop covers it',
+    statement:
+      'While the Pack Shop is open, the looping lights of the main menu behind it are not drawn. The nav bar on top of the shop keeps its own.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, picks sent from the playable page "Pack shop lab"', quote: 'Rest the menu behind the shop = Yes' },
+      { kind: 'code', ref: 'packages/ui/src/progression/packShop/PackShop.tsx (data-pks-up), packShop.css' },
+    ],
+    currentBehaviour:
+      'Built 2027-01-01. In the running shop 128 looping animations behind it stopped. The gain on a real graphics card is not measured.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/packShopCss.test.ts', 'packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
 ];

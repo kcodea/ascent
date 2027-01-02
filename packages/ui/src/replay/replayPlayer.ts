@@ -10,6 +10,7 @@
  * The transport chrome (ReplayOverlay) and the round rail import exactly this API surface — the same names
  * the killed v1 driver exported, so the salvaged chrome re-points cleanly.
  */
+import { gameArtReady, whenGameArtReady } from '../gameArt';
 import type { CombatResult } from '@game/core';
 import {
   cursorAt, expandFrames, GAUNTLET_LOSS_CAPS, oddsInputFromCombatFrame, rollupRounds, roundLossCap, roundMarks,
@@ -885,7 +886,10 @@ export function startReplay(replay: ReplayV2, meta?: { authorName?: string; auth
     replaySeekEpoch: s.replaySeekEpoch + 1,
   });
   renderFrame(0);
-  scheduleNext(token);
+  // The board waits for this game's pictures (gameArt.ts), so the recording's clock waits with it.
+  const first = useGame.getState().run;
+  if (gameArtReady(first)) scheduleNext(token);
+  else { const mine = token; void whenGameArtReady(first).then(() => { if (mine === token && playing) scheduleNext(mine); }); }
   // Older recordings carry no stamped odds — estimate them in idle time, one round per slice, off the render path.
   cancelBackfill();
   replayEpoch += 1;

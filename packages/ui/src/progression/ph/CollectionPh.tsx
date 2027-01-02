@@ -17,6 +17,7 @@
  * `ChestPicture`, the painted category medallions. Static paint; hover is a colour or a one-shot transform; no native
  * tooltips; no own cursor.
  */
+import { useArtHeld } from '../../useArtHeld';
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ALL_COSMETIC_RARITIES, COSMETIC_CATEGORY_DEFS, RARITY_LABELS, crateLabel, type CosmeticCategory, type CosmeticDef, type CosmeticRarity, type levelProgress,
@@ -129,6 +130,7 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
   }, [compact, bar, v.category]);
   const pageOnPick = v.onPick;
   const pick = useCallback((id: string) => { pageOnPick(id); setSheet(true); }, [pageOnPick]);
+  const gridHeld = useArtHeld(v.shown.flatMap((c) => tileArt(c) ?? [])); // the album appears whole (useArtHeld.ts)
   const closeSheet = useCallback(() => { sfx.pulse(); setSheet(false); }, []);
   // The tiles are memoized, so they get one stable drop callback that reads the latest view.
   const dropRef = useRef(v.onDropEmote);
@@ -245,6 +247,8 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
                     sub={v.rarity === 'holo' ? 'A duplicate minion skin in a pack has a small chance to come as its holographic version.' : v.show === 'owned' && v.albumCount.owned === 0 ? `Open a ${v.chestsFrozen ? 'pack' : 'chest'} to find one.` : v.show === 'new' && v.rarity === 'all' ? `New items from ${v.chestsFrozen ? 'packs' : 'chests'} and rewards show up here.` : undefined}
                     action={<PhButton variant="plate" size="s" onClick={() => { sfx.pulse(); v.setShow('all'); v.setRarity('all'); }}>Show all</PhButton>}
                   />
+                ) : gridHeld ? (
+                  <PhEmpty title="Getting the art ready" sub="Every picture on this page appears together." />
                 ) : (
                   <ul className={`phc-grid${ART_CATEGORIES.has(v.category) ? ' art' : ''}`} aria-label={COSMETIC_CATEGORY_DEFS[v.category].label}>
                     {v.shown.map((c) => (

@@ -322,3 +322,5 @@ html[data-touch-ui][data-touch-small] .pool-wait-card { zoom: 1.75; }
 .pool-wait-title { font-family: var(--font-title); font-weight: 900; font-size: calc(26 * var(--u, 1px)); letter-spacing: 0.03em; }
 .pool-wait-body { margin-top: calc(8 * var(--u, 1px)); font-size: calc(15 * var(--u, 1px)); color: var(--ink2); line-height: 1.4; }
 .pool-wait-actions { margin-top: calc(18 * var(--u, 1px)); display: flex; gap: calc(10 * var(--u, 1px)); justify-content: center; flex-wrap: wrap; }
+/* A game's pictures are still loading and no launch curtain is up (GameArtCover.tsx): the board is not mounted behind it. */
+.game-art-cover { position: fixed; inset: 0; z-index: 479; background: #0b1220; }

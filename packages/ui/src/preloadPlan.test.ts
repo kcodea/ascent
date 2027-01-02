@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CARD_INDEX, poolFor, RUNE_INDEX, runeOfferedIn, SETS, type SetId } from '@game/content';
+import { COSMETICS } from '@game/progression';
 import { createRun, poolOf } from '@game/sim';
 
 /**
@@ -16,7 +17,7 @@ vi.mock('./artPreload', () => ({
   requestHeldArtList: () => {},
 }));
 
-import { __resetPreloadPlan, poolArtOrder, preloadBootArt, preloadRunArt, splitCardArt, splitPublicArt, splitRuneArt, startBackgroundArt } from './preloadPlan';
+import { __resetPreloadPlan, poolArtOrder, preloadBootArt, preloadRunArt, splitBackdrops, splitCardArt, splitPublicArt, splitRuneArt, startBackgroundArt } from './preloadPlan';
 import { ART_URL_GROUPS, artFor } from './art';
 
 beforeEach(() => { calls.length = 0; __resetPreloadPlan(); });
@@ -130,14 +131,38 @@ describe('preloadBootArt: the loading gate (owner 2026-09-30: "i think id rather
     const g = new Set(gate);
     expect(gate.length).toBe(g.size); // deduped
     for (const id of liveSets) for (const u of artsOf(id)) expect(g.has(u), `${id} card art ${u}`).toBe(true);
-    for (const group of ['hero', 'power', 'skin', 'equipment', 'quest', 'ancient', 'mode', 'rank'] as const) {
+    for (const group of ['hero', 'power', 'equipment', 'quest', 'ancient', 'mode', 'rank'] as const) {
       for (const u of Object.values(ART_URL_GROUPS[group])) expect(g.has(u), `${group} ${u}`).toBe(true);
     }
-    for (const p of __PUBLIC_ART__) expect(g.has(`${import.meta.env.BASE_URL}${p}`), p).toBe(true);
+    const backdrop = (p: string): boolean => /^backdrop-(?!thumb-)/.test(p); // only the one in use (below)
+    for (const p of __PUBLIC_ART__.filter((x) => !backdrop(x))) expect(g.has(`${import.meta.env.BASE_URL}${p}`), p).toBe(true);
     // Every gated URL was queued in a lane the pipe drains BEFORE audio: the gate never waits behind the SFX bank.
     const lanesOf = new Map<string, Set<string>>();
     for (const c of calls) for (const u of c.urls) (lanesOf.get(u) ?? lanesOf.set(u, new Set()).get(u)!).add(c.lane);
     for (const u of gate) expect([...lanesOf.get(u)!].some((l) => l === 'chrome' || l === 'early' || l === 'set'), u).toBe(true);
+  });
+
+  it("waits for hero skins and my own minion skins; everyone else's come behind it (R-PERF-GAME-ART-HOLD-01)", () => {
+    const skins = COSMETICS.filter((c) => c.category === 'minion_skin' && ART_URL_GROUPS.skin[c.assets.art!]);
+    const mine = ART_URL_GROUPS.skin[skins[0]!.assets.art!]!;
+    const g = new Set(preloadBootArt([], false, new Set([mine])));
+    const idle = new Set(calls.filter((c) => c.lane === 'idle').flatMap((c) => c.urls));
+    expect(g.has(mine)).toBe(true);
+    expect(skins.length).toBeGreaterThan(500);
+    for (const s of skins.slice(1)) {
+      const u = ART_URL_GROUPS.skin[s.assets.art!]!;
+      if (u === mine) continue;
+      expect(g.has(u), u).toBe(false);
+      expect(idle.has(u), `${u} still loads in the background`).toBe(true);
+    }
+    for (const c of COSMETICS.filter((x) => x.category === 'hero_skin')) { const u = ART_URL_GROUPS.skin[c.assets.art!]; if (u) expect(g.has(u), u).toBe(true); }
+  });
+
+  it('waits for the backdrop on the table, never the others, and keeps the Settings previews', () => {
+    const list = ['/backdrop-castle.webp', '/backdrop-temple.webp', '/backdrop-temple-sm.webp', '/backdrop-thumb-temple.webp', '/board.webp'];
+    expect(splitBackdrops(list, new Set(['/backdrop-castle.webp']))).toEqual({
+      gated: ['/backdrop-castle.webp', '/backdrop-thumb-temple.webp', '/board.webp'], other: ['/backdrop-temple.webp', '/backdrop-temple-sm.webp'],
+    });
   });
 
   it('always gates tokens, Rubies and gifts (they live in no pool, every set can make them)', () => {

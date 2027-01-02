@@ -24738,4 +24738,22 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2027-01-01. Before, only the first finished game of a sitting was sent, with every second since the game was opened.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/perfGameSpan.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
+  {
+    id: 'R-PERF-GAME-ART-HOLD-01',
+    title: 'No game starts until its own pictures are ready',
+    statement:
+      'Launch waits for everything any player needs, plus the skins this player owns and the table backdrop they use. Other players\' minion skins and unused backdrops load in the background. '
+      + 'A game never shows its board, and its clock never starts, until every picture of that game\'s own seats has loaded, whichever way the game was entered. The wait ends after 30 seconds so a dead connection cannot lock a player out. '
+      + 'Anything else that shows such pictures (a stored board, the Collection, an opened pack) waits for its own and appears whole. A phone streams its art and does not wait.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02, on launch not waiting for every skin', quote: 'we need to ensure theres never any pop in before someones first game' },
+      { kind: 'owner-chat', ref: 'Michael, project thread 2027-01-02, the option picked on "Build the faster launch with a no pop-in check before every game?"', quote: 'Yes, build it' },
+      { kind: 'code', ref: 'packages/ui/src/gameArt.ts; packages/ui/src/GameArtCover.tsx; packages/ui/src/useArtHeld.ts; packages/ui/src/preloadPlan.ts (splitSkinArt, splitBackdrops)' },
+    ],
+    example: 'You press Play the moment the menu opens, and seat 5 wears a rare Blackbelt skin. The launch cover stays until that picture is here, then the lobby reveal plays.',
+    currentBehaviour: 'Built 2027-01-02. PARTIAL: small faces in the menus (friends, party, leaderboards) fade in if another player uses a minion skin as their portrait and it is still loading. Replaces the 2026-09-30 choice to load every skin at launch.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/gameArt.test.tsx', 'packages/ui/src/preloadPlan.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
 ];

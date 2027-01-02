@@ -8,6 +8,7 @@
  * registers what Invite does, shellStore `invite`). Pressing a friend opens the existing chat window. Guests and
  * builds without the online service get one clear line instead of a dead list.
  */
+import { FadeImg } from '../../FadeImg';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { avatarSrc, heroThumb } from '../../art';
 import { Icon } from '../../Icon';
@@ -87,7 +88,7 @@ export function PhFriends({ docked, picker = false, embedded = false }: { docked
                   onClick={() => invite.send?.(f)}>{label}</PhButton>
               : undefined;
           return (
-            <PhRow key={f.userId} className={`ph-friend f-${f.status}`} lead={<span className="ph-fportrait">{art && <img src={art} alt="" draggable={false} decoding="sync" />}</span>} title={f.author ?? handleOf(f)}
+            <PhRow key={f.userId} className={`ph-friend f-${f.status}`} lead={<span className="ph-fportrait">{art && <FadeImg src={art} alt="" draggable={false} decoding="sync" />}</span>} title={f.author ?? handleOf(f)}
               sub={<span className="ph-fstatus"><i aria-hidden="true" />{inRoom ? 'In this room' : statusText(f)}</span>}
               onClick={demo ? undefined : () => { sfx.pulse(); openDm(f.userId); }} label={`Message ${handleOf(f)}`} right={right} />
           );

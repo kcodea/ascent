@@ -24643,4 +24643,23 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Since 2027-01-01. Before, the phone reused the desktop notice, whose text was about 7 px tall on an iPhone. The full-width place, the wording and the soft glow are implementer choices. PARTIAL: the test pins the words, the buttons and the layout rules in the source; the look was checked in Chromium phone pictures, not on a real phone.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/mobileUpdate.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
+  {
+    id: 'R-CI-FLAKE-01',
+    title: 'A red test run means something broke',
+    statement:
+      'The same code always gives the same test result. A test never fails because the machine was busy, because of a random roll it did not fix in '
+      + 'advance, or because something left over from loading the game ran in the middle of it. A test that fails at random is fixed at its '
+      + 'cause: it is not run again until it passes, skipped, or ignored.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, choosing from a list of under-the-hood work ("Fix the flaky tests")', quote: 'lets defi nnitely start with the flaky tests' },
+      { kind: 'code', ref: 'vitest.config.ts (testTimeout, hookTimeout); packages/ui/src/store.ts (installSettingsSyncTriggers is not started in tests)' },
+    ],
+    example: 'The guide reports test checks that nothing is saved on the device. It failed on main on 2026-12-30 because the settings sync, started by loading the game, saved its own note two seconds later, just as that check ran.',
+    currentBehaviour:
+      'PARTIAL from 2027-01-01. A test has 60 seconds before it counts as hung (it was 5), failed tests are never retried, and loading the store in a test '
+      + 'leaves no timer that writes to storage. Random rolls are fixed in advance test by test (the Versus test bot pins its database seed): nothing yet fails a new test that forgets to.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciTestGroups.test.ts', 'packages/ui/src/testQuietStore.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
 ];

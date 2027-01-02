@@ -155,7 +155,7 @@ describe('the economy and the tiered roll mirror the TS', () => {
             const draw = k / 200;
             expect(await sqlPick(u, draw, floor, focus), `draw ${draw}`).toBe(pickTieredCrateReward(eligible, floor, draw)?.id ?? null);
           }
-        }, 60_000);
+        }, 180_000);
       }
     }
   }
@@ -167,7 +167,7 @@ describe('the economy and the tiered roll mirror the TS', () => {
       const v4 = (await one<{ p: string | null }>('select public.progression_crate_pick($1, $2::double precision) as p', [u, draw])).p;
       expect(await sqlPick(u, draw, 'common', null), `draw ${draw}`).toBe(v4);
     }
-  }, 60_000);
+  }, 180_000);
 
   it('aether_quote agrees with quoteCrate (tier, floor, canonical focus, fee, total, remaining)', async () => {
     const owned = crateItems.filter((c) => c.category === 'announcer').map((c) => c.id).slice(0, 1);

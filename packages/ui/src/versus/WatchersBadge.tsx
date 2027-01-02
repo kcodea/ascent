@@ -21,6 +21,7 @@
  *
  * Cheap: memoized, and it re-renders only when the list (or a mute) changes (someone joins or leaves).
  */
+import { FadeImg } from '../FadeImg';
 import { memo } from 'react';
 import { sfx } from '../sfx';
 import { avatarSrc } from '../art';
@@ -42,7 +43,7 @@ export const SpectatorSlice = memo(function SpectatorSlice({ name, profile, tag 
   return (
     <span className="vsslice" aria-hidden="true">
       {art
-        ? <img className="vsslice-art" src={art} alt="" decoding="sync" draggable={false} />
+        ? <FadeImg className="vsslice-art" src={art} alt="" decoding="sync" draggable={false} />
         : <span className="vsslice-initial">{(name.trim()[0] ?? '?').toUpperCase()}</span>}
       <span className="vswatch-tag">{tag}</span>
       <span className="vsspec-name">{name}</span>

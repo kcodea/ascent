@@ -65,6 +65,12 @@ describe('R-GEM-TACTILE-01: the gem is a solid in a socket', () => {
     for (let i = 0; i < 20; i++) { run(16); expect(s.z).toBe(0); expect(s.dust).toHaveLength(0); }
     expect(s.glow).toBeGreaterThan(0.9);
   });
+  it('a press the game will refuse does not push the gem in (R-SHOP-REFUSED-FX-01), nor does a viewer\'s', () => {
+    const src = (f: string): string => readFileSync(join(__dirname, f), 'utf8');
+    expect(src('useGemFeel.ts')).toMatch(/const down = [^\n]*viewerPress\(btn\) \|\| refusedRef\.current\(\)\) return;/);
+    expect(src('../FreezeButton.tsx')).toContain('refused: shopWaits }');
+    expect(src('../EndTurnButton.tsx')).toContain("refused: () => !pressedRef.current && shopWaits('endTurn') }");
+  });
   it('reads layout only as a movement starts, never per frame', () => {
     const src = readFileSync(join(__dirname, 'useGemFeel.ts'), 'utf8');
     const frame = src.slice(src.indexOf('const frame ='), src.indexOf('const wake ='));

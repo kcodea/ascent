@@ -5,6 +5,7 @@ import { playLook } from './moveFx/moveFx';
 import { playDef } from './fx/playDef';
 import { sfx } from './sfx';
 import { viewerPress } from './viewerGuard';
+import { shopWaits } from './shopWaits';
 import { onPressCue } from './pressCue';
 import { GemAura } from './SummaryGem';
 import { publicArt } from './phoneArt';
@@ -84,7 +85,7 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
   /** The gem is spent and a press does nothing. */
   const locked = pressed && disabled && !skipReady && !readyOn;
   const look: GemLook = skipReady ? 'fast' : live ? 'back' : readyOn && !combatReady ? 'ready' : pressed ? 'wait' : 'shop';
-  const gem = useGemFeel(wrapRef, { look, next: NEXT, enabled: !disabled });
+  const gem = useGemFeel(wrapRef, { look, next: NEXT, enabled: !disabled, refused: () => !pressedRef.current && shopWaits('endTurn') });
 
   /** END COMBAT (replay done): no strike sfx/vfx. The gem is pushed in, with the soft pulse, as the shop fades
    *  back in; on a click, and on a spectator's replay of one (`pressCue.ts`). */
@@ -132,7 +133,7 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
       onEndTurn();
       return;
     }
-    playStrike();
+    if (!shopWaits('endTurn')) playStrike(); // refused while a choice waits: no strike (R-SHOP-REFUSED-FX-01)
     onEndTurn();
   };
 

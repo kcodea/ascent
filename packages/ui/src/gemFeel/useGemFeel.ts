@@ -37,14 +37,18 @@ export interface GemFeel {
   tap: () => void;
 }
 
-export function useGemFeel(button: RefObject<HTMLButtonElement>, { look, next, enabled }: {
+export function useGemFeel(button: RefObject<HTMLButtonElement>, { look, next, enabled, refused }: {
   /** What it says now (`GemLook`). */
   look: GemLook;
   /** The looks it can change to soon: their pictures are loaded ahead. */
   next: readonly GemLook[];
   /** It can be pressed: it answers the pointer. */
   enabled: boolean;
+  /** Asked as a press starts: the game will refuse it, so the gem does not go in (R-SHOP-REFUSED-FX-01). */
+  refused: () => boolean;
 }): GemFeel {
+  const refusedRef = useRef(refused);
+  refusedRef.current = refused;
   const house = useRef<HTMLSpanElement>(null), canvas = useRef<HTMLCanvasElement>(null), ride = useRef<HTMLSpanElement>(null);
   const live = useRef<{ spring: GemSpring; wake: () => void; enabled: boolean; over: boolean; strokeAt: number } | null>(null);
 
@@ -97,7 +101,7 @@ export function useGemFeel(button: RefObject<HTMLButtonElement>, { look, next, e
 
     const over = (e: PointerEvent): void => { if (e.pointerType === 'touch') return; me.over = true; if (me.enabled) { spring.setHover(true); wake(); } };
     const leave = (): void => { me.over = false; spring.setHover(false); spring.release(); wake(); };
-    const down = (e: PointerEvent): void => { if (e.button || !me.enabled || viewerPress(btn)) return; me.strokeAt = performance.now(); spring.press(); wake(); };
+    const down = (e: PointerEvent): void => { if (e.button || !me.enabled || viewerPress(btn) || refusedRef.current()) return; me.strokeAt = performance.now(); spring.press(); wake(); };
     const up = (): void => { spring.release(); wake(); };
     btn.addEventListener('pointerenter', over);
     btn.addEventListener('pointerleave', leave);

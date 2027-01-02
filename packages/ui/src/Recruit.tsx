@@ -496,6 +496,7 @@ import { useDuosViewingClass } from './duosViewing';
 import { finishVersusMatch, useVersusPaused, versusEndCombatPressed, versusMatchEndsAtPress } from './versus/versusStore';
 import { noteSpectatorBeat, overlayMinOf, spectatorFightCovered, spectatorResumePending, spectatorStrikeLanded, spectatorStrikeStarted, takeSpectatorResume, useSpectate } from './versus/spectate';
 import { useReplayStream } from './replay/replayStreamPlayer';
+import { attachFightArena, noteFightBeat } from './replay/fightSeek';
 import { replayFightSpeed } from './replay/replayRate';
 import { notePlayerBeat, tapOdds, tapOverlay, tapSkipCombat } from './versus/spectateTap';
 import { WatchersBadge } from './versus/WatchersBadge';
@@ -3815,7 +3816,18 @@ export function Recruit() {
   // (perf 2026-09-17) — same order, same bodies — so they land in the commit where the row moves even when
   // that commit was a drag decision that never re-rendered `Recruit`. The refs above are theirs to write.
 
-  const replay = useCombatReplay(run.lastCombat, { active: fighting, findEl, combatSpeed, paused: overlayOpen || versusPaused || combatHalted, rampEnabled });
+  /** A paused replay holds its fight too, not only the Shop. */
+  const replayHeld = useGame((s) => !!s.replaySession && !s.replaySession.playing);
+  const replayRunning = useGame((s) => s.replaySession !== null);
+  const replay = useCombatReplay(run.lastCombat, { active: fighting, findEl, combatSpeed, paused: overlayOpen || versusPaused || combatHalted || replayHeld, rampEnabled });
+  // THE REPLAY'S HAND ON THE FIGHT (R-REPLAY-SCRUB-01): its bar reads the beat on screen here and can put any beat there.
+  const replayArena = useRef({ seek: replay.seekTo, end: replay.skip });
+  replayArena.current = { seek: replay.seekTo, end: replay.skip };
+  useEffect(() => {
+    if (!replayRunning || !fighting || !replay.beatCount) return undefined;
+    return attachFightArena({ seek: (k) => replayArena.current.seek(k), end: () => replayArena.current.end() }, replay.beatCount);
+  }, [replayRunning, fighting, run.lastCombat, replay.beatCount]);
+  useEffect(() => { if (replayRunning && fighting) noteFightBeat(replay.beatIdx, combatSpeed); }, [replayRunning, fighting, replay.beatIdx, combatSpeed]);
   /** The screen's root: the board shake is an attribute on it (`CombatShake`). */
   const appRef = useRef<HTMLDivElement>(null);
   // (PHONES. Desktop skips the play, see below: its layers are held canvases.)
@@ -12737,7 +12749,7 @@ const DiscoverOverlay = memo(function DiscoverOverlay({ overlaysHeld, run, disco
           the board) and Return, so the player can flip back and forth without moving the mouse. Gold-trimmed to
           match the Discover banner (owner 2026-09-25); see `DiscoverPeekToggle`. */}
       {!overlaysHeld && run.discover && (
-        <DiscoverPeekToggle minimized={discoverMin} options={run.discover.length} onToggle={() => setDiscoverMin((m) => !m)} />
+        <DiscoverPeekToggle minimized={discoverMin} onToggle={() => setDiscoverMin((m) => !m)} />
       )}
 
       {!overlaysHeld && run.discover && !discoverMin && (
@@ -12857,7 +12869,7 @@ const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, ques
     if (overlaysHeld || !settled) return null;
     return (
       <>
-        <DiscoverPeekToggle minimized={questMin} options={questOffer.length} onToggle={() => setQuestMin((m) => !m)} noun={hero.noun} className={hero.adventures ? 'sc-peek' : 'ho-peek'} />
+        <DiscoverPeekToggle minimized={questMin} onToggle={() => setQuestMin((m) => !m)} greysShop noun={hero.noun} className={hero.adventures ? 'sc-peek' : 'ho-peek'} />
         {!questMin && hero.adventures && <StoryScrolls title={hero.title} cards={hero.cards} captions={hero.captions} adventures={hero.adventures} occasion={hero.occasion} speed={replaySpeed}
           pingKeyOf={(i) => questOfferKey(questOffer[i]!) ?? ''} onPick={(i) => dispatch({ type: 'buyQuest', index: i })} />}
         {!questMin && !hero.adventures && <DiscoverDialog className="hero-choice" title={hero.title} label={hero.title} ids={questOffer} cards={hero.cards} captions={hero.captions} refs={hero.refs} occasion={hero.occasion} speed={replaySpeed}
@@ -12920,7 +12932,7 @@ const PowerOverlay = memo(function PowerOverlay({ overlaysHeld, run, occasion, p
           power drawn as a full spell card (`powerCardView`). The pick is still mandatory: Peek only hides the
           offer to read the board, and the reducer blocks everything else until a power is chosen. */}
       {!overlaysHeld && powerOffer && (
-        <DiscoverPeekToggle minimized={powerMin} options={powerOffer.heroIds.length} onToggle={() => setPowerMin((m) => !m)} />
+        <DiscoverPeekToggle minimized={powerMin} onToggle={() => setPowerMin((m) => !m)} greysShop />
       )}
       {!overlaysHeld && powerOffer && !powerMin && (
         <DiscoverDialog

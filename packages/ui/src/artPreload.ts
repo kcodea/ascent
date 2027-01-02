@@ -216,6 +216,25 @@ export const artReady = (url: string | undefined): boolean => !url || queue.read
 /** The URL gave up (every retry failed): it shows the placeholder until `retryFailedArt`. */
 export const artFailed = (url: string | undefined): boolean => !!url && queue.failed(url);
 
+/** Nothing more will happen to `url` on its own: it is ready, or it gave up. What a hold waits for. */
+export const artSettled = (url: string | undefined): boolean => !url || !CAN_DECODE || queue.settled(url);
+/** Where pictures cannot be decoded ahead (a server render, the unit tests' DOM) there is nothing to wait for. */
+const CAN_DECODE = typeof Image !== 'undefined' && typeof Image.prototype?.decode === 'function';
+
+/** The longest a pack or chest holds its reveal for the picture inside it. */
+export const REWARD_ART_WAIT_MS = 10_000;
+
+/** Put `urls` at the front of the pipe and resolve when each has settled, or after `capMs`. */
+export function whenArtReadyWithin(urls: readonly string[], capMs: number): Promise<void> {
+  const wait = urls.filter((u) => !artSettled(u));
+  if (!wait.length) return Promise.resolve();
+  requestArtList(wait, 'now');
+  return new Promise((resolve) => {
+    const cap = setTimeout(resolve, capMs);
+    void whenArtReady(wait).then(() => { clearTimeout(cap); resolve(); });
+  });
+}
+
 /** Where `url` stands in the pipe: `unknown` means the plan never asked for it (read by the pop-in probe, `popIn.ts`). */
 export const artState = (url: string): ReturnType<AssetQueue['state']> => queue.state(url);
 

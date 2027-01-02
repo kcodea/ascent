@@ -1,3 +1,4 @@
+import { artSettled, REWARD_ART_WAIT_MS, whenArtReadyWithin } from '../artPreload';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { crateLabel, type OpenCrateResult } from '@game/progression';
@@ -376,7 +377,10 @@ export function CrateOpener({ queue, autoOpen = false, openAll = false, reducedM
     const hold = reduced ? 0 : (minShakeMs ?? c.anticipationMs) * speedK;
     void openFn(item.crateId)
       .catch((e: unknown): CrateOpenOutcome => ({ status: 'error', reason: String((e as Error)?.message ?? e) }))
-      .then((out) => {
+      .then(async (out) => {
+        // The found skin's picture first: it may be one launch did not wait for (R-PERF-GAME-ART-HOLD-01).
+        const art = out.status === 'ok' ? rewardPreview(out.result.rewardId).art?.url : undefined;
+        if (art && !artSettled(art)) await whenArtReadyWithin([art], REWARD_ART_WAIT_MS);
         if (g !== gen.current || !live.current) return;
         flow.current.outcome = out;
         const wait = flow.current.skip ? 0 : Math.max(0, hold - (Date.now() - flow.current.began));

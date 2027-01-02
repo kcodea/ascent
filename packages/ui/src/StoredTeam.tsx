@@ -3,7 +3,9 @@ import type { BoardMinion } from '@game/core';
 import type { RunCosmeticSnapshot } from '@game/progression';
 import { Card, type CardView } from './Card';
 import { storedCardView } from './storedBoardView';
-import { MinionSkins } from './skins/skins';
+import { MinionSkins, minionSkinMap } from './skins/skins';
+import { artFor } from './art';
+import { useArtHeld } from './useArtHeld';
 import { formatStat, statFit } from './formatStat';
 
 const BOARD_SLOTS = 7;
@@ -28,8 +30,11 @@ export function StoredTeam({ minions, skins, label = 'Final team', compact, view
   views?: readonly CardView[];
 }) {
   const built = useMemo(() => minions.slice(0, BOARD_SLOTS).map(storedCardView), [minions]);
-  const views = given ? given.slice(0, BOARD_SLOTS) : built;
-  const fit = useMemo(() => boardStatFit(views), [views]);
+  const all = useMemo(() => (given ? given.slice(0, BOARD_SLOTS) : built), [given, built]);
+  // The board appears whole: its cards mount once every picture on it is here (useArtHeld.ts).
+  const held = useArtHeld(boardArtUrls(all, skins));
+  const views = held ? [] : all;
+  const fit = useMemo(() => boardStatFit(all), [all]);
   return (
     <MinionSkins snapshot={skins}>
       <div className="cv2-team" aria-label={label} data-fit={fit}>
@@ -42,6 +47,12 @@ export function StoredTeam({ minions, skins, label = 'Final team', compact, view
       </div>
     </MinionSkins>
   );
+}
+
+/** The pictures a stored board shows, in the skins it wears. */
+export function boardArtUrls(views: readonly Pick<CardView, 'cardId'>[], skins: RunCosmeticSnapshot | null): string[] {
+  const worn = minionSkinMap(skins);
+  return views.flatMap((v) => { const u = v.cardId ? worn.get(v.cardId) ?? artFor(v.cardId) : undefined; return u ? [u] : []; });
 }
 
 /**

@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef } from 'react';
 import { viewerPress } from './viewerGuard';
+import { shopWaits } from './shopWaits';
 import { onPressCue } from './pressCue';
 import { playDef } from './fx/playDef';
 import { playLook, warmLight } from './moveFx/moveFx';
@@ -42,7 +43,7 @@ export const FreezeButton = memo(function FreezeButton({
 }) {
   const wrapRef = useRef<HTMLButtonElement>(null);
   const look = frozen ? 'off' : 'shop';
-  const gem = useGemFeel(wrapRef, { look, next: NEXT, enabled: !disabled && !combat });
+  const gem = useGemFeel(wrapRef, { look, next: NEXT, enabled: !disabled && !combat, refused: shopWaits });
   /** The press visual: on a click, and on a spectator's replay of one (`pressCue.ts`). */
   const playPress = (): void => {
     gem.tap();
@@ -65,7 +66,7 @@ export const FreezeButton = memo(function FreezeButton({
   useEffect(() => onPressCue('freeze', playPress));
   const click = (): void => {
     if (viewerPress(wrapRef.current)) return; // a viewer's press does nothing (R-SPECTATE-INERT-01)
-    playPress();
+    if (!shopWaits()) playPress(); // refused while a choice waits: no ice (R-SHOP-REFUSED-FX-01)
     onFreeze();
   };
   return (

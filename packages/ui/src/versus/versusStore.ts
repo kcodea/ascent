@@ -59,6 +59,7 @@ import { createCandidateDedupe } from './candidateDedupe';
 import { cancelRankedGate, rankedGateInFlight, requestRankedGate } from '../rankedGate/rankedGateController';
 import { versusLocation, versusReveal } from '../locationReveal/versusReveal';
 import { pixiFx } from '../pixiFx';
+import { gameArtHold } from '../gameArt';
 import { goodLuckIntro } from '../goodLuck/goodLuckIntroStore';
 import { resumeAudio, stopAllAudio } from '../sfx';
 import { buildGroupMatchRecord, buildVersusMatchRecord, type VersusMatchRecord } from './versusMatchRecord';
@@ -1527,8 +1528,13 @@ function ackIntro(matchId: string): void {
       if (!session || !m || m.id !== matchId || m.phase !== 'shop' || m.round !== 1 || m.shop_deadline) return;
       void mx.introDone(matchId).then((x) => onMatch(x)).catch(() => undefined);
     };
-    if (!goodLuckIntro.isActive()) { send(); return; }
-    const off = goodLuckIntro.subscribe(() => { if (!goodLuckIntro.isActive()) { off(); send(); } });
+    const afterIntro = (): void => {
+      if (!goodLuckIntro.isActive()) { send(); return; }
+      const off = goodLuckIntro.subscribe(() => { if (!goodLuckIntro.isActive()) { off(); send(); } });
+    };
+    // The launch curtain may still be waiting for this game's pictures, with the intro not begun yet (gameArt.ts).
+    if (!gameArtHold.isHeld()) { afterIntro(); return; }
+    const offHold = gameArtHold.subscribe(() => { if (!gameArtHold.isHeld()) { offHold(); afterIntro(); } });
   }, 0);
 }
 

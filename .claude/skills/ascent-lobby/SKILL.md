@@ -234,6 +234,11 @@ against *today's* code, so any content change silently breaks every old replay.
 - Playback fires the live `actionSfx` per APPLIED shop frame (never on a seek) and lifts a ghost's source card
   through the live `dragStore.drag` slice flagged `ghost` — never a parallel "held" state.
 
+- **The viewer** (R-REPLAY-THEATER-01, R-REPLAY-SCRUB-01, R-REPLAY-TOOLS-01, 2027-01-02): `replay/ReplayTheater.tsx`, the spectate
+  frame, over ONE timeline (`replay/replayTimeline.ts`: recorded Shop gaps, and each fight's own beats). Move the replay only with
+  `seekReplayTo(ms)` and read it with `replayPlayheadMs()`; never by frame index. A fight is driven through `replay/fightSeek.ts`.
+  Anything new that plays on its own clock in Recruit must stop while the replay is paused.
+
 Spec: `docs/replay-v2-handoff.md`.
 
 ## Compatibility

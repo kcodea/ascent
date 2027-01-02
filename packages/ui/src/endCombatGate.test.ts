@@ -8,6 +8,8 @@
  * `'done'` on a loss, forever. These tests pin the gate, and prove leaving a restored settled fight applies
  * nothing a second time.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createLobbyRun, reduce, type Action, type RunState } from '@game/sim';
 import { endCombatReady, type EndCombatGateInput } from './endCombatGate';
@@ -42,9 +44,30 @@ describe('End Combat after Continue into an already-settled fight', () => {
     expect(endCombatReady({ ...base, strikePhase: 'done', combatSettled: true })).toBe(true);
   });
 
-  it('WIN, DRAW and a sandbox replay are ready as soon as the replay is done, settled or not', () => {
+  // R-STRIKE-NOSKIP-01 (owner 2027-01-02): "no matter what happens, you cannot skip the player dealing damage to the
+  // other player animation". A win used to be ready the moment the replay ended, before your hero had swung.
+  it('a WIN waits for the hero strike exactly as a loss does, at every point of the sequence', () => {
+    for (const replayDone of [false, true]) for (const combatSettled of [false, true]) {
+      for (const strikePhase of [null, 'tally', 'blast', 'done'] as const) {
+        const at = { ...base, replayDone, combatSettled, strikePhase };
+        expect(endCombatReady({ ...at, replayResult: 'win' }), JSON.stringify(at)).toBe(endCombatReady({ ...at, replayResult: 'lose' }));
+      }
+    }
+    const win = { ...base, replayResult: 'win' } as const;
+    expect(endCombatReady(win), 'the strike is about to start').toBe(false);
+    expect(endCombatReady({ ...win, strikePhase: 'blast', combatSettled: true }), 'landed, still drawing').toBe(false);
+    expect(endCombatReady({ ...win, strikePhase: 'done', combatSettled: true })).toBe(true);
+    expect(endCombatReady({ ...win, combatSettled: true }), 'reopened by Continue, already settled').toBe(true);
+  });
+
+  it('the End Combat diamond and the Summary gem both read this gate', () => {
+    const src = readFileSync(join(__dirname, 'Recruit.tsx'), 'utf8');
+    expect(src).toContain('combatReady={inCombat && combatGateOpen}');
+    expect(src).toContain('<SummaryGem ready={combatGateOpen} ');
+  });
+
+  it('a DRAW and a sandbox replay have no strike: ready as soon as the replay is done, settled or not', () => {
     for (const combatSettled of [false, true]) {
-      expect(endCombatReady({ ...base, replayResult: 'win', combatSettled })).toBe(true);
       expect(endCombatReady({ ...base, replayResult: 'draw', combatSettled })).toBe(true);
       expect(endCombatReady({ ...base, sandboxReplay: true, combatSettled })).toBe(true);
     }

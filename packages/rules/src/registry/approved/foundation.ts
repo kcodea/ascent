@@ -19928,6 +19928,27 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/gemFeel/gemSpring.test.ts', 'packages/ui/src/skipDiamond.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
   {
+    id: 'R-GLASS-TACTILE-01',
+    title: 'Refresh and every hero power you can press are glass pieces that hold their art: they rise under the pointer and sink in on a press',
+    statement:
+      'The Refresh button is one thick puck of purple glass and a hero power you can press is a glass dome, each its own piece in a bronze socket. The art is set inside the glass, so art and '
+      + 'glass rise and sink together: out of the socket under the pointer, down below the rim on a press, and down for as long as it is held. A hero power that is being aimed stays pushed in until '
+      + 'the aim is over. The two Refresh arrows make one full turn on every roll. The light for a free Refresh (green) and for a ready hero power (gold, with two soft arcs turning round it) lies in front of the bronze '
+      + 'and behind the glass. A piece that cannot be paid for or is used has its art turned down and does not move. An Ancient\x27s half sits under the same glass, and a count printed on the art moves '
+      + 'with it; the cost coin stays on the rim. Each button uses its own numbers, locked by the owner. The second hero power follows the same rule. A passive power is not a button, so it has no glass, and the Equipment slot keeps its own look. '
+      + 'In a fight a hero power does not rise and a press does nothing. A press the game refuses does not push a piece in, a viewer cannot push one, and a watched player\x27s press moves it. Touch has no hover; reduced motion changes only the light. Nothing is drawn while a piece is at rest.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, gem buttons thread 2027-01-02', quote: 'I would love to do the same thing for the refresh button and activatable hero powers, any clickable hero powers. [...] maybe we add like an encasement of what looks almost like a glass component over it, and we have the art move with the glass.' },
+      { kind: 'owner-chat', ref: 'Michael, gem buttons thread 2027-01-02, the locked choice and its numbers', quote: 'Refresh: Thick puck [...] Hero power: Dome' },
+      { kind: 'code', ref: 'packages/ui/src/gemFeel/ (glassSpring.ts the motion and the locked numbers, glassDraw.ts the drawing, useGlass.ts and wirePiece.ts the wiring, GlassPower.tsx); RefreshButton.tsx; StatusBar.tsx; sfx.ts glassHover / glassPress / glassRelease' },
+    ],
+    currentBehaviour: 'Since 2027-01-02. Before, both were flat pictures that only lit up. The gold ring that bursts from a ready power (owner 2026-10-23) is kept. The frame cost on a real graphics card has not been measured.',
+    example: 'You point at Refresh and the purple bar lifts out of its socket. You press: it sinks in with a click and the arrows spin once round. You press a power that needs a target: it stays pushed in while you aim, and comes back up when you let go.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/gemFeel/glassSpring.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
     id: 'R-CURSOR-URL-01',
     title: 'A cursor image written into a shared cursor setting at runtime is an absolute URL, so it loads in the shipped game',
     statement:

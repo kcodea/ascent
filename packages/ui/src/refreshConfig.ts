@@ -7,8 +7,8 @@
  * as the tavern up button") MINUS the gem/pip seats, which are specific to the tavern stone's layered art —
  * the refresh art is a single button image, so there is no hole to seat anything into.
  *
- * Dial groups (🔄 tuner): POSITION/SCALE · COST badge seat · GLOW (hover halo, breath = opacity only) ·
- * SHEEN sweep · CLICK (dust + shine flare + sprite blast) · disabled ART DIM. The press SPIN and the shockwave rings were
+ * (The glass itself, its motion and its light are fixed numbers: `gemFeel/glassSpring.ts`, R-GLASS-TACTILE-01.)
+ * Dial groups (🔄 tuner): POSITION/SCALE · COST badge seat · CLICK (dust + shine flare + sprite blast) · disabled ART DIM. The press SPIN and the shockwave rings were
  * dropped 2026-07-21 (owner): clicking now emits dust and a shine, nothing else. Config is
  * localStorage-persisted in DEV only; production always renders DEFAULTS (Layout Lab convention). Values
  * reflect to `--rfb-*` CSS vars — the styles.css fallbacks MUST mirror DEFAULTS (update both when baking
@@ -35,29 +35,6 @@ export interface RefreshConfig {
   labelY: number;
   /** Label pill size (×). */
   labelS: number;
-  /** Glow — blur radius (px) of each shadow pass. */
-  glowBlur: number;
-  /** Glow — peak opacity (0–1). 0 disables the hover glow. */
-  glowAlpha: number;
-  /** Glow — shadow stack count. 1 = soft halo, higher = hot rim. */
-  glowStrength: number;
-  /** Glow — breathing speed: seconds per pulse cycle. 0 = steady. */
-  glowPulse: number;
-  /** Glow — breath depth: eases between peak and peak×(1−depth). */
-  glowPulseDepth: number;
-  /** Glow — width fit (×). */
-  glowW: number;
-  /** Glow — height fit (×). */
-  glowH: number;
-  /** Glow — corner radius of the halo (design px × --u). High = a capsule/pill that hugs a wide button;
-   *  0 = a hard rectangle. Lets the halo match the button's own rounded-pill shape. */
-  glowRadius: number;
-  /** Glow — colour (hex). */
-  glowColor: string;
-  /** Sheen — the ambient glare sweep's full cycle (seconds): one sweep then a rest. */
-  sheenCycle: number;
-  /** Sheen — glare strength (0–1). 0 disables the sweep. */
-  sheenAlpha: number;
   /** Click SHINE — how long the burst lasts (ms). 0 disables it. Replaced the press spin (owner
    *  2026-07-21): the button no longer rotates, it just puffs dust and flares. */
   shineMs: number;
@@ -88,17 +65,6 @@ const DEFAULTS: RefreshConfig = {
   costFreeColor: '#47d17c',
   labelY: -64,
   labelS: 0.66,
-  glowBlur: 33,
-  glowAlpha: 1,
-  glowStrength: 3,
-  glowPulse: 2,
-  glowPulseDepth: 0.31,
-  glowW: 0.93,
-  glowH: 0.59,
-  glowRadius: 33,
-  glowColor: '#d6ccff',
-  sheenCycle: 2.8,
-  sheenAlpha: 0.04,
   shineMs: 210,
   shineAlpha: 0.58,
   shineSize: 1.75,
@@ -108,7 +74,7 @@ const DEFAULTS: RefreshConfig = {
 };
 
 /** Slider bounds for the DEV tuner — [min, max, step] per NUMERIC key. */
-export const RFB_RANGES: Record<Exclude<keyof RefreshConfig, 'glowColor' | 'shineColor' | 'costColor' | 'costFreeColor'>, [number, number, number]> = {
+export const RFB_RANGES: Record<Exclude<keyof RefreshConfig, 'shineColor' | 'costColor' | 'costFreeColor'>, [number, number, number]> = {
   x: [-800, 800, 1],
   y: [-400, 600, 1],
   scale: [0.4, 2.5, 0.01],
@@ -117,16 +83,6 @@ export const RFB_RANGES: Record<Exclude<keyof RefreshConfig, 'glowColor' | 'shin
   costS: [0.3, 3, 0.02],
   labelY: [-140, 40, 1],
   labelS: [0.5, 2, 0.02],
-  glowBlur: [0, 80, 1],
-  glowAlpha: [0, 1, 0.01],
-  glowStrength: [1, 8, 1],
-  glowPulse: [0, 6, 0.1],
-  glowPulseDepth: [0, 1, 0.01],
-  glowW: [0.2, 2.5, 0.01],
-  glowH: [0.2, 2.5, 0.01],
-  glowRadius: [0, 100, 1],
-  sheenCycle: [1, 12, 0.1],
-  sheenAlpha: [0, 1, 0.01],
   shineMs: [0, 1200, 10],
   shineAlpha: [0, 1, 0.01],
   shineSize: [1, 3, 0.05],
@@ -134,7 +90,7 @@ export const RFB_RANGES: Record<Exclude<keyof RefreshConfig, 'glowColor' | 'shin
   artDim: [0.3, 1, 0.01],
 };
 
-export const RFB_COLOR_KEYS = ['glowColor', 'shineColor', 'costColor', 'costFreeColor'] as const;
+export const RFB_COLOR_KEYS = ['shineColor', 'costColor', 'costFreeColor'] as const;
 /** The shipped values, exported so the tuner can mark which controls you have moved away from them. */
 export { DEFAULTS as RFB_DEFAULTS };
 
@@ -149,15 +105,6 @@ let cfg: RefreshConfig = (() => {
     return { ...DEFAULTS };
   }
 })();
-
-function hexToRgb(hex: string): [number, number, number] {
-  const h = hex.replace('#', '');
-  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-}
-function rgba(hex: string, a: number): string {
-  const [r, g, b] = hexToRgb(hex);
-  return `rgba(${r}, ${g}, ${b}, ${a})`;
-}
 
 export function getRefreshConfig(): RefreshConfig {
   return cfg;
@@ -178,20 +125,6 @@ export function applyRefreshVars(): void {
   root.setProperty('--rfb-free-color', cfg.costFreeColor);
   root.setProperty('--rfb-label-y', String(cfg.labelY));
   root.setProperty('--rfb-label-s', String(cfg.labelS));
-  root.setProperty('--rfb-glow-w', String(cfg.glowW));
-  root.setProperty('--rfb-glow-h', String(cfg.glowH));
-  root.setProperty('--rfb-glow-radius', String(cfg.glowRadius));
-  root.setProperty('--rfb-glow-alpha', String(cfg.glowAlpha));
-  // Pulse 0 = steady: pin the dip to the peak (and park the duration) rather than running a 0s loop.
-  root.setProperty('--rfb-glow-dim', String(cfg.glowPulse > 0 ? cfg.glowAlpha * (1 - cfg.glowPulseDepth) : cfg.glowAlpha));
-  root.setProperty('--rfb-glow-pulse', `${cfg.glowPulse > 0 ? cfg.glowPulse : 9999}s`);
-  // The glow — a BOX-SHADOW stacked `glowStrength` times (composed here because CSS can't repeat a shadow a
-  // variable number of times). STATIC shadow; only the glow layer's OPACITY animates, per docs/performance.md
-  // (a looping box-shadow animation repaints every frame).
-  const one = `0 0 ${cfg.glowBlur}px ${rgba(cfg.glowColor, 1)}`;
-  root.setProperty('--rfb-glow-shadow', Array(Math.max(1, Math.round(cfg.glowStrength))).fill(one).join(', '));
-  root.setProperty('--rfb-sheen-cycle', `${Math.max(0.5, cfg.sheenCycle)}s`);
-  root.setProperty('--rfb-sheen-alpha', String(cfg.sheenAlpha));
   root.setProperty('--rfb-shine-ms', `${Math.max(1, cfg.shineMs)}ms`);
   root.setProperty('--rfb-shine-alpha', String(cfg.shineAlpha));
   root.setProperty('--rfb-shine-size', String(cfg.shineSize));

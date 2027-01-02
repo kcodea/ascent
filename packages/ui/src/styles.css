@@ -1876,6 +1876,26 @@ body.hpb-glow-preview .heropowerbtn .hpb-glow, .heropowerbtn:not(:disabled).tt-o
   .statusbar.shopphase .heropowerbtn.ready .hpb-glow { animation: none; opacity: 1; }
   .statusbar.shopphase .heropowerbtn.ready::before, .statusbar.shopphase .heropowerbtn.ready::after { animation: none; display: none; }
 }
+/* A POWER UNDER GLASS (R-GLASS-TACTILE-01, gemFeel/GlassPower.tsx): the art and its glass dome are drawn as one piece on a canvas, and the
+   plain art steps aside once that is up (`data-glass`). An Ancient's half rides on the piece under glass of its own. A passive power and the
+   Equipment slot have none. */
+.hpb-glass { position: absolute; inset: 0.55%; z-index: 2; pointer-events: none; }
+.hpb-glass > canvas { width: 224%; height: 224%; max-width: none; }
+.hpb-ride, .hpb-ride > span { position: absolute; inset: 0; pointer-events: none; }
+.hpb-ride { z-index: 3; }
+.hpb-gloss { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; display: none; }
+.anc-split ~ .hpb-gloss { display: block; }
+.heropowerbtn[data-glass] .hpb-art { visibility: hidden; }
+.heropowerbtn[data-glass] .hpb-artwrap { z-index: 4; } /* (the press effect's light is laid in here, over the glass) */
+/* Ready, it stands in the light Michael set on the feel lab page: in front of the bronze, under the piece, on the same beat as the ring. Two
+   soft arcs turn round it slowly in place of the racing one. All of it is painted once and only fades or turns. */
+.statusbar.shopphase .heropowerbtn[data-glass].ready .hpb-glow {
+  box-shadow: 0 0 calc(9 * var(--u)) calc(4 * var(--u)) rgba(255, 240, 190, 0.85), 0 0 calc(34 * var(--u)) calc(15 * var(--u)) rgba(255, 178, 52, 0.8);
+}
+.statusbar.shopphase .heropowerbtn[data-glass].ready::after { content: none; }
+.hpb-arc { position: absolute; left: 50%; top: 50%; width: 130%; height: 130%; margin: -65% 0 0 -65%; z-index: 1; opacity: 0.6; pointer-events: none; will-change: transform; animation: hpbcallspin 5.5s linear infinite; }
+.statusbar:not(.shopphase) .hpb-arc { display: none; }
+@media (prefers-reduced-motion: reduce) { .hpb-arc { animation: none; } }
 /* The REFRESH FLASH — a one-shot bloom of the face as the power re-arms (mirrors the End Turn diamond's
    relight). Static bright filter; the animation (duration from the tuner via --hpb-flash-ms) eases OPACITY
    in and out, then the layer unmounts — never a loop. */
@@ -9499,42 +9519,28 @@ body.dragging .rfbwrap { pointer-events: none; } /* a card dragged across it dro
 .rfb-artbox { position: absolute; inset: 0; display: block; }
 .rfb-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; }
 
-/* Hover halo — a stacked BOX-SHADOW on a rounded span (paints outside the element; a filter drop-shadow
-   would clip square at the box). STATIC shadow: only this layer's OPACITY animates. */
+/* THE GLASS PUCK (R-GLASS-TACTILE-01, gemFeel/useGlass.ts): this box is the piece at rest, seated in the pocket painted on the board; the
+   canvas in it has `GLASS_PAD` heights of room all round. Under the art box, so the press effect's light still lies on top. */
+.rfb-glass, .rfb-glow { position: absolute; left: 50%; top: calc(50% - 1.1 * var(--u)); width: calc(169 * var(--u)); height: calc(50.1 * var(--u)); transform: translate(-50%, -50%); pointer-events: none; }
+.rfb-glass { z-index: 1; }
+.rfb-glass > canvas, .hpb-glass > canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.rfb-glass > canvas { width: calc((169 + 1.24 * 50.1) * var(--u)); height: calc(2.24 * 50.1 * var(--u)); }
+.rfb-artbox { z-index: 2; }
+.rfbwrap[data-glass] .rfb-art { visibility: hidden; }
+/* The green light round a FREE roll: in front of the bronze, behind the glass. STATIC shadow: only this layer's OPACITY animates. */
 .rfb-glow {
-  position: absolute; left: 50%; top: 50%;
-  width: calc(100% * var(--rfb-glow-w, 0.93)); height: calc(100% * var(--rfb-glow-h, 0.59));
-  transform: translate(-50%, -50%);
-  /* A capsule/pill radius (design-px × --scale) so the halo can hug the WIDE Refresh pill instead of being a
-     fixed ellipse — tunable via `--rfb-glow-radius` (Glow fit → Corner radius). */
-  border-radius: calc(var(--rfb-glow-radius, 33) * var(--u));
-  box-shadow: var(--rfb-glow-shadow, 0 0 33px rgba(214, 204, 255, 1), 0 0 33px rgba(214, 204, 255, 1), 0 0 33px rgba(214, 204, 255, 1));
-  opacity: 0; transition: opacity 0.16s ease; z-index: 0; pointer-events: none;
+  border-radius: 999px; z-index: 0; opacity: 0;
+  box-shadow: 0 0 calc(5 * var(--u)) calc(1.5 * var(--u)) rgba(200, 255, 214, 0.95), 0 0 calc(14 * var(--u)) calc(6 * var(--u)) rgba(70, 226, 120, 0.9);
 }
-.rfbwrap:hover:not(:disabled) .rfb-glow,
-body.rfb-glow-preview .rfb-glow, .rfbwrap.tt-on:not(:disabled) .rfb-glow {  /* the tuner's "glow always on" — one pointer can't hover AND drag a slider */
-  animation: rfbglowin 0.25s ease-out, rfbbreath var(--rfb-glow-pulse, 2s) ease-in-out 0.25s infinite; /* it comes up softly: snapping on after the cooldown read as a blink */
-  opacity: var(--rfb-glow-alpha, 1);
-}
+.rfbwrap.free .rfb-glow { animation: rfbglowin 0.25s ease-out, rfbbreath 3s ease-in-out 0.25s infinite; opacity: 1; }
 @keyframes rfbglowin { from { opacity: 0; } }
 /* The Refresh COOLDOWN (R-REFRESH-COOLDOWN-02): no glow at all while the button cannot roll, the hover glow included.
    `!important` because it must beat the hover, touch (.tt-on) and tuner-preview rules above, whatever their weight. */
 .rfbwrap.cooling .rfb-glow { animation: none !important; opacity: 0 !important; }
 @keyframes rfbbreath {
-  0%, 100% { opacity: var(--rfb-glow-alpha, 1); }
-  50% { opacity: var(--rfb-glow-dim, 0.69); }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.74; }
 }
-
-/* Ambient sheen — a glare bar sweeping the crystal, clipped to its box. Transform-only. */
-.rfb-sheen { position: absolute; inset: 0; overflow: hidden; z-index: 2; pointer-events: none; }
-.rfb-sheen-bar {
-  position: absolute; top: -30%; left: -60%; width: 40%; height: 160%;
-  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, var(--rfb-sheen-alpha, 0.04)), transparent);
-  transform: translateX(-120%) rotate(8deg);
-  animation: rfbsheen var(--rfb-sheen-cycle, 2.8s) linear infinite;
-  will-change: transform;
-}
-@keyframes rfbsheen { 0% { transform: translateX(-120%) rotate(8deg); } 34%, 100% { transform: translateX(420%) rotate(8deg); } }
 
 /* One-shot CLICK shine — a radial flare blooming out of the crystal and fading. Mounts only while playing,
    so nothing animates at rest; scale + opacity only, both compositor-friendly. */
@@ -9601,7 +9607,7 @@ body.rfb-glow-preview .rfb-glow, .rfbwrap.tt-on:not(:disabled) .rfb-glow {  /* t
   z-index: 60;
 }
 .rfbwrap:hover:not(:disabled) .rfb-tip, .rfbwrap.tt-on:not(:disabled) .rfb-tip { display: block; }
-@media (prefers-reduced-motion: reduce) { .rfb-sheen-bar, .rfbwrap:hover .rfb-glow { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rfbwrap.free .rfb-glow { animation: none; } }
 
 /* ---- HAND HOVER BRIDGE — the gap between a card's arch and its detached text drawer was a DEAD ZONE.
    The drawer is absolutely positioned at `top: --ccw * 1.15` while the card element's own box ends at the

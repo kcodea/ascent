@@ -2803,7 +2803,21 @@ export const sfx = {
     softWhoosh({ from: 1610, to: 1610, dur: 0.025, vol: 0.17, category: 'boardgem' });
     tone({ freq: 182, dur: 0.04, type: 'sine', vol: 0.07, category: 'boardgem' });
   },
-  warmGem: () => { loadSample('fx/glass-tick'); loadSample('fx/glass-knock'); },
+  /**
+   * THE GLASS PIECES (Refresh and the hero powers; R-GLASS-TACTILE-01), picked on the same page: the game's own click on the press, a
+   * glass tick (Refresh) or a small dry tick (a hero power) under the pointer. Each has its own pitch. Same fader as the gems.
+   */
+  glassHover: (kind: 'refresh' | 'hero') => {
+    if (!hoverSoundsOn()) return;
+    if (kind === 'refresh') playSample('fx/glass-tick', 'boardgem', 0, ({ src, gain }) => gemClip(src, gain, 0.24, 1.32, 0.3));
+    else softWhoosh({ from: 1820, to: 1820, dur: 0.03, vol: 0.12, category: 'boardgem' });
+  },
+  glassPress: (pitch: number) => { playSample('clickthock', 'boardgem', 0, ({ src, gain }) => gemClip(src, gain, 0.72, pitch, 0.2)); },
+  glassRelease: (pitch: number) => {
+    softWhoosh({ from: 2300 * pitch, to: 2300 * pitch, dur: 0.025, vol: 0.17, category: 'boardgem' });
+    tone({ freq: 260 * pitch, dur: 0.04, type: 'sine', vol: 0.07, category: 'boardgem' });
+  },
+  warmGem: () => { loadSample('fx/glass-tick'); loadSample('fx/glass-knock'); loadSample('clickthock'); },
   // A Divine Shield is DESTROYED in combat (the bubble cracks + shatters) — the sourced clip; synth crash
   // fallback. DEDUPED: a single beat can break several shields (Cleave / simultaneous), so a short throttle
   // collapses them into one play.

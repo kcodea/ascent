@@ -19,6 +19,8 @@ export const GEM_FEEL = {
   /** Blue light in the gap, and how much the camera leans (1 = a raised gem moves up by its own height). */
   gapLight: 0.5, lean: 0.55,
 } as const;
+/** The numbers a tactile piece moves by. `z` and everything measured in lengths is a share of the piece's own size. */
+export type Feel = { readonly [K in keyof typeof GEM_FEEL]: number };
 
 const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -52,12 +54,12 @@ export class GemSpring {
   hover = false;
   /** Without motion (the system's "reduce motion"): the gem only changes its light. */
   still = false;
-  private v = 0;
+  protected v = 0;
   private kv = 0;
   private held = false;
   private stroke: { t: number; from: number; floor: number } | null = null; // floor: ms since it landed, or -1
 
-  constructor(private readonly cue: (c: GemCue) => void, private readonly random: () => number = Math.random) {}
+  constructor(private readonly cue: (c: GemCue) => void, protected readonly random: () => number = Math.random, readonly feel: Feel = GEM_FEEL) {}
 
   /** Settle at once, with no movement (the first draw). */
   rest(): void { this.z = this.target(); this.v = 0; this.turn = 1; this.glow = this.glowTarget(); }
@@ -78,12 +80,12 @@ export class GemSpring {
   release(): void { this.held = false; }
   get pressing(): boolean { return !!this.stroke; }
 
-  private target(): number {
+  protected target(): number {
     if (this.still) return 0;
-    const on = sunkLook(this.look), sit = on ? -GEM_FEEL.staySunk : 0;
-    return this.hover ? sit + GEM_FEEL.lift * (on ? 0.6 : 1) : sit;
+    const on = sunkLook(this.look), sit = on ? -this.feel.staySunk : 0;
+    return this.hover ? sit + this.feel.lift * (on ? 0.6 : 1) : sit;
   }
-  private glowTarget(): number { return this.look === 'wait' ? 0 : this.hover ? 1 : this.look === 'off' ? 0.35 : 0; }
+  protected glowTarget(): number { return this.look === 'wait' ? 0 : this.hover ? 1 : this.look === 'off' ? 0.35 : 0; }
 
   /** Move on by `dt` seconds. False once everything has come to rest. */
   advance(dt: number): boolean {
@@ -97,8 +99,8 @@ export class GemSpring {
     return moving;
   }
 
-  private step(dt: number): void {
-    const F = GEM_FEEL, s = this.stroke;
+  protected step(dt: number): void {
+    const F = this.feel, s = this.stroke;
     if (s) {
       s.t += dt * 1000;
       const floor = this.still ? this.z : -F.depth, give = mix(s.from, floor, 0.16);
@@ -134,9 +136,13 @@ export class GemSpring {
     this.flash = 1;
     this.cue('hit');
     if (this.still) return;
-    this.z = -GEM_FEEL.depth;
-    this.kv += GEM_FEEL.jolt * 62;
-    for (let i = 0; i < Math.round(GEM_FEEL.dust * 26); i++) {
+    this.z = -this.feel.depth;
+    this.kv += this.feel.jolt * 62;
+    this.puffs();
+  }
+  /** What the landing shakes out of the rim. */
+  protected puffs(): void {
+    for (let i = 0; i < Math.round(this.feel.dust * 26); i++) {
       const A = TIPS[i % 4]!, B = TIPS[(i + 1) % 4]!, u = this.random();
       this.dust.push({ x: mix(A[0], B[0], u), y: mix(A[1], B[1], u), t: 0, life: 0.45 + this.random() * 0.4, far: 0.18 + this.random() * 0.3, s: 0.09 + this.random() * 0.13 });
     }

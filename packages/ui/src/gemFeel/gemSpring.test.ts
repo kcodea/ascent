@@ -67,13 +67,20 @@ describe('R-GEM-TACTILE-01: the gem is a solid in a socket', () => {
   });
   it('a press the game will refuse does not push the gem in (R-SHOP-REFUSED-FX-01), nor does a viewer\'s', () => {
     const src = (f: string): string => readFileSync(join(__dirname, f), 'utf8');
-    expect(src('useGemFeel.ts')).toMatch(/const down = [^\n]*viewerPress\(btn\) \|\| refusedRef\.current\(\)\) return;/);
+    expect(src('wirePiece.ts')).toMatch(/const down = [^\n]*viewerPress\(btn\) \|\| refused\(\)\) return;/);
+    expect(src('useGemFeel.ts')).toContain('refused: () => refusedRef.current()');
     expect(src('../FreezeButton.tsx')).toContain('refused: shopWaits }');
     expect(src('../EndTurnButton.tsx')).toContain("refused: () => !pressedRef.current && shopWaits('endTurn') }");
   });
   it('reads layout only as a movement starts, never per frame', () => {
-    const src = readFileSync(join(__dirname, 'useGemFeel.ts'), 'utf8');
+    const src = readFileSync(join(__dirname, 'wirePiece.ts'), 'utf8');
     const frame = src.slice(src.indexOf('const frame ='), src.indexOf('const wake ='));
+    expect(frame).toContain('spring.advance(dt)');
     expect(frame).not.toMatch(/measure|getBoundingClientRect|offsetWidth/);
+    for (const f of ['useGemFeel.ts', 'useGlass.ts']) { // and what each piece draws in a frame does not either
+      const piece = readFileSync(join(__dirname, f), 'utf8'), draw = piece.slice(piece.indexOf('const draw ='), piece.indexOf('const piece ='));
+      expect(draw, f).toContain('spring.z');
+      expect(draw, f).not.toMatch(/measure|getBoundingClientRect|offsetWidth/);
+    }
   });
 });

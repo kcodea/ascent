@@ -625,7 +625,7 @@ html[data-touch-ui][data-touch-small][data-phone-zoom] .sumgem.ready .sumgem-tip
    game got heavier with every keyword. A phone draws the same looks as still pictures. One-shot moments and the hero power's ready call still play. */
 html[data-touch-ui][data-phone-gpu] .card.compact.flurrycard :is(.fl-breathe, .fl-ring-wrap, .fl-ring) { animation: none; will-change: auto; }
 html[data-touch-ui][data-phone-gpu] .card.compact.dscard .wardglass { animation: none; will-change: auto; }
-html[data-touch-ui][data-phone-gpu] :is(.tvbwrap .tvb-pipglow, .etbwrap .etb-sheen-bar, .etbwrap .etb-wisp, .rfb-sheen-bar) { animation: none; will-change: auto; }
+html[data-touch-ui][data-phone-gpu] :is(.tvbwrap .tvb-pipglow, .etbwrap .etb-sheen-bar, .etbwrap .etb-wisp) { animation: none; will-change: auto; }
 
 /* ── THE ACHIEVEMENT POP-UP CLEAR OF THE CAMERA (owner 2026-12-18: "achievement pop ups are showing too far left of the screen"). The desktop tab grows
    out of the screen's left edge, which on a phone is under the camera cut-out. Here it is a whole plate, inside the safe edge, at a size to read. */

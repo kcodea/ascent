@@ -24789,4 +24789,23 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Built 2027-01-02. Which tools, and what counts as a big moment or a long wait (over 2.4 s), are ours, not a separate owner ruling. Word for word by default is the owner\x27s ruling of 2026-08-19.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/replay/replayScrub.test.ts', 'packages/ui/src/replay/ReplayTheater.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
+  {
+    id: 'R-DISCOVER-ENTER-01',
+    title: 'The options of a Discover rise gently into place, with room round them, and do the same when they come back from Peek',
+    statement:
+      'When a Discover, a hero offer or a Choose One opens, the board behind dims first, then each option rises a short way into its place as it fades in, one after the other from the left. It slows all the way to rest: no bounce, no light of its own. '
+      + 'Return to Discover brings the options in with the same motion, a little quicker and with no sound. The title stands clear of the options\' Tier gems, and the options have clear space between them.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on the Discover title and the space around the options', quote: 'Move the discover text up a bit / It\u2019s very close to the minions. Add a bit of padding between the discover options too' },
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on how the options arrive', quote: 'Also the way the options pop in looks weird. Have them animate in nicely' },
+      { kind: 'code', ref: 'packages/ui/src/discoverEntrance/discoverEntranceConfig.ts (DCE_DEFAULTS, flyKeyframes); useOfferEntrance.ts; entrance.ts; discoverEntrance.css (--disc-gap, --title-lift)' },
+    ],
+    currentBehaviour:
+      'Built 2027-01-02. Before, each card only faded in where it stood, in under a quarter of a second, and after a Peek all of them were simply there. PARTIAL: the tests pin the motion, the order and the silent return; the spacing is not pinned by a test. '
+      + 'Phones keep their closer spacing. The Ancients, the Runeforge and the story scrolls keep their own entrances.',
+    example: 'Ann plays a card that Discovers. The board dims, and three minions rise into place from left to right.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/discoverEntrance/DiscoverDialog.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
 ];

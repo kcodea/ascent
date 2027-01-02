@@ -2290,7 +2290,7 @@ export const ORDERING_RULES: GameRule[] = [
       'A rune\'s effect is in the general colour of that rune: light runs round its node as it goes off, an Epic rune draws a seal round itself, its buff flies to the minion and lights it as it lands, its cast sends a bead of light, and it is drawn into its slot when bought. '
       + 'The chains on a rune slot shake and burst off. A quest\'s rim is drawn in light as it completes, and the quest glows each time its reward goes off after that. '
       + 'An Ancient\'s effects are in that Ancient\'s colour: it steps out of its own light on the offer, and lands on the hero power. Each Ancient\'s tendril keeps its own shape and is a little different every time, but always ends on the front of the minion it is for. '
-      + 'The Discover has no effect of its own: its cards only fade in, one after the other. '
+      + 'The Discover has no effect of its own: its cards only rise into place as they fade in, one after the other (R-DISCOVER-ENTER-01). '
       + 'What reaches a minion is drawn in front of it, and its number changes as the light lands. What plays on a dialog is drawn over the dialog. Nothing darkens the board, and all of it is gone in about a second and a half.',
     domain: 'ordering',
     status: 'approved',

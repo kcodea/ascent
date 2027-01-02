@@ -113,17 +113,17 @@ export const SPARKLE_WHOOSH_CLIP = 'fx/djartmusic-christmas-sparkle-whoosh-1-275
 export const SOFT_SWISH_CLIP = 'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-357164-3';
 
 /**
- * Shipped values. With three cards: the first card starts to fade in at 40 ms and is clickable at ~200 ms; the last starts at
- * 220 ms, is clickable at ~380 ms and settled at 450 ms.
+ * Shipped values (R-DISCOVER-ENTER-01). Each card rises a little way into its place as it fades in, slowing all the way, with no
+ * bounce and no light. With three cards: the first starts at 110 ms, once the board behind has dimmed, and is clickable at ~420 ms; the last at ~580 ms and settled at ~710 ms.
  */
 export const DCE_DEFAULTS: DiscoverEntranceConfig = {
   openDelayMs: 0,
-  startDelayMs: 40,
-  staggerMs: 90,
-  flyMs: 230,
+  startDelayMs: 110,
+  staggerMs: 80,
+  flyMs: 440,
   direction: 'rise',
-  distance: 0,
-  startScale: 1,
+  distance: 46,
+  startScale: 0.93,
   tiltDeg: 0,
   settlePx: 0,
   glints: 0,
@@ -356,6 +356,16 @@ export function flyKeyframes(c: DiscoverEntranceConfig, from: { x: number; y: nu
   const s0 = Math.max(0.1, num(c.startScale, 1));
   const tilt = Math.max(0, num(c.tiltDeg)) * (i % 2 === 0 ? -1 : 1);
   const r = (v: number): number => Math.round(v * 100) / 100;
+  const start = `translate(${r(from.x)}px, ${r(from.y)}px) scale(${s0}) rotate(${tilt}deg)`;
+  // No overshoot: ONE curve from start to rest, so the card never stops and starts again, and it is solid before
+  // half way, while it is still slowing down. (A fast curve here is what made the cards look as if they popped in.)
+  if (settle === 0) {
+    return [
+      { offset: 0, opacity: 0, transform: start, easing: 'cubic-bezier(0.22, 0.7, 0.25, 1)' },
+      { offset: 0.42, opacity: 1 },
+      { offset: 1, opacity: 1, transform: 'translate(0px, 0px) scale(1) rotate(0deg)' },
+    ];
+  }
   return [
     { offset: 0, opacity: 0, transform: `translate(${r(from.x)}px, ${r(from.y)}px) scale(${s0}) rotate(${tilt}deg)`, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
     { offset: ARRIVE_AT, opacity: 1, transform: `translate(${r(ox)}px, ${r(oy)}px) scale(1) rotate(0deg)`, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' },

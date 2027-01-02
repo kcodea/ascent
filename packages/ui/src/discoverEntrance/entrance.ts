@@ -40,6 +40,8 @@ export interface EntranceOptions {
   reduced?: boolean;
   /** Play the OPEN cue (the Discover's). A Choose One has no open cue of its own. Default true. */
   openCue?: boolean;
+  /** The offer coming back from Peek: the same motion, with no sound (it was heard when the offer opened). */
+  silent?: boolean;
   /** Override the config (tests). Defaults to the live tuner values. */
   config?: DiscoverEntranceConfig;
   /** Called once when the play is over (finished, skipped or cancelled). */
@@ -112,7 +114,7 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
   const played = new Set<string>();
   const cue = (name: EntranceCue, slot: number): void => {
     const key = `${name}:${slot}`;
-    if (played.has(key)) return;
+    if (opts.silent || played.has(key)) return;
     played.add(key);
     if (LOG_CUES) cueLog.push({ cue: name, slot });
     const s = cueSetting(c, name);

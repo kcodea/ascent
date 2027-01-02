@@ -14,8 +14,8 @@ vi.mock('../sfx', async (orig) => {
 import { mount, type Mounted } from '../renderedText.mount';
 import type { CardView } from '../Card';
 import { DiscoverDialog, EntranceOverlay, OfferSheen, type DiscoverDialogProps } from './DiscoverDialog';
-import { discoverOccasion, resetOfferEntranceMemoForTests } from './useOfferEntrance';
-import { DCE_DEFAULTS, entranceTimeline, resetDiscoverEntranceConfig, setDiscoverEntranceValue } from './discoverEntranceConfig';
+import { RETURN_SPEED, discoverOccasion, resetOfferEntranceMemoForTests } from './useOfferEntrance';
+import { DCE_DEFAULTS, entranceTimeline, flyKeyframes, startOffset, resetDiscoverEntranceConfig, setDiscoverEntranceValue } from './discoverEntranceConfig';
 
 /**
  * THE DISCOVER ENTRANCE on the real Discover dialog (owner ask 2026-09-25): the options float in left to right; each
@@ -56,11 +56,20 @@ afterEach(() => {
 describe('the Discover entrance', () => {
   it('the defaults are brief: three cards are in and settled in about half a second, all done under 0.9 s', () => {
     const t = beats();
-    expect(t.cards[2]!.arriveAt).toBeLessThanOrEqual(400); // each only fades in, 90 ms apart (R-FX-RUNE-LOOKS-01)
-    expect(t.cards[2]!.settledAt).toBeLessThanOrEqual(500);
+    expect(t.cards[2]!.arriveAt).toBeLessThanOrEqual(600);
+    expect(t.cards[2]!.settledAt).toBeLessThanOrEqual(720);
     expect(t.endAt).toBeLessThan(900);
     // Left to right.
     expect(t.cards.map((c) => c.startAt)).toEqual([...t.cards.map((c) => c.startAt)].sort((a, b) => a - b));
+  });
+
+  it('R-DISCOVER-ENTER-01: each card rises and fades into its place on one curve, with no bounce and no light', () => {
+    const c = DCE_DEFAULTS;
+    const frames = flyKeyframes(c, startOffset(c, 0, 3), 0);
+    expect(frames[0]).toMatchObject({ opacity: 0, transform: `translate(0px, ${c.distance}px) scale(${c.startScale}) rotate(0deg)` });
+    expect(frames[frames.length - 1]).toMatchObject({ opacity: 1, transform: 'translate(0px, 0px) scale(1) rotate(0deg)' });
+    expect(frames.filter((f) => f.transform !== undefined)).toHaveLength(2); // nothing between start and rest to bounce off
+    expect([c.glints, c.shimmerMs, c.settlePx, c.tiltDeg]).toEqual([0, 0, 0, 0]);
   });
 
   it('every card starts in flight and becomes pickable exactly as it arrives, left to right', () => {
@@ -151,13 +160,15 @@ describe('the Discover entrance', () => {
     expect(played).toHaveLength(6);
   });
 
-  it('Minimize then Return (a remount of the same Discover) does not replay it, not even mid-flight', () => {
+  it('Minimize then Return (a remount of the same Discover) brings the cards in again with no sound (R-DISCOVER-ENTER-01)', () => {
     m = mount(dialog({ occasion: 'seed:3:b' }));
     act(() => { vi.advanceTimersByTime(beats().cards[0]!.arriveAt); });
     const before = played.length;
     m.unmount(); // Minimize, mid-flight
     vi.advanceTimersByTime(200); // well past a StrictMode re-run
     m = mount(dialog({ occasion: 'seed:3:b' })); // Return to Discover
+    expect(flying()).toEqual([true, true, true]);
+    act(() => { vi.advanceTimersByTime(Math.ceil(beats().endAt / RETURN_SPEED) + 5); });
     expect(flying()).toEqual([false, false, false]);
     act(() => { vi.advanceTimersByTime(5000); });
     expect(played).toHaveLength(before);

@@ -79,7 +79,7 @@ describe('R-RAIL-CHIP-TOP-01: the corner chips sit above the placement column', 
   const z = (sel: string): number => Number(rule(sel).match(/z-index:\s*(\d+)/)?.[1] ?? NaN);
   const base = 'html:root .lobbyrail.lrv-docked .lobbyseat:is(.you.foe.ghost.dead, *)';
   const lifted = `${base}:has(> .lrv-you, > .lrv-vs, > .lrv-ready)`;
-  it('a slice carrying YOU, the swords or the ready check is lifted over the placement column', () => {
+  it('a slice carrying YOU, the VS or the ready check is lifted over the placement column', () => {
     expect(z(base)).toBe(1);
     expect(z('html:root .lobbyrail.lrv-docked .lrv-rank')).toBe(2);
     expect(z(lifted)).toBeGreaterThan(2); // same base selector, so it is at least as specific as the slice's own z

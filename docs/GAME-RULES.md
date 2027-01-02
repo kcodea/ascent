@@ -482,7 +482,7 @@ A learning playground: all the Gold, no clock, and any card or rune on demand.
   game is untouched and is still offered as Continue afterwards (R-GODMODE-01).
 
 Source: `packages/sim/src/godMode.ts`, `packages/sim/src/reducer.ts` (`godPrint`, `godGrantRune`),
-`packages/ui/src/godMode/` (panel, round prompt, board finder), `packages/ui/src/PracticeOptions.tsx`,
+`packages/ui/src/godMode/` (panel, round prompt, board finder), `packages/ui/src/partyHome/ModeOptions.tsx`,
 `supabase/migrations/2026-10-08-god-board-sample.sql` (`god_board_sample`; until it is deployed, boards come from
 the set downloaded at startup).
 
@@ -1372,8 +1372,8 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   in it pops that card up once and keeps it up while the hand is on it or on the popped card (it never flickers), so
   the popped card can be grabbed (R-VERSUS-HAND-HOVER-01).
 - **Open rooms on the menus** (owner 2026-10-17, R-VERSUS-OPEN-ROOMS-01). While a room is Open that the player could
-  join (a member seen in the last 2 minutes, the player's version, not the player's own room), the Mode screen's Versus
-  tile glows with "N open" and Play (title and side menu) carries a count badge; the hover reads "N Versus rooms open".
+  join (a member seen in the last 2 minutes, the player's version, not the player's own room), the home's
+  Versus tab and Play in the top bar of every menu page say "N open".
   Nothing shows at 0 or offline. One count call (`versus_open_rooms`, supabase/migrations/2026-10-17-versus-open-rooms.sql)
   every 45 s, shared with the Live Games count, only while a menu is on screen.
 - **The lobby screens, 1:1** (owner 2026-10-14). A match is played on the ordinary lobby UI: the shop, the rail,
@@ -2207,7 +2207,7 @@ Ranked Duos party).
   per seat (all the same height, in standing order) runs down to the Gold coin's foot. The Refresh button, the End Turn
   gem and the Gold coin cut clean shapes out of the slices beside them. Each slice is filled with the hero art (owner pick
   2026-10-31, "Full art": no name on the slice; the hover card names the player) and a Health bar (red Health, a steel-blue Armor chunk, out of the seat's max Health). Your slice is
-  edged in gold; your next opponent's is red, glowing, with crossed swords. A knocked-out seat keeps its slice, greyed
+  edged in gold; your next opponent's is red, glowing, with a white VS badge. A knocked-out seat keeps its slice, greyed
   with a skull, so the stack never moves. Hovering a slice opens a compact scout card (name, Health and Armor, shop tier,
   Gilded made, top tribe, runes, last three fights). Where the rail cannot dock (a board without its HUD) it is the
   Gem rail.
@@ -2311,7 +2311,7 @@ Playing the minion grants it at once, and so does a Swap that puts it on the boa
 owner 2026-11-30, R-EQUIP-SWAP-01: only the Equip fires, never the Shout); selling (or swapping it back out) the minion does **not** revoke it for the rest of the turn; at
 every Start of Turn the collection is rebuilt from the surviving board, so keeping it means keeping an Equip
 minion alive. Duplicates collapse into one entry; a single Gilded source upgrades the entry for everyone, and every copy adds a
-charge (below).
+charge (below) and plays the equip effect (owner 2026-12-30, R-FX-EQUIP-COPY-01).
 
 **Rune-owned Equipment (owner batch 2026-10-07).** A rune can grant Equipment too (Dragon's Egg →
 Dragon's Egg, Wise Armory → Spell Generator). It arrives the moment the rune is bought, with its own
@@ -2466,7 +2466,7 @@ in; the shop never rolls it. Engine: `packages/sim/src/starform.ts`; every rule 
    leaves the Shop and nothing else happens — no consume, no collapse, no watcher, no gain, not a buy, no
    pull animation, no Zenith re-creation.
 
-**The Starform roster's card-level readings** (owner spec 2026-09-12; `packages/content/src/cards/set3/celestials.ts`,
+**The Starform roster's card-level readings** (owner spec 2026-09-12; `packages/content/src/cards/set4/celestials.ts`,
 pinned in `packages/sim/src/set3CelestialRoster.test.ts`):
 
 - **"This shop" +X/+X** (Rocket Power, The Great Attractor's Shout, the Stellar Lens) buffs the **offers standing
@@ -3306,9 +3306,9 @@ best two (rule R-GILD-SUM-01). Say if you want it.", the owner answered *"yes"*.
 
 ### A minion played from the hand free falls onto the board (owner 2026-12-23, off until 2026-12-29, R-PLAY-FREE-FALL-01)
 
-Let a minion go and its card drifts away while the minion hangs in the air (0.04 s), keeping some of the speed of the hand toward its slot,
-then it falls into its slot (0.04 s). The play counts at once. Its landing sound and dust come when it lands. What it sets off (Shout,
-buffs, summons, destroys and Discover) shows 0.04 s after you let go, it can be hovered and picked up again (to sell it, say) from 0.04 s too, and it lands at 0.08 s; the three are tuned apart. Picking it up before its on-play effect has shown sets that effect off at once. Other cards can be played
+Let a minion go and its card drifts away while the minion hangs in the air (0.055 s), keeping a little of the speed of the hand toward its slot,
+then it falls into its slot (0.048 s). The play counts at once. Its landing sound and dust come when it lands. What it sets off (Shout,
+buffs, summons, destroys and Discover) shows 0.055 s after you let go, it can be hovered and picked up again (to sell it, say) from 0.04 s, and it lands at 0.103 s; the three are tuned apart. Picking it up before its on-play effect has shown sets that effect off at once, and its landing dust, its Shout's burst and whatever leaves it for another minion stay on the spot where it came down (R-FX-PICKED-UP-01). Dragged out of the row to be sold, it leaves its slot empty and the others hold their places until the sale has gone through (R-SELL-HOLD-01). One line, the top of your row, divides reordering from selling: held below it the row makes room, let go above it the minion sells (R-SELL-LINE-01). While letting go would sell it, a white hot edge with a gold glow lights around its frame (R-SELL-SIGNAL-01). What it set off still plays to its end after the sale, from where it stood (R-FX-SOLD-PLAYS-ON-01). Other cards can be played
 while it falls, and every drop is the same full one however quickly they come (a shorter one for quick plays is switched off for now). Reduced motion slides it into place instead.
 
 ### A spell leaves your hand before it resolves (player report 2026-12-15, R-SPELL-FREES-SLOT-01)

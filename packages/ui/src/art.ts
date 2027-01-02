@@ -227,7 +227,6 @@ export const runeArt = (runeId: string): string | undefined => RUNE_ART[runeId] 
 const MODE_ART = indexArt(
   import.meta.glob('./art/modes/*.{png,webp}', { eager: true, query: '?url', import: 'default' }) as ArtModules,
 );
-export const modeArt = (modeId: string): string | undefined => MODE_ART[modeId];
 
 /** MEDAL CRESTS (2026-09-20; shaped cutouts on a clear square since 2026-11-19) — one square master per medal
  *  (`ranks/<medal>.webp`, lower-case: `gold.webp`), seated whole inside the circular hero frame by `RankCrest`; the division numeral is a plate on the frame,

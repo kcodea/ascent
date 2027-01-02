@@ -175,9 +175,6 @@ const KEYWORD_VALUE: Record<string, number> = {
 
 const bodyPower = (c: BotCardView): number => c.attack + c.health;
 
-const keywordScore = (c: BotCardView): number =>
-  c.keywords.reduce((n, k) => n + (KEYWORD_VALUE[k] ?? 0), 0) * (c.golden ? 1.5 : 1);
-
 /**
  * The config evaluate() uses when none is passed. Overridable ONLY so the headless tuner can search the weight
  * space against the real ladder objective — production code never calls the setter, and the default is always

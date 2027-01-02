@@ -7,7 +7,8 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { RUNES, RUNE_INDEX } from '@game/content';
-import { RuneCard, previewIdsOf } from './RuneCard';
+import { previewIdsOf } from './cardRefs';
+import { RuneCard } from './RuneCard';
 import { mount } from './renderedText.mount';
 
 describe('RuneCard hover — one preview per card', () => {

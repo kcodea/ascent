@@ -38,7 +38,7 @@ const { guardGameWindow, isSafeExternalUrl } = require('./navigationGuard.cjs');
 const { createAppHandler } = require('./appProtocol.cjs');
 const { PAK_NAME, openPak, pakKey } = require('./gamePak.cjs');
 
-// ── SMOKE MODE (scripts/release-desktop.mjs) ──────────────────────────────────────────────────────────────
+// ── SMOKE MODE (run on the packaged app before a release) ──────────────────────────────────────────────────────────────
 // `ASCENT_SMOKE=1` turns the shell into a self-check of the packaged bundle: a windowed (not fullscreen) boot
 // that waits for the boot loader — which preloads EVERY image, font, clip and effect the game will ever show —
 // then writes a JSON report to `ASCENT_SMOKE_OUT` and exits non-zero if anything was missing: an `app://`

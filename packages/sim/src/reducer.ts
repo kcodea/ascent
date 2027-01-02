@@ -45,7 +45,7 @@ import { generateQuestOffer, questOfferPlan } from './quests';
 import { heroOfferOf, openNextHeroOffer } from './heroOffers';
 import { devFableQuest, pickEquipment, pickStory } from './story';
 import { buyShard, coreOf, coreOnBuyMinion, coreOnGold, devCoreAwaken, isCore, pickAwakening, shardPrice, syncCore, takeShard } from './nexusCore';
-import { frozenShardOffer, isShardId } from './nexusOffer';
+import { frozenShardOffer, isShardId, oweCoreSpell } from './nexusOffer';
 import { CONTRABANANA_COUNT, CONTRABANANA_EVERY, DEFAULT_HERO_ID, LUCKY_SEAT_NEED, SUMMIT_LOCK_GOLD, activePowers, getHero, type HeroPowerKind, gildCopiesNeeded, hasPower, powerDiscoverPool, swapPowerLatch, powerLatchSpent, markPowerLatchSpent, wieldedPowerId, powerHolderId } from './heroes';
 import { buildEnemyBoard, selectThreat } from './threats';
 import { pickOpponent, opponentBoard, oppKey } from './opponents';
@@ -58,7 +58,7 @@ import {
   selectEquipment, selectedEquipment, amplifyAllHeld, amplifyUnactivated, consumeAmplified, EQUIPMENT_AMPLIFIED_COUNTER, equipmentAmplifiedOf,
 } from './equipment';
 import { captureRuneStir } from './shopStir';
-import { shopWideDelta, shopWideTotals, noteHandCastPlay, applyChooseOnePlayed, spendChooseBothCharge, noteSpellCast, runeMightOnCast, applyCastEffects, makeContext, discoverSpecFor, heroPowerCostOf, commissionOffer, COMMISSION_HOUSE_GOLD, COMMISSION_CASTLE_DISCOUNT, aegisGrantOf, allInPayoutOf, threeDistinctTypes, stampSableBond, stampSharedSpoils, stampXeroxBond, stampVaultkeeper, battlecryTargetAllowed, hasShoutAimTarget, fireShoutWithoutTarget, exactBoardCopy, heroOfferPrice, addBuff, addOfferBuff, applyBattlecryTarget, applyCardsBought, applyCardsPlayed, applyChooseOne, applyChooseOneTarget, chooseBothActive, chooseOneNeedsChoice, applyEndOfTurn, applyStartOfTurn, applyOnBuy, applyGoldSpent, advanceRuneThresholds, applySecondLife, effectiveTargetTribe, dominantBoardTribe, uncontrolledTribes, gainGold, applyRunShopBuff, applyShoutsForEndlessVerse, applyShoutsForShopBuff, auraFxTargets, impRuneSince, boardManaBonus, buffImpsRunWide, buffUndeadAttackEverywhere, buffCardTypeRunWide, buffFodderRunWide, cardBuff, captureBuffFx, conjuredStats, castSpell, castSpellOnOffer, conjureToHand, consumeTavernFodder, fireGravetwinEchoes, fireOnGainAttack, fireOnRubyCast, fireOnRubyPlayed, withGemSagesHeld, roseyHearsRubies, applyRubyRiderAction, mintRandomRubies, recordRubyRiderFx, fireOnMinionSold, fireOnSell, fireOnGainCard, fireHandArrivals, withEotHandArrivals, fireSummonBuffs, fireDemonPlayRunes, creditShopBuffSource, heldFollowShopBuff, gildMinion, grantMinionToHandOrBoard, grantTopTypeMinion, hasBattlecry, isTribe, mintRubies, modalOpen, openDiscover, playCard, queueDiscover, replayBattlecry, replayEconomyBattlecry, applyShopSpellHalf, replayEndOfTurn, restoreHeldOffer, replayRecurringEndOfTurn, withEotDiscoverGrantBeat, sellValueOf, sellValueWithBonus, rubyCastCount, giftCastCount, rubyStatBonus, yazzusExtraCasts, stampYazzusCasts, consumeGrimoireCharge, countRubyAsShopSpell, fireSpellCastWatchersForRuby, spellAttackBonus, spellCasts, spellCostReduction, spellHealthBonus, stampImproveReps, swapWithTavern, buildBoughtBody, applySpellBought, applyShopRefreshed, resolveRefreshMultipliers, taughtAimSpell, triggerBorrowedEcho, landBorrowed, settlePendingDeath, stampEquipFx, equipmentFxMark, buffedFxTargets, fireEquipmentTriggers, fireEquipmentActivated, weldMagnetic, defIsTribe, handCardLocked, fireStatGainReactors, fireEquipmentFree, applyRuneGrafts, noteSpellForCountRunes, settleMinionSale, distillationEdges, fireRunicHoard, applyLorekeeping, runeExtraCasts, castWithRuneRepeats, noteDoubleTapCast, noteDoubleTapHandSpellCast, DEEP_BOND_EVERY, MOUNTAINBOND_ID, BRILL_ID, HIGH_KING_EVERY, withCastActor, withHandCast, fireSoldChoice, noteGilded, destroyMinionInShop, refireTarget, flushGrubBites, gildedAccrualMerge, withoutDeepSlumber, stampDeepSlumber, targetExtraCasts, stampTargetCasts } from './recruit';
+import { shopWideDelta, shopWideTotals, noteHandCastPlay, applyChooseOnePlayed, spendChooseBothCharge, noteSpellCast, runeMightOnCast, applyCastEffects, makeContext, discoverSpecFor, heroPowerCostOf, commissionOffer, COMMISSION_HOUSE_GOLD, COMMISSION_CASTLE_DISCOUNT, aegisGrantOf, allInPayoutOf, threeDistinctTypes, stampSableBond, stampSharedSpoils, stampXeroxBond, stampVaultkeeper, battlecryTargetAllowed, hasShoutAimTarget, fireShoutWithoutTarget, exactBoardCopy, heroOfferPrice, addBuff, addOfferBuff, applyBattlecryTarget, applyCardsBought, applyCardsPlayed, applyChooseOne, applyChooseOneTarget, chooseBothActive, chooseOneNeedsChoice, applyEndOfTurn, applyStartOfTurn, applyOnBuy, applyGoldSpent, advanceRuneThresholds, applySecondLife, effectiveTargetTribe, dominantBoardTribe, uncontrolledTribes, gainGold, applyRunShopBuff, applyShoutsForEndlessVerse, applyShoutsForShopBuff, auraFxTargets, impRuneSince, boardManaBonus, buffImpsRunWide, buffUndeadAttackEverywhere, buffCardTypeRunWide, buffFodderRunWide, cardBuff, captureBuffFx, conjuredStats, castSpell, castSpellOnOffer, conjureToHand, consumeTavernFodder, fireGravetwinEchoes, fireOnGainAttack, fireOnRubyCast, fireOnRubyPlayed, withGemSagesHeld, roseyHearsRubies, applyRubyRiderAction, mintRandomRubies, recordRubyRiderFx, fireOnMinionSold, fireOnSell, fireOnGainCard, fireHandArrivals, withEotHandArrivals, fireSummonBuffs, fireDemonPlayRunes, creditShopBuffSource, heldFollowShopBuff, gildMinion, grantMinionToHandOrBoard, grantTopTypeMinion, hasBattlecry, isTribe, mintRubies, modalOpen, openDiscover, playCard, queueDiscover, replayBattlecry, replayEconomyBattlecry, applyShopSpellHalf, replayEndOfTurn, restoreHeldOffer, replayRecurringEndOfTurn, withEotDiscoverGrantBeat, sellValueWithBonus, rubyCastCount, giftCastCount, rubyStatBonus, stampYazzusCasts, consumeGrimoireCharge, countRubyAsShopSpell, fireSpellCastWatchersForRuby, spellAttackBonus, spellCasts, spellCostReduction, spellHealthBonus, stampImproveReps, swapWithTavern, buildBoughtBody, applySpellBought, applyShopRefreshed, resolveRefreshMultipliers, taughtAimSpell, landBorrowed, settlePendingDeath, stampEquipFx, equipmentFxMark, buffedFxTargets, fireEquipmentTriggers, fireEquipmentActivated, weldMagnetic, defIsTribe, handCardLocked, fireStatGainReactors, fireEquipmentFree, applyRuneGrafts, noteSpellForCountRunes, settleMinionSale, distillationEdges, applyLorekeeping, runeExtraCasts, castWithRuneRepeats, noteDoubleTapCast, noteDoubleTapHandSpellCast, DEEP_BOND_EVERY, MOUNTAINBOND_ID, BRILL_ID, HIGH_KING_EVERY, withCastActor, withHandCast, fireSoldChoice, noteGilded, destroyMinionInShop, refireTarget, flushGrubBites, gildedAccrualMerge, withoutDeepSlumber, stampDeepSlumber, targetExtraCasts, stampTargetCasts } from './recruit';
 import { createRun, handCap, withRuneAcquisition, runeGrantOverflow, recordBounceFx, recordRecastFx, mixSeed, reservedHandSlots, TAG, henchmanOffer, type Action, type DeferredFight, type PreparedCombatSide, type ActiveQuest, type AuraFxTribe, type BoardCard, type CardBuff, type ShopCard, type CiaSuit, type Commission, type CommissionKind, type RunState, type RubyLandedFx, type SotBeatSource, gateUses, procRune, procRuneId, runeBuffMagnitude, PACKCRAFT_STEP, REINVESTMENT_PER_SUMMON, SLAYING_KILLS, EQUIPMENT_FX_ANCHOR, heldRuneId, runeFxAnchor, spellPowerBy } from './state';
 import { alignmentsOf } from './alignment';
 import { blockedByShopClock } from './shopClock';
@@ -77,8 +77,8 @@ import { discoverOptionCount, hazardPayTurnStart, lateBloomerOnUpgrade, loyalCus
 import { spellFizzles } from './spellFizzle';
 import { godRuneBlocked } from './godMode';
 import { buyStarform, fireStarformGainRemainder, starformFollowShopBuff, starformRefreshTick, starformSnapshot, starformSoulScriptBake, starformSpellAimsToken, starformStandIn, withStarformPinned, buffStarform, createStarform, hasStarform } from './starform';
-import { syncStarDestroyer, overchargeFree, consumeCalibration, equipmentPermanentlyAmplified, equipmentAmplifiedByAura, quickReleaseApplies, grantRuneEquipment, equipIsNews } from './equipment';
-import { fireOnBuyWatchers, tribesPlayedThisTurn, fireHandCardEcho, syncSoulFurnace, GEM_STAR_CAP, syncUnity, isTribeNatural, syncRunTribes, stampRunTribes } from './recruit';
+import { syncStarDestroyer, overchargeFree, consumeCalibration, equipmentPermanentlyAmplified, equipmentAmplifiedByAura, quickReleaseApplies, grantRuneEquipment, holdsEquipment } from './equipment';
+import { fireOnBuyWatchers, tribesPlayedThisTurn, fireHandCardEcho, syncSoulFurnace, GEM_STAR_CAP, syncUnity, isTribeNatural, syncRunTribes } from './recruit';
 import { HAUNTED_HAND_CAP, runTribesInOrder } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { withWhisperMult, spendNextSpellCharge, spendLastCall, endOfTurnRepeats, stampEpicFire } from './recruit';
 import { unusedEquipmentCount } from './equipment';
@@ -385,6 +385,8 @@ function keshiCrownPayout(s: RunState): void {
 export interface OfferBuyPrice {
   cost: number;
   freeBuy: boolean;
+  /** Free through the once-a-turn first-buy perk (Freedom, First Pick, Gorr or Flint x Fortune), not an armed charge. */
+  firstBuyFree: boolean;
   cadenceOff: number;
   tradeInOff: number;
   spiritOff: number;
@@ -414,7 +416,9 @@ function rulePrice(s: RunState, offer: { cardId: string; cost?: number; starform
   const gorrFree = ancientGorrFirstFree(s) && !CARD_INDEX[offer.cardId]?.spell;
   // ANCIENT OF FORTUNE × Foreman Flint: "Your first Dwarf each turn is free." The same override and shared marker.
   const flintFree = ancientTribeFirstFree(s, offer.cardId);
-  const freeBuy = ((s.rift === 'freedom' || !!s.questFreeFirstBuy || gorrFree || flintFree) && !s.freeBuyUsedThisTurn) || (s.nextCardFree ?? 0) > 0;
+  // Only ONE of the two is spent (R-FREE-BUY-ONE-01): the first-buy perk when it covers this card, else the armed charge.
+  const firstBuyFree = (s.rift === 'freedom' || !!s.questFreeFirstBuy || gorrFree || flintFree) && !s.freeBuyUsedThisTurn;
+  const freeBuy = firstBuyFree || (s.nextCardFree ?? 0) > 0;
   // Loyal Customer (Set 2 batch, 2026-11-12): the 4th, 8th, ... minion bought is free. Its OWN override (it spends no
   // other free-buy marker); a buy already free for another reason leaves it unused (the count still advances).
   const loyalFree = !freeBuy && loyalCustomerArmed(s) && !CARD_INDEX[offer.cardId]?.spell;
@@ -454,7 +458,7 @@ function rulePrice(s: RunState, offer: { cardId: string; cost?: number; starform
   // END OF QUARTER (Set 2 Basic, owner 2026-11-13): this card's own rolled cut (1 per copy that hit), stacked, floored at 0.
   const quarterOff = noDiscount ? 0 : quarterCutOf(offer);
   const cost = noDiscount ? 0 : Math.max(0, capped - cadenceOff - tradeInOff - spiritOff - welcomeOff - giftMinionOff - shoutOff - wholesaleOff - quarterOff);
-  return { cost, freeBuy, cadenceOff, tradeInOff, spiritOff, welcomeOff, giftMinionOff, loyalFree };
+  return { cost, freeBuy, firstBuyFree, cadenceOff, tradeInOff, spiritOff, welcomeOff, giftMinionOff, loyalFree };
 }
 
 /** Rune of Festival Wages: a buy that was free because a free-card charge was armed spends ONE charge. A buy that
@@ -488,7 +492,8 @@ export function heldOfferPrice(s: RunState, offer: Pick<ShopCard, 'cardId' | 'sw
  *  Welcome Party, Cadence, Trade-In). Shared by the fresh and the held buy, so a discount that applied is spent once. */
 function payMinionPrice(s: RunState, price: OfferBuyPrice): void {
   spendGold(s, price.cost);
-  spendFreeCard(s, price.freeBuy); // Rune of Festival Wages: an armed free card is spent by this buy
+  if (price.firstBuyFree) s.freeBuyUsedThisTurn = true; // the perk paid: any armed free card stays for the next buy
+  else spendFreeCard(s, price.freeBuy); // Rune of Festival Wages: an armed free card is spent by this buy
   if (price.spiritOff > 0) s.spiritDiscount = 0; // the Treasurer's discount is spent by the Spirit it applied to
   if (price.welcomeOff > 0) { s.welcomePartyUsedThisTurn = true; procRuneId(s, 'rune_welcome_party'); } // Welcome Party: spent by its Spirit
   if (price.cadenceOff) procRuneId(s, 'rune_cadence');
@@ -2474,7 +2479,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         if (s.embers < price || !coreOf(s)) return state;
         spendGold(s, price);
         s.shop.splice(i, 1);
-        if (offer.shardFor) topUpTavern(s); // it had taken a minion's place
+        if (offer.shardFor) topUpTavern(s, { held: s.shop.filter((o) => o.shardFor).length }); // it had taken a minion's place
         buyShard(s, card.id);
         return s;
       }
@@ -2511,14 +2516,14 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // block in `reduce`, keyed off the action), Juggler, Gorr, Keshi, Ayse's Enchanted count, Cadence's
       // spell-discount arming, Fried Circuits — all tick exactly as for a paid buy.
       if (offer.starform) {
-        const { cost: sfCost, freeBuy: sfFree, cadenceOff: sfCad, tradeInOff: sfTi, spiritOff: sfSpirit, loyalFree: sfLoyal } = offerBuyPrice(s, offer);
+        const { cost: sfCost, freeBuy: sfFree, firstBuyFree: sfFirst, cadenceOff: sfCad, tradeInOff: sfTi, spiritOff: sfSpirit, loyalFree: sfLoyal } = offerBuyPrice(s, offer);
         if (s.embers < sfCost) return state;
         const standIn = starformStandIn(s, offer);
         spendGold(s, sfCost);
         if (sfSpirit > 0) s.spiritDiscount = 0; // (a Starform is no Spirit — never non-zero; kept for symmetry with the minion path)
         if (sfCad) { procRuneId(s, 'rune_cadence'); s.cadenceMinionOff = undefined; }
         if (sfTi) { procRuneId(s, 'rune_trade_in'); s.tradeInTribe = undefined; }
-        if (sfFree) s.freeBuyUsedThisTurn = true;
+        if (sfFirst) s.freeBuyUsedThisTurn = true; else spendFreeCard(s, sfFree); // one source pays, as in `payMinionPrice`
         noteLoyalCustomerBuy(s, sfLoyal); // Loyal Customer: the Starform is a minion bought
         ancientSpendRobinBonds(s, offer.cardId); // ANCIENT OF BONDS × Robin: a matching buy spends its type's mark
         ancientNoteMinionBuy(s); // ANCIENT OF TIME × Frank: the Starform is a minion bought (one of the first 3)
@@ -2557,7 +2562,6 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         const heldHandBefore = s.hand.length;
         payMinionPrice(s, heldPrice); // the Gold, and every one-shot discount the price used
         restockAfterBuy(s, offer, i); // Rune of Restocking: a first buy of the turn refills the slot
-        if (heldPrice.freeBuy) s.freeBuyUsedThisTurn = true;
         minionBuyMeters(s, heldPrice.loyalFree); // Cadence arms its spell discount, Loyal Customer counts, Fried Circuits steps
         // The held body comes back intact PLUS every buff the offer accrued in the Shop (Veinstorm Rubies,
         // Fortify, …) and a Golden Touch re-gild — `restoreHeldOffer`, the one fold shared with the swap-back
@@ -2581,7 +2585,6 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       const buyHandBefore = s.hand.length;
       payMinionPrice(s, price); // the Gold, and every one-shot discount the price used
       restockAfterBuy(s, offer, i); // Rune of Restocking: the first buy of the turn refills the slot
-      if (price.freeBuy) s.freeBuyUsedThisTurn = true;
       minionBuyMeters(s, price.loyalFree); // Cadence arms its spell discount, Loyal Customer counts, Fried Circuits steps
       const bought = buildBoughtBody(s, offer, card, clearanceBuy);
       pushBought(s, bought, buyHandBefore); // buy → hand (Battlegrounds flow), LEFT of anything its Gold granted
@@ -4581,7 +4584,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         ancientMarkSoulkeeperDiscover(s); // ANCIENTS × Underdweller: this pick is a Soulkeeper minion
         // Wishbone: a second Discover, QUEUED behind the open one so the player resolves them in turn rather
         // than the second silently overwriting the first.
-        for (let r = 1; r < reps; r++) queueDiscover(s, { kind: 'minion', tier: s.tier });
+        for (let r = 1; r < reps; r++) queueDiscover(s, { kind: 'pool', ids: dead, ancientTag: 'soulkeeper' }); // the same dead, never the whole Shop pool (R-SOULKEEPER-REPEAT-01)
       } else if (power.kind === 'empowerment') {
         // Albus: a SHOP minion becomes a Discover from the tier above it. The tier step follows the random
         // ceiling (`randomTierCeiling`, R-RANDOM-TIER7-01), so on a Tier-6 offer it re-rolls within Tier 6 unless
@@ -6338,6 +6341,7 @@ function settleCombat(s: RunState, result: CombatResult): void {
   // can't drift from the interactive path.
   if (result.playerDiscoverCasts) {
     for (const id of result.playerDiscoverCasts) {
+      if (oweCoreSpell(s, id)) continue; // the Shard Weaver's own spells pay in the next Shop
       const d = CARD_INDEX[id];
       const spec = d ? discoverSpecFor(s, d) : undefined;
       if (!spec) continue;
@@ -8760,10 +8764,10 @@ function applyQuestRewardInner(s: RunState, def: QuestDef, allowRepeat: boolean)
       const list = (s.runeEquipment ??= []);
       if (!list.some((x) => x.equipmentId === r.equipmentId)) list.push({ runeId: def.id, equipmentId: r.equipmentId });
       // THE EQUIP ANIMATION (owner ruling 2026-10-07: "the same animation that an equip unit uses"): the full
-      // `equip` cue, gated by the same "does what you hold change" rule a minion's equip uses (`equipIsNews`), so a
-      // second copy of the rune is silent. The rune has no body: the cue names the RUNE and the UI starts the
+      // `equip` cue. Unlike a minion's, a rune's grant of an Equipment you already hold adds nothing (no charge), so
+      // it is silent. The rune has no body: the cue names the RUNE and the UI starts the
       // animation from its badge in the rune rack.
-      const news = equipIsNews(s, r.equipmentId, false);
+      const news = !holdsEquipment(s, r.equipmentId);
       grantRuneEquipment(s, def.id, r.equipmentId);
       if (news) stampEquipFx(s, { kind: 'equip', uid: `rune:${def.id}`, cardId: def.id, equipmentId: r.equipmentId, runeId: def.id });
       break;
@@ -9215,12 +9219,26 @@ function nextCombatBankMods(s: RunState): Partial<QuestCombatMods> {
   return out;
 }
 
+/**
+ * The given parts merged into one object WITHOUT their `undefined` fields, in the order written (R-PERF-SPARSE-MODS-01).
+ * `questCombatMods` names about 260 mods and a side owns a handful. One object with that many properties is past what
+ * V8 keeps in its fast form, so building it cost about half a millisecond each time and every spread of it paid again,
+ * several times an End Turn. So it is written in parts of under 100 properties, and only what the side owns is kept.
+ */
+function definedOnly(...parts: QuestCombatMods[]): QuestCombatMods {
+  const out: Record<string, unknown> = {};
+  for (const part of parts) {
+    for (const [k, v] of Object.entries(part)) if (v !== undefined) out[k] = v;
+  }
+  return out as QuestCombatMods;
+}
+
 export function questCombatMods(s: RunState): QuestCombatMods {
   const f = s.questFlags;
   // Pack Mentality's LIVE growth config, if a Beast + summon-in-combat scaling aura is armed — the combat engine
   // grows the aura per `per` Beasts summoned and carries the gain back (so settle skips re-growing it, below).
   const beastScale = packMentalityOf(s);
-  return {
+  return definedOnly({
     beastAuraHp: s.beastBuyHp || undefined,
     beastSummonScale: beastScale ? { per: beastScale.per, stepAttack: beastScale.stepAttack, stepHealth: beastScale.stepHealth, progress: beastScale.progress, ...(beastScale.attack !== undefined ? { attack: beastScale.attack, health: beastScale.health ?? 0 } : {}) } : undefined,
     flagCopies: s.flagCopies, // Duplication: how many copies of each flag — dispatchers fire that many times
@@ -9335,6 +9353,7 @@ export function questCombatMods(s: RunState): QuestCombatMods {
     runeRebirth: f?.runeRebirth, // Rune of Rebirth: your minions Rise with full Health
     runeAftershocks: f?.runeAftershocks, // Rune of Aftershocks: Echo summons gain +4/+4
     runeEngraving: f?.runeEngraving,         // Rune of Engraving: Avenge (3) — Rubies permanently +1 Health
+  }, {
     runeUnderdog: f?.runeUnderdog,           // Rune of the Underdog: SoC — double the two lowest-Attack minions
     runeStokedMenagerie: f?.runeStokedMenagerie, // Rune of the Stoked Menagerie: SoC — all types → double 3 at random
     summonTaunts: s.summonTauntsNextCombat,  // Summoning Bulwark: the first N summons this combat gain Taunt
@@ -9445,6 +9464,7 @@ export function questCombatMods(s: RunState): QuestCombatMods {
     runeUndyingLegion: f?.runeUndyingLegion,         // Avenge (5): a random Undead, summoned from hand
     // ── tranche 2: Celestial ──
     runeHeraldingStar: f?.runeHeraldingStar,         // a Celestial Shout banks +3/+3 for the Starform
+  }, {
     runeStellarEchoes: f?.runeStellarEchoes,         // combat-summoned Celestials get the Starform Echo graft
     runeStarsong: f?.runeStarsong,                   // a Celestial Shout gives the living Celestials +2/+2
     runeGuidingStar: f?.runeGuidingStar,             // a Celestial Echo casts a Star Crash on a random Celestial
@@ -9570,7 +9590,7 @@ export function questCombatMods(s: RunState): QuestCombatMods {
     runeFated: f?.runeFated,                         // a Shop spell cast: a minion of each type +2/+3
     runeWizenedGems: f?.runeWizenedGems,             // Set 2 + 3 Basic: every 3 Shop spells, Rubies +1/+1 and a Ruby
     runeWizenedGemsTick: f?.runeWizenedGems && s.runeWizenedGemsTick ? s.runeWizenedGemsTick : undefined, // ...the running count
-  };
+  });
 }
 
 /**

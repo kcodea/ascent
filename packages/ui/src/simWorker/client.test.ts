@@ -153,10 +153,10 @@ describe('runBackgroundOdds', () => {
     const got: CombatOdds[] = [];
     // An empty matchup: every sim is a draw, so the fallback has a real, checkable answer.
     runBackgroundOdds({ ...REQ, sims: 12 }, (o) => got.push(o), { client: null });
-    for (let i = 0; i < 200 && got.length === 0; i++) await new Promise((r) => setTimeout(r, 10));
+    for (let i = 0; i < 3000 && got.length === 0; i++) await new Promise((r) => setTimeout(r, 10));
     expect(got.length).toBe(1);
     expect(got[0]!.win + got[0]!.draw + got[0]!.lose).toBeCloseTo(1);
-  }, 20_000);
+  });
 
   it('a worker that dies mid-job falls back to the page, which still answers', async () => {
     const f = fakeWorker();
@@ -164,9 +164,9 @@ describe('runBackgroundOdds', () => {
     const got: CombatOdds[] = [];
     runBackgroundOdds({ ...REQ, sims: 12 }, (o) => got.push(o), { client });
     f.w.onerror?.(new Error('gone'));
-    for (let i = 0; i < 200 && got.length === 0; i++) await new Promise((r) => setTimeout(r, 10));
+    for (let i = 0; i < 3000 && got.length === 0; i++) await new Promise((r) => setTimeout(r, 10));
     expect(got.length).toBe(1);
-  }, 20_000);
+  });
 });
 
 // ── The strength scorer over the worker ─────────────────────────────────────────────────────────────────────

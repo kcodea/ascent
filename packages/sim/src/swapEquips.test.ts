@@ -65,14 +65,14 @@ describe('Swap equips (R-EQUIP-SWAP-01)', () => {
     expect(equipCues(u).length, 'the upgrade is news').toBe(1);
   });
 
-  it('no double grant: swapping in a second Frank while Bloodpot is held collapses into the entry, silently', () => {
+  it('no double grant: swapping in a second Frank while Bloodpot is held collapses into the entry, and plays the equip effect', () => {
     let s = darah({ board: [body('a', 'sandbag')], hand: [body('f', 'e3_frank')], shop: [offer('o', 'e3_frank')] });
     s = act(s, { type: 'play', uid: 'f', toIndex: 1 });
     expect(held(s)).toEqual([['bloodpot', 'plain']]);
     s = swap(s, 'a');
     expect(held(s)).toEqual([['bloodpot', 'plain']]);
     expect(equipmentState(s).available[0]!.sourceUids.length).toBe(2);
-    expect(equipCues(s), 'nothing new: no cue').toEqual([]);
+    expect(equipCues(s).map((c) => c.equipmentId), 'it added a charge (R-FX-EQUIP-COPY-01)').toEqual(['bloodpot']);
   });
 
   it('swapping Frank back OUT is like selling: the Equipment stays this turn, and is gone next turn', () => {

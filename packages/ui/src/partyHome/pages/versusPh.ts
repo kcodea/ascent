@@ -1,5 +1,5 @@
 /**
- * VERSUS under the party home's app shell (DEV switch "Party home (prototype)", owner 2026-11-02): the pure half of a
+ * VERSUS under the party home's app shell (owner 2026-11-02): the pure half of a
  * room on the party home (`../versusRoomHome.tsx`). No DOM, no React: what a room row says, how the
  * browser filters, which seats a mode lays out and in what teams, and what the room's START area says. Presentation
  * only: every call these pages make is the store's existing one (createRoom, joinRoom, takeSeat, setRoomOptions, ...).
@@ -56,8 +56,6 @@ export function roomJoin(r: Pick<VersusRoomSummary, 'status' | 'players' | 'maxP
   const free = r.status === 'open' && r.players < seatCap(r);
   return { label: r.status === 'open' ? 'Join' : 'Watch', as: free ? 'player' : 'spectator', primary: free };
 }
-
-export const ROOM_STATUS: Record<string, string> = { open: 'Open', sealed: 'Starting', in_game: 'In game' };
 
 /** OFFLINE (critic round 4): the one friendly line when the room list cannot be read (no game server, no connection).
  *  The same words as the party home's Versus offline message (shell builder, coordinated via the lead). */

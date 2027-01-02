@@ -25,18 +25,6 @@ export type PresentationPolicy =
 /** What kind of object owns an automatic effect. */
 export type TriggerSourceKind = 'minion' | 'rune' | 'quest' | 'spell' | 'hero' | 'system';
 
-/**
- * A registry key. Minion/spell card effects key by FACTORY × TRIGGER (every content effect names one, so new
- * cards reusing a classified factory inherit its policy deliberately); runes/quests/heroes key by id +
- * mechanic-phase. Never key by display name — ids survive copy changes.
- */
-export type EffectPresentationKey =
-  | `factory:${string}:${string}`
-  | `rune:${string}:${string}`
-  | `quest:${string}:${string}`
-  | `hero:${string}:${string}`
-  | `system:${string}`;
-
 /** One classified effect. */
 export interface PresentationPolicyEntry {
   policy: PresentationPolicy;

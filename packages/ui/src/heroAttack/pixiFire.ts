@@ -221,8 +221,6 @@ export interface FirePalette {
 
 /** A mage's fire: a bright gold-white heart, orange, a clean red. */
 export const FIRE_PALETTE: Readonly<FirePalette> = Object.freeze({ core: 0xfff4de, hot: 0xffa640, mid: 0xff7417, deep: 0xd9230b, dark: 0x5a0a03, smoke: 0x2b1f1b });
-/** Rage: hotter reds, less yellow (the Enraged Strike). */
-export const RAGE_FIRE_PALETTE: Readonly<FirePalette> = Object.freeze({ core: 0xffe7b0, hot: 0xffa62b, mid: 0xff4d12, deep: 0xc8160a, dark: 0x4a0602, smoke: 0x2b1b16 });
 
 /** Where each ramp stop sits along a particle's cooling (0 = white-hot, 1 = cold). */
 const STOPS = [0, 0.16, 0.38, 0.64, 1] as const;

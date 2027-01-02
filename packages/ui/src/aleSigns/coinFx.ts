@@ -47,7 +47,6 @@ interface Cast { from: number; rate: number; c: CoinCast; hits: number[]; worth:
 interface Scene { stage: FireStage; signs: SignMesh }
 let scene: Scene | null = null, stop: (() => void) | null = null, clock = 0, scale = 1;
 const live: Cast[] = [];
-export const coinsLive = (): number => live.length;
 
 function build(): Scene {
   const stage = new FireStage(COIN_FUEL, 2600), signs = new SignMesh(COIN_RAMP);

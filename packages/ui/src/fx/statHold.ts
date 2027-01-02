@@ -147,10 +147,6 @@ export function subscribeStatHolds(fn: () => void): () => void {
   return () => { listeners.delete(fn); };
 }
 
-export function statHoldVersion(): number {
-  return version;
-}
-
 /**
  * Withhold `delta` of a unit's stats from the badge until something releases it (or it expires).
  *

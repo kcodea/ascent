@@ -7,7 +7,7 @@
  * team's place and fate, and picking a player shows their board alone until "Back to yours". Plus the pure record parser,
  * builder, fit and view helpers.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { ALL_CARDS } from '@game/content';
 import { HEROES, buildDuosHistory, duosBoardOfSide, duosBoardOfSnapshot, fitDuosHistory, parseDuosHistory, type DuosHistoryRecord } from '@game/sim';
@@ -86,7 +86,9 @@ const PUBLIC: DuosGameRow[] = [
 ];
 
 let ui: Mounted;
-const flush = async (): Promise<void> => { await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); }); };
+const flush = async (): Promise<void> => { await act(async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0)); }); };
+// The page and its nav are lazy chunks: load them once, so every test renders them on the first flush.
+beforeAll(async () => { await import('../partyHome/pages/RecentGamesPh'); await import('../partyHome/shell/PhPageChrome'); });
 const text = (sel: string): string[] => [...ui.container.querySelectorAll(sel)].map((n) => (n.textContent ?? '').trim());
 const click = (el: Element | null): void => { act(() => { (el as HTMLElement).click(); }); };
 
@@ -176,7 +178,7 @@ describe('Recent Games — the DUOS tab', () => {
     ui = mount(<RecentGames />);
     await flush();
   });
-  const tabs = (): HTMLButtonElement[] => [...ui.container.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  const tabs = (): HTMLButtonElement[] => [...ui.container.querySelectorAll<HTMLButtonElement>('.rgp [role="tab"]')];
 
   it('reads only when picked; with no public feed on the backend, quietly your own games (no Everyone / Mine switch)', async () => {
     expect(fetchMyDuosGames).not.toHaveBeenCalled();
@@ -185,74 +187,70 @@ describe('Recent Games — the DUOS tab', () => {
     await flush();
     expect(fetchRecentDuosGames).toHaveBeenCalled();
     expect(fetchMyDuosGames).toHaveBeenCalledWith(ME);
-    expect(ui.container.querySelector('.lbempty')).toBeNull(); // never an error
-    expect(ui.container.querySelector('.rg-duos-scope')).toBeNull();
-    expect(ui.container.querySelector('.lbsub')?.textContent).toBe('Your last 50 Duos games');
-    expect(text('.gs-item .gs-place')).toEqual(['2nd', '2nd']);
+    expect(ui.container.querySelector('.phk-empty')).toBeNull(); // never an error
+    expect(ui.container.querySelector('.rgp-duos-scope')).toBeNull();
+    expect(text('.rgp-strip .phk-statlbl')[0]).toBe('Games, yours');
+    expect(text('.rgp-item .rgp-ord')).toEqual(['2nd', '2nd']);
     // 2nd of 4 is a good finish (green), 2nd of 2 the loss (red).
-    expect([...ui.container.querySelectorAll('.gs-item')].map((n) => n.className.match(/gc-(\w+)/)![1])).toEqual(['top4', 'lost']);
-    expect(text('.gs-item .gs-title')).toEqual(['CITRUS', 'You and Ivy']);
-    expect(text('.gs-item .gs-sub')[0]).toBe('You and Lemon');
-    expect(text('.gs-item .gs-delta')).toEqual(['+11']);
-    expect(ui.container.querySelectorAll('.gs-item .gamerank')).toHaveLength(1);
+    expect([...ui.container.querySelectorAll('.rgp-item')].map((n) => n.className.match(/ b-(\w+)/)![1])).toEqual(['top4', 'lost']);
+    expect(text('.rgp-item .phk-rowtitle')).toEqual(['CITRUS', 'You and Ivy']);
+    expect(text('.rgp-item .phk-rowsub')[0]).toBe('You and Lemon');
     // The hero filter lists the heroes you and your teammates played.
-    expect(ui.container.querySelector('.rg-filters')).not.toBeNull();
+    expect(ui.container.querySelector('.rgp-filters')).not.toBeNull();
   });
 
   it('the detail card: both boards, the lobby by team, and a picked player\'s board alone', async () => {
     click(tabs()[2]!);
     await flush();
-    const card = (): Element => ui.container.querySelector('.gs-detail .dh-card')!;
+    const card = (): Element => ui.container.querySelector('.rgp-detail')!;
     // THE SAME DETAIL AS THE PARTY HOME (round 3): the team line (medallion, "Name · Hero"), Place and Rank as the first
     // pills, one "Team" row, and each board its own seat card with a medallion.
     expect(card().querySelector('.lb-row-record')).toBeNull();
-    expect(text('.gs-detail .gc-sub .rgp-matename')).toEqual(['You', 'Lemon']);
-    expect(text('.gs-detail .gc-sub .rgp-matehero')).toEqual([HEROES[0]!.name, HEROES[1]!.name]);
-    expect(card().querySelectorAll('.gc-sub img.rgp-medal')).toHaveLength(2);
+    expect(text('.rgp-detail .rgp-duosline .rgp-matename')).toEqual(['You', 'Lemon']);
+    expect(text('.rgp-detail .rgp-duosline .rgp-matehero')).toEqual([HEROES[0]!.name, HEROES[1]!.name]);
+    expect(card().querySelectorAll('.rgp-duosline img.rgp-medal')).toHaveLength(2);
     expect(card().querySelector('.lp-showing-v')?.textContent).toBe('Team');
     expect(card().querySelector('.dh-boards.dh-seats')).not.toBeNull();
     expect(card().querySelectorAll('.dh-seats .dh-board-l img.rgp-medal')).toHaveLength(2);
-    expect(card().classList.contains('ph-tokens')).toBe(true);
-    expect(text('.gs-detail .dh-board-who')).toEqual(['You', 'Lemon']);
+    expect(text('.rgp-detail .dh-board-who')).toEqual(['You', 'Lemon']);
     expect(card().querySelectorAll('.dh-board')[0]!.querySelectorAll('.cv2-tile:not(.empty)')).toHaveLength(5);
     expect(card().querySelectorAll('.dh-board')[1]!.querySelectorAll('.cv2-tile:not(.empty)')).toHaveLength(3);
-    expect(text('.gs-detail .dh-team-head .lp-chip-place')).toEqual(['1st', '2nd', '3rd', '4th']);
-    expect(text('.gs-detail .dh-team-head .lp-tile-out')).toEqual(['Winner', 'Out on Round 9', 'Out on Round 7', 'Out on Round 5']);
-    expect(text('.gs-detail .dh-team-name')).toEqual(['Goats', 'CITRUS (your team)', 'Cy and Di', 'Ed and Flo']);
+    expect(text('.rgp-detail .dh-team-head .lp-chip-place')).toEqual(['1st', '2nd', '3rd', '4th']);
+    expect(text('.rgp-detail .dh-team-head .lp-tile-out')).toEqual(['Winner', 'Out on Round 9', 'Out on Round 7', 'Out on Round 5']);
+    expect(text('.rgp-detail .dh-team-name')).toEqual(['Goats', 'CITRUS (your team)', 'Cy and Di', 'Ed and Flo']);
     // THE STATS ROW ABOVE THE BOARDS, in the Ranked page's order where they overlap (R-DUOS-GAME-TEAM-BOARDS-01).
-    expect(text('.gs-detail .lb-fact-l')).toEqual(['Place', 'Rank', 'Played', 'Length', 'Rounds', 'Mode', 'Points']);
-    expect(text('.gs-detail .lb-fact-v')).toEqual(['2nd of 4', rankLabel(4), playedAtText(ROWS[0]!.completedAt), '21 min', '9', 'Ranked Duos', '+11']);
-    const stats = card().querySelector('.dh-stats')!;
+    expect(text('.rgp-detail .rgp-facts .phk-statlbl')).toEqual(['Place', 'Rank', 'Played', 'Length', 'Rounds', 'Mode', 'Points']);
+    expect(text('.rgp-detail .rgp-facts .phk-statval')).toEqual(['2nd of 4', rankLabel(4), playedAtText(ROWS[0]!.completedAt), '21 min', '9', 'Ranked Duos', '+11']);
+    const stats = card().querySelector('.rgp-facts')!;
     expect(stats.compareDocumentPosition(card().querySelector('.dh-boards')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(card().querySelector('.gc-meta .lb-facts')).toBeNull();
     // Pick Ann (team Goats): BOTH of Goats' boards, their card lit, then Back to yours.
     const ann = [...card().querySelectorAll('.dh-tile')].find((b) => b.textContent?.includes('Ann'))!;
     click(ann);
-    expect(text('.gs-detail .dh-board-who')).toEqual(['Ann', 'Bob']);
+    expect(text('.rgp-detail .dh-board-who')).toEqual(['Ann', 'Bob']);
     expect(card().querySelector('.lp-showing-l')?.textContent).toBe('Showing');
     expect(card().querySelector('.lp-showing-v')?.textContent).toBe('Goats, winner');
-    expect(text('.gs-detail .dh-team.on .dh-team-name')).toEqual(['Goats']);
-    expect(text('.gs-detail .lb-fact-v')).toEqual(['1st of 4', playedAtText(ROWS[0]!.completedAt), '21 min', '9', 'Ranked Duos']);
+    expect(text('.rgp-detail .dh-team.on .dh-team-name')).toEqual(['Goats']);
+    expect(text('.rgp-detail .rgp-facts .phk-statval')).toEqual(['1st of 4', playedAtText(ROWS[0]!.completedAt), '21 min', '9', 'Ranked Duos']);
     click(card().querySelector('.lp-back'));
-    expect(text('.gs-detail .dh-board-who')).toEqual(['You', 'Lemon']);
-    expect(text('.gs-detail .dh-team.on .dh-team-name')).toEqual(['CITRUS (your team)']);
+    expect(text('.rgp-detail .dh-board-who')).toEqual(['You', 'Lemon']);
+    expect(text('.rgp-detail .dh-team.on .dh-team-name')).toEqual(['CITRUS (your team)']);
     // The Versus Duos game: 2 teams, no rank, no points.
-    click(ui.container.querySelectorAll('.gs-item')[1]!);
-    expect(text('.gs-detail .lb-fact-v')).toEqual(['2nd of 2', playedAtText(ROWS[1]!.completedAt), '12 min', '6', 'Versus Duos']);
-    expect(text('.gs-detail .dh-board-who')).toEqual(['You', 'Ivy']);
+    click(ui.container.querySelectorAll('.phk-selitem')[1]!);
+    expect(text('.rgp-detail .rgp-facts .phk-statval')).toEqual(['2nd of 2', playedAtText(ROWS[1]!.completedAt), '12 min', '6', 'Versus Duos']);
+    expect(text('.rgp-detail .dh-board-who')).toEqual(['You', 'Ivy']);
   });
 
   it('no games yet: a designed empty state', async () => {
     fetchMyDuosGames.mockResolvedValue([]);
     click(tabs()[2]!);
     await flush();
-    expect(ui.container.querySelector('.lbempty')?.textContent).toContain('No Duos games yet');
+    expect(ui.container.querySelector('.phk-empty')?.textContent).toContain('No Duos games yet');
   });
 });
 
 describe('Recent Games — the DUOS tab, everyone\'s Ranked Duos games (R-DUOS-RECENT-FEED-01)', () => {
-  const tabs = (): HTMLButtonElement[] => [...ui.container.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-  const scopeBtn = (label: string): HTMLButtonElement => [...ui.container.querySelectorAll<HTMLButtonElement>('.rg-duos-scope button')].find((b) => b.textContent === label)!;
+  const tabs = (): HTMLButtonElement[] => [...ui.container.querySelectorAll<HTMLButtonElement>('.rgp [role="tab"]')];
+  const scopeBtn = (label: string): HTMLButtonElement => [...ui.container.querySelectorAll<HTMLButtonElement>('.rgp-duos-scope button')].find((b) => b.textContent === label)!;
   beforeEach(async () => {
     fetchRecentDuosGames.mockResolvedValue(PUBLIC);
     useGame.setState({ showRecentGames: true });
@@ -264,29 +262,27 @@ describe('Recent Games — the DUOS tab, everyone\'s Ranked Duos games (R-DUOS-R
 
   it('lists other players\' games, each from its live team\'s side', () => {
     expect(fetchMyDuosGames).not.toHaveBeenCalled(); // the public feed answered: no personal read
-    expect(ui.container.querySelector('.lbsub')?.textContent).toBe('The last 200 Ranked Duos games across every player');
     // The Ranked tab's summary bar, on the Duos table's scale.
-    expect(text('.rg-summary .rg-sum-stat .rg-sum-l')).toEqual(['Games', 'Avg placement', 'Top 2', 'Wins']);
-    expect(text('.rg-summary .rg-sum-stat .rg-sum-v')).toEqual(['2', '2.0', '50%', '0']);
-    expect(text('.rg-summary .rg-ax')).toEqual(['1st', '2nd', '4th']);
-    expect(ui.container.querySelectorAll('.rg-summary .rg-pt')).toHaveLength(2);
-    expect(ui.container.querySelector('.rg-filterbar .rg-duos-scope + .rg-filters')).not.toBeNull(); // the switch beside the hero filter
-    expect(text('.gs-item .gs-title')).toEqual(['IonLime and iamsam', 'CITRUS']);
-    expect(text('.gs-item .gs-place')).toEqual(['2nd', '2nd']);
-    expect(text('.gs-item .gs-delta')).toEqual(['+11', '+11']);
-    // BOTH HEROES (owner 2026-12-03): each row's portrait and the card's hero show the two teammates' heroes, first player first.
-    const alts = (sel: string): string[] => [...ui.container.querySelectorAll(`${sel} .dh-pairframes .heroimg`)].map((i) => i.getAttribute('alt') ?? '');
-    expect(alts('.gs-item:first-child')).toEqual([HEROES[4]!.name, HEROES[5]!.name]);
-    expect(alts('.gs-detail .gc-hero')).toEqual([HEROES[4]!.name, HEROES[5]!.name]);
+    expect(text('.rgp-strip .phk-statlbl')).toEqual(['Games, all teams', 'Avg place', 'Top 2', 'Wins']);
+    expect(text('.rgp-strip .phk-statval')).toEqual(['2', '2.0', '50%', '0']);
+    expect(text('.rgp-strip .rgp-sp-ax b')).toEqual(['1st', '2nd', '4th']);
+    expect(ui.container.querySelectorAll('.rgp-strip .rgp-gem')).toHaveLength(2);
+    expect(ui.container.querySelector('.rgp-duosactions .rgp-duos-scope + .rgp-filters')).not.toBeNull(); // the switch beside the hero filter
+    expect(text('.rgp-item .phk-rowtitle')).toEqual(['IonLime and iamsam', 'CITRUS']);
+    expect(text('.rgp-item .rgp-ord')).toEqual(['2nd', '2nd']);
+    // BOTH HEROES (owner 2026-12-03): each row and the open game show the two teammates' heroes' art, split.
+    expect(ui.container.querySelectorAll('.phk-selitem:first-child .rgp-pairart img')).toHaveLength(2);
+    expect(ui.container.querySelectorAll('.rgp-banner .rgp-pairart img')).toHaveLength(2);
+    expect(text('.rgp-detail .rgp-duosline .rgp-matehero')).toEqual([HEROES[4]!.name, HEROES[5]!.name]);
     // The detail card names their players where it would say "You".
-    expect(text('.gs-detail .dh-board-who')).toEqual(['IonLime', 'iamsam']);
-    expect(ui.container.querySelector('.gs-detail .lp-showing-v')?.textContent).toBe('Team');
-    expect(text('.gs-detail .gc-sub .rgp-matename')).toEqual(['IonLime', 'iamsam']);
-    expect(text('.gs-detail .dh-team-name').join('|')).not.toContain('your team');
-    expect(text('.gs-detail .dh-tile .lp-chip-name')).not.toContain('You');
+    expect(text('.rgp-detail .dh-board-who')).toEqual(['IonLime', 'iamsam']);
+    expect(ui.container.querySelector('.rgp-detail .lp-showing-v')?.textContent).toBe('Team');
+    expect(text('.rgp-detail .rgp-duosline .rgp-matename')).toEqual(['IonLime', 'iamsam']);
+    expect(text('.rgp-detail .dh-team-name').join('|')).not.toContain('your team');
+    expect(text('.rgp-detail .dh-tile .lp-chip-name')).not.toContain('You');
     // Your own game in the feed still reads as yours.
-    click(ui.container.querySelectorAll('.gs-item')[1]!);
-    expect(text('.gs-detail .dh-board-who')).toEqual(['You', 'Lemon']);
+    click(ui.container.querySelectorAll('.phk-selitem')[1]!);
+    expect(text('.rgp-detail .dh-board-who')).toEqual(['You', 'Lemon']);
   });
 
   it('Mine brings back your own Duos games, Versus Duos included; Everyone goes back', async () => {
@@ -295,11 +291,11 @@ describe('Recent Games — the DUOS tab, everyone\'s Ranked Duos games (R-DUOS-R
     await flush();
     expect(fetchMyDuosGames).toHaveBeenCalledWith(ME);
     expect(scopeBtn('Mine').getAttribute('aria-pressed')).toBe('true');
-    expect(ui.container.querySelector('.lbsub')?.textContent).toBe('Your last 50 Duos games');
-    expect(text('.gs-item .gs-title')).toEqual(['CITRUS', 'You and Ivy']);
+    expect(text('.rgp-strip .phk-statlbl')[0]).toBe('Games, yours');
+    expect(text('.rgp-item .phk-rowtitle')).toEqual(['CITRUS', 'You and Ivy']);
     click(scopeBtn('Everyone'));
     await flush();
-    expect(text('.gs-item .gs-title')).toEqual(['IonLime and iamsam', 'CITRUS']);
+    expect(text('.rgp-item .phk-rowtitle')).toEqual(['IonLime and iamsam', 'CITRUS']);
   });
 
   it('an empty public feed says so', async () => {
@@ -312,6 +308,6 @@ describe('Recent Games — the DUOS tab, everyone\'s Ranked Duos games (R-DUOS-R
     await flush();
     click(tabs()[2]!);
     await flush();
-    expect(ui.container.querySelector('.lbempty')?.textContent).toContain('No Ranked Duos games yet');
+    expect(ui.container.querySelector('.phk-empty')?.textContent).toContain('No Ranked Duos games yet');
   });
 });

@@ -79,7 +79,6 @@ const RING_PX = 160 * 0.8; // the ring texture's circle is 0.8 of its box
 const PILLAR_W = 64, PILLAR_H = 256;
 
 type Ease = (u: number) => number;
-const lin: Ease = (u) => clamp01(u);
 const easeInQuad: Ease = (u) => { const t = clamp01(u); return t * t; };
 
 /**
@@ -640,7 +639,7 @@ export class HeroHolyScene {
 
   /** Radiant cracks drawn out from a point on the flat board (a deep-gold line with a gold light over it). */
   private cracksAt(x: number, y: number, n: number, reach: number): void {
-    const c = this.colors, L = this.look, S = this.scale;
+    const c = this.colors, S = this.scale;
     for (let i = 0; i < n; i++) {
       const th = (i / Math.max(1, n)) * Math.PI * 2 + (this.rnd() - 0.5) * 0.5;
       const len = (reach * (0.6 + this.rnd() * 0.5)) / 128 / S;
@@ -725,7 +724,7 @@ export class HeroHolyScene {
 
   /** The consecration gathers under the struck hero: its circle snaps in and brightens, light is drawn in. */
   gather(foot: Pt, r: number, durMs: number): void {
-    const c = this.colors, L = this.look, S = this.scale;
+    const c = this.colors, S = this.scale;
     const sz = (r * 2.7) / SIGIL_PX / S;
     this.hold('ground', this.tex.hsigil, c.deep, foot.x, foot.y, 'foe', { a: 0.7, g0: sz * 0.45, g1: sz, gMs: durMs, back: true, tilt: 1, spin: -0.0012, inMs: 60 });
     this.hold('under', this.tex.hsigil, c.gold, foot.x, foot.y, 'foe', { a: 1, g0: sz * 0.45, g1: sz, gMs: durMs, back: true, tilt: 1, spin: -0.0012, inMs: 60, pulse: 0.15 });
@@ -1122,7 +1121,7 @@ export class HeroHolyScene {
 
   /** The front passes a rune: it pops onto the ground and stays (some with a small pillar and a flare). */
   private stampRune(rn: HolyRune, width: number): void {
-    const c = this.colors, L = this.look, S = this.scale;
+    const c = this.colors, S = this.scale;
     const g = this.tex.glyphs[rn.kind % this.tex.glyphs.length]!;
     const gs = (width * 0.62) / 48 / S;
     this.hold('ground', g, c.deep, rn.at.x, rn.at.y, 'ground', { a: 0.75, g0: gs * 2, g1: gs, gMs: 220, back: true, tilt: 1, rot: rn.rot, inMs: 40 });

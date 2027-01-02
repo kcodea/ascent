@@ -13,6 +13,7 @@
 import { moveOn } from './cardMoves';
 import { cardCentre, frameBox, levelBox } from './shardStream/cardCut';
 import { followSlot } from './slotFollow';
+import { landingSpotOf } from './landingSpot';
 import { LIVE_DRAG } from './liveDrag';
 import { toScreen, xToScreen, yToScreen } from './stage';
 
@@ -125,6 +126,10 @@ export class CardFollow {
   moving = false;
   /** It has left the board: `now` is where it was last. */
   gone = false;
+  /** It was picked up a moment after it was played: `now` stays on the spot where it came down (`landingSpot.ts`). */
+  planted = false;
+  /** Set it for a look the card WEARS: it goes wherever the card goes, also then. */
+  worn = false;
   private readonly chain: Node[] = [];
   private readonly mine = new Set<Animation>();
   private readonly slot: (() => number) | null;
@@ -132,6 +137,8 @@ export class CardFollow {
   private readonly unit: HTMLElement;
   /** From the middle of its box to the middle of its frame (CSS px). */
   private vx = 0; private vy = 0;
+  /** The same, for a look that sits on another point of the card. */
+  get mid(): { x: number; y: number } { return { x: this.vx, y: this.vy }; }
   private kids = 0; private nth = 0; private left = 0;
   private drag: HTMLElement | null = null;
 
@@ -172,9 +179,15 @@ export class CardFollow {
   /** Bring `now` up to this frame. */
   update(): this {
     const { now, unit, card } = this;
-    if (this.gone) return this;
+    if (this.gone || this.planted) return this;
     if (!card.isConnected || (unit.classList.contains('unit') && !unit.isConnected)) { this.gone = true; return this; }
-    if (card.classList.contains('dragsrc')) { this.dragged(); return this; }
+    if (card.classList.contains('dragsrc')) {
+      const spot = this.worn ? null : landingSpotOf(card.dataset.uid);
+      if (!spot) { this.dragged(); return this; }
+      this.planted = true; this.moving = false;
+      now.x = spot.fx; now.y = spot.fy; now.s = 1; now.tilt = 0;
+      return this;
+    }
     if (this.row && !this.slot) this.reseat();
     const k = toScreen(1) || 1;
     P.x = this.vx; P.y = this.vy; P.a = P.d = 1; P.b = P.c = 0;

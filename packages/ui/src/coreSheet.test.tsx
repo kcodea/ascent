@@ -2,7 +2,7 @@
 /** THE CORE'S WORDS (R-CORE-SHEET-01): its End of Turn and Awakening on the card, each Shard's gift on its socket, and the Compendium's Shards while Nexus is played. */
 import { describe, expect, it } from 'vitest';
 import { act } from 'react';
-import { CORE_AWAKENINGS, CORE_SHARDS } from '@game/content';
+import { CORE_AWAKENINGS, CORE_BOOK_CARDS, CORE_SHARDS } from '@game/content';
 import { createRun } from '@game/sim';
 import type { CoreState } from '@game/core';
 import { liveCardText } from './instView';
@@ -12,7 +12,7 @@ import { Card } from './Card';
 import { Unit } from './Unit';
 import type { UnitFrame } from './useCombatReplay';
 import { KeywordDefs } from './KeywordDefs';
-import { MinionBook } from './MinionBook';
+import { PhCompendium } from './partyHome/pages/PhCompendium';
 import { mount } from './renderedText.mount';
 import { quickTabs } from './quickBook/quickBookModel';
 import { QuickBook } from './quickBook/QuickBook';
@@ -83,15 +83,15 @@ describe('the Compendium', () => {
   const open = (hero: string): string[] => {
     const prev = { run: useGame.getState().run, showTitle: useGame.getState().showTitle };
     useGame.setState({ run: createRun(7, hero), showTitle: false });
-    const m = mount(<MinionBook />);
+    const m = mount(<PhCompendium />);
     const tab = m.container.querySelector<HTMLElement>('.book-rail .book-cat[aria-label="Shards"]');
     act(() => { tab?.click(); });
     const names = tab ? [...m.container.querySelectorAll('.book-grid .book-cell .cn')].map((n) => n.textContent ?? '') : [];
     m.unmount(); useGame.setState(prev);
     return names;
   };
-  it('lists every Shard while Nexus is played, and has no such tab for anyone else', () => {
-    expect(open('nexus').sort()).toEqual(CORE_SHARDS.map((x) => x.name).sort());
+  it('lists every Shard and her two spells while Nexus is played, and has no such tab for anyone else', () => {
+    expect(open('nexus').sort()).toEqual(CORE_BOOK_CARDS.map((x) => x.name).sort());
     expect(open('tobin')).toEqual([]);
   });
   it('so does the one that opens during a run', () => {

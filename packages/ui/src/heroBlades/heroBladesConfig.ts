@@ -368,10 +368,8 @@ export function heroBladesConfigJson(c: HeroBladesConfig = cfg): string {
 
 export const HERO_BLADES_SPEEDS = [1, 0.5, 0.25] as const;
 export type HeroBladesSpeed = (typeof HERO_BLADES_SPEEDS)[number];
-let speed: HeroBladesSpeed = 1;
-/** The tuner's slow motion. Always 1 in production. */
-export function heroBladesPreviewSpeed(): HeroBladesSpeed { return import.meta.env.DEV ? speed : 1; }
-export function setHeroBladesPreviewSpeed(s: HeroBladesSpeed): void { speed = s; }
+/** The preview speed. Nothing sets it any more, so it is always 1. */
+export function heroBladesPreviewSpeed(): HeroBladesSpeed { return 1; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

@@ -11,7 +11,6 @@ import { mount, type Mounted } from '../renderedText.mount';
 import { touchUi } from '../touchUi';
 import { HeroSelect } from '../HeroSelect';
 import { useGame } from '../store';
-import { setPartyHome } from '../partyHome/partyHomeFlag';
 import { setHeroShowcase } from './heroShowcaseFlag';
 import { heroSelectEyebrow } from './heroSelectEyebrow';
 import { pageFitZoom } from './HeroSelectPhSkin';
@@ -23,23 +22,15 @@ const here = (f: string): string => readFileSync(fileURLToPath(new URL(f, import
 let ui: Mounted | null = null;
 // THE BANNER LAYOUT: what the touch UI (phones) still shows, and a DEV client with the showcase turned off.
 beforeEach(() => { act(() => { setHeroShowcase(false); }); });
-afterEach(() => { ui?.unmount(); ui = null; act(() => { setPartyHome(false); setHeroShowcase(true); }); });
+afterEach(() => { ui?.unmount(); ui = null; act(() => { setHeroShowcase(true); }); });
 
 const open = (on: boolean, pendingMode: 'gauntlet' | 'ascent' | 'practice' = 'ascent'): HTMLElement => {
-  act(() => { setPartyHome(on); useGame.setState({ pendingMode, heroChoices: ['aster', 'warden', 'soren'], heroReroll: null, rankedEntry: null }); });
+  act(() => { useGame.setState({ pendingMode, heroChoices: ['aster', 'warden', 'soren'], heroReroll: null, rankedEntry: null }); });
   ui = mount(<HeroSelect />);
   return ui.container;
 };
 
 describe('Hero Select, party home look', () => {
-  it('switch off: the shipped screen, unchanged', () => {
-    const el = open(false);
-    expect(el.querySelector('.heroselect')!.classList.contains('phhs')).toBe(false);
-    expect(el.querySelector('.hsback')!.textContent).toBe('← Main Menu');
-    expect(el.querySelector('.hs-eyebrow')).toBeNull();
-    expect(el.querySelector('.hcrod, .hcfoot')).toBeNull();
-  });
-
   it('switch on: banners, a Back pill, the mode line; the same three heroes and the same title', () => {
     const el = open(true);
     const root = el.querySelector('.heroselect')!;
@@ -79,7 +70,7 @@ describe('Hero Select, party home look', () => {
 
 describe('round 6', () => {
   const offer = (ids: string[]): HTMLElement => {
-    act(() => { setPartyHome(true); useGame.setState({ pendingMode: 'ascent', heroChoices: ids, heroReroll: null, rankedEntry: null }); });
+    act(() => { useGame.setState({ pendingMode: 'ascent', heroChoices: ids, heroReroll: null, rankedEntry: null }); });
     ui = mount(<HeroSelect />);
     return ui.container;
   };
@@ -93,7 +84,7 @@ describe('round 6', () => {
     for (const d of same) { expect(d.textContent).toBe(''); expect(d.className).toBe('hcdiff hcdiff-out'); }
   });
   it("R-DUOS-HEROSELECT-TITLE-01: a watched screen may carry its own heading (the Duos teammate's choices); mine keeps Select Your Hero", () => {
-    act(() => { setPartyHome(true); useGame.setState({ pendingMode: 'ascent', heroChoices: null, heroReroll: null, rankedEntry: null }); });
+    act(() => { useGame.setState({ pendingMode: 'ascent', heroChoices: null, heroReroll: null, rankedEntry: null }); });
     const frame = { offer: ['indy', 'warden', 'soren'], picked: null, reroll: null, canReroll: false, mode: 'versus' as const };
     ui = mount(<HeroSelect watch={{ frame, fx: false, clock: 'none', title: "Your Teammate's Heroes" }} />);
     expect(ui.container.querySelector('.hsprompt')!.textContent).toBe("Your Teammate's Heroes");

@@ -56,7 +56,7 @@ describe('watcherPulseUids', () => {
     expect(watcherPulseUids({ start: 0, end: 2 }, events, 'ATK')).toEqual([]);
   });
 
-  it('a watcher whose own effect tells the beat (Tankerchief, R-TANKERCHIEF-GOLD-01) gets no stock pulse', () => {
+  it('a watcher whose own effect tells the beat (Tankerchief, R-TANKERCHIEF-FORGE-01) gets no stock pulse', () => {
     const events = [
       { type: 'attack', attacker: 'ATK', defender: 'DEF' },
       { type: 'buff', target: 'TNK', source: 'TNK', attack: 1, health: 4 },

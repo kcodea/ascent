@@ -131,8 +131,6 @@ export function headerStrengthFacts(record: MatchDetails | null | undefined): { 
   ];
 }
 
-/** Shown where a stored match has no details (recorded before this feature, or never uploaded). */
-export const NO_DETAILS_TEXT = 'Details weren’t recorded for this match.';
 
 /** The seat the scoreboard opens on: whoever knocked you out, else the highest-placed OTHER seat (your own board
  *  is already on the screen beside it), else the top row. */

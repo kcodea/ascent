@@ -1,5 +1,5 @@
 /**
- * THE PARTY HOME's IN-PLACE MODE OPTIONS (prototype, owner 2026-11-02: "build this screen into the new ui flow as well, it
+ * THE PARTY HOME's IN-PLACE MODE OPTIONS (owner 2026-11-02: "build this screen into the new ui flow as well, it
  * all needs to flow beautifully and seamlessly"). A mode with options shows them in ONE panel beside the party's cards,
  * never on a separate page; START reads them. Every option and rule of the old screens is kept:
  *  - PRACTICE (PracticeOptions.tsx): Sandbox | God Mode, then Locations (DEV), Heroes, Health, Time (the hint reads the run's

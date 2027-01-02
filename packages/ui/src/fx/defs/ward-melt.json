@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "ward-melt",
+  "duration": 300,
+  "layers": [
+    {
+      "primitive": "wardSnap",
+      "name": "the glass turns to light",
+      "anchor": "target",
+      "at": 0,
+      "params": {
+        "mode": "melt",
+        "resilient": false
+      }
+    }
+  ]
+}

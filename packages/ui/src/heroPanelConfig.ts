@@ -64,26 +64,6 @@ export const HPN_RANGES: Record<keyof HeroPanelConfig, [number, number, number]>
   resolveX: [-200, 200, 1], resolveY: [-200, 200, 1], resolveScale: [0.4, 2.5, 0.01],
 };
 
-/** One-line definitions, shown as a hover tooltip on each slider's name in the DEV tuner. */
-export const HPN_DESC: Record<keyof HeroPanelConfig, string> = {
-  panelX: 'Whole panel — horizontal offset (stage px × scale) from its bottom-left corner anchor.',
-  panelY: 'Whole panel — vertical offset. Positive = down.',
-  panelScale: 'Whole panel — overall size (×), scaling about the bottom-left anchor.',
-  panelSize: 'Portrait circle — size (design px; width and height together, so it stays round). 0 = the snug default.',
-  portraitX: 'Hero portrait — horizontal nudge (design px).',
-  portraitY: 'Hero portrait — vertical nudge (design px).',
-  portraitScale: 'Hero portrait — size (×). The hero-name pill rides this too (it lives on the frame).',
-  playerNameX: 'Player-name pill — horizontal nudge (design px).',
-  playerNameY: 'Player-name pill — vertical nudge (design px).',
-  playerNameScale: 'Player-name pill — size (×).',
-  heroNameX: 'Hero-name pill — horizontal nudge (design px).',
-  heroNameY: 'Hero-name pill — vertical nudge (design px).',
-  heroNameScale: 'Hero-name pill — size (×).',
-  resolveX: 'Health box — horizontal nudge (design px).',
-  resolveY: 'Health box — vertical nudge (design px).',
-  resolveScale: 'Health box — size (×).',
-};
-
 /** The shipped values, exported so the tuner can mark which controls you have moved away from them. */
 export { DEFAULTS as HEROPANEL_DEFAULTS };
 

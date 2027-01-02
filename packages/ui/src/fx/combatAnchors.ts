@@ -1,4 +1,5 @@
 import type { FxAnchors } from './anchors';
+import { giverRect, standingRect } from '../landingSpot';
 import { anchorsFromRects, type RectLike } from './boardAnchors';
 
 /**
@@ -82,7 +83,9 @@ export function combatAnchorsFromRects(rects: CombatRects): FxAnchors | null {
 export function anchorsForUnits(sourceUid: string | null, targetUid: string | null): FxAnchors | null {
   if (typeof document === 'undefined' || typeof window === 'undefined') return null;
   const sourceEl = sourceUid === null ? null : document.querySelector(unitSelector(sourceUid));
-  if (sourceUid !== null && sourceEl === null) return null;
+  // A giver sold a moment ago still sends its effect, from where it stood (R-FX-SOLD-PLAYS-ON-01).
+  const sourceRect = sourceUid === null ? null : giverRect(sourceUid, sourceEl);
+  if (sourceUid !== null && sourceRect === null) return null;
   const targetEl = targetUid === null ? null : document.querySelector(unitSelector(targetUid));
   if (targetUid !== null && targetEl === null) return null;
   // The SOURCE's own row (not a fixed warband/tavern selector): in combat the source may be on either side,
@@ -90,8 +93,8 @@ export function anchorsForUnits(sourceUid: string | null, targetUid: string | nu
   // a sourceless moment, which is the row that end folded onto.
   const rowEl = (sourceEl ?? targetEl)?.closest('.row') ?? null;
   return combatAnchorsFromRects({
-    source: sourceEl?.getBoundingClientRect() ?? null,
-    target: targetEl?.getBoundingClientRect() ?? null,
+    source: sourceRect,
+    target: targetEl && standingRect(targetEl),
     row: rowEl?.getBoundingClientRect() ?? null,
     viewport: { w: window.innerWidth, h: window.innerHeight },
   });

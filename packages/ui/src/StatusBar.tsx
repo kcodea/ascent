@@ -1,3 +1,4 @@
+import { ancientPairingHeroId } from '@game/sim';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useAncientProcFx } from './ancientProcFx';
 import { ANCIENT_PROC_KEY } from './choreo/triggerCounts';
@@ -26,7 +27,6 @@ import { playedThisTurnFor } from '@game/sim';
 import { useEquipRailHover } from './equipRailHover';
 import { equipRepeatTribe } from './cardText'; // Treat Bag's live repeat count
 import { CARD_INDEX, EQUIPMENT_INDEX } from '@game/content';
-import type { Keyword } from '@game/core';
 import { equipmentArtFor } from './art';
 import { heroPowerArt, questArt, runeArt } from './art';
 import { heroPortrait, useRunSkins } from './skins/skins';
@@ -414,11 +414,10 @@ export function StatusBar() {
    * minion … the first equip / going from 0→1 equipment, or when equipment is swapped in the slot."*
    *
    * So it keys on the Equipment ID CURRENTLY SHOWN, and nothing else. A second Alchemist Frank leaves that id
-   * unchanged and is silent — which lands in the same place as the equip cue's own gate (`holdsEquipment`),
-   * but for a different reason and by a different route: that one asks "did you acquire something?", this one
-   * asks "did the picture change?". They agree on a duplicate Frank and disagree elsewhere — swapping the rail
-   * to an Equipment you already held acquires nothing, yet the art changes, so the sheen plays and the equip
-   * burst does not. Keeping them separate is what makes both correct.
+   * unchanged, so there is no sweep, though the equip burst does play (R-FX-EQUIP-COPY-01: the copy adds a charge).
+   * The two ask different questions: the burst "did a minion equip something?", this one "did the picture change?".
+   * Swapping the rail to an Equipment you already held is the other way round: the sheen plays and the burst does
+   * not. Keeping them separate is what makes both correct.
    *
    * The Start-of-Turn rebuild is silent for the same reason: same id, same picture.
    *
@@ -803,6 +802,11 @@ export function StatusBar() {
     // EMERALD WARDEN × WAR (owner ask 2026-11-22): Vanguard names Waking Rift, so its hover shows the spell.
     : power.kind === 'vanguard' ? ancientVanguardSpellId(run)
     : undefined;
+  // THE CARDS IT NAMES (NamedCardsLayer): the quest or rune that owns the slot, else the power held now and its Ancient.
+  // A power whose hover already shows its card (the block below) keeps that one.
+  const heldPower = run.voidPowerIds?.[0] ?? run.adoptedPowerId ?? run.mimicPowerId ?? run.heroId;
+  const powerRefs = grantQuestDef ? `quest:${grantQuestDef.id}` : grantRuneDef ? `rune:${grantRuneDef.id}` : previewCardId ? undefined
+    : `hero:${heldPower}${run.ancientsEnabled && run.ancients?.picked ? ` ancient:${ancientPairingHeroId(run)}:${run.ancients.picked}` : ''}`;
   // A Ruby is a MINION token, so — unlike Hunch's spell — its preview needs real instance stats: the def's
   // base plus the run's LIVE ruby bonus (`rubyStatBonus`, the same value the shop's Ruby offer shows). A spell
   // carries no stats, so it stays 0/0. `instView` reads the stat footer AND the "+A/+H" grant text off these.
@@ -1199,6 +1203,7 @@ export function StatusBar() {
             still anchors to it. Clicking the frame does nothing — this button is the ONLY trigger. */}
         <div
           className={`heropanel${isPassive ? ' passive' : heroArmed ? ' armed' : canHero ? ' ready' : ''}${passiveReady ? ' ready' : ''}${gratitude === 'armed' ? ' gratitude-waiting' : ''}`}
+          data-refs={powerRefs} data-refs-mine=""
           data-hat={hat ? (hat.active ? 'active' : hat.capped ? 'capped' : 'counting') : undefined}
         >
           <div className="hpwrap">
@@ -1507,7 +1512,7 @@ export function StatusBar() {
           const payout2 = activePowerPayout(run, 1, ready2);
           const art2 = run.voidPowerIds?.[1] ? heroPowerArt(run.voidPowerIds[1]) : undefined;
           return (
-            <div className={`heropanel heropanel2${passive2 ? ' passive' : armed2 ? ' armed' : ready2 ? ' ready' : ''}${passiveReady2 ? ' ready' : ''}`}>
+            <div data-refs={`hero:${run.voidPowerIds?.[1] ?? ''}`} data-refs-mine="" className={`heropanel heropanel2${passive2 ? ' passive' : armed2 ? ' armed' : ready2 ? ' ready' : ''}${passiveReady2 ? ' ready' : ''}`}>
               {/* The SAME `.hpwrap` wrapper the main power uses — its absolutely-positioned pill / centre /
                   cost only pick up their styling under `.hpwrap`, so without it the second power's tracker
                   rendered as bare static text (owner bug 2026-08-25). Keeps the two powers 1:1. */}
@@ -1593,7 +1598,7 @@ export function StatusBar() {
           </div>
         )}
         {hasEquip && selectedEquip && selectedEquipDef && (
-          <div ref={equipSlotRef} className={`heropanel equipslot entering${equipArmed ? ' armed' : equipReady ? ' ready' : ''}${equipUses === 0 ? ' spent' : ''}`}>
+          <div ref={equipSlotRef} data-refs={`equip:${selectedEquipDef.id}${equipNext?.cardId ? ` card:${equipNext.cardId}` : ''}`} data-refs-mine="" className={`heropanel equipslot entering${equipArmed ? ' armed' : equipReady ? ' ready' : ''}${equipUses === 0 ? ' spent' : ''}`}>
             <div className="hpwrap" data-ping={PING_EQUIP}>
               {/* THE FRAME (owner art 2026-08-28: "add the equipment frame around the equipment"). A sibling
                   of the button rather than a background ON it: the button is a square box whose art is
@@ -1718,6 +1723,7 @@ export function StatusBar() {
                     <button
                       key={g.equipmentId}
                       type="button"
+                      data-refs={`equip:${g.equipmentId}`} data-refs-mine=""
                       className={`equiprailbtn${on ? ' on' : ''}`}
                       aria-pressed={on}
                       onPointerDown={(e) => {

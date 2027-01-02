@@ -41,7 +41,6 @@ let opening: Play | null = null;
 /** Each Imp's latest grin, to join while its face is up. */
 const faces = new Map<string, { play: Play; imp: Grinner }>();
 export const grinsLive = (): number => live.size;
-export const grinsPooled = (): number => pool.length;
 
 const mid = (r: RectLike): Pt => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 

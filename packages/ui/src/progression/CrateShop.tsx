@@ -77,7 +77,6 @@ import { focusReceipt, leftByCategory, oddsSlices, shopFocusCategories, type Odd
 import { ChestPicture } from './ChestPicture';
 import { playPickBurst, playToggleBurst, playToggleSound, TIER_PICK_SOUND } from './chestShopFx';
 import { AetherIcon } from './AetherIcon';
-import { publicArt } from '../phoneArt';
 import './collection.css';
 import './chestShop.css';
 
@@ -93,14 +92,12 @@ export interface CrateShopProps {
   onBack: () => void;
   /** The page's reduced-motion setting: no one-shots, nothing breathing (the states still read). */
   reducedMotion?: boolean;
-  /** The party home shell is on (DEV switch): the same shop, drawn in the shell's language (`ph/CrateShopPh.tsx`). */
-  ph?: boolean;
-  /** Under the shell: this visit came from the Collection page, so Esc steps back to it. Otherwise (the nav's Crates tab from
+  /** This visit came from the Collection page, so Esc steps back to it. Otherwise (the nav's Crates tab from
    *  another page) Esc is the shell's, which goes back to where you came from. */
   escToCollection?: boolean;
 }
 
-/** THE PARTY HOME SHELL's skin for this screen (DEV only, lazy: production never loads it). */
+/** What draws this screen; the state and the handlers are `useCrateShop`'s, below. */
 const CrateShopPh = lazy(() => import('./ph/CrateShopPh').then((m) => ({ default: m.CrateShopPh })));
 
 const EMPTY: readonly string[] = [];
@@ -250,93 +247,18 @@ export const OddsSeg = memo(function OddsSeg({ slice }: { slice: OddsSlice }): J
   );
 });
 
-/** Through `publicArt`: a phone loads the build's small copy of the frame art (phoneArt.ts). */
-const DIVIDER_SRC = publicArt('frames/name-divider.webp');
 
 /** Memoized: the Collection page re-renders on its own state; the shop's props are stable (`useCallback` handlers, the
  *  setState `onBusy`), so those renders skip this screen. */
 export const CrateShop = memo(function CrateShop(props: CrateShopProps): JSX.Element {
   const shop = useCrateShop(props);
-  if (props.ph && CrateShopPh) return <Suspense fallback={null}><CrateShopPh shop={shop} /></Suspense>;
-  const {
-    still, busy, back, balance, economy, tier, pickTier, cats, left, ticked, available, toggle, tierLabel, price, receipt, quote, slices, disabled, ariaLabel, label, spend, error,
-  } = shop;
-  return (
-    <section className={`cshop${still ? ' cshop-still' : ''}`} aria-label="Chest Shop">
-      <div className="cshop-page">
-        <div className="cshop-top">
-          <button type="button" className="cshop-gem cshop-back" disabled={busy} onClick={back}>◀ Collection</button>
-          <h2 className="cshop-title">Chest Shop</h2>
-          <span className="cshop-spacer" />
-          <div className="cshop-gem cshop-wallet" role="group" aria-label="Aether balance">
-            <AetherIcon className="cshop-wallet-gem" />{balance} <small>Aether</small>
-          </div>
-        </div>
-
-        <div className="cshop-sec-h">
-          <span>PICK A CHEST</span>
-          <img src={DIVIDER_SRC} alt="" aria-hidden="true" draggable={false} decoding="sync" />
-        </div>
-        <div className="cshop-chests" role="group" aria-label="Chest">
-          {CRATE_TIERS.map((t) => <ChestCard key={t} tier={t} price={economy.cratePrice[t]} on={tier === t} reduced={still} locked={busy} onPick={pickTier} />)}
-        </div>
-
-        <div className="cshop-lower">
-          <section className="cshop-panel cshop-focus" aria-label="Focus Chest">
-            <div className="cshop-panel-h"><span>FOCUS CHEST</span><em>The more categories you select, the cheaper the fee!</em></div>
-            <div className="cshop-cats" role="group" aria-label="Focus">
-              <div className="cshop-cat cshop-cat-head" aria-hidden="true"><span>CATEGORY</span><span>LEFT TO FIND</span></div>
-              {cats.map((c) => (
-                <FocusRow key={c} cat={c} left={left.get(c) ?? 0} on={ticked.has(c) && available.has(c)} soldOut={!available.has(c)} reduced={still} locked={busy} onToggle={toggle} />
-              ))}
-            </div>
-          </section>
-
-          <section className="cshop-panel cshop-checkout" aria-label="Your Chest">
-            <div className="cshop-panel-h"><span>YOUR CHEST</span></div>
-            <div className="cshop-receipt">
-              <div className="cshop-line"><span className="cshop-what">{tierLabel} Chest</span><span className="cshop-dots" /><Amount value={price} /></div>
-              {receipt && (
-                <>
-                  <div className="cshop-line cshop-fee"><span className="cshop-what">Focusing</span></div>
-                  <div className="cshop-subs">
-                    {receipt.rows.map((r, i) => (
-                      <div key={r.category} className="cshop-sub">
-                        <span className="cshop-what">{COSMETIC_CATEGORY_DEFS[r.category].label}</span><span className="cshop-dots" /><Amount value={r.amount} cost={i === 0} />
-                      </div>
-                    ))}
-                  </div>
-                  {receipt.noFocus && <div className="cshop-allnote">Everything ticked: no focus, so any category can drop, Announcers too.</div>}
-                </>
-              )}
-              <div className="cshop-line cshop-total"><span className="cshop-what">Total</span><span className="cshop-dots" /><Amount value={quote?.total ?? price} /></div>
-            </div>
-            <div className="cshop-odds">
-              <h4>ODDS</h4>
-              <div className="cshop-bars" role="group" aria-label="Odds">
-                {slices.map((s) => <OddsSeg key={s.rarity} slice={s} />)}
-              </div>
-            </div>
-            <div className="cshop-buywrap">
-              <button
-                type="button" className={`cshop-gem cshop-buy${busy ? ' pressed' : ''}`} disabled={disabled} aria-busy={busy || undefined}
-                aria-label={ariaLabel} onClick={() => { void spend(); }}
-              >
-                {label}
-              </button>
-              {error && <p className="cshop-err" role="alert">{error}</p>}
-            </div>
-          </section>
-        </div>
-      </div>
-    </section>
-  );
+  return <Suspense fallback={null}><CrateShopPh shop={shop} /></Suspense>;
 });
 
-/** Everything the Chest Shop knows and does, whichever skin draws it (today's screen, or the party home shell's). */
+/** Everything the Chest Shop knows and does (drawn by `ph/CrateShopPh.tsx`). */
 export type CrateShopState = ReturnType<typeof useCrateShop>;
 
-function useCrateShop({ guest, onGuest, onOpen, onBusy, onBack, reducedMotion, ph, escToCollection }: CrateShopProps) {
+function useCrateShop({ guest, onGuest, onOpen, onBusy, onBack, reducedMotion, escToCollection }: CrateShopProps) {
   const economy = useProgression((s) => s.economy);
   const balance = useProgression(aetherBalance);
   const catalogEpoch = useProgression((s) => s.catalogEpoch);
@@ -369,20 +291,20 @@ function useCrateShop({ guest, onGuest, onOpen, onBusy, onBack, reducedMotion, p
   // Inspect is open (Game's handler closes those), and for a press something earlier already handled.
   const backRef = useRef(onBack);
   backRef.current = onBack;
-  const shellRef = useRef({ ph, escToCollection });
-  shellRef.current = { ph, escToCollection };
+  const escRef = useRef(escToCollection);
+  escRef.current = escToCollection;
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      const shell = shellRef.current;
       if (busyRef.current) {
-        // Under the shell Esc would leave the page, and the reveal with it: a purchase in flight holds the key.
-        if (shell.ph) { e.preventDefault(); e.stopPropagation(); }
+        // Esc would leave the page, and the reveal with it: a purchase in flight holds the key.
+        e.preventDefault();
+        e.stopPropagation();
         return;
       }
       const st = useGame.getState();
       if (st.settingsOpen || st.showBook || st.inspect) return;
-      if (shell.ph && !shell.escToCollection) return;
+      if (!escRef.current) return;
       e.preventDefault();
       e.stopPropagation();
       backRef.current();

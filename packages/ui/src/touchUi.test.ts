@@ -155,9 +155,8 @@ describe('R-TOUCH-MENU-MEMORY-01: nothing hidden under an open menu holds a laye
   it('never hides the wipe or the ranked gate canvases', () => {
     for (const r of rules) expect(r.sel).not.toMatch(/wipefx|gatefx/);
   });
-  it('the title art under a mode page and the mode screen under the tutorial nudge stop painting', () => {
+  it('the title footer under the Ancients prompt stops painting', () => {
     expect(find('.titlescreen:has(> .modepick)')[0]?.body).toMatch(/visibility:\s*hidden/);
-    expect(find('.modepick.mp-shell:has(~ .modepick)')[0]?.body).toMatch(/visibility:\s*hidden/);
   });
   it('R-PERF-TOUCH-HAS-01: every :has() rule sits inside a media query a mouse never matches', () => {
     const outside: string[] = [];

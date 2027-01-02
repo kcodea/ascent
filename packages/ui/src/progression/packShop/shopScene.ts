@@ -86,6 +86,8 @@ export interface ScreenRect { left: number; top: number; width: number; height: 
 export interface ShopSceneEvents {
   /** Pixi is not allowed here, or its init failed: nothing else will ever fire. */
   onUnavailable(): void;
+  /** The shop is drawn with its own pictures (the room, the tags, every pack in view), each one in or given up on. Once. */
+  onReady?(): void;
   /** The pack under the pointer changed; `rect` is the lifted pack's, in screen px (null with no pack). */
   onHover(offerId: string | null, rect: ScreenRect | null): void;
   /** The offer on the pedestal changed (null: an empty shelf). */
@@ -210,6 +212,8 @@ const RESTOCK_POP = 0.07;
 const ENTER_EASE = 0.11;
 const ENTER_DROP = 0.05;
 const ENTER_RISE = 0.14;
+/** Steps taken with every picture in before the scene says it is ready: the frame after the first has uploaded them. */
+const READY_FRAMES = 2;
 /**
  * THE SHELF'S IDLE LIFE: one slow wave of light travels along the shelf (each pack turns a hair toward it, so its gloss
  * drifts). It replaced a per-pack scale "breath" with random phases, which read as jitter (owner 2026-11-25).
@@ -388,6 +392,10 @@ const easeOutBack = (u: number): number => {
 class ShopSceneImpl implements ShopScene {
   private app: Application | null = null;
   private destroyed = false;
+  /** Pictures of the dressing still loading (the packs and the backdrop keep their own), and the frames left to `onReady`. */
+  private artPending = 0;
+  private readonly artIn = (): void => { this.artPending--; };
+  private readyFrames = READY_FRAMES;
   private resizeObs: ResizeObserver | null = null;
   private unavailableFired = false;
 
@@ -579,9 +587,6 @@ class ShopSceneImpl implements ShopScene {
   private readonly shake = newShake();
   private readonly swing = newSwing();
   private readonly lastMove = { x: 0, y: 0 };
-  private tag: Container | null = null;
-  private tagPlate: Graphics | null = null;
-  private tagText: Text | null = null;
   private lineBase: Graphics | null = null;
   private lineLit: Graphics | null = null;
   private readonly line = { base: LINE_REST, lit: 0 };
@@ -755,34 +760,38 @@ class ShopSceneImpl implements ShopScene {
       this.eyes.push(sp);
       cards.addChild(sp);
     }
+    this.artPending++;
     loadTexture(EYE.src, () => !this.destroyed, (t) => {
       this.dressTex.push(t);
       for (const sp of this.eyes) sp.texture = t;
       this.wake();
-    });
+    }, this.artIn);
     this.placardLayer = cards;
     app.stage.addChild(cards);
+    this.artPending++;
     loadTexture(AETHER_ICON_SRC, () => !this.destroyed, (t) => {
       this.dressTex.push(t);
       for (const pl of this.placards) pl.setGem(t);
       this.heldTag?.setGem(t);
       this.placardOf.fill(null); this.heldTagOf = null;
       this.wake();
-    });
+    }, this.artIn);
 
+    this.artPending++;
     loadTexture(SHOP_GROMMET_SRC, () => !this.destroyed, (t) => {
       this.dressTex.push(t);
       for (const pl of this.placards) pl.setGrommet(t);
       this.heldTag?.setGrommet(t);
       this.wake();
-    });
+    }, this.artIn);
+    this.artPending++;
     loadTexture(SHOP_TAG_SRC, () => !this.destroyed, (t) => {
       this.dressTex.push(t);
       for (const pl of this.placards) pl.setArt(t);
       this.heldTag?.setArt(t);
       this.placardOf.fill(null); this.heldTagOf = null;
       this.wake();
-    });
+    }, this.artIn);
 
     // the counter line: a thin rule (dim at rest, brighter while carrying) and its glow (lit while over the line)
     this.lineBase = new Graphics();
@@ -1314,8 +1323,17 @@ class ShopSceneImpl implements ShopScene {
     if (this.backdrop?.step(easeK(LOOK_EASE, dt))) moving = true;
     this.backdrop?.tickLamps(dt); // (the shelf's idle wave of light keeps the ticker running, so the lanterns always flicker)
     if (this.aether?.count) { this.aether.step(dt); moving = true; }
+    if (this.readyFrames > 0) { moving = true; this.readyStep(); }
     if (!moving && !this.stage) app.ticker.stop(); // (a lit stage never stops: its dust keeps drifting)
   };
+
+  /** Count the frames drawn with every picture in (the first ones upload them), then say so, once. */
+  private readyStep(): void {
+    const waiting = this.artPending > 0 || (this.backdrop?.artPending ?? 0) > 0
+      || this.packs.some((p) => p.view.visible && !p.artSettled) || this.handPacks.some((p) => p.view.visible && !p.artSettled);
+    if (waiting) { this.readyFrames = READY_FRAMES; return; }
+    if (--this.readyFrames === 0) this.emit('onReady', () => this.events.onReady?.());
+  }
 
   /** A tab change in flight: the old rack leaves to the left, the new one arrives from the right and overshoots once. */
   private slideStep(dt: number): boolean {

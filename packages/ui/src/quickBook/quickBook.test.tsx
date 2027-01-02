@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** THE QUICK COMPENDIUM (R-COMPENDIUM-QUICK-01). */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { act } from 'react';
@@ -10,16 +10,14 @@ import { mount, type Mounted } from '../renderedText.mount';
 import { useGame } from '../store';
 import { MinionBook } from '../MinionBook';
 import { offBook, offBookClass } from '../useFitRefPopup';
-import { setPartyHome } from '../partyHome/partyHomeFlag';
 import { matchesTab, quickTabs, runeFits, runeOnPage } from './quickBookModel';
 
 const TRIBES: Tribe[] = ['beast', 'dragon', 'kobold', 'dwarf', 'demon'];
 let ui: Mounted | null = null;
 const initial = useGame.getState();
-beforeEach(() => { act(() => { setPartyHome(true); }); });
 afterEach(() => {
   ui?.unmount(); ui = null;
-  act(() => { setPartyHome(false); useGame.setState(initial, true); });
+  act(() => { useGame.setState(initial, true); });
 });
 const open = async (setId: SetId = 'set2'): Promise<HTMLElement> => {
   act(() => {
@@ -27,7 +25,7 @@ const open = async (setId: SetId = 'set2'): Promise<HTMLElement> => {
     useGame.getState().openBookTribe('beast', setId);
   });
   ui = mount(<MinionBook />);
-  for (let i = 0; i < 300 && !ui.container.querySelector('.qb'); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+  for (let i = 0; i < 3000 && !ui.container.querySelector('.qb'); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
   return ui.container;
 };
 const press = (el: Element | null): void => { act(() => { (el as HTMLElement).click(); }); };
@@ -80,7 +78,7 @@ describe('the overlay', () => {
     expect(offBook(el.querySelector('.qb-scroll')!)).toBe(false);
     expect(offBook(out)).toBe(true);
     expect(offBookClass({ offBook: true })).toBe(' offbook');
-    for (const f of ['quickBook/quickBook.css', 'compendium.css', 'partyHome/pages/phCompendium.css']) {
+    for (const f of ['quickBook/quickBook.css', 'partyHome/pages/phCompendium.css']) {
       const css = readFileSync(resolve(__dirname, '..', f), 'utf8');
       expect(css, f).toMatch(/\.cardref:not\(\.offbook\) \{ z-index: 490; \}/);
     }

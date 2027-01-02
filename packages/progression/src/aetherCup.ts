@@ -65,7 +65,6 @@ export const DEFAULT_AETHER_CUP: AetherCupConfig = Object.freeze({
   ]),
 });
 
-export type CupQueue = 'ranked' | 'unranked';
 export type CupFormat = 'solo' | 'duos';
 
 /** The Cup points one placement earns. An invalid placement earns 0. */

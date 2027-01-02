@@ -55,7 +55,7 @@ export function HeroInspectCard({ hero: h, art, ancient, onAncient, extraFacts, 
             {h.armor > 0 && <span className="phi-stat is-armor" aria-label={`${h.armor} starting Armor`}><Icon name="shield" /><b>{h.armor}</b><i>Armor</i></span>}
           </div>
         </div>
-        <div className={`phi-power${pw ? ' has-art' : ''}`}>
+        <div className={`phi-power${pw ? ' has-art' : ''}`} data-refs={`hero:${h.id}`}>
           {pw && <img className="phi-pwart" decoding="sync" src={pw} alt="" draggable={false} />}
           <div className="phi-pwhead">
             <div className="phi-pwwho">

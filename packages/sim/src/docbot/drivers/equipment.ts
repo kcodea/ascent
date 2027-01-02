@@ -4,7 +4,7 @@
  * cannot state the equipment id (a string the extractor lists under `unparsed`), so the driver reads it off
  * the card's own effect params, plays the body through the real reducer, and verifies that exactly that
  * Equipment is now available — activation plus identity, recorded as evidence. A gilded source over an empty
- * slot grants the gilded entry (`equipIsNews`), which the gilded template records.
+ * slot grants the gilded entry, which the gilded template records.
  */
 import { CARD_INDEX } from '@game/content';
 import type { ContentContract } from '@game/rules/contracts/schema';

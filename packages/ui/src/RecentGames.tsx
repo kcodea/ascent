@@ -1,40 +1,22 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { RunCosmeticSnapshot } from '@game/progression';
-import type { MatchDetails } from '@game/sim';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CARD_INDEX } from '@game/content';
-import { getHero, runeLiveStateOfSnapshot, strengthText } from '@game/sim';
-import { SHOW_LOBBY_STRENGTH } from './lobbyStrengthDisplay';
-import { GAME_STRENGTH_LABEL, GAME_STRENGTH_TIP } from './matchDetails/matchDetailsText';
-import { Icon } from './Icon';
-import { MenuMedal, ReplayEye } from './menuIcons';
 import { sfx } from './sfx';
 import { MenuSidebar, SidebarHost } from './MenuSidebar';
 import { refuseInGame } from './gameMenuParts';
 import { useGame } from './store';
 import { loadSocial, useSocial } from './socialCache';
-import { GameSplit, type GameListItem } from './GameSplit';
-import { GameRank } from './gameRank';
+import { type GameListItem } from './GameSplit';
 import { rankLabel } from './rank/types';
-import { StoredTeam } from './StoredTeam';
-import { SeatBoard, SeatRuneRow, useLobbyParts } from './matchDetails/LobbyPicker';
-import { fetchPracticeGames, fetchPracticeReplay, fetchRecentGames, fetchRecentMatch, fetchPlayerById, fetchReplayPayload, remoteEnabled, type PracticeGameConfig, type PracticeGameRow, type RecentGameRow } from './remoteBoards';
+import { fetchPracticeGames, fetchPracticeReplay, fetchRecentGames, fetchPlayerById, fetchReplayPayload, remoteEnabled, type PracticeGameConfig, type PracticeGameRow, type RecentGameRow } from './remoteBoards';
 import { startReplay } from './replay/replayPlayer';
-import { LbHeroFrame, LbRunes } from './LadderBits';
-import { GameCard, bandOf, placeText, type GameBand } from './GameCard';
-import { outcomeOf, partialText, playedAtText, recordText, runLengthText } from './leaderboardData';
-import { heroPortrait, opponentSkins } from './skins/skins';
-import { frameIdOf } from './portraitFrame/PortraitFrame';
-import { HeroFilterChips } from './HeroFilterChips';
+import { bandOf, type GameBand } from './GameCard';
+import { playedAtText } from './leaderboardData';
+import { opponentSkins } from './skins/skins';
 import { heroFilterCounts } from './heroFilter';
-import { DuosGameCard, DuosPairFrames } from './duosHistory/DuosGameCard';
-import { DUOS_FEED_ROWS, DUOS_ROWS, duosBand, duosGameView, duosHeroIds, duosModeLabel, duosRowText, fetchMyDuosGames, fetchRecentDuosGames, duosSummaryOf, teamPlaceText, type DuosFeed, type DuosGameRow } from './duosHistory/duosHistoryData';
-import { PhSegmented } from './partyHome/kit';
-import { axisPlaces, type GamesSummary } from './gamesSummary';
-import { usePartyHome } from './partyHome/partyHomeFlag';
+import { duosBand, duosGameView, duosHeroIds, duosModeLabel, duosRowText, fetchMyDuosGames, fetchRecentDuosGames, duosSummaryOf, teamPlaceText, type DuosFeed, type DuosGameRow } from './duosHistory/duosHistoryData';
+import { type GamesSummary } from './gamesSummary';
 import { useShowOpponentCosmetics } from './cosmetics/opponentCosmetics';
 
-/** THE PARTY HOME's version of this page (DEV switch "Party home (prototype)", owner 2026-11-02): the same data and handlers,
- *  drawn with the shell kit under the top nav. Lazy and null in production, so the shipped bundle never carries it. */
 const RecentGamesPh = lazy(() => import('./partyHome/pages/RecentGamesPh').then((m) => ({ default: m.RecentGamesPh })));
 
 /**
@@ -140,143 +122,11 @@ export function lobbySummary(rows: readonly FeedRow[]): GamesSummary {
   };
 }
 
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** The classic page's summary bar, for any tab (the Duos tab passes `duosSummaryOf`, on its 1st to 4th scale). */
-function Summary({ s, label }: { s: GamesSummary; label: string }) {
-  // THE PLACEMENT CHART (2026-10-16 polish): every game a mark on a 1st (top) to last axis, in its band colour AND shape
-  // (1st a gold diamond, a good finish a green dot, the rest a red ring), a thin line joining them, the good-finish split dashed.
-  const W = 520; const H = 120; const L = 30; const R = 8; const T = 10; const B = 10;
-  const n = s.marks.length;
-  const x = (i: number): number => (n <= 1 ? (L + W - R) / 2 : L + (i * (W - L - R)) / (n - 1));
-  const y = (p: number): number => T + ((p - 1) * (H - T - B)) / (s.scale - 1);
-  const line = n > 1 ? s.marks.map((m, i) => `${x(i).toFixed(1)},${y(m.place).toFixed(1)}`).join(' ') : '';
-  return (
-    <section className="rg-summary" aria-label={label}>
-      <div className="rg-sum-stats">
-        <div className="rg-sum-stat"><span className="rg-sum-v">{s.games}</span><span className="rg-sum-l">Games</span></div>
-        <div className="rg-sum-stat"><span className="rg-sum-v">{s.avgPlace === null ? '-' : s.avgPlace.toFixed(1)}</span><span className="rg-sum-l">Avg placement</span></div>
-        <div className="rg-sum-stat"><span className="rg-sum-v">{s.top === null ? '-' : `${Math.round(s.top * 100)}%`}</span><span className="rg-sum-l">{s.topLabel}</span></div>
-        <div className="rg-sum-stat"><span className="rg-sum-v won">{s.wins}</span><span className="rg-sum-l">Wins</span></div>
-      </div>
-      <div className="rg-sum-hero">
-        {s.hero && <LbHeroFrame heroId={s.hero.id} />}
-        <span className="rg-sum-txt">
-          <span className="rg-sum-l">Most played</span>
-          <span className="rg-sum-name">{s.hero ? getHero(s.hero.id).name : '-'}</span>
-          <span className="rg-sum-sub">{s.hero ? `${s.hero.n} ${s.hero.n === 1 ? 'game' : 'games'}` : ''}{s.tribe ? ` · Top tribe ${cap(s.tribe.id)}` : ''}</span>
-        </span>
-      </div>
-      <div className="rg-sum-chart">
-        <span className="rg-sum-l">Placements, oldest to newest</span>
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMinYMid meet" role="img" aria-label={`Placements of the last ${n} games`}>
-          {axisPlaces(s).map((p) => <text key={p} className="rg-ax" x={L - 8} y={y(p) + 4} textAnchor="end">{placeText(p)}</text>)}
-          <line className="rg-spark-mid" x1={L} x2={W - R} y1={y(s.cut + 0.5)} y2={y(s.cut + 0.5)} />
-          {line && <polyline className="rg-spark" points={line} />}
-          {s.marks.map(({ place: p, band }, i) => {
-            // Marks thin out as the feed grows (100 games since 2026-10-16), so the line stays readable.
-            const d = n > 60 ? 2.6 : 4;
-            return band === 'won'
-              ? <rect key={i} className="rg-pt won" x={x(i) - d} y={y(p) - d} width={d * 2} height={d * 2} transform={`rotate(45 ${x(i)} ${y(p)})`} />
-              : <circle key={i} className={`rg-pt ${band}`} cx={x(i)} cy={y(p)} r={n > 60 ? 2.2 : n > 30 ? 3 : band === 'top4' ? 4 : 3.5} />;
-          })}
-        </svg>
-      </div>
-    </section>
-  );
-}
-
-interface CardProps {
-  r: FeedRow; rowKey: string; practice: boolean; mine: boolean; skins: RunCosmeticSnapshot | null;
-  busy: boolean; unplayable: boolean; opening: boolean;
-  onOpen: (r: FeedRow, key: string) => void; onWatch: (e: React.MouseEvent, r: FeedRow, key: string) => void;
-}
-
-/** The selected game as the shared GameCard in its detail layout (GameSplit's right panel; owner 2026-10-16, layout B).
- *  The same card the Career's Match History shows: board strip (`StoredTeam`), runes inline with the actions, one
- *  meta line, and the lobby standings under it when the game recorded them. */
-const FeedCard = memo(function FeedCard({ r, rowKey, practice, mine, skins, busy, unplayable, opening, onOpen, onWatch }: CardProps) {
-  const cfg = 'practice' in r ? r.practice : null;
-  const hero = r.heroId ? getHero(r.heroId) : null;
-  const o = outcomeOf(r.placement);
-  const watchable = r.hasReplay && r.rowId != null;
-  const when = playedAtText(r.createdAt);
-  const length = runLengthText(r.durationMs, r.lengthOverCap);
-  const record = r.record ? recordText(r.record) : `${r.wins} ${r.wins === 1 ? 'win' : 'wins'}`;
-  // A practice row carries its lobby; a ranked row's standings live on the player's career row, loaded on demand when
-  // the game opens (fetchRecentMatch: two one-row reads, cached). Until they land, or when none were recorded, the
-  // card simply has no lobby section.
-  const [fetched, setFetched] = useState<MatchDetails | null>(null);
-  const practiceRow = 'match' in r;
-  useEffect(() => {
-    if (practiceRow) return undefined;
-    let live = true;
-    void fetchRecentMatch(r.rowId, r.userId).then((m) => { if (live) setFetched(m); });
-    return () => { live = false; };
-  }, [practiceRow, r.rowId, r.userId]);
-  const match = 'match' in r ? r.match : fetched;
-  // THE LOBBY PICKER: shown when this game recorded its lobby (practice games today; ranked once its standings load).
-  const lp = useLobbyParts(match, mine);
-  return (
-    <GameCard
-      as="div"
-      place={r.placement}
-      label={o.label === 'VICTORY' ? 'Victory' : `${o.label.toLowerCase()} place`}
-      resultClass={`lb-verdict ${o.cls}`}
-      className={`lb-row rg-card gc-detail${r.partial ? ' partial' : ''}`}
-      rootProps={{ 'aria-label': `${r.author || 'Unnamed player'}, ${hero?.name ?? 'Unknown hero'}: ${o.label}` }}
-      hero={<LbHeroFrame heroId={r.heroId} side={mine ? 'self' : 'opp'} art={heroPortrait(r.heroId, skins)} frameId={frameIdOf(skins)} />}
-      title={<span className="lb-row-name">{r.author || 'Unnamed player'}</span>}
-      subtitle={<span className="lb-row-herosub">{hero?.name ?? 'Unknown hero'}</span>}
-      record={<span className={`lb-row-record ${r.record ? (r.record.wins >= r.record.losses ? 'won' : 'lost') : 'none'}`}>{record}</span>}
-      rank={!practice && 'rank' in r && r.rank != null ? <GameRank divisionIndex={r.rank} /> : undefined}
-      lobby={lp.lobby}
-      boardKey={lp.boardKey}
-      board={lp.seat ? <SeatBoard seat={lp.seat} own={mine} /> : r.board && r.board.minions.length > 0
-        ? <StoredTeam minions={r.board.minions} skins={skins} />
-        : <div className="lb-team-none">{r.hasReplay ? 'No board recorded' : 'No board recorded for this game'}</div>}
-      runes={lp.seat ? <SeatRuneRow seat={lp.seat} /> : <LbRunes runes={r.runes} live={runeLiveStateOfSnapshot(r.board)} empty="No runes taken" />}
-      actions={<>
-        {(!practice || watchable) && (
-          <button
-            type="button"
-            className="lb-btn lb-watch pressable"
-            onClick={(e) => onWatch(e, r, rowKey)}
-            disabled={!watchable || busy || unplayable}
-            aria-label={watchable ? `Watch ${r.author || 'this player'}'s game` : 'No replay stored for this game'}
-          >
-            <ReplayEye />{busy ? 'Loading…' : unplayable ? 'No replay' : watchable ? 'Replay' : 'No replay'}
-          </button>
-        )}
-        {/* The player's Career (the whole banner did this in the old list layout). */}
-        {r.userId && (
-          <button type="button" className="lb-btn lb-career pressable" onClick={() => onOpen(r, rowKey)} disabled={opening} aria-label={`View ${r.author || 'this player'}'s Career`}>
-            Career<span className="lb-go" aria-hidden="true">›</span>
-          </button>
-        )}
-      </>}
-      meta={<div className="lb-facts">
-        {when && <span className="lb-fact lb-fact-when"><span className="lb-when">{when}</span></span>}
-        <span className="lb-fact"><span className="lb-fact-l">Length</span><span className="lb-fact-v">{length}</span></span>
-        {r.wave !== null && <span className="lb-fact"><span className="lb-fact-l">Rounds</span><span className="lb-fact-v">{r.wave}</span></span>}
-        {cfg && <span className="lb-fact"><span className="lb-fact-l">Opponents</span><span className="lb-fact-v">{practiceOpponentsText(cfg)}</span></span>}
-        {cfg && <span className="lb-fact"><span className="lb-fact-l">Health</span><span className="lb-fact-v">{cfg.health === 'normal' ? 'Normal' : 'Unlimited'}</span></span>}
-        {SHOW_LOBBY_STRENGTH && r.lobbyStrength && <span className="lb-fact"><span className="lb-fact-l">Lobby</span><span className="lb-fact-v lb-fact-lobby" aria-label={`Lobby strength ${r.lobbyStrength.value} percent`}>{strengthText(r.lobbyStrength)}</span></span>}
-        {/* BOARD STRENGTH (R-LOBBY-09): frozen when the game ended; nothing at all when it was not scored. */}
-        {r.boardStrength != null && <span className="lb-fact gtip" data-tip={GAME_STRENGTH_TIP}><span className="lb-fact-l">{GAME_STRENGTH_LABEL}</span><span className="lb-fact-v lb-fact-bstrength" aria-label={`${GAME_STRENGTH_LABEL} ${r.boardStrength} out of 100`}>{r.boardStrength}</span></span>}
-        {r.partial && <span className="lb-fact lb-partial"><Icon name="clock" />{partialText(r.firstRecordedWave)}</span>}
-      </div>}
-      extra={lp.extra}
-    />
-  );
-});
-
 export function RecentGames(): JSX.Element | null {
   const show = useGame((s) => s.showRecentGames);
   const openCareer = useGame((s) => s.openCareer);
   const myId = useGame((s) => s.account.userId);
   const showOppCosmetics = useShowOpponentCosmetics();
-  const shell = usePartyHome();
   const [tab, setTab] = useState<RecentGamesTab>('ranked');
   // Each tab's list is cached across opens (socialCache.ts): it reads the first time the tab is shown, a revisit paints
   // the last list at once and refreshes behind it when stale, and switching back and forth never flashes a spinner.
@@ -317,7 +167,6 @@ export function RecentGames(): JSX.Element | null {
   const pickHero = useCallback((id: string | null): void => { setHeroFilter(id); setPicked(null); }, []);
   // THE SUMMARY BAR, over the games shown (both pages draw it from these): the lobby's on the Ranked / Practice tabs, the
   // Duos table's on the Duos tab (owner 2026-12-03: "give duos recent games this same appearance with the top bar thing").
-  const feedSummary = useMemo(() => (!duos && shown && shown.length > 0 ? lobbySummary(shown) : null), [duos, shown]);
   const duosSummary = useMemo(() => (duos && duosShown && duosShown.length > 0 ? duosSummaryOf(duosShown, myId) : null), [duos, duosShown, myId]);
   const pickDuosMine = useCallback((mine: boolean): void => { setDuosMine(mine); setHeroFilter(null); setPicked(null); }, []);
 
@@ -368,134 +217,35 @@ export function RecentGames(): JSX.Element | null {
       .finally(() => setWatching(null));
   }, []);
 
-  // The party home page's rows: one stable array per feed, so its memoised list and strip are not rebuilt on every render.
-  const shellRows = useMemo(() => (!shell || duos ? [] : (shown ?? []).map((r, i) => {
+  // The page's rows, with the skin + portrait frame RECORDED with each game's final board (owner 2026-10-16): your own game
+  // always, everyone else's through "Show opponent cosmetics". One stable array per feed, so the page's memoised list and strip are not rebuilt on every render.
+  const shellRows = useMemo(() => (duos ? [] : (shown ?? []).map((r, i) => {
     const mine = !!myId && r.userId === myId;
     return { r, key: keyOf(r, i), mine, skins: mine ? (r.board?.cosmetics ?? null) : opponentSkins(showOppCosmetics, r.board?.cosmetics) };
-  })), [shell, duos, shown, keyOf, myId, showOppCosmetics]);
+  })), [duos, shown, keyOf, myId, showOppCosmetics]);
   // Both feeds are warm while the page is open, so a tab switch swaps at once.
-  useEffect(() => { if (show && shell && remoteEnabled()) void loadSocial(RECENT_PRACTICE_KEY, loadRecentPractice); }, [show, shell]);
+  useEffect(() => { if (show && remoteEnabled()) void loadSocial(RECENT_PRACTICE_KEY, loadRecentPractice); }, [show]);
 
   if (!show) return null;
   const pickTab = (t: RecentGamesTab): void => { if (t === tab) return; setTab(t); setHeroFilter(null); setPicked(null); };
-  // The skin + portrait frame RECORDED with the game's final board (owner 2026-10-16): your own game always, everyone
-  // else's through "Show opponent cosmetics". No recorded cosmetics = the hero's own art in the default ring.
-  const skinsOf = (r: FeedRow): { mine: boolean; skins: RunCosmeticSnapshot | null } => {
-    const mine = !!myId && r.userId === myId;
-    return { mine, skins: mine ? (r.board?.cosmetics ?? null) : opponentSkins(showOppCosmetics, r.board?.cosmetics) };
-  };
-  // THE PARTY HOME's page (DEV switch): the same state, handlers and reads, drawn with the shell kit.
-  if (shell && RecentGamesPh) {
-    const state = !remoteEnabled() ? 'offline' : duos ? (duosMine && !myId ? 'signedout' : duosShown === null ? 'loading' : 'ready')
-      : shown === null ? 'loading' : (all ?? []).length === 0 ? 'empty' : 'ready';
-    return (
-      <SidebarHost className="lbpage rgp-page">
-        <MenuSidebar current="recent" />
-        <Suspense fallback={null}>
-          <RecentGamesPh
-            tab={tab} onTab={pickTab} state={state}
-            rows={shellRows}
-            duosRows={duosShown ?? []} duosTotal={(duosAll ?? []).length} myId={myId}
-            duosMine={duosMine} duosPublic={duosPublic} duosToggle={duosToggle} onDuosMine={pickDuosMine} duosSummary={duosSummary}
-            heroCounts={heroCounts} heroFilter={heroFilter} onHero={pickHero}
-            picked={picked} onPick={setPicked}
-            watching={watching} noReplay={noReplay} opening={opening} onOpen={onOpen} onWatch={onWatch}
-            onRetry={() => { sfx.pulse(); void (practice ? loadSocial(RECENT_PRACTICE_KEY, loadRecentPractice, { force: true }) : loadSocial(RECENT_RANKED_KEY, loadRecentRanked, { force: true })); }}
-          />
-        </Suspense>
-      </SidebarHost>
-    );
-  }
-  const card = (r: FeedRow, key: string): JSX.Element => {
-    const { mine, skins } = skinsOf(r);
-    return (
-      <FeedCard r={r} rowKey={key} practice={practice} mine={mine} skins={skins}
-        busy={watching === key} unplayable={noReplay === key} opening={opening === key} onOpen={onOpen} onWatch={onWatch} />
-    );
-  };
-
-  let body: JSX.Element;
-  if (!remoteEnabled()) body = <div className="lbempty lb-state"><Icon name="gear" /><div>Recent games unavailable. No backend configured.</div></div>;
-  else if (duos) {
-    body = <DuosList rows={duosShown} total={(duosAll ?? []).length} everyone={duosPublic} mine={duosMine} myId={myId} picked={picked} onPick={setPicked} onAllHeroes={() => pickHero(null)} />;
-  }
-  else if (shown === null) body = <div className="lbempty lb-state loading"><span className="lb-spin" aria-hidden /><div>{practice ? 'Gathering the latest practice games…' : 'Gathering the latest games…'}</div></div>;
-  else if ((all ?? []).length === 0) {
-    body = practice
-      ? <div className="lbempty lb-state"><Icon name="target" /><div>No practice games yet. Finish a practice game to see it here.</div></div>
-      : <div className="lbempty lb-state"><Icon name="clock" /><div>No recordings yet. Finish a run to seed the feed.</div></div>;
-  } else {
-    const keyed = shown.map((r, i) => ({ r, key: keyOf(r, i) }));
-    const sel = keyed.find((k) => k.key === picked) ?? keyed[0];
-    // LAYOUT B (owner 2026-10-16): the compact list + the one selected game in full (GameSplit.tsx). Only the selected
-    // game's board mounts, so the 50 light rows need no lazy mounting.
-    const items: GameListItem[] = keyed.map(({ r, key }) => {
-      const { mine, skins } = skinsOf(r);
-      const heroName = r.heroId ? getHero(r.heroId).name : 'Unknown hero';
-      // The rank the game was played at (R-GAME-RANK-01): ranked rows only; Practice is unranked.
-      const rank = !practice && 'rank' in r ? r.rank ?? null : null;
-      return {
-        key, place: r.placement, title: r.author || 'Unnamed player', sub: heroName, when: playedAtText(r.createdAt) || undefined, rank,
-        label: `${placeText(r.placement)}, ${r.author || 'Unnamed player'}, ${heroName}${rank != null ? `, played at ${rankLabel(rank)}` : ''}`,
-        portrait: <LbHeroFrame heroId={r.heroId} side={mine ? 'self' : 'opp'} art={heroPortrait(r.heroId, skins)} frameId={frameIdOf(skins)} />,
-      };
-    });
-    body = (
-      <GameSplit
-        className={`rg-split${practice ? ' rg-practice' : ''}`}
-        items={items} selected={sel?.key ?? null} onPick={setPicked}
-        label={practice ? 'Latest practice games' : 'Latest games'}
-        detail={sel ? card(sel.r, sel.key) : null}
-      />
-    );
-  }
-
+  const state = !remoteEnabled() ? 'offline' : duos ? (duosMine && !myId ? 'signedout' : duosShown === null ? 'loading' : 'ready')
+    : shown === null ? 'loading' : (all ?? []).length === 0 ? 'empty' : 'ready';
   return (
-    <SidebarHost className="lbpage lb-ladder rg-page">
+    <SidebarHost className="lbpage rgp-page">
       <MenuSidebar current="recent" />
-      <div className="lbtopbar">
-        <div className="lbtitle">
-          <MenuMedal name="recent" />
-          <div>
-            <div className="esch disp">Recent Games</div>
-            <div className="lbsub">{duos ? (duosPublic ? `The last ${DUOS_FEED_ROWS} Ranked Duos games across every player` : `Your last ${DUOS_ROWS} Duos games`) : practice ? `The last ${FEED_ROWS} practice games across every player` : `The last ${FEED_ROWS} games across every player`}</div>
-          </div>
-        </div>
-      </div>
-      <div className="lbscroll">
-        {feedSummary && <Summary s={feedSummary} label={practice ? 'The latest practice games at a glance' : 'The latest games at a glance'} />}
-        {duosSummary && <Summary s={duosSummary} label={duosPublic ? 'The latest Ranked Duos games at a glance' : 'Your latest Duos games at a glance'} />}
-        {/* ONE FILTER BAR (2026-10-16 polish): the Ranked / Practice feed and the hero chips together. */}
-        <div className="rg-filterbar">
-          <div className="cv2-tabs rg-tabs" role="tablist" aria-label="Recent games view">
-            <button type="button" role="tab" className={`cv2-tab${tab === 'ranked' ? ' on' : ''}`} aria-selected={tab === 'ranked'} onClick={() => pickTab('ranked')}>
-              <Icon name="crown" />Ranked
-            </button>
-            <button type="button" role="tab" className={`cv2-tab${practice ? ' on' : ''}`} aria-selected={practice} onClick={() => pickTab('practice')}>
-              <Icon name="target" />Practice
-            </button>
-            <button type="button" role="tab" className={`cv2-tab${duos ? ' on' : ''}`} aria-selected={duos} onClick={() => pickTab('duos')}>
-              <Icon name="friends" />Duos
-            </button>
-          </div>
-          {duos && duosToggle && <DuosScope mine={duosMine} onPick={pickDuosMine} />}
-          {(!duos || heroCounts.length > 0) && <HeroFilterChips counts={heroCounts} value={heroFilter} onChange={pickHero} />}
-        </div>
-        {body}
-      </div>
+      <Suspense fallback={null}>
+        <RecentGamesPh
+          tab={tab} onTab={pickTab} state={state}
+          rows={shellRows}
+          duosRows={duosShown ?? []} duosTotal={(duosAll ?? []).length} myId={myId}
+          duosMine={duosMine} duosPublic={duosPublic} duosToggle={duosToggle} onDuosMine={pickDuosMine} duosSummary={duosSummary}
+          heroCounts={heroCounts} heroFilter={heroFilter} onHero={pickHero}
+          picked={picked} onPick={setPicked}
+          watching={watching} noReplay={noReplay} opening={opening} onOpen={onOpen} onWatch={onWatch}
+          onRetry={() => { sfx.pulse(); void (practice ? loadSocial(RECENT_PRACTICE_KEY, loadRecentPractice, { force: true }) : loadSocial(RECENT_RANKED_KEY, loadRecentRanked, { force: true })); }}
+        />
+      </Suspense>
     </SidebarHost>
-  );
-}
-
-/** The Duos tab's Everyone / Mine switch (the party home kit's segmented row, as the hero filter uses the kit's select). */
-export function DuosScope({ mine, onPick }: { mine: boolean; onPick: (mine: boolean) => void }) {
-  return (
-    <div className="rg-duos-scope">
-      <PhSegmented<'all' | 'mine'>
-        value={mine ? 'mine' : 'all'} onPick={(v) => onPick(v === 'mine')}
-        options={[{ value: 'all', label: 'Everyone' }, { value: 'mine', label: 'Mine' }]}
-      />
-    </div>
   );
 }
 
@@ -510,36 +260,7 @@ export function duosListItem(r: DuosGameRow, myId: string | null): {
     heroId: v.me?.heroId, mateHeroId: v.mate?.heroId || undefined, spectator: v.spectator,
     item: {
       key: r.matchId, place: v.place, band: duosBand(v.place, v.teamCount), title, sub, when: playedAtText(r.completedAt) || undefined, rank,
-      delta: r.rank?.delta ?? null,
       label: `${teamPlaceText(v.place, v.teamCount)}, ${duosModeLabel(r.mode)}, ${title}, ${sub}${rank != null ? `, played at ${rankLabel(rank)}` : ''}`,
     },
   };
-}
-
-/** The DUOS tab's body: everyone's Ranked Duos games (or yours) as the shared list + the selected game's card. */
-function DuosList({ rows, total, everyone, mine, myId, picked, onPick, onAllHeroes }: {
-  rows: DuosGameRow[] | null; total: number; everyone: boolean; mine: boolean; myId: string | null;
-  picked: string | null; onPick: (key: string) => void; onAllHeroes: () => void;
-}) {
-  const items = useMemo((): GameListItem[] => (rows ?? []).map((r) => {
-    const { heroId, mateHeroId, spectator, item } = duosListItem(r, myId);
-    return { ...item, portrait: <DuosPairFrames heroId={heroId} mateHeroId={mateHeroId} side={spectator ? 'opp' : 'self'} /> };
-  }), [rows, myId]);
-  if (mine && !myId) return <div className="lbempty lb-state"><Icon name="friends" /><div>Sign in to see your Duos games.</div></div>;
-  if (rows === null) return <div className="lbempty lb-state loading"><span className="lb-spin" aria-hidden /><div>{!mine ? 'Gathering the latest Duos games…' : 'Gathering your Duos games…'}</div></div>;
-  if (rows.length === 0) {
-    if (total > 0) {
-      return <div className="lbempty lb-state"><Icon name="friends" /><div>No games with this hero.</div><button type="button" className="cv2-btn pressable" onClick={onAllHeroes}>All heroes</button></div>;
-    }
-    return <div className="lbempty lb-state"><Icon name="friends" /><div>{everyone ? 'No Ranked Duos games yet.' : 'No Duos games yet. Finish a Ranked Duos or Versus Duos game to see it here.'}</div></div>;
-  }
-  const sel = rows.find((r) => r.matchId === picked) ?? rows[0]!;
-  return (
-    <GameSplit
-      className="rg-split rg-duos"
-      items={items} selected={sel.matchId} onPick={onPick}
-      label={everyone ? 'Latest Ranked Duos games' : 'Your Duos games'}
-      detail={<DuosGameCard key={sel.matchId} row={sel} myId={myId} />}
-    />
-  );
 }

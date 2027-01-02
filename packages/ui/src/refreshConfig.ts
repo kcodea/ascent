@@ -134,37 +134,6 @@ export const RFB_RANGES: Record<Exclude<keyof RefreshConfig, 'glowColor' | 'shin
   artDim: [0.3, 1, 0.01],
 };
 
-/** One-line definitions, shown as a hover tooltip on each slider's name in the DEV tuner. */
-export const RFB_DESC: Record<keyof RefreshConfig, string> = {
-  x: 'Horizontal offset (px × scale) from the stage-pinned base point at the board’s top-centre.',
-  y: 'Vertical offset (px × scale) from the base point. Positive = down.',
-  scale: 'Overall button size (×).',
-  costX: 'Cost coin — nudge horizontally (design px) from the button centre.',
-  costY: 'Cost coin — nudge vertically (design px).',
-  costS: 'Cost coin size (×).',
-  costColor: 'Cost coin — text + icon colour.',
-  costFreeColor: 'Cost coin — colour when the roll is FREE (shows a 0).',
-  labelY: 'Refresh label — how far ABOVE the button the glass pill sits (design px).',
-  labelS: 'Refresh label — pill size (×).',
-  glowBlur: 'Hover glow softness — blur radius (px) of each shadow pass.',
-  glowAlpha: 'Hover glow peak opacity. 0 turns the glow off.',
-  glowStrength: 'Glow intensity — how many times the shadow is stacked. Higher = hotter rim.',
-  glowPulse: 'Breathing speed — seconds per pulse cycle. 0 = steady glow.',
-  glowPulseDepth: 'Breathing depth — how far the glow dips each cycle.',
-  glowW: 'Glow fit — halo width (× the button).',
-  glowH: 'Glow fit — halo height (× the button).',
-  glowRadius: 'Glow shape — halo corner radius (design px). High = a capsule that hugs the pill; 0 = a rectangle.',
-  glowColor: 'Hover glow colour.',
-  sheenCycle: 'Sheen — seconds per glare sweep cycle (one sweep, then a rest). Lower = livelier.',
-  sheenAlpha: 'Sheen — glare strength. 0 = no sweep.',
-  shineMs: 'Click shine — how long the flare lasts (ms). 0 = no shine.',
-  shineAlpha: 'Click shine — peak opacity.',
-  shineSize: 'Click shine — how far the flare expands past the button (×).',
-  shineBlur: 'Click shine — blur softness (px). Higher = a softer bloom.',
-  shineColor: 'Click shine — colour.',
-  artDim: 'Disabled (can’t afford) — the button art’s brightness while dimmed.',
-};
-
 export const RFB_COLOR_KEYS = ['glowColor', 'shineColor', 'costColor', 'costFreeColor'] as const;
 /** The shipped values, exported so the tuner can mark which controls you have moved away from them. */
 export { DEFAULTS as RFB_DEFAULTS };

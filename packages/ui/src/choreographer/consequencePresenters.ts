@@ -65,7 +65,7 @@ export interface PresenterContext {
   /** …and a gain its own effect delivers (a Grim whose Echo goes off while he stands, R-GRIM-SKULL-01): true = the number is on
    *  its way and nothing else plays. Optional. */
   selfGain?: (uid: string, cardId: string, attack: number, health: number) => boolean;
-  /** Part of this gain is what the minion gave ITSELF because another gained Attack (`own`, Tankerchief: R-TANKERCHIEF-GOLD-01). `rest`:
+  /** Part of this gain is what the minion gave ITSELF because another gained Attack (`own`, Tankerchief: R-TANKERCHIEF-FORGE-01). `rest`:
    *  something else gave it more on the same beat, and still plays. True = its own effect has it. Optional. */
   ownGain?: (uid: string, cardId: string, gain: { attack: number; health: number }, rest: boolean) => boolean;
   /** The minion whose Echo this beat repeats, when the beat is one of Sylus's (R-SYLUS-ECHO-AGAIN-01): what the beat gives comes from

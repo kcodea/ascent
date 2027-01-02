@@ -50,8 +50,6 @@ export const collectionCategories = (): CosmeticCategory[] => [
   ...COSMETIC_CATEGORIES.filter((c) => isCategoryLive(c) && RAIL_LAST.has(c)),
   ...COSMETIC_CATEGORIES.filter((c) => !isCategoryLive(c) && !HIDDEN_WHEN_OFF.has(c)),
 ];
-/** The rail order at load (the bundled flags only). Prefer `collectionCategories()`. */
-export const COLLECTION_CATEGORIES: readonly CosmeticCategory[] = collectionCategories();
 
 export const categoryLive = (c: CosmeticCategory): boolean => isCategoryLive(c);
 
@@ -206,11 +204,6 @@ export function acquisitionText(c: CosmeticDef, packs = false): string {
   }
 }
 
-/** The short "how to get it" line on a missing item. */
-export function missingHint(c: CosmeticDef, packs = false): string {
-  if (c.acquisition.type === 'achievement') return achievementOf(c.acquisition.id)?.requirement ?? 'Not found yet.';
-  return c.acquisition.type === 'level_milestone' ? `Reach Level ${c.acquisition.level} to earn it.` : c.acquisition.type === 'crate' ? (packs ? 'Open packs to find it.' : 'Open chests to find it.') : 'Not found yet.';
-}
 
 /** A hero title's mastery line for the detail panel (owner 2026-09-29; the master look since 2026-10-28), or null for
  *  any other item. */

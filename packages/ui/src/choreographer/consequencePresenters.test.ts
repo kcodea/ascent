@@ -49,7 +49,7 @@ describe('every consequence type has a presenter', () => {
     expect(b.statGain).toHaveBeenCalledWith('tgt', 'board', 2, 2, undefined);
   });
 
-  it('what a minion gave ITSELF never runs a ribbon to it from the beat\'s source; the rest of the gain still does (R-TANKERCHIEF-GOLD-01)', () => {
+  it('what a minion gave ITSELF never runs a ribbon to it from the beat\'s source; the rest of the gain still does (R-TANKERCHIEF-FORGE-01)', () => {
     const kringle = { id: 'beat:1', source: { kind: 'minion', id: 'dw_foreman', uid: 'src' } } as CompiledBeat;
     const play = (attack: number, health: number, has: boolean) => {
       const ownGain = vi.fn(() => has), ctx = { ...spyContext(), ownGain };

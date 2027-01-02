@@ -30,7 +30,7 @@ const buildSha = (() => {
   try { return execSync('git rev-parse --short HEAD').toString().trim(); } catch { return 'dev'; }
 })();
 // DIRTY = the tree has uncommitted or untracked changes, so the bundle is NOT the commit the SHA names (an
-// untracked fx def or art file is globbed straight in). `scripts/release-desktop.mjs` refuses a dirty tree; the
+// untracked fx def or art file is globbed straight in). `npm run ship` builds from a clean tree; the
 // badge shows a `*` so a hand build can never pass for a release. Untracked files count, ignored ones don't.
 const buildDirty = (() => {
   try { return execSync('git status --porcelain --untracked-files=all').toString().trim().length > 0; } catch { return true; }

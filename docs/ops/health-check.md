@@ -55,8 +55,8 @@ so no key is needed on the dev machine. Needs `supabase/migrations/2026-11-21-op
 
 Thresholds live in `HEALTH_LIMITS` (`healthCore.ts`).
 
-**Which Versus Worker is "current".** In order: the site's `release.json` (written by `npm run release:web` next to
-`index.html` since this change), else the content revision live lobby games were hosted on in the last 7 days (the
+**Which Versus Worker is "current".** In order: the latest GitHub release's `release.json` (published by
+`npm run ship`), else the content revision live lobby games were hosted on in the last 7 days (the
 directory's tally), else the newest Cloudflare match's `content_revision`. `detail.source` says which one was used.
 
 **"Were games played?"** The Live Games directory on the hub keeps an hourly tally of NEW listings by kind (counts only,
@@ -68,7 +68,7 @@ no players, 48 hours; `GET /ops/activity`). A listing is counted once per game, 
   the Worker's logs in the Cloudflare dashboard for `health_record_failed` (Supabase refused the write: usually the
   migration is not applied or the writer key row is gone). If it does not answer, redeploy with `npm run hub:deploy -- --force --persist`.
 - **`versus_worker` fails.** `detail.problems` says what the Worker answered. A Worker that carries the wrong revision
-  means a pack was cut against a different deploy: re-run `npm run release:web`.
+  means the release was built against a different deploy: fix forward with the next `npm run ship`.
 - **`pool.*` fails.** `detail` names the runs: `missing` / `extra` (the mirror's index differs), `stale` (a run's rev
   moved and the mirror has the older one), `byteDrift` (same rev, different boards text: a real bug), `orderDiffers` (the
   seeded draw picked the same runs in another order: the pick port drifted from `pool_runs__pick`). A single `stale`

@@ -135,12 +135,12 @@
 .scenebuilder .sb-field { display: flex; flex-direction: column; gap: calc(3 * var(--u)); min-width: 0; }
 .scenebuilder .sb-field > .sb-mini, .scenebuilder .sb-row > .sb-mini:first-child, .scenebuilder .sb-anc-meter {
   font-family: var(--sbn-font); font-size: var(--sb-fs-label); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 800; flex: none; }
-.scenebuilder .sb-select, .scenebuilder .sb-search, .scenebuilder .sb-num input {
+.scenebuilder .sb-select, .scenebuilder .sb-search {
   box-sizing: border-box; background: var(--sbn-deep); border: 1px solid var(--sbn-hair); color: var(--sbn-text);
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7); border-radius: 6px; font-family: var(--font-ui); }
 .scenebuilder .sb-select { width: 100%; height: var(--sb-ctl-h); padding: 0 calc(6 * var(--u)); font-size: var(--sb-fs); font-weight: 700; min-width: 0; }
 .scenebuilder .sb-select option { background: var(--sbn-deep); color: var(--sbn-text); }
-.scenebuilder .sb-select:focus, .scenebuilder .sb-search:focus, .scenebuilder .sb-num input:focus { outline: none; border-color: var(--sbn-gold); }
+.scenebuilder .sb-select:focus, .scenebuilder .sb-search:focus { outline: none; border-color: var(--sbn-gold); }
 .scenebuilder .sb-search { width: 100%; height: calc(var(--sb-ctl-h) + 2 * var(--u)); padding: 0 calc(26 * var(--u)) 0 calc(9 * var(--u)); font-size: var(--sb-fs); font-weight: 700; }
 .scenebuilder textarea.sb-search { height: auto; padding: calc(5 * var(--u)) calc(8 * var(--u)); }
 .scenebuilder .sb-search::placeholder { color: var(--sbn-muted); font-weight: 600; opacity: 0.85; }
@@ -178,7 +178,6 @@
 .scenebuilder .sb-seg-k { font-size: 0.72em; opacity: 0.6; margin-right: 1px; }
 .scenebuilder .sb-seg-btn.sb-tab { display: inline-flex; align-items: center; justify-content: center; gap: calc(4 * var(--u)); border-radius: 0; text-transform: uppercase; letter-spacing: 0.06em; font-size: calc(11 * var(--u)); }
 .scenebuilder .sb-seg-btn.sb-tab em { font-style: normal; font-size: var(--sb-fs-label); opacity: 0.75; font-variant-numeric: tabular-nums; }
-.scenebuilder .sb-tierrow { gap: calc(8 * var(--u)); flex-wrap: nowrap; }
 
 /* TILES — same-sized action buttons, navy plates with a gold edge. `-auto` fits however many there are on one row. */
 .scenebuilder .sb-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(4 * var(--u)); }
@@ -206,8 +205,6 @@
 /* ENEMY dummies */
 .scenebuilder .sb-dummies { flex-wrap: wrap; gap: calc(6 * var(--u)); }
 .scenebuilder .sb-dummies .sb-btn { margin-left: auto; }
-.scenebuilder .sb-num { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); color: var(--sbn-muted); }
-.scenebuilder .sb-num input { width: calc(40 * var(--u)); padding: calc(4 * var(--u)) calc(5 * var(--u)); }
 
 /* LIBRARY list — one recessed well of slim rows; a hovered / focused row takes the navy plate and the gold edge. */
 .scenebuilder .sb-results { max-height: calc(300 * var(--u)); overflow-y: auto; display: flex; flex-direction: column; gap: 1px; margin-top: 0; padding: calc(2 * var(--u));

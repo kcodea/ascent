@@ -6,7 +6,6 @@ import type { Moment } from '../compile';
 export const WARD_GIVING_EFFECTS: ReadonlySet<string> = new Set([
   'deathrattleGrantWardRandom', // Lastlight
   'deathrattleGrantShield',
-  'scGrantShieldTribe',
 ]);
 
 /** The effects by which a minion gives ITSELF Ward: it forms the calm way (R-FX-WARD-OWN-01). */

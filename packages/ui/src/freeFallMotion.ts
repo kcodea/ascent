@@ -9,17 +9,18 @@
  *   land   flat, at the slot, with a small press. The dust and the sounds start on this instant (`freeFall.ts`)
  *
  * Owner-tuned 2026-12-23: first in the "Free fall drop" preview, then by feel in the game with the Free Fall tuner; last on
- * 2026-12-29 (hang 180 to 70, fall 120 to 60, throw 100% to 55%, pull 135% to 165%) and 2026-12-30 (hang and fall to 40, the on-play
- * effect and the grab at 40).
+ * 2026-12-29 (hang 180 to 70, fall 120 to 60, throw 100% to 55%, pull 135% to 165%), 2026-12-30 (hang and fall to 40, the on-play
+ * effect and the grab at 40) and 2026-12-31 ("lock these in": hang 64, fall 56, on-play 60, throw 55% to 5%, pull 165% to 40%;
+ * later that day hang 55, fall 48 and on-play 55, as the fall starts).
  */
 
 export const FREE_FALL = {
   /** How long it hangs after release, ms. */
-  hangMs: 40,
+  hangMs: 55,
   /** Hang to touchdown, ms. */
-  fallMs: 40,
+  fallMs: 48,
   /** When what the play sets off starts (its Shout, buffs, summons, offers), ms after release. Its own clock: the landing is hang plus fall. */
-  playMs: 40,
+  playMs: 55,
   /** When it can be hovered and picked up again (to sell it, say), ms after release. Its own clock too. */
   grabMs: 40,
   /** How much it swells toward you as it hangs. */
@@ -33,9 +34,9 @@ export const FREE_FALL = {
   /** How far off the shadow sits while it hangs, px at `REF_W`. */
   shadow: 121,
   /** How much of the hand's speed it keeps (1 = all). */
-  throw: 0.55,
+  throw: 0.05,
   /** How strongly the slot draws it in while it hangs (1 = the plain pull; higher slides it closer before it drops). */
-  pull: 1.65,
+  pull: 0.4,
   /** Thrown UP from below the slot: how far past the slot it may go before it brakes, px at `REF_W`. */
   brakePast: 10,
   /** How hard it brakes past that point, 0 to 1. */
@@ -52,7 +53,7 @@ export type FallConfig = typeof FREE_FALL;
 
 /** Slider bounds of the DEV tuner (`FreeFallTuner.tsx`): [min, max, step], in the config's own units. */
 export const FALL_RANGES: Record<keyof FallConfig, [number, number, number]> = {
-  hangMs: [0, 600, 5], fallMs: [20, 500, 5], playMs: [0, 1500, 10], grabMs: [0, 1500, 10], rapidMs: [60, 300, 5], height: [0, 0.6, 0.01], shadow: [0, 220, 1],
+  hangMs: [0, 600, 1], fallMs: [20, 500, 1], playMs: [0, 1500, 1], grabMs: [0, 1500, 1], rapidMs: [60, 300, 5], height: [0, 0.6, 0.01], shadow: [0, 220, 1],
   tilt: [-60, 60, 1], tiltStart: [0, 1, 0.05], sideLift: [0, 50, 1], throw: [0, 2.5, 0.05], pull: [0, 4, 0.05],
   brakePast: [0, 120, 1], brake: [0, 1, 0.05], press: [0, 0.15, 0.005], pressMs: [40, 300, 5], speed: [0.1, 1, 0.05],
 };

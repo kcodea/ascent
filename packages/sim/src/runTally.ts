@@ -9,9 +9,9 @@ import type { RunState } from './state';
  * 4 Dragons or Dwarves played this game."), the same one Tome uses; no keyword (owner 2026-10-20).
  */
 
-/** The factories whose `tribes` union is counted run-wide: Vaultkeeper's, and War Colt's Rally ("for every Beast you
- *  played this game", Cascades Beasts 2026-11-29). */
-export const RUN_TALLY_FACTORIES: ReadonlySet<string> = new Set(['tribePlayedGainSelfImproving', 'rallyBuffRightPerTribePlayedGame']);
+/** The factories whose `tribes` union is counted run-wide. Empty today: Vaultkeeper (2026-11-14) and War Colt
+ *  (2026-12-11) both moved to other texts. The count itself stays, because recorded boards and replays carry it. */
+export const RUN_TALLY_FACTORIES: ReadonlySet<string> = new Set<string>();
 
 /** The map key for a `tribes` union: sorted, `+`-joined (`dragon+dwarf`), so the order a card lists them never matters. */
 export function tribeUnionKey(tribes: readonly string[]): string {

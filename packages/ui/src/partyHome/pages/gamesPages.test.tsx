@@ -414,11 +414,9 @@ describe('Live Games on the shell (the broadcast hub, R-LIVE-ROOM-LIST-01)', () 
 });
 
 describe('the gate and the UI rules', () => {
-  it('draws the kit pages only behind the switch, lazily, and never in production', () => {
+  it('the kit pages are lazy', () => {
     expect(here('../../RecentGames.tsx')).toMatch(/= lazy\(\(\) => import\('\.\/partyHome\/pages\/RecentGamesPh'\)/);
-    expect(here('../../RecentGames.tsx')).toMatch(/if \(shell && RecentGamesPh\)/);
     expect(here('../../live/LiveGames.tsx')).toMatch(/= lazy\(\(\) => import\('\.\.\/partyHome\/pages\/LiveGamesPh'\)/);
-    expect(here('../../live/LiveGames.tsx')).toMatch(/if \(shell && LiveGamesPh\)/);
   });
   it('keeps to the UI rules: no native tooltips, no cursor, nothing looping, no em dashes, no Oath', () => {
     const tsx = [here('./RecentGamesPh.tsx'), here('./LiveGamesPh.tsx')].join('\n');

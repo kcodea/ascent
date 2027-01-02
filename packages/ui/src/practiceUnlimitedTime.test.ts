@@ -6,7 +6,7 @@ import { join } from 'node:path';
 const read = (f: string): string => readFileSync(join(__dirname, f), 'utf8');
 describe('Practice Unlimited time', () => {
   it('the Time row offers Unlimited as timeMult 0', () => {
-    expect(read('PracticeOptions.tsx')).toContain("{ value: 0, label: 'Unlimited' },");
+    expect(read('partyHome/ModeOptions.tsx')).toMatch(/const TIMES[\s\S]*?\{ value: 0, label: 'Unlimited' \},/);
   });
   it('practice on 0 runs the effectively-infinite clock and shows the infinity symbol', () => {
     const r = read('Recruit.tsx');

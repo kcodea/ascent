@@ -69,8 +69,6 @@ const ROLES: Record<string, CardRole> = {
   d2_embermouth: R(0, 'the study: 4% survival past wave 6'),
 };
 
-const ALE_SOURCES = ['dw_brunni', 'dw_tapkeeper', 'dw_bladethrower', 'dw_brewer'];
-
 /** The Dwarf that should hold the LEFT seat: the one the line is growing (a golden Coinfire, Brakka, Thane —
  *  the biggest non-Brunni Dwarf). Brunni is a 3/1 Taunt that would rather not be the Champion's Ale target. */
 function champion(v: BotVisibleState): BotCardView | null {
@@ -148,4 +146,3 @@ export const DWARF_OPERATOR: LineOperator = {
   heroPower: () => null, // Robin's Spoils is passive; other heroes fall to the generic evaluator
 };
 
-export const DWARF_ALE_SOURCES = ALE_SOURCES;

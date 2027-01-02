@@ -1,11 +1,5 @@
-/* A VERSUS ROOM ON THE PARTY HOME (versusRoomHome.tsx): the seat states on the kit's banners, the stands strip, the drag
-   ghost, the Open rooms list. Shell tokens only. Static paint; motion is one-shot transform / opacity and the ghost's
-   transform. No `cursor` here (the gauntlet rule paints it). */
-.phk-tab.on .vsb-n { color: var(--ph-gold-hi); }
-
 @keyframes vsb-rise { from { opacity: 0; transform: translateY(calc(12 * var(--phu))) scale(0.98); } to { opacity: 1; transform: none; } }
 .vsr-seat.vsr-src { opacity: 0.2; }
-.vsr-mine { touch-action: none; }
 .vsr-hp { display: inline-flex; align-items: center; justify-content: center; gap: calc(8 * var(--phu)); letter-spacing: 0; color: var(--ph-ink); }
 .vsr-hp svg { width: calc(22 * var(--phu)); height: calc(22 * var(--phu)); }
 .vsr-hp b { font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t3); margin-right: calc(8 * var(--phu)); }
@@ -59,15 +53,12 @@
 .vsr-tile { height: calc(36 * var(--phu)); padding-right: calc(12 * var(--phu)); }
 .vsr-tileart { width: calc(36 * var(--phu)); }
 .ph-actions { position: relative; }
-/* The Open rooms tab: a compact list that scrolls on its own. */
-.vso-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(8 * var(--phu)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 /* A phone: every control at least 40 px, the strip a single line over START. */
 html[data-ph-compact] .ph .vsr-stands { bottom: calc(100% + 6 * var(--phu)); padding: 0 calc(12 * var(--phu)); }
 html[data-ph-compact] .vsr-tile { height: calc(28 * var(--phu)); }
 html[data-ph-compact] .vsr-tileart { width: calc(28 * var(--phu)); }
 html[data-ph-compact] .vsr-tiles { min-height: 0; }
 html[data-ph-compact] .vsr-botslot { bottom: 0; scale: 0.7; }
-html[data-ph-compact] .vso-row .phk-btn { min-height: calc(40 * var(--pt)); min-width: calc(44 * var(--pt)); }
 html[data-ph-compact] .ph-menuitem { min-height: calc(40 * var(--pt)); }
 @media (prefers-reduced-motion: reduce) { .vsr-tile, .vsr-ghostin, .vsr-notice { animation: none; } .vsr-ghost.vsr-snap { transition: none; } }
 
@@ -90,20 +81,11 @@ html[data-ph-compact] .ph-actions > .ph-side:not(.ph-side-r) { gap: calc(8 * var
 /* The one spectate target: the band over the seats; its chip centred on the party stage (left is set from the drag). */
 .vsr-sellband > span { position: absolute; bottom: calc(16 * var(--phu)); translate: -50% 0; padding: calc(6 * var(--phu)) calc(24 * var(--phu)); background: var(--ph-plate); box-shadow: var(--ph-gild); border-radius: 999px;
   font-family: var(--ph-font); font-weight: 900; font-size: var(--ph-t2); letter-spacing: 0.04em; color: var(--ph-gold-hi); }
-/* Open rooms: a fixed art slot and a fixed button column, so nothing shifts between Join and Watch. */
-.vso-row .phk-rowmain { padding-right: calc(76 * var(--phu)); }
-.vso-row .phk-rowart { width: calc(72 * var(--phu)); -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%, #000 70%, transparent); mask-image: linear-gradient(90deg, transparent, #000 40%, #000 70%, transparent); }
-.vso-row .phk-rowright { flex: none; box-sizing: border-box; width: calc(96 * var(--phu)); padding: 0 calc(8 * var(--phu)) 0 0; justify-content: flex-end; }
-.vso-row .phk-rowright .phk-btn { width: 100%; padding-inline: 0; }
 /* Versus Duos: the team words read clearly, close to their banners, phones too. */
 .ph .ph-pairlbl { display: block; box-sizing: border-box; top: auto; left: 50%; right: auto; bottom: calc(100% + 34 * var(--phu)); translate: -50% 0; width: max-content; height: auto; min-height: 0; margin: 0; padding: calc(4 * var(--phu)) calc(16 * var(--phu)); line-height: 1.3; border-radius: 999px; font-size: var(--ph-t3); font-weight: 900; background: rgba(6, 12, 28, 0.92); box-shadow: var(--ph-gild-s); }
 .ph .ph-pairlbl.mine { color: #b9f29c; }
 .ph .ph-pairlbl.rival { color: #ffb4ab; }
 html[data-ph-compact] .ph .ph-pairlbl { display: block; bottom: calc(100% + 16 * var(--phu)); padding: 0 calc(12 * var(--phu)); font-size: var(--ph-t1); z-index: 4; }
-
-/* ROUND 9. Open rooms: room for the whole line. */
-.vso-row.phk-row { min-height: calc(80 * var(--phu)); }
-.vso-row .phk-rowsub { white-space: normal; line-height: 1.3; }
 /* The buttons beside START never clip: extras wrap, the row keeps its width. */
 .ph-actions > .ph-side:not(.ph-side-r) { flex-wrap: wrap; min-width: 0; }
 /* A phone: the banner row keeps the home's size, so the stands are a count chip by the rules line, and the list is in the drawer. */

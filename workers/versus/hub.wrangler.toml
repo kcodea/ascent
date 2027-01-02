@@ -7,7 +7,7 @@
 # Migrations below are append-only.
 #
 # DEPLOYS go through `npm run hub:deploy` (scripts/deploy-hub.ts), never a bare `wrangler deploy`: it stamps the hub's
-# source hash (HUB_CODE) and skips the deploy when the live hub already carries it. `npm run release:web -- --versus-cf`
+# source hash (HUB_CODE) and skips the deploy when the live hub already carries it. `npm run ship`
 # runs it too.
 #
 # SECRETS (never committed; set with `node scripts/writer-secret.mjs ascent-hub`, which pipes it to `wrangler secret put`):

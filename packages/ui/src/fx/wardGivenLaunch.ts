@@ -1,4 +1,5 @@
 import type { CombatEvent } from '@game/core';
+import { giverRect } from '../landingSpot';
 import { CARD_INDEX } from '@game/content';
 import type { Moment } from '../choreo/compile';
 import { bindingFor } from '../choreo/bindings';
@@ -8,8 +9,8 @@ import { defArrivalMs } from './defArrival';
 import { getDef } from './fxDefs';
 import { canPlayDefs, playDef } from './playDef';
 import { holdWard, WARD_HOLD_MAX_MS } from './wardHold';
-import { WARD_GATHER_MS, WARD_SEAT_MS, WARD_STAGGER_MS, wardSeatMs } from './wardSnapClock';
-import { wardInFlight, wardLands, wardLeaves, wardSounding } from './wardSnapLive';
+import { WARD_GATHER_MS, WARD_SEAT_MS, WARD_STAGGER_MS } from './wardSnapClock';
+import { noteMelt, wardInFlight, wardLands, wardLeaves, wardSounding } from './wardSnapLive';
 import { pixiFx } from '../pixiFx';
 import { toScreen } from '../stage';
 import { sfx } from '../sfx';
@@ -46,34 +47,39 @@ export const fxSpeed = (speed: number): number => Math.max(0.05, speed > 0 ? spe
 /** Does this effect build the shell itself (`wardSnap`)? Then the card's own Ward waits for it to seat. */
 const buildsShell = (defId: string): boolean => getDef(defId)?.layers.some((l) => (l as { primitive?: string }).primitive === 'wardSnap') ?? false;
 
-/** The calm Ward-gained effect, for a minion that gives itself one (R-FX-WARD-OWN-01). It stands in for the shared effect only: a
- *  card with a Ward effect of its own keeps that. */
-const SHARED_GAIN = 'ward-gain-snap';
-const OWN_GAIN = 'ward-gain-rim';
-
 /**
  * THE WARD-GAINED EFFECT on `target`, in every phase, with its sound. The card's own Ward stays hidden until the effect
  * seats it. `index`: which of a group this is (they start one after another). False when nothing played: the Ward is
- * simply there, and stands down without a word when the Ward is still on its way (its own landing calls this). `own`: the minion gave it to itself.
+ * simply there, and stands down without a word when the Ward is still on its way (its own landing calls this). `own`: the minion gave it to itself (R-FX-WARD-OWN-01): the same look, half as loud.
  */
 export function playWardGained(target: string, srcCard: string | null, o: { index?: number; speed?: number; given?: boolean; own?: boolean; sound?: boolean } = {}): boolean {
   if (wardInFlight(target)) return false;
-  const bound = bindingFor(srcCard, 'shieldGain');
-  const own = o.own === true && bound?.def === SHARED_GAIN;
-  const b = bound && own ? { ...bound, def: OWN_GAIN } : bound;
+  const b = bindingFor(srcCard, 'shieldGain');
+  const own = o.own === true;
   const el = typeof document === 'undefined' ? null : document.querySelector(unitSelector(target));
   const falling = !!el && el.classList.contains('dying') && !el.classList.contains('rising');
   const a = b && !falling ? anchorsForUnits(null, target) : null;
   const speed = o.speed && o.speed > 0 ? o.speed : 1;
   const wait = (o.index ?? 0) * WARD_STAGGER_MS;
   const shell = !!b && !!a && buildsShell(b.def);
-  if (shell) holdWard(target, (wait + wardSeatMs(own ? 'rim' : 'gain')) / speed + 300); // the effect releases it on time; this is the safety net
-  // It rides its card: a row still closing up, or an attacker drawn back in its wind-up.
-  const stop = b && a ? playDef(b.def, a, { uids: { source: null, target }, index: o.index ?? 0, gain: b.gain, speed: fxSpeed(speed), ...(shell ? { trackUnits: true } : {}) }) : null;
+  if (shell) holdWard(target, (wait + WARD_SEAT_MS) / speed + 300); // the effect releases it on time; this is the safety net
+  // It rides its card by itself (`primitives/wardSnap.ts`): a row closing up, an attacker drawn back in its wind-up, the player's hand.
+  const stop = b && a ? playDef(b.def, a, { uids: { source: null, target }, index: o.index ?? 0, gain: b.gain, speed: fxSpeed(speed) }) : null;
   if (!stop || !shell) holdWard(target, 0);
   if (!stop) return false;
   if (o.sound !== false) wardSounding(target, sfx.wardGain({ given: o.given, own, resilient: el?.querySelector('.rwcard') != null || el?.classList.contains('rwcard'), speed, delay: wait }));
   return true;
+}
+
+/** THE WARD OF A MINION JUST SOLD melts into light where it was let go (R-FX-WARD-HELD-01). `copy` is the picture of that minion the sale plays
+ *  on: its Ward comes off it and is drawn instead. One whose Ward is still forming has none on it, and melts by itself. */
+let sales = 0;
+export function meltSoldWard(copy: Element | null | undefined, ward: { x: number; y: number; w: number; tilt: number; resilient: boolean } | null | undefined): void {
+  if (!copy || !ward || !canPlayDefs()) return;
+  const key = `sold-${++sales}`;
+  noteMelt(key, ward);
+  const at = { x: ward.x, y: ward.y };
+  if (playDef('ward-melt', { source: at, target: at, cursor: at }, { uids: { source: null, target: key } })) copy.querySelector('.wardglass')?.remove();
 }
 
 /**
@@ -141,15 +147,16 @@ function playFires(sourceUid: string, slot: Slot | null, groups: WardGiven[][], 
       const flight = wardLeaves(w.target, (at + arrive) / s);
       const land = (): void => { if (wardLands(w.target, flight)) playWardGained(w.target, w.cardId, { given: true, speed: s }); };
       register(window.setTimeout(() => {
+        const giver = document.querySelector(unitSelector(sourceUid));
         const source = slot
           ? { left: slot.cx - slot.w / 2, top: slot.cy - slot.h / 2, width: slot.w, height: slot.h }
-          : document.querySelector(unitSelector(sourceUid))?.getBoundingClientRect() ?? null;
+          : giverRect(sourceUid, giver);
         const tEl = document.querySelector(unitSelector(w.target));
         let target: { left: number; top: number; width: number; height: number } | null = null;
         if (tEl) {
           const r = tEl.getBoundingClientRect();
           // Aim where the target ENDS UP, not where it is mid-glide into the giver's gap.
-          target = { left: r.left + settledShiftX(document.querySelector(unitSelector(sourceUid)), tEl), top: r.top, width: r.width, height: r.height };
+          target = { left: r.left + settledShiftX(giver, tEl), top: r.top, width: r.width, height: r.height };
         }
         const anchors = b && source && target
           ? combatAnchorsFromRects({ source, target, row: null, viewport: { w: window.innerWidth, h: window.innerHeight } })

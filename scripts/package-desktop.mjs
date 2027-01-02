@@ -87,7 +87,7 @@ if (!existsSync(rcedit)) {
   console.log('• stamping icon + version info into the exe');
   // RETRY: the exe was copied+renamed a moment ago, and Windows Defender scans a fresh 186 MB executable on
   // write — for a few seconds it holds the file, and rcedit's open-for-write fails with no useful message
-  // (exit 1, empty stderr; the same command run 30 s later succeeds — hit on the first release:desktop run).
+  // (exit 1, empty stderr; the same command run 30 s later succeeds — hit on the first desktop release run).
   const stampExe = () => execFileSync(rcedit, [
     exe,
     '--set-icon', ico,

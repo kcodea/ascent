@@ -87,7 +87,7 @@ export * from './playerReport'; // the Balance Report's read side (2026-09-22): 
 export * from './opponentPool.data';
 export { MATCHMAKING, adjustedWinRate, bandWeight, boardRecord, clearBoardRecords, registerBoardRecords, selectionWeight, type BoardRecord } from './matchmaking';
 export { RECRUIT_FACTORY_IDS } from './recruit';
-export { ownLedger } from './recruit'; // what a gain watcher gave itself (R-TANKERCHIEF-GOLD-01)
+export { ownLedger } from './recruit'; // what a gain watcher gave itself (R-TANKERCHIEF-FORGE-01)
 export { UNDEAD_AURA_ROW } from './recruit'; // the BUFFS row's name (R-UNDEAD-AURA-ROW-01)
 export { openGravePending } from './recruit'; // the Open Grave's souls set out before the death (R-RUNE-KEYWORD-GIVEN-01)
 export { auraFxTargets } from './recruit'; // End of Turn: who shows a rune's Undead Aura rise (R-RUNE-SOUL-EDGE-01)
@@ -139,7 +139,7 @@ export * from './heroSurface';
 // change only.
 export {
   BASE_EQUIPMENT_ACTIVATIONS, equipmentCostOf, equipmentPrintedCost, equipmentParams, equipmentSourceAlive, equipmentState,
-  equipIsNews, equipmentText, equipmentChargesOf, equipmentOwnChargeOf, equipmentPool, equipmentUsesLeft, holdsEquipment,
+  equipmentText, equipmentChargesOf, equipmentOwnChargeOf, equipmentPool, equipmentUsesLeft, holdsEquipment,
   rebuildEquipment, selectEquipment, selectedEquipment, selectedEquipmentDef, spendEquipmentCharge, syncStarDestroyer,
   // RUNE-OWNED Equipment (owner batch 2026-10-07): the rune path's grant + its rebuild sync.
   grantRuneEquipment, syncRuneEquipment,

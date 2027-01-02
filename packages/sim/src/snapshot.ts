@@ -512,7 +512,6 @@ export function snapshotBoard(s: RunState): BoardSnapshot {
   const own = playerCombatSideState(s);
   const { attackFirstNext: _playerOnly, ...qmods } = own.questMods;
   void _playerOnly;
-  const hasQmods = Object.keys(qmods).length > 0;
   const pendingQuests = own.pendingQuests ?? [];
   const spellhide = own.spellhide ?? [];
   const pickedAncient = ancientSnapshotOf(s);
@@ -552,7 +551,7 @@ export function snapshotBoard(s: RunState): BoardSnapshot {
     ...(s.undeadBuyAtk ? { undeadBuyAtk: s.undeadBuyAtk } : {}),
     ...(s.magneticBuyAtk || s.magneticBuyHp ? { magneticAura: { attack: s.magneticBuyAtk ?? 0, health: s.magneticBuyHp ?? 0 } } : {}),
     ...(s.fodderConsumedThisTurn?.attack || s.fodderConsumedThisTurn?.health ? { fodderConsumed: { attack: s.fodderConsumedThisTurn.attack, health: s.fodderConsumedThisTurn.health } } : {}),
-    ...(hasQmods ? { questMods: qmods } : {}),
+    questMods: qmods, // always present, `{}` for a side with no mods (what every saved board has held)
     ...(pickedAncient ? { ancient: pickedAncient } : {}),
     ...(s.rosslerFace ? { rosslerFace: s.rosslerFace } : {}),
     ...(s.firstSpellThisTurnId ? { firstSpellThisTurnId: s.firstSpellThisTurnId } : {}),

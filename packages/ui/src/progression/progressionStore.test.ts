@@ -455,7 +455,7 @@ describe('the pack economy (2026-12-01)', () => {
     buyPackRemote.mockResolvedValueOnce({ status: 'error', reason: 'expired', aether: 1000, offers: fresh });
     expect(await S.buyPack('w1:rarity-rare', 'r3')).toMatchObject({ status: 'error', reason: 'expired' });
     expect(shop().offers.map((o) => o.offerId)).toEqual(['w2:rarity-rare']);
-    await vi.waitFor(() => expect(S.useProgression.getState().packShop?.status).toBe('ready'));
+    await vi.waitFor(() => expect(S.useProgression.getState().packShop?.status).toBe('ready'), 30_000);
     buyPackRemote.mockResolvedValueOnce({ status: 'error', reason: 'timeout' });
     const before = packShopRead.mock.calls.length;
     expect(await S.buyPack('w2:rarity-rare', 'r4')).toEqual({ status: 'error', reason: 'failed' });
@@ -543,7 +543,7 @@ describe('the pack economy (2026-12-01)', () => {
     await loaded();
     packShopRead.mockResolvedValue({ status: 'ok', shop: snapshot({ packs: [{ packId: 'p-1', look: rare }, { packId: 'w-1', look: rare }] }) });
     S.applyProgressionOutcome({ userId: 'u-1', runId: 'run-1', mode: 'ranked' }, { status: 'confirmed', result: result({ packsAwarded: 1, packIds: ['w-1'] }), profile: profile({ revision: 5 }), deduped: false });
-    await vi.waitFor(() => expect(shop().packs.map((p) => p.packId)).toEqual(['p-1', 'w-1']));
+    await vi.waitFor(() => expect(shop().packs.map((p) => p.packId)).toEqual(['p-1', 'w-1']), 30_000);
     const { useNewRewards } = await import('./newRewards');
     expect(useNewRewards.getState().unseen.packs).toEqual(['w-1']);
   });

@@ -115,12 +115,6 @@ export function measureAnchors(refs: TutorialAnchorRef[]): AnchorRectCache {
   return { rects, refs };
 }
 
-/** Referential equality is fine for the deps array; we JSON-compare the refs shape so a new-but-equal array
- *  doesn't force a re-measure. Refs are small pure-data objects, so this is cheap. */
-function refsKey(refs: TutorialAnchorRef[]): string {
-  return JSON.stringify(refs);
-}
-
 /**
  * A MEASURE TICK — a counter that bumps whenever the anchors on screen may have moved, so a caller that
  * measures inside a `useMemo` can list it in the deps and re-measure exactly then.

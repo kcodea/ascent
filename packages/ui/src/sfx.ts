@@ -35,6 +35,7 @@ import { browserIdle } from './idleWork';
 import { audioBufferBytes, createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, PHONE_AUDIO_PREFETCH_DELAY_MS, PHONE_DECODE_GAP_MS, pacedQueue, phoneDecodeRate, phoneMonoView } from './audio/phoneAudio';
 import { CUT_COIL, CUT_OPEN, CUT_STRIKE, type CutCue } from './cleanCut/cutSound';
 import { REBIRTH_BACK, REBIRTH_BURN } from './rebirthReturn/rebirthSound';
+import { BRAID_CLIPS, braidCues } from './gildBraid/braidSound';
 import { RISE_GIVEN_LATER, RISE_GIVEN_MIX, RISE_LEVEL, RISE_SLAM } from './riseReturn/riseSound';
 import { EXECUTE_GAIN_MIX, EXECUTE_KILL_MIX } from './executeFx/executeSound';
 import type { ClipIndex, PrewarmScene } from './audio/clipIndex';
@@ -57,7 +58,7 @@ import { WARD_GROUP_MS, WARD_MIX, WARD_MIXES, wardGroupLevel, type WardCue } fro
 import { WRAP_MIX } from './dawnclawWrap/wrapMix';
 import { WHIP_CLIPS, type WhipCue } from './spinWhip/whipMix';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
-import { GOLD_MIX } from './goldRush/goldMix';
+import { FORGE_MIX } from './tankerForge/forgeMix';
 import { AXE_THROW } from './gallowsAxe/axeMix';
 import { STUDY_CLIPS, studyMix } from './studyCast/studyMix';
 import { PICKY_MIX } from './pickyChoice/pickyMix';
@@ -1954,7 +1955,7 @@ export const CHARGE_DECOY_MIX: { charge: Record<'build' | 'flare' | 'swish' | 'd
 };
 // FLASHOVER'S FUSE (R-FX-FLASHOVER-FUSE-01): its mix is `FLASHOVER_FUSE_MIX` (flashoverFuse/fuseSound.ts).
 let lastFlashoverFuseAt = -Infinity;
-let goldRushTopAt = -Infinity; // when the last sounded one reaches the top
+let forgeBurstAt = -Infinity; // when the last sounded one bursts
 let lastDawnclawCallAt = -Infinity;
 
 export const sfx = {
@@ -2163,14 +2164,14 @@ export const sfx = {
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
   /** Boot: have Tankerchief's two sounds decoded before the first one. A phone does it when he is in play. */
-  warmGoldRush: (): void => { if (!LITE_ART) for (const m of GOLD_MIX) loadSample(m[1]); },
-  /** Tankerchief's gold rush, at the top `topIn` ms (wall) from now (R-TANKERCHIEF-GOLD-01). Two of him on one trigger sound once. */
-  goldRush: (topIn: number, speed = 1): SfxHandle | null => {
-    const top = (typeof performance !== 'undefined' ? performance.now() : 0) + topIn;
-    if (Math.abs(top - goldRushTopAt) < 120) return null;
-    goldRushTopAt = top;
-    const voices = GOLD_MIX.map(([at, clip, gain, rate]) => {
-      const ms = topIn + at / speed; // asked for late, it starts part way in, so the pulse is still on the numbers
+  warmForge: (): void => { if (!LITE_ART) for (const m of FORGE_MIX) loadSample(m[1]); },
+  /** Tankerchief's burst, `hitIn` ms (wall) from now (R-TANKERCHIEF-FORGE-01). Two of him on one trigger sound once. */
+  forgeBurst: (hitIn: number, speed = 1): SfxHandle | null => {
+    const hit = (typeof performance !== 'undefined' ? performance.now() : 0) + hitIn;
+    if (Math.abs(hit - forgeBurstAt) < 120) return null;
+    forgeBurstAt = hit;
+    const voices = FORGE_MIX.map(([at, clip, gain, rate]) => {
+      const ms = hitIn + at / speed; // asked for late, it starts part way in, so the hammer is still on the numbers
       return playFxSound(clip, { gain, rate, delayMs: Math.max(0, ms), startOffsetMs: Math.max(0, -ms) * rate });
     }).filter((v) => v !== null);
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
@@ -2911,6 +2912,12 @@ export const sfx = {
   riseGiven: (part: 'leave' | 'land', index: number, speed: number): void => {
     for (const [at, clip, gain, rate] of RISE_GIVEN_MIX[part]) playFxSound(clip, { gain: gain * (index > 0 ? RISE_GIVEN_LATER : 1), rate, delayMs: at / speed });
   },
+  /** THREE BECOME ONE (R-FX-TRIPLE-BRAID-01): the triple's own woosh as each copy leaves, and its impact as the card turns gold. */
+  gildBraid: (copies: number, afterMs: number, speed: number): SfxHandle | null => {
+    const voices = braidCues(copies).map((c) => playFxSound(c.clip, { gain: c.gain, rate: c.rate, pitchVar: c.pitchVar, startOffsetMs: c.from, endOffsetMs: c.to, delayMs: (afterMs + c.at) / Math.max(0.01, speed) })).filter((v) => v !== null);
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  warmGildBraid: (): void => { for (const c of BRAID_CLIPS) loadSample(c); },
   warmRiseGiven: (): void => { if (!LITE_ART) for (const c of [...RISE_GIVEN_MIX.leave, ...RISE_GIVEN_MIX.land]) loadSample(c[1]); },
   // A Deathrattle skull SHATTERS into bone (the pixiFx.deathrattle burst) — the sourced "skullburst" clip;
   // synth magic-burst fallback until it decodes. DEDUPED: several Deathrattle units can burst near-together,

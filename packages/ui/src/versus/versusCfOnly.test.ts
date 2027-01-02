@@ -110,8 +110,9 @@ describe('R-VERSUS-CF-ONLY-01: Versus is Cloudflare only', () => {
     expect(hits).toEqual([]);
   });
 
-  it('the release script no longer asks for a versus-resolve redeploy', () => {
-    const script = readFileSync(join(__dirname, '../../../../scripts/release-web.mjs'), 'utf8');
-    expect(script).not.toMatch(/versus-resolve/);
+  it('the ship no longer asks for a versus-resolve redeploy', () => {
+    for (const f of ['ship.mjs', 'lib/deployServers.mjs']) {
+      expect(readFileSync(join(__dirname, '../../../../scripts', f), 'utf8')).not.toMatch(/versus-resolve/);
+    }
   });
 });

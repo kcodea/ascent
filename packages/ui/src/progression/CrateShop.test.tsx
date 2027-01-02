@@ -13,7 +13,7 @@
  *  - the server's refusals read as plain sentences.
  * No native tooltips, no em dashes.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import {
   COSMETIC_CATEGORY_DEFS, DEFAULT_AETHER_ECONOMY, RARITY_LABELS, eligibleForCrate,
@@ -42,6 +42,12 @@ import { useGame } from '../store';
 import { sfx } from '../sfx';
 
 let ui: Mounted | null = null;
+// The drawn half is a lazy chunk: load it once, so every test's mount paints at once.
+beforeAll(async () => {
+  const warm = mount(<CrateShop guest={false} onGuest={() => undefined} onOpen={() => undefined} onBusy={() => undefined} onBack={() => undefined} reducedMotion />);
+  await vi.waitFor(async () => { await act(async () => { await new Promise((r) => setTimeout(r, 10)); }); expect(document.querySelector('.phs-buy')).not.toBeNull(); }, 60_000);
+  warm.unmount();
+}, 60_000);
 afterEach(() => { ui?.unmount(); ui = null; setChestArtLoaderForTests(null); });
 beforeEach(() => {
   resetProgressionForTests();
@@ -66,22 +72,22 @@ function render(guest = false, reducedMotion = false): void {
   onOpen.mockReset();
   onBusy.mockReset();
   onBack.mockReset();
-  ui = mount(<CrateShop guest={guest} onGuest={onGuest} onOpen={onOpen} onBusy={onBusy} onBack={onBack} reducedMotion={reducedMotion} />);
+  ui = mount(<CrateShop guest={guest} onGuest={onGuest} onOpen={onOpen} onBusy={onBusy} onBack={onBack} reducedMotion={reducedMotion} escToCollection />);
 }
 
 const $ = (sel: string): HTMLElement | null => document.querySelector<HTMLElement>(sel);
 const $$ = (sel: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(sel)];
 const norm = (s: string | null | undefined): string => (s ?? '').replace(/\s+/g, ' ').trim();
-const buyBtn = (): HTMLButtonElement => $('.cshop-buy') as HTMLButtonElement;
-/** The big button's lines, joined: "Open Chest 400", "Buying…", "Need 100 more Aether", "Sold out". */
-const buyText = (): string => [...buyBtn().children].map((c) => norm(c.textContent)).join(' ');
+const buyBtn = (): HTMLButtonElement => $('.phs-buy') as HTMLButtonElement;
+/** The big button's lines, joined: "Open chest 400", "Buying…", "Need 100 more Aether", "Sold out". */
+const buyText = (): string => [...buyBtn().querySelectorAll('*')].some((c) => c.classList.contains('phs-buy-total')) ? norm(buyBtn().textContent).replace(/(\d+)$/, ' $1') : norm(buyBtn().textContent);
 const tier = (label: string): HTMLButtonElement => $$('.cshop-chest').find((b) => norm(b.querySelector('.cshop-chest-name')?.textContent) === label) as HTMLButtonElement;
 const row = (label: string): HTMLElement | undefined => $$('.cshop-cat[data-cat]').find((r) => norm(r.querySelector('.cshop-cat-name')?.textContent) === label);
 const toggle = (label: string): HTMLButtonElement => row(label)!.querySelector('.cshop-toggle') as HTMLButtonElement;
 const click = (b: HTMLElement): void => { act(() => { b.click(); }); };
 const settle = async (): Promise<void> => { await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); }); };
 const noDashes = (): void => { expect(document.body.textContent).not.toMatch(/[—–]/); expect(document.querySelector('[title]')).toBeNull(); };
-const err = (): string => norm($('.cshop-err')?.textContent);
+const err = (): string => norm($('.phs-err')?.textContent);
 /** The receipt as [what, amount] pairs, top to bottom (the chest line, each focus row, the total). */
 const receipt = (): [string, string][] => $$('.cshop-receipt .cshop-line, .cshop-receipt .cshop-sub')
   .map((l) => [norm(l.querySelector('.cshop-what')?.textContent), norm(l.querySelector('.cshop-amt')?.textContent)]);
@@ -95,19 +101,14 @@ const bought = (crateId: string): BuyCrateResult => ({
 });
 
 describe('the Chest Shop screen (owner 2026-10-20: "a dedicated full screen experience for selecting the chest and focusing it")', () => {
-  it('has a title, a Back button (and Esc) to the Collection, and five chest cards at the live prices; Standard is picked', () => {
+  it('Esc goes back to the Collection; five chest cards at the live prices; Standard is picked', () => {
     seed(2000);
     useProgression.setState({ economy: { ...DEFAULT_AETHER_ECONOMY, cratePrice: { ...DEFAULT_AETHER_ECONOMY.cratePrice, epic: 450 } } });
     render();
     expect(refreshEconomy).toHaveBeenCalledTimes(1); // fresh prices on mount
-    expect($('.cshop[aria-label="Chest Shop"]')).not.toBeNull();
-    expect(norm($('.cshop-title')?.textContent)).toBe('Chest Shop');
-    const back = $('.cshop-back') as HTMLButtonElement;
-    expect(norm(back.textContent)).toBe('◀ Collection');
-    click(back);
-    expect(onBack).toHaveBeenCalledTimes(1);
+    expect($('.cshop[aria-label="Crates"]')).not.toBeNull();
     esc();
-    expect(onBack).toHaveBeenCalledTimes(2);
+    expect(onBack).toHaveBeenCalledTimes(1);
     const cards = $$('.cshop-chest');
     expect(cards.map((b) => `${norm(b.querySelector('.cshop-chest-name')?.textContent)} ${norm(b.querySelector('.cshop-chest-price')?.textContent)}`))
       .toEqual(['Standard 100', 'Rare 200', 'Epic 450', 'Legendary 600', 'Ancient 900']);
@@ -134,7 +135,7 @@ describe('the Chest Shop screen (owner 2026-10-20: "a dedicated full screen expe
     click(tier('Epic'));
     expect(tier('Epic').getAttribute('aria-pressed')).toBe('true');
     expect(tier('Standard').getAttribute('aria-pressed')).toBe('false');
-    expect(buyText()).toBe('Open Chest 400');
+    expect(buyText()).toBe('Open chest 400');
     // The price wears the Aether crystal (owner art 2026-10-19), decorative and hidden from readers.
     const gem = buyBtn().querySelector<HTMLImageElement>('img.aether-icon');
     expect(gem?.getAttribute('src')).toMatch(/currency\/aether\.webp$/);
@@ -142,9 +143,9 @@ describe('the Chest Shop screen (owner 2026-10-20: "a dedicated full screen expe
     expect(receipt()).toEqual([['Epic Chest', '400'], ['Total', '400']]);
     click(toggle('Card Plates'));
     expect(toggle('Card Plates').getAttribute('aria-pressed')).toBe('true');
-    expect(buyText()).toBe('Open Chest 800');
+    expect(buyText()).toBe('Open chest 800');
     click(toggle('Heroes'));
-    expect(buyText()).toBe('Open Chest 640');
+    expect(buyText()).toBe('Open chest 640');
     expect(buyBtn().getAttribute('aria-label')).toBe('Buy Epic Chest · Heroes, Card Plates for 640 Aether');
     expect(buyBtn().disabled).toBe(false);
     noDashes();
@@ -160,7 +161,7 @@ describe('the Chest Shop screen (owner 2026-10-20: "a dedicated full screen expe
       const cat = r.dataset.cat as CosmeticCategory;
       expect(norm(r.querySelector('.cshop-cat-left')?.textContent), cat).toBe(String(eligibleForCrate([], 'epic', [cat]).length));
     }
-    expect([...$('.cshop-cat-head')!.children].map((c) => norm(c.textContent))).toEqual(['CATEGORY', 'LEFT TO FIND']);
+    expect([...$('.cshop-cat-head')!.children].map((c) => norm(c.textContent))).toEqual(['Category', 'Left to find']);
     // The toggles read Off until ticked, then "✓ On".
     expect(norm(toggle('Heroes').textContent)).toBe('Off');
     click(toggle('Heroes'));
@@ -183,7 +184,7 @@ describe('the Chest Shop screen (owner 2026-10-20: "a dedicated full screen expe
     expect(receipt()).toEqual([
       ['Epic Chest', '400'], ['Focusing', ''], ['Heroes', '+400'], ['Minions', '−160'], ['Emotes', '−80'], ['Total', '560'],
     ]);
-    expect(buyText()).toBe('Open Chest 560');
+    expect(buyText()).toBe('Open chest 560');
     expect($('.cshop-allnote')).toBeNull();
     // With no focus there is no Focusing block at all.
     for (const n of ['Emotes', 'Heroes', 'Minions']) click(toggle(n));
@@ -201,7 +202,7 @@ describe('the Chest Shop screen (owner 2026-10-20: "a dedicated full screen expe
     const lines = receipt();
     expect(lines[lines.length - 1]).toEqual(['Total', '400']);
     expect(norm($('.cshop-allnote')?.textContent)).toBe('Everything ticked: no focus, so any category can drop, Announcers too.');
-    expect(buyText()).toBe('Open Chest 400');
+    expect(buyText()).toBe('Open chest 400');
     // The odds come from the unfocused pool, so a tip can name Announcers.
     const tips = $$('.cshop-seg .atip').map((t) => norm(t.textContent)).join(' ');
     expect(tips).toMatch(/Announcers/);
@@ -211,7 +212,7 @@ describe('the Chest Shop screen (owner 2026-10-20: "a dedicated full screen expe
     seed(2000);
     render();
     click(toggle('Emotes')); // Standard: Emotes has items left (it was Titles until Banana, the first Ancient title, 2026-11-11)
-    expect(buyText()).toBe('Open Chest 200');
+    expect(buyText()).toBe('Open chest 200');
     click(tier('Ancient'));
     const emotes = toggle('Emotes');
     expect(emotes.disabled).toBe(true);
@@ -219,12 +220,12 @@ describe('the Chest Shop screen (owner 2026-10-20: "a dedicated full screen expe
     expect(norm(row('Emotes')!.querySelector('.cshop-cat-left')?.textContent)).toBe('0');
     expect(emotes.getAttribute('aria-pressed')).toBe('false');
     click(emotes);
-    expect(buyText()).toBe('Open Chest 900');
+    expect(buyText()).toBe('Open chest 900');
     expect(receipt()).toEqual([['Ancient Chest', '900'], ['Total', '900']]);
     // Back to Standard: the tick is still there, and priced again.
     click(tier('Standard'));
     expect(toggle('Emotes').getAttribute('aria-pressed')).toBe('true');
-    expect(buyText()).toBe('Open Chest 200');
+    expect(buyText()).toBe('Open chest 200');
   });
 
   it('the odds bar: one slice per rarity, only its percent inside; each tip names its categories with real counts', () => {
@@ -288,7 +289,7 @@ describe('the Chest Shop: buying', () => {
     render(true);
     click(tier('Epic'));
     expect(buyBtn().disabled).toBe(false);
-    expect(buyText()).toBe('Open Chest 400');
+    expect(buyText()).toBe('Sign in to open 400');
     click(buyBtn());
     await settle();
     expect(onGuest).toHaveBeenCalledTimes(1);
@@ -317,20 +318,16 @@ describe('the Chest Shop: buying', () => {
     expect(onBusy.mock.calls).toEqual([[true], [false]]);
   });
 
-  it('while buying, Back is disabled and Esc does nothing', async () => {
+  it('while buying, Esc does nothing', async () => {
     seed(2000);
     let answer!: (o: BuyCrateOutcome) => void;
     buyCrate.mockImplementationOnce(() => new Promise<BuyCrateOutcome>((r) => { answer = r; }));
     render();
     click(buyBtn());
-    const back = $('.cshop-back') as HTMLButtonElement;
-    expect(back.disabled).toBe(true);
-    click(back);
     esc();
     expect(onBack).not.toHaveBeenCalled();
     await act(async () => { answer({ status: 'error', reason: 'price_changed' }); await Promise.resolve(); });
     await settle();
-    expect(back.disabled).toBe(false);
     esc();
     expect(onBack).toHaveBeenCalledTimes(1);
   });
@@ -426,7 +423,7 @@ describe('the Chest Shop: buying', () => {
     expect(openCrate).not.toHaveBeenCalled();
     expect(tier('Epic').getAttribute('aria-pressed')).toBe('true');
     expect(toggle('Card Plates').getAttribute('aria-pressed')).toBe('false');
-    expect(buyText()).toBe('Open Chest 400');
+    expect(buyText()).toBe('Open chest 400');
   });
 
   // TIERED CHEST OPENINGS (2026-10-19): the bought tier's floor is the chest the theatre opens.
@@ -456,7 +453,7 @@ describe('the Chest Shop: buying', () => {
     seed(2000);
     render();
     expect($('.cshop.milestone')).toBeNull();
-    expect(buyText()).toBe('Open Chest 100');
+    expect(buyText()).toBe('Open chest 100');
     expect(openCrate).not.toHaveBeenCalled();
   });
 
@@ -469,10 +466,10 @@ describe('the Chest Shop: buying', () => {
     await settle();
     expect(err()).toBe('Prices just changed. Check the new price.');
     // The error line sits UNDER the button (spec).
-    expect(buyBtn().nextElementSibling?.classList.contains('cshop-err')).toBe(true);
+    expect(buyBtn().nextElementSibling?.classList.contains('phs-err')).toBe(true);
     expect(onOpen).not.toHaveBeenCalled();
     // The button comes back for another try at the new price.
-    expect(buyText()).toBe('Open Chest 400');
+    expect(buyText()).toBe('Open chest 400');
     expect(buyBtn().disabled).toBe(false);
   });
 

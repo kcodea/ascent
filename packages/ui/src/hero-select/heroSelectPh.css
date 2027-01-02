@@ -1,4 +1,4 @@
-/* ── HERO SELECT IN THE PARTY HOME's LANGUAGE (party home prototype, DEV only; HeroSelectPhSkin.tsx) ───────────────────────
+/* ── HERO SELECT IN THE PARTY HOME's LANGUAGE (HeroSelectPhSkin.tsx) ───────────────────────
    Owner 2026-11-02: modern, whimsical, bubbly high fantasy. The screen after START wears the shell's backdrop, and each
    hero offer is a BANNER like the party's (the painted rod across the top, the navy cloth with its gold side trim and a
    glossy sheen, the swallowtail foot), the portrait fading into the cloth, the name in heavy rounded type over it. Pill
@@ -27,10 +27,6 @@
 /* The shipped screen's blurred board is replaced by the shell's backdrop (no full-screen blur to paint). */
 .heroselect.phhs:not(.endscreen)::before { content: none; }
 .hsph-bd { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-/* A calm navy grade: dark at the top bar and the foot, open where the banners stand. Static. */
-.hsph-bd .ph-veil { background:
-  linear-gradient(180deg, rgba(6, 12, 28, 0.78) 0%, rgba(6, 12, 28, 0.35) 22%, rgba(6, 12, 28, 0.3) 62%, rgba(6, 12, 28, 0.88) 100%),
-  radial-gradient(70% 70% at 50% 50%, transparent 0%, rgba(4, 8, 20, 0.55) 100%); }
 
 /* ── BACK: a glossy navy pill, top left (the ranked one arms in the foe's red) ── */
 .heroselect.phhs :is(.hsback, .hsbook) { height: 46px; padding: 0 22px 0 16px; gap: 8px; border: 0; border-radius: 999px;
@@ -184,7 +180,6 @@ html:not([data-touch-ui]):not([data-phone-layout]) .heroselect.phhs .hsrow.brows
   background: url('../partyHome/ornaments/start-plaque.webp') center / 100% 100% no-repeat; box-shadow: none;
   font-family: var(--ph-font); font-weight: 900; font-size: 25px; letter-spacing: 0.12em; text-transform: uppercase; color: #2a1a06; text-shadow: 0 1px 0 rgba(255, 245, 210, 0.6);
   transition: none; }
-.heroselect.phhs .hsc-start-orn { display: none; }
 .heroselect.phhs .hsc-start::after { content: ''; position: absolute; inset: -14px -22px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.18s ease;
   background: radial-gradient(closest-side, rgba(255, 205, 110, 0.5), rgba(255, 205, 110, 0) 100%); }
 .heroselect.phhs .hsc-start:is(:hover, :focus-visible):not(:disabled)::after { opacity: 1; }

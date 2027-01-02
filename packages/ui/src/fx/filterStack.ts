@@ -210,6 +210,14 @@ function byIdOf(registry: readonly FxFilterSpec[]): ReadonlyMap<string, FxFilter
 const NO_FILTERS: Filter[] = [];
 const NO_IDS: string[] = [];
 
+/**
+ * HOW FINELY A BLUR IS WORTH DRAWING (R-PERF-FX-BLUR-01). A blurred picture has no detail finer than its blur, so a wide blur is drawn
+ * small and laid over smoothly. Three passes each way: Pixi halves the reach each pass and keeps the total, so the fourth and fifth reach
+ * less than a pixel. The dust under each card a Refresh deals is three such layers a card, and was nearly all of what a Refresh drew.
+ */
+export const BLUR_PASSES = 3, FULL_BLUR_PASSES = 5;
+export const blurResolution = (strength: number): number => (strength >= 6 ? 1 / 3 : strength >= 3 ? 1 / 2 : 1);
+
 export class FilterStack {
   private readonly instances = new Map<string, Filter>();
   private activeCount = 0;
@@ -271,7 +279,7 @@ export class FilterStack {
         // The shared always-on blur knob, same semantics as blurFilter.ts — orderable like the rest.
         const blurBase = num(params, 'blur');
         if (blurBase <= 0) continue;
-        if (!this.coreBlur) this.coreBlur = new BlurFilter({ strength: 0, quality: 5 });
+        if (!this.coreBlur) this.coreBlur = new BlurFilter({ strength: 0, quality: FULL_BLUR_PASSES });
         this.coreBlur.strength = Math.max(0, blurBase * sampleCurve(curveOf(params, 'blurCurve'), progress));
         (active === NO_FILTERS ? (active = []) : active).push(this.coreBlur);
         (keyParts === NO_IDS ? (keyParts = []) : keyParts).push(CORE_BLUR_ID);
@@ -302,6 +310,12 @@ export class FilterStack {
       }
       (active === NO_FILTERS ? (active = []) : active).push(inst);
       (keyParts === NO_IDS ? (keyParts = []) : keyParts).push(f.id);
+    }
+    const soft = this.coreBlur;
+    if (soft && tight) { // alone on its layer only: another filter beside it may draw edges, and the smallest resolution would win
+      const alone = active.length === 1 && active[0] === soft, passes = alone ? BLUR_PASSES : FULL_BLUR_PASSES;
+      if (soft.quality !== passes) soft.quality = passes;
+      soft.resolution = alone ? blurResolution(soft.strength) : 1;
     }
     if (safe !== this.safe) {
       this.safe = safe;

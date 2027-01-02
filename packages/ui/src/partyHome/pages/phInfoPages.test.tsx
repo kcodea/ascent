@@ -1,13 +1,10 @@
 // @vitest-environment jsdom
 /**
- * THE INFO PAGES UNDER THE APP SHELL (party home prototype, DEV only; feat/ph-page-info): Patch Notes, Settings and the
- * Compendium in the shell's kit. Pins:
- *  - each page swaps in its shell version ONLY while the switch is on, on the menus and from the in-game menu; switch off
- *    the old page renders exactly as before;
+ * THE INFO PAGES UNDER THE APP SHELL: Patch Notes, Settings and the Compendium in the shell's kit. Pins:
+ *  - each page renders on the menus and from the in-game menu;
  *  - Patch Notes keeps both tabs, Summary / Detailed and newest-first, adds a patch index and a search (that also reads
  *    the details, and opens them when the match is only there);
- *  - Settings in the shell carries EVERY setting the old panel has (a parity check over switches and sliders), wired to
- *    the same stores;
+ *  - Settings in the shell carries every setting (a fixed list of switches and sliders), wired to the stores;
  *  - the Compendium renders inside the kit page with its views as tabs, and the Guides view shows the guides' own filter
  *    even when Runes was lit before it (R-COMPENDIUM-GUIDES-FILTER-01);
  *  - the UI rules: no native tooltips, only the gauntlet cursor (the kit slider carries it on track and thumb), no looping animation, no em dashes, never "Oath" / "climb".
@@ -23,10 +20,9 @@ vi.mock('../../remoteBoards', async (importOriginal) => ({
   remoteEnabled: () => false,
 }));
 
-import { setPartyHome } from '../partyHomeFlag';
 import { useGame } from '../../store';
 import { PatchNotesPage } from '../../PatchNotesPage';
-import { SettingsPage, SettingsPanel } from '../../EscMenu';
+import { SettingsPage } from '../../EscMenu';
 import { MinionBook } from '../../MinionBook';
 import { PATCH_NOTES } from '../../patchNotes';
 import { matchesWords, patchEntries, PhPatchNotes, playerLabel } from './PhPatchNotes';
@@ -41,62 +37,50 @@ let ui: Mounted | null = null;
 const click = (el: Element | null | undefined): void => { act(() => { (el as HTMLElement).click(); }); };
 /** Let a lazy chunk resolve and render (up to 3 s). */
 const settle = async (sel: string): Promise<void> => {
-  for (let i = 0; i < 300 && !ui?.container.querySelector(sel); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+  for (let i = 0; i < 3000 && !ui?.container.querySelector(sel); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
 };
 
 beforeEach(() => { localStorage.clear(); act(() => { useGame.setState({ ...CLOSED } as never); }); });
 afterEach(() => {
   ui?.unmount(); ui = null;
-  act(() => { setPartyHome(false); useGame.setState({ ...CLOSED } as never); });
+  act(() => { useGame.setState({ ...CLOSED } as never); });
   localStorage.clear();
 });
 
-describe('the gate: shell pages only with the switch on, on the menus', () => {
-  it('Patch Notes: shell page with the switch on, in a game too; the old body with it off', async () => {
-    act(() => { setPartyHome(true); useGame.setState({ showPatchNotes: true } as never); });
+describe('the pages, on the menus and in a game', () => {
+  it('Patch Notes: the shell page, in a game too', async () => {
+    act(() => { useGame.setState({ showPatchNotes: true } as never); });
     ui = mount(<PatchNotesPage />);
     await settle('.phpn');
     expect(ui.container.querySelector('.pn-page .phpn')).not.toBeNull();
-    expect(ui.container.querySelector('.pnbar')).toBeNull();
     ui.unmount();
     act(() => { useGame.setState({ gameMenuOpen: true } as never); });
     ui = mount(<PatchNotesPage />);
     await settle('.phpn');
     expect(ui.container.querySelector('.phpn'), 'from the in-game menu: the shell page too').not.toBeNull();
-    ui.unmount();
-    act(() => { setPartyHome(false); useGame.setState({ gameMenuOpen: false } as never); });
-    ui = mount(<PatchNotesPage />);
-    await settle('.pnpatch');
-    expect(ui.container.querySelector('.phpn'), 'switch off: the old page').toBeNull();
   });
 
-  it('Settings: shell page with the switch on; the old panel with it off', async () => {
-    act(() => { setPartyHome(true); useGame.setState({ settingsOpen: true } as never); });
+  it('Settings: the shell page, in a game too', async () => {
+    act(() => { useGame.setState({ settingsOpen: true } as never); });
     ui = mount(<SettingsPage />);
     await settle('.phs');
     expect(ui.container.querySelector('.set-page .phs')).not.toBeNull();
-    expect(ui.container.querySelector('.escpanel')).toBeNull();
     ui.unmount();
     act(() => { useGame.setState({ gameMenuOpen: true } as never); });
     ui = mount(<SettingsPage />);
     await settle('.phs');
     expect(ui.container.querySelector('.phs'), 'from the in-game menu: the shell page too').not.toBeNull();
-    ui.unmount();
-    act(() => { setPartyHome(false); useGame.setState({ gameMenuOpen: false } as never); });
-    ui = mount(<SettingsPage />);
-    expect(ui.container.querySelector('.phs')).toBeNull();
-    expect(ui.container.querySelector('.escpanel')).not.toBeNull();
   });
 
-  it('Compendium: registers its page with the shell route on the menus; the window otherwise', async () => {
-    act(() => { setPartyHome(true); useGame.setState({ showBook: true } as never); });
+  it('Compendium: registers its page with the shell route on the menus; over the match in a game', async () => {
+    act(() => { useGame.setState({ showBook: true } as never); });
     ui = mount(<MinionBook />);
-    for (let i = 0; i < 300 && usePhShell.getState().compendiumPage !== PhCompendium; i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    for (let i = 0; i < 3000 && usePhShell.getState().compendiumPage !== PhCompendium; i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     expect(usePhShell.getState().compendiumPage, 'the page the shell route (PhBookNav) mounts').toBe(PhCompendium);
-    expect(ui.container.querySelector('.book-ov'), 'no window on the menus').toBeNull();
+    expect(ui.container.querySelector('.phb-ov'), 'no window on the menus').toBeNull();
     ui.unmount();
     // In a game the book is the quick one (R-COMPENDIUM-QUICK-01); the same page sits over the match when it is asked for, with
-    // Back; with the switch off it is the old window.
+    // Back.
     act(() => { useGame.setState({ showTitle: false } as never); });
     ui = mount(<MinionBook />);
     await settle('.qb');
@@ -111,10 +95,6 @@ describe('the gate: shell pages only with the switch on, on the menus', () => {
     expect(useGame.getState().showBook).toBe(false);
     ui.unmount();
     expect(document.documentElement.hasAttribute('data-ph-shell'), 'and come off with it').toBe(false);
-    act(() => { setPartyHome(false); useGame.setState({ showBook: true } as never); });
-    ui = mount(<MinionBook />);
-    expect(ui.container.querySelector('.phb'), 'switch off: the window').toBeNull();
-    expect(ui.container.querySelector('.book-ov .book-head')).not.toBeNull();
   });
 
   it('every shell page is lazy', () => {
@@ -166,29 +146,30 @@ describe('Patch Notes in the shell', () => {
 
 describe('Settings in the shell', () => {
   /** The names of every switch and every slider a tree renders. */
-  const controls = (root: HTMLElement, tabs: boolean): string[] => {
+  const controls = (root: HTMLElement): string[] => {
     const out = new Set<string>();
     const read = (): void => {
       for (const b of root.querySelectorAll<HTMLButtonElement>('button[role="switch"]')) {
-        out.add(b.getAttribute('aria-label') ?? b.querySelector('.ebl')?.textContent ?? '');
+        out.add(b.getAttribute('aria-label') ?? '');
       }
       for (const r of root.querySelectorAll<HTMLInputElement>('input[type="range"]')) out.add(r.getAttribute('aria-label') ?? '');
     };
-    if (!tabs) { read(); return [...out].sort(); }
     for (const t of SETTINGS_TABS) { click([...root.querySelectorAll('.phk-tab')].find((b) => b.textContent === t.label)); read(); }
     return [...out].sort();
   };
 
-  it('carries every switch and slider the old panel has', () => {
-    localStorage.setItem('ascent.audiopanel', '1'); // the old panel's audio channels, unfolded
-    ui = mount(<SettingsPanel />);
-    const old = controls(ui.container, false);
-    ui.unmount();
+  it('carries every switch and slider', () => {
     ui = mount(<PhSettings />);
-    const shell = controls(ui.container, true);
-    expect(old.length).toBeGreaterThan(8);
-    // Every old control is here; the shell has more (Cosmetics, Hover sounds: shell only since 2026-11-20).
-    expect(shell).toEqual(expect.arrayContaining(old));
+    expect(controls(ui.container)).toEqual([
+      'A friend starts a game', 'Achievement pop-ups', 'Ancient picks', 'Announcer pack', 'Announcer volume',
+      'Auto-follow', 'Auto-ramp speed', 'Board tier medallions', 'Card plates', 'Combat replay speed',
+      'Do not disturb', 'Fights', 'Filter bad words in messages', 'Final 2', 'Game sounds volume',
+      'Hero attacks', 'Hero skins', 'Hover sounds', 'Jump to Final 2s', 'Knockouts',
+      'Let spectators message me during games', 'Lobby chat', 'Lobby reveal', 'Master volume', 'Minion skins',
+      'Music volume', 'Player emotes', 'Portrait frames', 'Reactive Cursor', 'Rune picks',
+      'Show FPS counter', 'Show direct messages in game', "Show friends what I'm doing", 'Show opponent cosmetics', 'Spectator emotes',
+      'Tier 6 and 7', 'Titles', 'Triples', 'Win streaks',
+    ]);
   });
 
   it('a switch (the kit PhSwitch: On / Off on it) writes the same store as before; its note is outside it', () => {

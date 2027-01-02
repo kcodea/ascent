@@ -7,7 +7,7 @@
  * again. A copy made in a fight is a combat copy.
  */
 import { ALE_IDS, isEchoEffect, makeRng, type CardDef, type CoreState, type EffectDef } from '@game/core';
-import { CARD_INDEX, CORE_AWAKENINGS, CORE_AWAKENING_INDEX, CORE_AWAKEN_AT, CORE_SHARDS, CORE_SHARD_INDEX, GENESIS_SHARD_PCT, shardNumber, SPELLBOUND_EVERY, surgeNumber } from '@game/content';
+import { CARD_INDEX, CORE_AWAKENINGS, CORE_AWAKENING_INDEX, CORE_AWAKEN_AT, CORE_SHARDS, CORE_SHARD_INDEX, CORE_SPELL_IDS, GENESIS_SHARD_PCT, shardNumber, SPELLBOUND_EVERY, surgeNumber } from '@game/content';
 import { captureShopStir } from './shopStir';
 import { addBuff, applyRunShopBuff, canRallyInShop, captureCoreGift, conjureToHand, consumeShopMinion, improveRubies, instanceEffects, mintRubies } from './recruit';
 import { runSpells } from './spellPool';
@@ -22,6 +22,8 @@ export interface NexusState {
   wave: number;
   /** Awakening offers made. */
   offered: number;
+  /** Her own Shop spells cast with no Shop open, by card id: the next turn's first Shop pays them. */
+  owed?: string[];
   /** The Ancient's keyword was given (War: Ward, Death: Rebirth). Once, so a spell can take it off again. */
   kw?: true;
 }
@@ -117,6 +119,7 @@ export function buyShard(state: RunState, id: string): boolean {
   const card = coreOf(state);
   if (!card) return false;
   whole(card.core!).bought += 1;
+  card.core!.last = id;
   const took = addShard(state, id, timesOf(card.core!, id));
   if (took && ancientCoreIs(state, 'time') && state.board.includes(card)) captureCoreGift(state, card, 'wave', () => corePulse(state, card), true);
   return took;
@@ -252,9 +255,11 @@ function keepCore(state: RunState, before: RunState): void {
   const turned = had ? state.board.findIndex((c) => c.uid === had.uid) : -1;
   if (turned >= 0) state.board[turned] = structuredClone(had!);
 }
-/** No Core, no Shards: the ones in the Shop leave with it, and so does any choice about it that was still waiting. */
+/** No Core, no Shards: the ones in the Shop leave with it, her own spells too, and so does any choice about it that was still waiting. */
 function dropShards(state: RunState): void {
   if (state.shop.some((o) => isShardId(o.cardId))) state.shop = state.shop.filter((o) => !isShardId(o.cardId));
+  if (CORE_SPELL_IDS.has(state.spell?.cardId ?? '')) state.spell = null;
+  delete state.nexus!.owed;
   const hers = (offer: readonly string[] | undefined): boolean => ['core', 'shard'].includes(heroOfferOf(offer?.[0] ?? '')?.kind ?? '');
   if (hers(state.questOffer)) state.questOffer = undefined;
   if (state.heroOffers?.some(hers)) { state.heroOffers = state.heroOffers.filter((o) => !hers(o)); if (state.heroOffers.length === 0) state.heroOffers = undefined; }

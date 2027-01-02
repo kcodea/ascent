@@ -393,8 +393,7 @@ export const SET2_DWARF_RUNE_MINIONS: CardDef[] = [
     // Beast, not Dwarf — a Rune minion that happens to arrive with this batch. Owner rework 2026-09-23: it IS
     // the Rebirth keyword now ("replace text") — when it dies it returns once with its full current body (the
     // `RB` keyword, combat's `killOrReborn` + the shop's `rebirthReturn`; owner 2026-09-16). The 2026-08 "Echo:
-    // summon an exact copy without Echo" is gone (that body, `echoSummonCopyNoEcho`, still serves Rune of
-    // Living Treasure's graft). Gilded: a gilded body returns gilded; the keyword itself does not double.
+    // summon an exact copy without Echo" is gone. Gilded: a gilded body returns gilded; the keyword itself does not double.
     id: 'dw_exgalloper',
     name: 'Exgalloper',
     tribe: 'beast',

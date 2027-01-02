@@ -27,3 +27,20 @@ export function commitSlidePlan(
   }
   return out;
 }
+
+/**
+ * THE WARBAND WHILE A CARD IS DRAGGED: how many slots card `i` stands from its own (R-SELL-HOLD-01, R-PRESENT-27).
+ *
+ * A board minion over its own row opens the gap where it would go back in. Anywhere else (up to the Shop to sell it) its
+ * slot stays empty and nobody moves: the row closes once, from there, when the sale has gone through.
+ * `from`: the dragged minion's own slot. `gap`: the live insertion index, -1 when there is none.
+ */
+export function warbandSlide(i: number, from: number, draggingBoard: boolean, gap: number): number {
+  if (gap < 0) return 0;
+  // A card from the hand: the row is one longer once it lands, so half a slot opens each side.
+  if (!draggingBoard) return i < gap ? -0.5 : 0.5;
+  // A reorder: every other card shifts a whole slot, and only when the gap crosses it.
+  if (i === from) return 0;
+  const p = i < from ? i : i - 1; // its index among the others
+  return (p < gap ? p : p + 1) - i;
+}

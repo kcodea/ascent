@@ -30,7 +30,6 @@ interface Play { from: number; rate: number; coins: Coin[]; end: number; spot: {
 interface Scene { stage: FireStage; back: Container; front: Container; cut: Graphics; sprites: Sprite[] }
 let scene: Scene | null = null, sheet: Texture[] | null = null, loading: Promise<void> | null = null, stop: (() => void) | null = null, clock = 0, seed = 0;
 const live: Play[] = [];
-export const fountainsLive = (): number => live.length;
 
 /** The coin's picture, once. The next sale tries again if it did not come. */
 const loadSheet = (): Promise<void> => (loading ??= (async () => {

@@ -102,7 +102,7 @@ describe('the teammate portrait, bottom right', () => {
     } finally { ui.unmount(); }
   });
 
-  it('R-DUOS-PASS-05: the send dissolves the card where it was (transform / opacity only) and lands in this portrait', () => {
+  it('R-DUOS-PASS-05: the send burns a copy of the card where it was, which never stays behind, and lands in this portrait', () => {
     vi.useFakeTimers();
     const ui = mount(<DuosMateDock watching={false} />);
     const calls: Keyframe[][] = [];
@@ -115,15 +115,15 @@ describe('the teammate portrait, bottom right', () => {
       face.className = 'card';
       let landed = 0;
       playDrop({ from: { cx: 900, cy: 700, w: 150, h: 230 }, plate: null, to: { left: 800, top: 600, width: 250, height: 250 }, face, coin: false, onLand: () => { landed++; } });
-      // The released card's copy fades (no flip: no rotateY anywhere in the pass).
-      expect(calls.length).toBeGreaterThanOrEqual(1);
+      // The released card's copy stands where it was (no flip: no rotateY anywhere in the pass).
+      expect(document.querySelectorAll('.duoslob')).toHaveLength(1);
       for (const frames of calls) for (const f of frames) {
         for (const k of Object.keys(f)) expect(['transform', 'opacity', 'offset']).toContain(k);
         expect(String(f.transform ?? '')).not.toMatch(/rotateY/);
       }
-      expect(calls[0]![calls[0]!.length - 1]!.opacity).toBe(0);
-      // No FX renderer here (jsdom): the pass still lands, once.
+      // No FX renderer here (jsdom): the copy goes at once, and the pass still lands, once.
       vi.advanceTimersByTime(2000);
+      expect(document.querySelectorAll('.duoslob')).toHaveLength(0);
       expect(landed).toBe(1);
     } finally { proto.animate = prev; ui.unmount(); document.querySelectorAll('.duoslob').forEach((n) => n.remove()); vi.useRealTimers(); }
   });
@@ -148,21 +148,14 @@ describe('the teammate portrait, bottom right', () => {
     } finally { card.remove(); vi.useRealTimers(); }
   });
 
-  it('R-DUOS-PASS-05: the streams are the two committed Pixi defs (teal, one-shot); the send lands with a ripple on the portrait', () => {
+  it('R-DUOS-PASS-05: a pass plays the send effect, an arrival its own', () => {
     const read = (f: string) => readFileSync(join(__dirname, f), 'utf8');
     const lob = read('passLob.ts');
     expect(lob).not.toMatch(/rotateY/); // owner 2026-10-26: "the flipping around just doesn't look great"
     expect(lob).toMatch(/playDef\('duos-pass-send'/);
     expect(lob).toMatch(/playDef\('duos-pass-arrive'/);
-    expect(lob).toMatch(/playPlateCoalesce\(/);
-    expect(lob).toMatch(/playPlateDissolve\(/);
-    const def = (id: string) => JSON.parse(read(`../fx/defs/${id}.json`)) as { layers: { primitive: string; anchor: string; muted?: boolean }[] };
-    const send = def('duos-pass-send'), arrive = def('duos-pass-arrive');
-    expect(send.layers.some((l) => l.primitive === 'ribbon' && l.anchor === 'travel')).toBe(true);
-    expect(send.layers.some((l) => l.primitive === 'shockwave' && l.anchor === 'target' && !l.muted)).toBe(true); // the portrait ripple
-    expect(arrive.layers.some((l) => l.primitive === 'ribbon' && l.anchor === 'travel')).toBe(true);
-    // The arrival's landing is the card's own coalesce: its target bursts / ripple stand down.
-    expect(arrive.layers.filter((l) => l.anchor === 'target' && l.primitive !== 'sound').every((l) => l.muted)).toBe(true);
+    expect(lob).toMatch(/formCard\(card, 'pass'\)/);
+    expect(lob).toMatch(/burnCopy\(f, outer, 'pass'\)/);
   });
 
   it('R-DUOS-TAGTEAM-01 (owner 2026-10-26): no "steps in" plate; the foe slot swaps to the live foe', () => {

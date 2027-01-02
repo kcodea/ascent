@@ -28,7 +28,7 @@ import { CADENCE_LEXICON, CADENCE_PREFIX_RE, CONDITIONAL_LEXICON, TRIGGER_LEXICO
 import { COUNT_RE, countOf, targetPhrase } from './targets';
 import type {
   ParsedAmount, ParsedCadence, ParsedEffect, ParsedGamePhase, ParsedLimit, ParsedPersistence, ParsedRandomness,
-  ParsedScaler, ParsedTarget, ParsedTextContract, ParsedTrigger, TextSpan,
+  ParsedScaler, ParsedTarget, ParsedTextContract, TextSpan,
 } from './types';
 
 const span = (stripped: string, start: number, end: number): TextSpan =>

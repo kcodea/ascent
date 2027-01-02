@@ -43,7 +43,7 @@ import { decisiveBeatIndex, remainingNow, skipTurboSpeed, turboAmount } from './
 import { RESULT_TYPES, attackerOfImpact, meleePairOfImpact, type Beat } from './combatBeats';
 import { holdMs } from './choreo/clock';
 import { ConsequenceLedger, defReadMs, finalHoldMs, pummelReadMs, pummelRemainingMs, type PummelFire } from './choreo/finalHold';
-import { plateCoalesceMs } from './plateCoalesce';
+import { formMs } from './cardForm/formFx';
 import { PUMMEL_STACK_MS } from './choreo/channels/pummelFired';
 import type { Moment } from './choreo/compile';
 import { playBuffSourceWatcher } from './choreo/buffWatcher';
@@ -71,9 +71,9 @@ import { clangBeatMs, clangsBySource, clangSwings, clangWindupExtraMs } from './
 import { clearThaneClangs, place, thaneClang } from './thaneClang/clangFx';
 import { claimFuseNumber, clearFuses, flashoverFuse, fuseLater, fuseOwnsRoll, showAllButAttack } from './flashoverFuse/fuseFx';
 import { fuseGiversOf, isFuseCast } from './flashoverFuse/fuseShare';
-import { clearGold, goldRush } from './goldRush/goldFx';
-import { topFor } from './goldRush/goldTiming';
-import { raisesHimself } from './goldRush/goldWho';
+import { clearForge, forgeBurst } from './tankerForge/forgeFx';
+import { hitFor } from './tankerForge/forgeTiming';
+import { raisesHimself } from './tankerForge/forgeWho';
 import { FUSE } from './flashoverFuse/fuseDraw';
 import { echoOfDeath, firesIn, grimBuffsIn, grimFiresOf, grimHold, grimWindupExtraMs, planGrimFires } from './choreo/grimSkull';
 import { breakSkull, burnGrim, clearGrimSkulls, type SkullHandle, type Slot } from './grimSkull/skullFx';
@@ -150,9 +150,10 @@ import type { AncientId } from '@game/sim';
 import { groupSelfBuffs, type SelfBuff } from './choreo/channels/buffSelf';
 import { RALLY_PAUSE_MS, runAttackExchangeCues, runRiseReturn } from './choreo/engine';
 import { killLiveLunges, setTransition } from './choreo/channels/lunge';
-import { WARD_FLIGHT_RUNE, WardLauncher, isWardPulse, planWardFlights, wardFlightHold, type WardFlight } from './choreo/channels/wardFlights';
+import { WARD_FLIGHT_RUNE, WardLauncher, isWardPulse, planWardFlights, wardFlightHold } from './choreo/channels/wardFlights';
 import { burstDeathAuras, breakShieldAura, crackResilientWard, reformReborn, reformRebirth } from './choreo/channels/aura';
-import { type Float, type DeathFloat, KW_FLOAT } from './choreo/channels/float';
+import { KW_FLOAT } from './choreo/channels/float';
+import { createCombatFxStore, type CombatFxStore } from './combatFxStore';
 import type { CombatQuestDelta } from './store'; // type-only (erased) — no runtime edge back to the store
 import { PULSE_PRESETS, pulsePreset } from './pulsePresets';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
@@ -1038,6 +1039,12 @@ export function entranceToken(cls: string): string | null {
   if (c.includes('reborn')) return cls.slice(cls.indexOf('reborn'));
   return null;
 }
+/** The classes that leave a body exactly where it stands on their first frame, and alive: a lunging one may trade
+ *  `attacking` for one of these in a single render (see `lungeUid`). Anything else (a death, an arrival) is not here. */
+const STANDING_ANIMS: ReadonlySet<string> = new Set(['attacking', 'aimed', 'struck', 'stripped', 'shatter', 'shieldgain', 'poisoned', 'venomspent', 'buffed', 'goldproc', 'sccast', 'flare']);
+export function standsStill(cls: string | undefined): boolean {
+  return !cls || cls.split(' ').every((c) => STANDING_ANIMS.has(c));
+}
 /** How long an entrance plays (ms): a summon is speed-true (0.34s), a Rise pop is 0.7s, a Rebirth's squeeze 0.42s. */
 export function entranceMs(tok: string, spd: number): number {
   if (tok.startsWith('summoned')) return 340 / spd;
@@ -1621,13 +1628,10 @@ export interface CombatReplay {
   anims: Record<string, string>;
   lungeUid: string | null;
   projectiles: { id: number; x: number; y: number; dx: number; dy: number; kind?: string }[];
-  /** ALL live combat floats, each carrying the anchor box captured at spawn. Rendered in a board-level
-   *  overlay (`.floatanchor`) rather than inside the `.unit`, so their z-index is globally comparable and the
-   *  numbers sit ABOVE the Pixi FX canvas in every unit state — see `choreo/channels/float.ts`. */
-  floats: Float[];
-  /** Damage floats for units that died this beat — rendered in a board-level overlay (their unit collapses
-   *  + is removed), positioned at the captured screen coords so the killing-blow number reads + lingers. */
-  deathFloats: DeathFloat[];
+  /** The live damage numbers and the board shake (`combatFxStore.ts`), read by `CombatFloats` / `CombatShake` alone, so a
+   *  number coming or going never re-renders the screen. Rendered in a board-level overlay (`.floatanchor`) rather than
+   *  inside the `.unit`, so the numbers sit ABOVE the Pixi FX canvas in every unit state (`choreo/channels/float.ts`). */
+  fx: CombatFxStore;
   log: string;
   /** The whole fight narrated in detail (every attack, hit, shield, death…) for the
    *  post-combat Combat Log — each line tagged with its kind for styling. */
@@ -1658,8 +1662,6 @@ export interface CombatReplay {
   /** The beat on screen (a Versus spectator switching seats mid-fight resumes the other side at it). */
   beatIdx: number;
   result: CombatResult['result'] | null;
-  shaking: boolean;
-  critShaking: boolean;
   beatCount: number;
   /** The replay's event order (presentation order, the one `processedEnd` indexes) and its cursor: everything
    *  before `processedEnd` is on screen. The announcer's in-fight moments fold through it. */
@@ -1891,6 +1893,7 @@ function pulledHomeAttackerHold(
 export function projectileImpactMs(defId: string): number {
   const def = getDef(defId);
   if (!def) return 0;
+  if (def.marks) return def.marks.impactMs ?? 0;
   let at = 0;
   for (const l of def.layers) if (l.anchor === 'target') at = Math.max(at, l.at ?? 0);
   return at;
@@ -2472,8 +2475,8 @@ export function useCombatReplay(
   // (owner report 2026-09-24): the arena sat on the enemy board with Skip showing, and Skip (`beatIdx =
   // beats.length`, again 0) was a no-op too. Bumping this makes both paths always reach `done`.
   const [endNonce, setEndNonce] = useState(0);
-  const [floats, setFloats] = useState<Float[]>([]);
-  const [deathFloats, setDeathFloats] = useState<DeathFloat[]>([]); // damage on dying units (board overlay)
+  /** The numbers and the shake, outside React state here (R-PERF-COMBAT-RENDERS-01). Stable for the life of the hook. */
+  const [fx] = useState(createCombatFxStore);
   const [triggers, setTriggers] = useState<Set<string>>(new Set()); // uids whose effect just fired → medallion pulse
   // The pulse's hold, per uid, and the timers that end holds. In refs, not the effect's cleanup, so a hold outlives the
   // beat that started it — see the trigger effect for what cancelling them on every beat cost.
@@ -2719,8 +2722,8 @@ export function useCombatReplay(
   const contactExecuteIdxRef = useRef<Set<number>>(new Set());
   /** Mirror Sheen's tendrils in the air. */
   const wardLauncherRef = useRef(new WardLauncher());
-  /** This beat's Tankerchiefs that raise themselves, and when (wall ms from the beat) the other gains on it land (R-TANKERCHIEF-GOLD-01). */
-  const goldRef = useRef<{ due: ReadonlySet<string>; lands: number[] }>({ due: new Set(), lands: [] });
+  /** This beat's Tankerchiefs that raise themselves, and when (wall ms from the beat) the other gains on it land (R-TANKERCHIEF-FORGE-01). */
+  const forgeRef = useRef<{ due: ReadonlySet<string>; lands: number[] }>({ due: new Set(), lands: [] });
 
   // Schedule a buff's strike-delay timer in the combat-lifetime registry above (not the caller's per-beat
   // `timers`), so an ordinary beat advance cannot cancel it. When the delay elapses, hand off to `driveRoll`
@@ -2737,8 +2740,8 @@ export function useCombatReplay(
     if (steps.length === 0) return;
     combatHeldRef.current = combatHeldRef.current.filter((u) => u !== uid);
     const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
-    if (goldRef.current.due.has(uid)) for (const s of steps) goldRush(findEl(uid), s.atMs, speed); // one rush a step, or one for steps close together
-    else goldRef.current.lands.push(steps[steps.length - 1]!.atMs);
+    if (forgeRef.current.due.has(uid)) for (const s of steps) forgeBurst(findEl(uid), s.atMs, speed); // one burst a step, or one for steps close together
+    else forgeRef.current.lands.push(steps[steps.length - 1]!.atMs);
     const endMs = steps[steps.length - 1]!.atMs + stepMs / speed + HOLD_GRACE_MS;
     consequenceLedgerRef.current.note(performance.now(), endMs);
     const held = heldFor(uid); // just placed this beat, nothing revealed yet: the whole delta
@@ -2763,11 +2766,11 @@ export function useCombatReplay(
   }, []);
 
   const scheduleRoll = useCallback((uid: string, strikeMs: number, rollMs = COMBAT_ROLL_MS): void => {
-    // TANKERCHIEF'S GOLD RUSH (R-TANKERCHIEF-GOLD-01): whatever delivers his number, the light is at the top as it goes up, and that is
-    // when the gains that set it off land, never before it has had time to rise.
-    const gold = goldRef.current, speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, his = gold.due.has(uid);
-    const ms = his ? topFor([strikeMs, ...gold.lands], speed) : strikeMs;
-    if (his) goldRush(findEl(uid), ms, speed); else gold.lands.push(strikeMs);
+    // TANKERCHIEF, FRESH FROM THE FORGE (R-TANKERCHIEF-FORGE-01): whatever delivers his number, he bursts as it goes up, and that is
+    // when the gains that set it off land, never before he has had time to heat up.
+    const forge = forgeRef.current, speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, his = forge.due.has(uid);
+    const ms = his ? hitFor([strikeMs, ...forge.lands], speed) : strikeMs;
+    if (his) forgeBurst(findEl(uid), ms, speed); else forge.lands.push(strikeMs);
     if (fuseOwnsRoll(uid, ms)) return; // Flashover's fuse delivers this number at its ignite (R-FX-FLASHOVER-FUSE-01)
     // The number lands at the strike and rolls for COMBAT_ROLL_MS ÷ speed (`driveRoll`): that is when it reads.
     consequenceLedgerRef.current.note(performance.now(), ms + rollMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
@@ -2910,13 +2913,19 @@ export function useCombatReplay(
     combatHeldRef.current = combatHeldRef.current.filter((u) => u !== uid);
     releaseStat(uid); // safe/cheap no-op if nothing was actually held — covers the common undamaged-buff case
   }, []);
-  const [shake, setShake] = useState(0);
-  const [shaking, setShaking] = useState(false);
-  const [critShake, setCritShake] = useState(0);   // bumped at a crit's contact → the punchier `.shaking-crit`
-  const [critShaking, setCritShaking] = useState(false);
-  // Which minion is mid-attack — drives the `attacking` glow class. The lunge MOTION is run
-  // imperatively by GSAP (see the layout effect below); React never sets a transform on a unit.
-  const [attackUid, setAttackUid] = useState<string | null>(null);
+  /**
+   * WHICH MINION IS MID-ATTACK (the `attacking` class; the lunge MOTION is GSAP's, React never sets a transform on a unit).
+   *
+   * Only the layout effect below knows it for sure: a swing needs both bodies on screen. It used to be state set there,
+   * which cost a second render of the whole screen on nearly every beat (R-PERF-COMBAT-RENDERS-01). The render now works
+   * it out from the beat (`lungeUid`, by the anims), and the effect re-renders only when that answer was wrong:
+   *   `lungeRef`       what the effect last settled: the lunging uid of the beat on screen.
+   *   `lungeDrawnRef`  what the last render drew.
+   *   `lungeFix`       the effect's own answer for a beat it had to correct, before that beat's first paint.
+   */
+  const lungeRef = useRef<string | null>(null);
+  const lungeDrawnRef = useRef<string | null>(null);
+  const [lungeFix, setLungeFix] = useState<{ beat: Beat | undefined; uid: string | null } | null>(null);
   // True only when the choreo engine's GSAP timeline is driving THIS beat's advance (an attack whose elements
   // resolved). The scheduler consults it so it skips the attack transition ONLY when the engine actually took
   // over — if the lunge couldn't run (elements unresolved), the scheduler still advances, so the replay never
@@ -3007,6 +3016,9 @@ export function useCombatReplay(
   // A card a combat effect just granted to the hand (Arcane Weaver → Spirit Fire) — shown flying to the
   // hand for the duration of its beat, so the player sees it happen instead of it just appearing later.
   const [handGrant, setHandGrant] = useState<{ cardId: string; key: number } | null>(null);
+  /** Is there a grant / a bolt up to clear? A beat with neither must not call the setter at all: even a no-op one re-renders the screen. */
+  const handGrantUpRef = useRef(false);
+  const projectilesUpRef = useRef(false);
   // The most recent PUMMEL flash (a Pummel fire's `pummel-trigger`) this replay fired, wall-clock —
   // so the final hold can wait out one fired a beat or two BEFORE the end (Han Gover's crossing trails its Ale's
   // `toHand` beat and the death beat). See `choreo/finalHold.ts`. A stale entry from an earlier fight is
@@ -3054,8 +3066,6 @@ export function useCombatReplay(
     cancelPendingRolls(); // see the registry's own note: this is its only teardown call site
     statsSettledRef.current = false; // a new fight / a seek plays again: its numbers roll as normal (`settleStats`)
     setBeatIdx(index);
-    setFloats([]);
-    setDeathFloats([]);
     // …and drop the pulse holds with it, or a timer from the last fight clears a uid mid-pulse in this one.
     for (const t of pulseTimersRef.current) window.clearTimeout(t);
     pulseTimersRef.current.clear();
@@ -3070,18 +3080,19 @@ export function useCombatReplay(
     castPreviewMemoryRef.current.reset();
     clearCastPreviews();
     setDeathsPlayed(-1);
-    setAttackUid(null);
+    lungeRef.current = null;
+    setLungeFix(null);
     // (the `[data-zone] .unit` kill that stopped any lunge left mid-flight by the previous fight now runs
     //  first, at the top of this callback — see the comment there for why the ordering is load-bearing)
     setProjectiles([]);
-    setShake(0);
-    // …and drop the shake FLAGS with the counters. The shake effects bail on `!shake`, so zeroing the counter
-    // cancelled their 300ms clear (effect cleanup) and then early-returned — leaving `.shaking` latched on
+    projectilesUpRef.current = false;
+    // The numbers go, and the shake FLAGS with their counter. The shake effect bails on a zero counter, so zeroing it
+    // cancelled their 300ms clear (effect cleanup) and then early-returned — leaving the mark latched on
     // into the next fight. Only reachable when a fight starts within 300ms of a shake (a Skip), but it is the
     // same cleanup-cancels-the-clear defect as #735 / #736.
-    setShaking(false);
-    setCritShaking(false);
+    fx.set({ floats: [], deathFloats: [], shake: 0, shaking: false, critShaking: false });
     setHandGrant(null);
+    handGrantUpRef.current = false;
     // …and drop any withheld summon too (combat's own stat holds are cleared by `cancelPendingRolls` above
     // and by the install layout effect). A summon hold surviving a seek or a fresh fight would hide a live
     // minion until its TTL, which is the one direction that feature must never fail in.
@@ -3113,7 +3124,7 @@ export function useCombatReplay(
     clearExecutes(); // …and every executed card
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
     clearFuses(); // …and Flashover's fuses (R-FX-FLASHOVER-FUSE-01)
-    clearGold(); // …and Tankerchief's light (R-TANKERCHIEF-GOLD-01)
+    clearForge(); // …and Tankerchief's forge (R-TANKERCHIEF-FORGE-01)
     clearGrimSkulls(); // …and Grim's masks, with theirs
     clearWraps(); // …and Dawnclaw's calls (R-DAWNCLAW-WRAP-01)
     grimPlaysRef.current.clear();
@@ -3139,7 +3150,7 @@ export function useCombatReplay(
     clearFelFire(); // …and Backdraft's and Gasket's fire
     clearRicochetFx(); // …and any Ricochet bounce still flying (a seek / a fresh fight starts clean)
     ricochetLaunchRef.current.clear();
-  }, [cancelPendingRolls]);
+  }, [cancelPendingRolls, fx]);
 
   // A fresh combat resets the replay to the top (the hook persists across fights). `beatIdx` is already back
   // to 0 from the during-render reset above; this effect does the IMPERATIVE half — cancel pending rolls,
@@ -3708,7 +3719,7 @@ export function useCombatReplay(
   /** A giver that raised itself with its allies is lit like them (R-FX-SALE-GIVER-01): when (ms at 1x), or null when it is not. Asked
    *  right after its gifts are. */
   const lightOwn = useCallback((s: SelfBuff): number | null => {
-    if (goldRef.current.due.has(s.uid)) return null; // Tankerchief has his own light, inside his art (R-TANKERCHIEF-GOLD-01)
+    if (forgeRef.current.due.has(s.uid)) return null; // Tankerchief has his own burst (R-TANKERCHIEF-FORGE-01)
     if (s.spellId !== undefined || !stockSelfBuff(cardIds.get(s.uid) ?? '')) return null;
     return lightGiver(tribeEnds(s.uid, s.uid));
   }, [cardIds, tribeEnds]);
@@ -3912,25 +3923,11 @@ export function useCombatReplay(
   useEffect(() => {
     const beat = active ? beats[beatIdx] : undefined;
     // YOUR hand only: a foe's grant (side-tagged since R-SYMMETRY-01) is logged, not flown into your hand.
-    if (beat && beat.primary.type === 'toHand' && beat.primary.side === 'player' && inHandRange(beat.start, ownHand)) setHandGrant({ cardId: beat.primary.cardId, key: beatIdx });
-    else setHandGrant(null);
+    if (beat && beat.primary.type === 'toHand' && beat.primary.side === 'player' && inHandRange(beat.start, ownHand)) { handGrantUpRef.current = true; setHandGrant({ cardId: beat.primary.cardId, key: beatIdx }); }
+    else if (handGrantUpRef.current) { handGrantUpRef.current = false; setHandGrant(null); }
     // `seekNonce`: `resetTo` nulls the flying card, so without this a re-seek onto a `toHand` beat would
     // clear the grant and never restore it — that moment's animation just wouldn't replay.
   }, [active, beatIdx, seekNonce, beats]);
-
-  useEffect(() => {
-    if (!shake) return;
-    setShaking(true);
-    const t = window.setTimeout(() => setShaking(false), 300);
-    return () => window.clearTimeout(t);
-  }, [shake]);
-
-  useEffect(() => {
-    if (!critShake) return;
-    setCritShaking(true);
-    const t = window.setTimeout(() => setCritShaking(false), 300);
-    return () => window.clearTimeout(t);
-  }, [critShake]);
 
   // MIRROR SHEEN (R-MIRROR-TENDRIL-FX-01, `choreo/channels/wardFlights.ts`): the broken Ward charges the rune, and the
   // rune's tendril carries its glass into the enemy.
@@ -4281,16 +4278,16 @@ export function useCombatReplay(
     );
     const avenging = avengesIn(avengePlan, beat); // …their fists start with the deaths, in the cue effect below
     const payers = new Set(payoutsIn(payouts, beat).flatMap((p) => p.payers.map((x) => x.uid))); // an Overflow card's own effect stands in for its pulse and its sound (R-SQUATIMUS-WRAITHS-01)
-    const golden = goldRef.current.due; // Tankerchief's gold light stands in for the pulse, the rings and their sound (R-TANKERCHIEF-GOLD-01)
-    for (const uid of pulseScan.pulse) if (!payers.has(uid) && !golden.has(uid)) trig.add(uid);
-    const firedUids = new Set(pulseScan.fired.filter((uid) => !golden.has(uid)));
+    const forging = forgeRef.current.due; // Tankerchief's forge stands in for the pulse, the rings and their sound (R-TANKERCHIEF-FORGE-01)
+    for (const uid of pulseScan.pulse) if (!payers.has(uid) && !forging.has(uid)) trig.add(uid);
+    const firedUids = new Set(pulseScan.fired.filter((uid) => !forging.has(uid)));
     // WATCHER pulse: on an attack beat, a non-attacker unit (any side, mirroring the trigger scan) that fired
     // an effect this beat is a watcher answering the swing (Crypt Drake, Mineral Master, …). Give it the distinct
     // light-blue look — medallion recolored + a card-frame bloom — instead of the generic white medallion pulse.
     // Additive: it keeps a medallion pulse (now blue) and gains the frame. Purely presentation; timed to the same
     // beat the white pulse would have fired.
     if (beat.primary.type === 'attack') {
-      const watchers = watcherPulseUids(beat, events, beat.primary.attacker, golden);
+      const watchers = watcherPulseUids(beat, events, beat.primary.attacker, forging);
       for (const uid of watchers) {
         trig.delete(uid); // take the light-blue medallion class, not white
         firedUids.delete(uid);
@@ -4613,7 +4610,7 @@ export function useCombatReplay(
         }
       },
 
-      onShake: () => { if (!blast) setShake((n) => n + 1); },
+      onShake: () => { if (!blast) fx.set({ shake: fx.get().shake + 1 }); },
       // Every float (including the killing-blow one) is anchored from this SLOT reading, taken once at
       // spawn — see spawnFloats' "the position snapshot" note.
       slotRectOf: rectOf,
@@ -4633,14 +4630,11 @@ export function useCombatReplay(
         // stacking a pop per volley. Non-climbing floats always carry a fresh event-index id, so for them this
         // is a plain append (no id collides). The first volley's removal timer supersedes any later re-spawn's,
         // trimming the final number ~one pass-gap early — invisible against the ~1.5s float lifetime.
-        setFloats((arr) => {
-          const next = new Map(spawned.map((s) => [s.id, s] as const));
-          const merged = arr.map((x) => next.get(x.id) ?? x);
-          const present = new Set(arr.map((x) => x.id));
-          return [...merged, ...spawned.filter((s) => !present.has(s.id))];
-        });
+        const next = new Map(spawned.map((s) => [s.id, s] as const));
+        const was = fx.get().floats, present = new Set(was.map((x) => x.id));
+        fx.set({ floats: [...was.map((x) => next.get(x.id) ?? x), ...spawned.filter((s) => !present.has(s.id))] });
         const ids = new Set(spawned.map((s) => s.id));
-        floatTimersRef.current.push(window.setTimeout(() => setFloats((arr) => arr.filter((x) => !ids.has(x.id))), getChoreoConfig().floatMs / combatSpeedRef.current));
+        floatTimersRef.current.push(window.setTimeout(() => fx.set({ floats: fx.get().floats.filter((x) => !ids.has(x.id)) }), getChoreoConfig().floatMs / combatSpeedRef.current));
       },
       onDeathFloats: (deathsRaw) => {
         const sv = speedVars(combatSpeedRef.current);
@@ -4653,9 +4647,10 @@ export function useCombatReplay(
         const numberMs = (id: number): number | null => { const sp = combatSpeedRef.current; if (fallen(id)) return Math.round((ECHO_BURST_MS + 60) / sp); const u = echoed(id); return u ? echoNumberMs(sp, u === striker) : null; };
         const axeShift = (id: number): number => { const k = axeNumberShift(events, id), e = events[id]; return k && e?.type === 'dmg' ? k * (rectOf(e.target)?.h ?? 0) : 0; };
         const deaths = (blast ? deathsRaw.filter((s) => s.id !== blast.hit) : deathsRaw).map((d) => ({ ...d, y: d.y + axeShift(d.id), sv: numberMs(d.id) !== null ? { ...sv, '--death-float-dur': `${numberMs(d.id)}ms` } : sv }));
-        setDeathFloats((arr) => [...arr, ...deaths.filter((s) => !arr.some((x) => x.id === s.id))]);
+        const standing = fx.get().deathFloats;
+        fx.set({ deathFloats: [...standing, ...deaths.filter((s) => !standing.some((x) => x.id === s.id))] });
         const ids = new Set(deaths.map((s) => s.id));
-        floatTimersRef.current.push(window.setTimeout(() => setDeathFloats((arr) => arr.filter((x) => !ids.has(x.id))), getChoreoConfig().deathFloatMs / combatSpeedRef.current));
+        floatTimersRef.current.push(window.setTimeout(() => fx.set({ deathFloats: fx.get().deathFloats.filter((x) => !ids.has(x.id)) }), getChoreoConfig().deathFloatMs / combatSpeedRef.current));
       },
       onAuraBurst: (uid) => burstDeathAuras(uid, rectOf(uid), combatSpeedRef.current),
       // Skipped when the swing's lunge already shattered this Ward at contact (see `contactWardIdxRef`).
@@ -4843,7 +4838,7 @@ export function useCombatReplay(
         if (!blast && cutterOf(beats, beatIdx - 1, events, cardIds) === null) playMomentClatter(planClatter(events, beat.start, beat.end, slots, pair ? { attacker: pair.attacker, lever: lever ?? { x: 0, y: 0 } } : undefined), {
           findEl, slotH, speed: () => combatSpeedRef.current, baseDelayMs,
           extras: !turboRef.current || turboRef.current.landed === true,
-          onShake: () => setCritShake((n) => n + 1),
+          onShake: () => fx.set({ critShake: fx.get().critShake + 1 }),
           // The kick moves every CARD, never a row: a transform on a row makes each board its own stacking context for
           // its length, and attacker-over-defender only holds while all units sort in one (styles.css, the combat z-order note).
           rows: () => [...document.querySelectorAll('[data-zone="tavern"] .unit .card, [data-zone="warband"] .unit .card')],
@@ -4866,7 +4861,7 @@ export function useCombatReplay(
       for (let i = beat.start; i < beat.end; i++) {
         const e = events[i];
         if (!e) continue;
-        if (e.type === 'toHand' && e.side === 'player' && inHandRange(i, ownHand)) ledger.note(now, isPickAt(events, i) ? PICK.land / combatSpeedRef.current : plateCoalesceMs());
+        if (e.type === 'toHand' && e.side === 'player' && inHandRange(i, ownHand)) ledger.note(now, isPickAt(events, i) ? PICK.land / combatSpeedRef.current : formMs());
         if (e.avenge && typeof e.srcCard === 'string' && !avenged.has(e.srcCard)) {
           avenged.add(e.srcCard);
           const b = canPlayDefs() ? triggerFxFor(e.srcCard, 'avenge') : null;
@@ -5119,7 +5114,10 @@ export function useCombatReplay(
     const dyingThisBeat = new Set<string>();
     for (let i = beat.start; i < beat.end; i++) { const e = events[i]; if (e?.type === 'death') dyingThisBeat.add(e.target); }
     if (dyingThisBeat.size > 0) {
-      onDeaths(() => setFloats((arr) => (arr.some((x) => x.kind === 'dmg' && dyingThisBeat.has(x.uid)) ? arr.filter((x) => !(x.kind === 'dmg' && dyingThisBeat.has(x.uid))) : arr)));
+      onDeaths(() => {
+        const left = fx.get().floats.filter((x) => !(x.kind === 'dmg' && dyingThisBeat.has(x.uid)));
+        if (left.length < fx.get().floats.length) fx.set({ floats: left });
+      });
     }
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
@@ -5131,7 +5129,7 @@ export function useCombatReplay(
       stop();
     };
     // `seekNonce`: see the trigger-pulse effect above — a re-seek to the same beat must re-fire these cues.
-  }), [active, beatIdx, seekNonce, beats, events, findEl, cardIds, fuseGivers, unitSides, fireBuffCasts, fireSelfBuffs, fireBuffChain, scheduleRoll, ownHand, gifts]);
+  }), [active, beatIdx, seekNonce, beats, events, findEl, cardIds, fuseGivers, unitSides, fireBuffCasts, fireSelfBuffs, fireBuffChain, scheduleRoll, ownHand, gifts, fx]);
 
   // No verdict sting when the replay finishes (the round won / lost chimes were removed 2026-09-23 with the
   // lobby background music, owner ask): the music carries the verdict through uninterrupted.
@@ -5146,6 +5144,7 @@ export function useCombatReplay(
     if (arcSync.events !== events || arcSync.seek !== seekNonce || beatIdx !== arcSync.beat + 1) rebuildSunArcs(events, cur?.start ?? 0);
     sunArcSyncRef.current = { events, seek: seekNonce, beat: beatIdx };
     if (cur) for (let i = cur.start; i < cur.end; i++) { const e = events[i]; if (e?.type === 'death') dropSunArc(e.target); }
+    let lunging: string | null = null; // the attacker of this beat's swing, once both bodies are found
     let sunHandled = false; // a swing below launched this beat's Solar Wave (it lands the arcs as the light arrives)
     const center = (uid: string): { x: number; y: number } | null => {
       const el = findEl(uid);
@@ -5256,7 +5255,7 @@ export function useCombatReplay(
       const blowFrom = (uid: string) => rectFor(uid === swing.attacker ? swing.defender : swing.attacker);
       const breakWards = wardTargets.length || downgrades.length ? () => { for (const t of wardTargets) breakShieldAura(rectFor(t), t, blowFrom(t)); downgrades.forEach((t, i) => crackResilientWard(rectFor(t), t, wardTargets.length > 0 || i > 0, blowFrom(t))); } : undefined;
       if (atkEl && a && d) {
-        setAttackUid(cur.primary.attacker);
+        lunging = cur.primary.attacker;
         // A Rally firing as THIS unit attacks → the lunge pauses at the top of the wind-up and flashes the
         // attacker's YELLOW trigger pulse before the strike (so the Rally + its effects read as one beat).
         // ANY attacker with the RL keyword rallies on its own swing — check the unit's LIVE keywords first (the
@@ -5515,7 +5514,7 @@ export function useCombatReplay(
           charge: cur.primary.charge === true,
           decoyFrom: cur.primary.decoyFrom ? findEl(cur.primary.decoyFrom) : null,
           hitDamage: hitDamageOf(events, cur.start),
-          onCritImpact: cur.primary.crit ? () => setCritShake((n) => n + 1) : undefined,
+          onCritImpact: cur.primary.crit ? () => fx.set({ critShake: fx.get().critShake + 1 }) : undefined,
           // Flurry (W): the engine fires the wind-slash gust on the EXTRA swing (swing ≥ 1). Check the unit's
           // LIVE keywords (covers Flurry granted mid-combat), then the printed keyword off the card index.
           flurry: !!atkUnit?.keywords.includes('W') || !!CARD_INDEX[cardIds.get(atkUid) ?? '']?.keywords?.includes('W'),
@@ -5540,14 +5539,14 @@ export function useCombatReplay(
         }
         if (tl === null) breakWards?.(); // lunge cue dropped → no contact anchor to ride; shatter now so it isn't lost
       } else {
-        setAttackUid(null);
         engineAdvancingRef.current = false; // elements unresolved — let the scheduler advance so the replay never stalls
         breakWards?.(); // no lunge to anchor to → shatter now (the bubble's last-tracked spot) rather than drop it
       }
     } else {
-      setAttackUid(null);
       engineAdvancingRef.current = false;
     }
+    lungeRef.current = lunging;
+    if (lungeDrawnRef.current !== lunging) setLungeFix({ beat: cur, uid: lunging });
     // A spreading Rally no wave carried this beat (no swing to ride, a board not on screen, a Rally fired outside an
     // attack): its arcs land at once, so the mark is never lost.
     if (cur && !sunHandled) {
@@ -5591,13 +5590,14 @@ export function useCombatReplay(
         }
       }
     }
-    setProjectiles(ps);
+    if (ps.length > 0 || projectilesUpRef.current) { projectilesUpRef.current = ps.length > 0; setProjectiles(ps); }
+    fx.beat(); // the beat's own effects run before its paint (see `CombatFxStore.beat`)
     // No cleanup needed: this effect no longer owns any teardown-able resource of its own. The wind-up
     // buffs' strike timer + roll used to be tracked here (`windupTimers`, cleared on every beat advance) —
     // that per-beat clearing was the Task 6 bug. They now live in the combat-lifetime roll registry (see
     // `scheduleRoll`/`cancelPendingRolls` near `resetTo`), which this effect never reaches into.
     // `seekNonce`: see the trigger-pulse effect above — a re-seek to the same beat must re-measure + re-lunge.
-  }), [beatIdx, seekNonce, beats, events, findEl, cardIds, fuseGivers, fireBuffCasts, fireSelfBuffs, fireBuffChain]);
+  }), [beatIdx, seekNonce, beats, events, findEl, cardIds, fuseGivers, fireBuffCasts, fireSelfBuffs, fireBuffChain, fx]);
 
   const names = useMemo(() => {
     const m = new Map<string, string>();
@@ -5704,8 +5704,8 @@ export function useCombatReplay(
       quietStats([...frame.player, ...frame.enemy].map((u) => u.uid));
       return;
     }
-    // Who raises himself on this beat (R-TANKERCHIEF-GOLD-01): `scheduleRoll` sends the light up his art with his number.
-    goldRef.current = { due: raisesHimself(beat, events, (uid) => [...frame.player, ...frame.enemy].find((u) => u.uid === uid)?.cardId), lands: [] };
+    // Who raises himself on this beat (R-TANKERCHIEF-FORGE-01): `scheduleRoll` bursts with his number.
+    forgeRef.current = { due: raisesHimself(beat, events, (uid) => [...frame.player, ...frame.enemy].find((u) => u.uid === uid)?.cardId), lands: [] };
     // Computed once and reused for both the release pass and the place pass below, rather than calling
     // `combatBuffDeltas` twice for the same beat.
     const deltas = combatBuffDeltas(beat, events, frame);
@@ -6112,7 +6112,15 @@ export function useCombatReplay(
   }
 
   // The attacker's motion is run by GSAP in the layout effect above; here we just apply its glow class.
-  const lungeUid = attackUid;
+  // Worked out from the beat, so a beat is one render and not two; the effect corrects it when a body was not on screen.
+  // ONE BEAT STILL TAKES TWO: a lunging body (this beat's or the last one's) that also falls or arrives on it. Its class
+  // moves its box or marks it `dying`, and the beat's effects read both, so they must find it as they always have: still
+  // wearing the last beat's class. The effect then puts the real one on, before the paint.
+  const swingUid = currentBeat?.primary.type === 'attack' ? currentBeat.primary.attacker : null;
+  const lungedUid = lungeRef.current;
+  const readByEffects = [swingUid, lungedUid].some((uid) => uid !== null && !standsStill(anims[uid]));
+  const lungeUid = lungeFix && lungeFix.beat === currentBeat ? lungeFix.uid : readByEffects ? lungedUid : swingUid;
+  lungeDrawnRef.current = lungeUid;
   // Cleave used to add a second `cleaving` class here (a white glare bar swiped across the ATTACKER). Retired
   // 2026-07-21: the keyword's read is now the hit-stop plus the red claw rake on the TARGET, and the two were
   // competing cues on the same swing. Every attacker gets the same glow class again.
@@ -6132,7 +6140,7 @@ export function useCombatReplay(
   const lifeRef = useRef<{
     key: unknown; beat: number; prev: { player: UnitFrame[]; enemy: UnitFrame[] } | null;
     dying: Map<string, { cls: string; until: number }>;
-    entrance: Map<string, { tok: string; until: number }>;
+    entrance: Map<string, { tok: string; until: number; beat: number }>;
     linger: Map<string, { u: UnitFrame; side: 'player' | 'enemy'; cls: string; until: number; before: string | null }>;
   }>({ key: null, beat: -1, prev: null, dying: new Map(), entrance: new Map(), linger: new Map() });
   const [, setLifeTick] = useState(0);
@@ -6142,6 +6150,7 @@ export function useCombatReplay(
     life.key = combat; life.prev = null; life.dying.clear(); life.entrance.clear(); life.linger.clear();
   }
   life.beat = beatIdx;
+  let entranceEnd = Infinity; // when the next entrance kept past its own beat is done
   let shownFrame = visibleFrame;
   if (!done && turbo === null) {
     // An UPPER bound on each animation's length: the speed it was stamped with can lag the live one, and holding a
@@ -6153,14 +6162,19 @@ export function useCombatReplay(
         if (!rec || rec.cls !== cls) life.dying.set(uid, { cls, until: lifeNow + dyingCollapseMs(cls) / spd });
       }
       const tok = entranceToken(cls);
-      if (tok && !life.entrance.has(uid)) life.entrance.set(uid, { tok, until: lifeNow + entranceMs(tok, spd) });
+      const was = life.entrance.get(uid);
+      // Once per beat: a render later in the same beat must not start a finished entrance's time again.
+      if (tok && (!was || (was.until <= lifeNow && was.beat !== beatIdx))) life.entrance.set(uid, { tok, until: lifeNow + entranceMs(tok, spd), beat: beatIdx });
     }
     // An entrance still playing keeps its token through this beat's class (never over a death).
     for (const [uid, e] of life.entrance) {
-      if (e.until <= lifeNow) { life.entrance.delete(uid); continue; }
       const cur = anims[uid];
+      if (e.until <= lifeNow) { if (e.beat !== beatIdx) life.entrance.delete(uid); continue; }
       if (cur?.startsWith('dying')) { life.entrance.delete(uid); continue; }
-      if (!cur || !cur.split(' ').includes(e.tok.split(' ')[0]!)) anims[uid] = cur ? `${cur} ${e.tok}` : e.tok;
+      if (!cur || !cur.split(' ').includes(e.tok.split(' ')[0]!)) {
+        anims[uid] = cur ? `${cur} ${e.tok}` : e.tok;
+        entranceEnd = Math.min(entranceEnd, e.until);
+      }
     }
     // A dying body the frame has just dropped, while its slot is still closing, lingers.
     if (life.prev) {
@@ -6193,7 +6207,8 @@ export function useCombatReplay(
     }
   }
   life.prev = shownFrame;
-  const nextLifeEnd = Math.min(Infinity, ...[...life.linger.values()].map((l) => l.until));
+  // (an entrance's end too: no number or shake re-renders the screen any more, so nothing else would drop its class on time)
+  const nextLifeEnd = Math.min(entranceEnd, ...[...life.linger.values()].map((l) => l.until));
   useEffect(() => {
     if (!Number.isFinite(nextLifeEnd)) return;
     const id = window.setTimeout(() => setLifeTick((n) => n + 1), Math.max(0, nextLifeEnd - performance.now()) + 20);
@@ -6244,12 +6259,12 @@ export function useCombatReplay(
   ));
 
   return {
-    frame, visibleFrame: shownFrame, anims, lungeUid, projectiles, floats, deathFloats, log, fullLog, procs, handGrant, handGrantsShown, handBuffsShown, handSummonedShown, enemyHandSummonedShown,
+    frame, visibleFrame: shownFrame, anims, lungeUid, projectiles, fx, log, fullLog, procs, handGrant, handGrantsShown, handBuffsShown, handSummonedShown, enemyHandSummonedShown,
     triggerUids: triggers,
     rallyPulseUids: rallyPulse,
     watcherPulseUids: watcherPulse,
     framePulseUids: framePulse,
-    done, beatIdx, result: combat ? combat.result : null, shaking, critShaking,
+    done, beatIdx, result: combat ? combat.result : null,
     beatCount: beats.length, replayEvents: events, ownHand, processedEnd, enemyDeaths, combatBuffs, combatPreviews, questDelta, triggeredQuests, playerRuneProgress, enemyRuneProgress, completedQuests, skip: () => { settleStats(); setBeatIdx(beats.length); setEndNonce((n) => n + 1); },
     turbo: (onLand?: () => void) => {
       if (turbo) return;

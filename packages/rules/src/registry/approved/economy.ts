@@ -521,7 +521,7 @@ export const ECONOMY_RULES: GameRule[] = [
       { kind: "owner-chat", ref: "Claude Code session, 2026-12-15 (the two follow-up choices)", quote: "1 per copy on board; Leash can't pick its own minion" },
       { kind: "code", ref: "packages/sim/src/equipment.ts grantEquipment (grants), equipmentCapacityOf; packages/sim/src/equipmentAim.ts neverItsGranter; packages/content/src/equipment.ts LEASH" },
     ],
-    currentBehaviour: "Conforms from 2026-12-15. Before, copies collapsed into one entry with one charge. Builder readings the owner has not confirmed: two Houndmasters cannot Leash each other; a body put on the board by a Swap adds a charge, since its Equip fires; the equip animation still does not replay for a plain duplicate (owner 2026-08-28).",
+    currentBehaviour: "Conforms from 2026-12-15. Before, copies collapsed into one entry with one charge. Builder readings the owner has not confirmed: two Houndmasters cannot Leash each other; a body put on the board by a Swap adds a charge, since its Equip fires. The equip effect plays for every copy since 2026-12-30 (R-FX-EQUIP-COPY-01).",
     contentIds: ["e3_frank", "b2_houndmaster", "sp_tuneup"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/equipment.test.ts", "packages/sim/src/cascadesBeasts.test.ts"], lastVerifiedAt: "2026-12-15" },
   },
@@ -906,5 +906,36 @@ export const ECONOMY_RULES: GameRule[] = [
     contentIds: ['s6_u_wraith', 's6_u_haunted', 's6_u_krane', 's6_deathsayer', 'lanternofsouls'],
     currentBehaviour: 'Conforms since 2026-12-30. The planner has no Gilded text, so Gilded doubles each effect. The base Deathsayer of older sets is unchanged.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/season1Undead.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-SHOP-TAKE-BUFFS-01',
+    title: 'A minion taken from the Shop is the minion the Shop showed, however it is taken',
+    statement:
+      'A fresh Shop minion that reaches you without being bought (Harlan\'s Buyout, Lasso and everything that casts it, Whiplass-o, Deep Delve Writ, Ironclad Requisition, a Swap) arrives with exactly the stats, keywords and Gilded state its Shop card showed: its own Shop buffs under their own names, every run-wide Shop bonus, and a Gild that doubles the base only. It is not a buy, so no on-buy trigger fires. A spell taken this way is a plain card.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Ascent project thread, 2027-01-01 (the code review page; his picks of what to fix)', quote: 'yes we need to fix that.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts buildTakenBody (takeOfferToHand, stealTavernMinion, spellStealShop, swapWithTavern)' },
+    ],
+    contentIds: ['lasso', 'deepdelvewrit'],
+    example: 'The Shop shows 9/13. Buy it, Lasso it or Buyout it: 9/13 in hand.',
+    currentBehaviour: 'Conforms since 2027-01-01. Before, a 0/4 offer shown as 9/13 was 0/4 from Buyout and 5/9 from Lasso, and Lasso lost a Gild.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/takenKeepsShopBuffs.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-FREE-BUY-ONE-01',
+    title: 'One purchase spends one free buy, never two',
+    statement:
+      'When a minion is free for two reasons at once, buying it uses up only one. The once-a-turn free first buy (Freedom, First Pick, Gorr or Foreman Flint with the Ancient of Fortune) pays when it covers that minion, and an armed free card (Festival Wages, Trade-In) stays for the next one. When the free first buy does not cover it, the armed card pays and the free first buy stays.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Ascent project thread, 2027-01-01 (the code review page; his picks of what to fix)', quote: 'Fix: One purchase spends two free buys' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts offerBuyPrice firstBuyFree / payMinionPrice (and the Starform buy)' },
+    ],
+    example: 'Flint with the Ancient of Fortune and an armed free card buys a non-Dwarf free. The first Dwarf is still free.',
+    currentBehaviour: 'Conforms since 2027-01-01. Before, one buy spent both, and a Starform bought on an armed free card left the card armed.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsFlint.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
 ];

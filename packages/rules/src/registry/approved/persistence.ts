@@ -649,17 +649,17 @@ export const PERSISTENCE_RULES: GameRule[] = [
     id: 'R-ENDSCREEN-01',
     title: 'A lobby, tutorial or Gauntlet end screen does none of the work of the retired course screen',
     statement:
-      'The end screen picks its screen first (tutorial, Gauntlet, lobby). The derivations of the retired course screen '
-      + '(build tags, the Line verdict and a full replay of the action log for its round pips) run only when that '
-      + 'screen itself is shown, which no live mode does.',
+      'The end screen picks its screen first (tutorial, Gauntlet, lobby) and only that screen works anything out. The '
+      + 'retired course screen is gone: no end screen shows a Line verdict, build tags or round pips of a 17-round '
+      + 'course, and none replays the whole action log to draw itself.',
     domain: 'persistence',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner ruling 2026-10-14 (remove the old wave mode)', quote: 'there are remnants of the old wave based mode that you can outright remove. we do not use that mode ever anymore and dont need it anywhere. make sure it doesnt break our lobby/versus modes though' },
-      { kind: 'code', ref: 'packages/ui/src/EndScreen.tsx EndScreen (dispatch) + CourseEndScreen' },
+      { kind: 'code', ref: 'packages/ui/src/EndScreen.tsx EndScreen (dispatch) + FinalWarbandScreen' },
     ],
-    currentBehaviour: 'Conforms since 2026-10-14. Before, every non-practice end screen ran replayRun, buildTags and lineResult above its early returns.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/waveModeLiveBugs.test.tsx'], lastVerifiedAt: '2026-10-14' },
+    currentBehaviour: 'Conforms since 2026-10-14. Before, every non-practice end screen ran replayRun, buildTags and lineResult above its early returns. The course screen itself was deleted 2027-01-02.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/waveModeLiveBugs.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-PERSIST-CLOUD-01',
@@ -831,7 +831,8 @@ export const PERSISTENCE_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/gameRankData.ts (careerGameRankOf, telemetryGameRankOf, shortRankLabel); packages/ui/src/gameRank.tsx (GameRank); packages/ui/src/GameSplit.tsx (GameListItem.rank); packages/ui/src/GameCard.tsx (rank slot); packages/ui/src/careerData.ts CareerRun.rank; packages/ui/src/remoteBoards.ts (CAREER_LIGHT_SELECT rank_before, RECENT_GAMES selects rank_at_start, RecentGameRow.rank); Career.tsx + RecentGames.tsx' },
     ],
     currentBehaviour:
-      'Conforms from 2026-10-17. No backend change: both sources already existed. On the live feed 98 of the newest 100 '
+      'PARTIAL since the party home (2026-11-05): the rank shows on the open game, not on the list rows, which are two plain lines. '
+      + 'Conforms from 2026-10-17. No backend change: both sources already existed. On the live feed 98 of the newest 100 '
       + 'Recent Games rows carried a division; a Career row shows one wherever the server stamped entry.rank. Lobby seats '
       + 'of other players carry no rank in the recorded match details, so the lobby tiles show none.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/gameRank.test.tsx'], lastVerifiedAt: '2026-10-17' },
@@ -1597,5 +1598,23 @@ export const PERSISTENCE_RULES: GameRule[] = [
       + 'a report filed by ANOTHER player keeps up to 12 lines of chat context that can include the erased player\'s name until that report expires at 180 days; '
       + 'the "any new table" clause is not machine-checked.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/accountErasureReports.db.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
+  {
+    id: 'R-PERSIST-02',
+    title: 'Continue never repeats a choice or a visit the start of the game already gave',
+    statement:
+      'What a hero is given at the start of the game (a choice to make, a Runeforge visit booked for a later turn) happens once. '
+      + 'After it is used, closing the game and pressing Continue never brings it back, on any device. One that is still open or still ahead is kept as it was.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Player report relayed by Kevin, project thread, 2027-01-01', quote: 'Mobile: storyteller initial quest selection screen pops up on every game resume for that match' },
+      { kind: 'code', ref: 'packages/sim/src/state.ts deserialize (questOffer, epicForgeWave)' },
+    ],
+    example: 'You pick an adventure as The Storyteller, close the game and press Continue: you are back in your Shop, on the same Quest with the same progress.',
+    currentBehaviour:
+      'Conforms from 2027-01-01. Before, every Continue offered The Storyteller his adventures again (a second pick swapped the Quest and kept the count), '
+      + 'and every Continue after turn 8 gave Guardian another Epic Runeforge the next turn. Guardian was found while checking every hero; no player reported him.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/resumeRunStart.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
 ];

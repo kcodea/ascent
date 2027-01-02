@@ -25,6 +25,8 @@
 export const RAPID_WINDOW_MS = 1000;
 /** Accepted actions inside the window (this one included) from which input counts as rapid. */
 export const RAPID_ACTIONS = 3;
+/** A sale right after its play leaves the play's effects alone while no more than this many actions are inside the window. */
+export const SPARING_SALE_MAX = 4;
 /** Once rapid, input stays rapid until fewer than this many actions are inside the window. */
 export const RAPID_EXIT_ACTIONS = 2;
 
@@ -40,6 +42,10 @@ let epoch = 0;
 /** Is input rapid right now? Latched: set at `RAPID_ACTIONS`, cleared under `RAPID_EXIT_ACTIONS`. */
 let rapid = false;
 const listeners = new Set<(rapid: boolean) => void>();
+/** The last two counted actions, newest last. */
+let last: readonly string[] = [];
+/** The newest action tidied away what earlier ones still had to show (rapid input). */
+let tidied = false;
 
 function trim(now: number): void {
   const from = now - RAPID_WINDOW_MS;
@@ -66,8 +72,19 @@ export function noteShopAction(type: string, now: number = performance.now()): v
   stamps.push(now);
   trim(now);
   epoch++;
-  for (const l of listeners) l(rapid);
+  last = [...last.slice(-1), type];
+  // SELLING THE MINION JUST PLAYED (R-FX-SOLD-PLAYS-ON-01): buy, play, sell is three actions inside a second, and what the play set
+  // off still plays to its end. One play at most (the next action tidies as always), and not in a burst faster than that.
+  tidied = rapid && !(type === 'sell' && last[0] === 'play' && stamps.length <= SPARING_SALE_MAX);
+  for (const l of listeners) l(tidied);
 }
+
+/** Was the newest action a sale that leaves what is playing, and what is still to come, alone (R-FX-SOLD-PLAYS-ON-01)? */
+export function saleLeavesPlaying(): boolean {
+  return last[last.length - 1] === 'sell' && !tidied;
+}
+/** Was the newest counted action a sale? */
+export const justSold = (): boolean => last[last.length - 1] === 'sell';
 
 /** Counted actions inside the last `RAPID_WINDOW_MS`. */
 export function shopActionPressure(now: number = performance.now()): number {
@@ -86,7 +103,7 @@ export function shopActionEpoch(): number {
   return epoch;
 }
 
-/** Hear every counted action, with whether input is rapid as of it. Returns the unsubscribe. */
+/** Hear every counted action, with whether it tidies the earlier ones away (input is rapid, and it is not the sale of the minion just played). Returns the unsubscribe. */
 export function onShopAction(fn: (rapid: boolean) => void): () => void {
   listeners.add(fn);
   return () => { listeners.delete(fn); };
@@ -96,4 +113,6 @@ export function onShopAction(fn: (rapid: boolean) => void): () => void {
 export function resetShopActionPressure(): void {
   stamps = [];
   rapid = false;
+  last = [];
+  tidied = false;
 }

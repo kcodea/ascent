@@ -1,13 +1,13 @@
 import { RosslerRuleText } from './rossler/RosslerFaces'; // Rossler's face words are hover terms (owner 2026-12-03)
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
-import { getHero, activeRift, heroTip, heroRerollCandidates, SHOW_HERO_TIPS, type HeroReroll } from '@game/sim';
+import { getHero, activeRift, heroTip, heroRerollCandidates, type HeroReroll } from '@game/sim';
 import type { Tribe } from '@game/core';
 import { RiftPill } from './RiftPill';
 import { heroPowerArt } from './art';
 import { SharpImg } from './SharpImg';
 import { FadeImg } from './FadeImg';
 import { heroPortrait, useLiveLoadout } from './skins/skins';
-import { PortraitFrame, pfClass, usePortraitFrame } from './portraitFrame/PortraitFrame';
+import { usePortraitFrame } from './portraitFrame/PortraitFrame';
 import { Icon } from './Icon';
 import { sfx } from './sfx';
 import { heroRerollPoolOf, useGame } from './store';
@@ -27,7 +27,6 @@ import type { HeroSelectFrame } from './versus/spectatorView';
 import { setOwnHeroPick } from './hero-select/ownHeroPick';
 import { leaveTeammateHero, useSpectate } from './versus/spectate';
 import { isRankedDuosRaw } from './versus/rankedDuosView';
-import { partyHomeOn, usePartyHome } from './partyHome/partyHomeFlag';
 import { heroShowcaseOn, useHeroShowcase } from './hero-select/heroShowcaseFlag';
 import { heroSelectEyebrow } from './hero-select/heroSelectEyebrow';
 import { HeroPowerLine } from './hero-select/HeroPowerLine';
@@ -47,21 +46,21 @@ import { ArmorMedal, HealthMedal } from './menuIcons';
  *  lazily and fetched at once, so the screen never opens before its look has landed. */
 const loadPhSkin = () => import('./hero-select/HeroSelectPhSkin');
 const HeroSelectPhSkin = lazy(loadPhSkin);
-if (partyHomeOn()) void loadPhSkin();
+void loadPhSkin();
 
 /** THE SHOWCASE BODY (hero-select/HeroShowcase.tsx; owner 2026-11-16, live 2026-11-17): tiles,
  *  the Compendium's hero card and a Select Hero button in place of the three banners. Lazy like the skin, so the banner (touch UI)
  *  path loads nothing new. */
 const loadShowcase = () => import('./hero-select/HeroShowcase').then((m) => ({ default: m.HeroShowcase }));
 const HeroShowcase = lazy(loadShowcase);
-if (heroShowcaseOn() && partyHomeOn()) void loadShowcase();
+if (heroShowcaseOn()) void loadShowcase();
 
 /** THE "ALL HEROES" WINDOW (hero-select/HeroBrowseWindow.tsx, owner 2026-11-17): on the whole-roster grid, with the showcase
  *  switch on, a card click opens the showcase's card in a window instead of picking. Lazy for the same reason. */
 const loadBrowseWindow = () => import('./hero-select/HeroBrowseWindow');
 const HeroBrowseWindow = lazy(loadBrowseWindow);
 const HeroBrowseGrid = lazy(() => loadBrowseWindow().then((m) => ({ default: m.HeroBrowseGrid })));
-if (heroShowcaseOn() && partyHomeOn()) void loadBrowseWindow();
+if (heroShowcaseOn()) void loadBrowseWindow();
 
 /**
  * A WATCHED Hero Select (owner 2026-10-26: "hero select should be spectatable"; R-SPECTATE-HEROSELECT-01, and the Duos
@@ -131,11 +130,9 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
     return postersFor(location, ts);
   }, [location, watch, mode, matchSeed, ownTribes]);
   const profile = useGame((s) => s.profile);
-  // THE PARTY HOME LOOK (DEV switch, off by default): the same screen and behaviour in the shell's language.
-  const ph = usePartyHome() && !!HeroSelectPhSkin;
+  // THE SHELL'S LOOK: hero select in the party home's language.
   // The party home's banner has no portrait ring: the hero melts into the flag's cloth (owner 2026-11-06: "remove the portrait
   // frame from this part").
-  const frame = ph ? null : ownFrame;
   const gauntletStage = useGame((s) => s.pendingGauntletStage);
   const [ceremony, dispatch] = useReducer(ceremonyReduce, CEREMONY_IDLE);
   // THE HERO RE-ROLL (owner 2026-10-15, R-HERO-REROLL-01): one per hero select, any slot. Solo modes draw it locally
@@ -173,7 +170,7 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
   // grid (more than six offered, `browse` below) keeps today's cards. Derived up here so the hooks below stay ABOVE the
   // `!choices` early return.
   // `showcaseOn` is the switch alone (no offer needed): the selection tracking below must also see the offer go null at a pick.
-  const showcaseOn = useHeroShowcase() && ph;
+  const showcaseOn = useHeroShowcase();
   const showcase = showcaseOn && !!choices && choices.length <= 6;
   // THE WHOLE-ROSTER GRID with the switch on (Practice "All heroes", Gauntlet): the grid stays, and a card click opens the
   // showcase's card in a window (HeroBrowseWindow) instead of picking. `openIndex` is the hero on show, an index into the
@@ -372,8 +369,8 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
   const browse = choices.length > 6;
   const shown = browse ? [...choices].sort((a, b) => getHero(a).name.localeCompare(getHero(b).name)) : choices;
 
-  // THE PARTY HOME LOOK: the difficulty pill shows only when it tells the offers apart (three Easy heroes say nothing).
-  const showDifficulty = !ph || new Set(shown.map((id) => heroTip(id)?.difficulty)).size > 1;
+  // THE SHELL'S LOOK: the difficulty pill shows only when it tells the offers apart (three Easy heroes say nothing).
+  const showDifficulty = new Set(shown.map((id) => heroTip(id)?.difficulty)).size > 1;
 
   const active = ceremonyActive(ceremony);
   // Ceremony click handler (both card variants): pulse + commit. sfx.heroSelect moved to the voice beat,
@@ -443,8 +440,8 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
     : undefined;
 
   return (
-    <div className={`heroselect${active ? ' hsc-active' : ''}${watch ? ' hswatch' : ''}${ph ? ' phhs ph-tokens' : ''}${showcase ? ` hss${snapJump ? ' hss-snap' : ''}` : ''}${browseShowcase ? ` hsb${openNow !== null ? ' hsb-open' : ''}` : ''}`} style={rootStyle} {...(watch ? { 'aria-label': 'Watching Hero Select' } : {})}>
-      {ph && HeroSelectPhSkin && <Suspense fallback={null}><HeroSelectPhSkin /></Suspense>}
+    <div className={`heroselect${active ? ' hsc-active' : ''}${watch ? ' hswatch' : ''} phhs ph-tokens${showcase ? ` hss${snapJump ? ' hss-snap' : ''}` : ''}${browseShowcase ? ` hsb${openNow !== null ? ' hsb-open' : ''}` : ''}`} style={rootStyle} {...(watch ? { 'aria-label': 'Watching Hero Select' } : {})}>
+      <Suspense fallback={null}><HeroSelectPhSkin /></Suspense>
       {/* WHERE THE GAME IS PLAYED (owner 2026-11-24): the location's painting, blurred and alive, behind the picker. */}
       {location && <LocationGround key={location.id} location={location} art={watch ? undefined : lookedArt} ring={ringSrc} />}
       {/* Return to the main menu (owner ask 2026-09-01) — the same `.hsback` chrome the Title's mode-pick
@@ -453,18 +450,18 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
       {/* VERSUS (owner 2026-10-14): no Back here; leaving a match is the Esc menu's Concede. */}
       {/* A PHONE has no Back either (owner 2026-12-17: "Let's remove the back button from the hero select screen"): a game is
           left from its own menu, once a hero is picked. */}
-      {!active && !watch && mode !== 'versus' && !(ph && touchUi().small) && (ranked ? (
+      {!active && !watch && mode !== 'versus' && !touchUi().small && (ranked ? (
         <button
           className={`hsback${abandonArmed ? ' armed' : ''}`}
           onPointerDown={() => { sfx.pulse(); if (abandonArmed) abandonRankedEntry(); else setAbandonArmed(true); }}
           onBlur={() => setAbandonArmed(false)}
           aria-description="This is a ranked lobby. Leaving now counts as an 8th place finish and costs MMR."
         >
-          {abandonArmed ? 'Abandon? Counts as 8th place' : ph ? <><span className="hsback-arrow" aria-hidden="true">‹</span>Back</> : '← Main Menu'}
+          {abandonArmed ? 'Abandon? Counts as 8th place' : <><span className="hsback-arrow" aria-hidden="true">‹</span>Back</>}
         </button>
       ) : (
-        <button className="hsback" onPointerDown={() => { sfx.pulse(); openTitle(); }} {...(ph ? { 'aria-label': 'Back to the home screen' } : {})}>
-          {ph ? <><span className="hsback-arrow" aria-hidden="true">‹</span>Back</> : '← Main Menu'}
+        <button className="hsback" onPointerDown={() => { sfx.pulse(); openTitle(); }} aria-label="Back to the home screen">
+          <span className="hsback-arrow" aria-hidden="true">‹</span>Back
         </button>
       ))}
       {/* THE TITLE (owner ask 2026-10-13): "Select Your Hero" IS the screen's heading now, in the Compendium's title
@@ -472,7 +469,7 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
           from this screen. It is the first thing in `.hsbox`, so it rides the picker's zoom and the title + heroes
           centre as one group; the run pills (Rating, Rift) sit under it as its subtitle row. */}
       <div className="hsbox">
-        {ph && <span className="hs-eyebrow">{heroSelectEyebrow({ mode, ranked: !watch && rankedEntry !== null, rankedDuos, gauntletStage, watching: !!watch })}</span>}
+        <span className="hs-eyebrow">{heroSelectEyebrow({ mode, ranked: !watch && rankedEntry !== null, rankedDuos, gauntletStage, watching: !!watch })}</span>
         <h1 className="hsprompt">{watch?.title ?? 'Select Your Hero'}</h1>
         {/* Run-start telegraph for the scored non-lobby modes (Ascent, Rift): your Rating. A LOBBY telegraphs
             nothing here (owner ask 2026-08-22), Practice is unscored, and a GAUNTLET stage never moves your
@@ -536,11 +533,12 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
                   ref={(el) => { cardRefs.current[i] = el; }}
                   className={`herocard big${swapHere ? ' hcswapping' : ''}${mateTaken === id ? ' hctaken' : ''}`}
                   disabled={active}
+                  data-refs={`hero:${hero.id}`}
                   {...(mateTaken === id ? { 'aria-label': `${hero.name}, your teammate's pick` } : {})}
                   onClick={onPick(id, i)}
                 >
-                  {ph && <span className="hcrod" aria-hidden="true" />}
-                  <div className={`hcframe${pfClass(frame)}`} style={frame?.hostStyle}>
+                  <span className="hcrod" aria-hidden="true" />
+                  <div className="hcframe">
                     <div className="hcname hudpill-name">{hero.name}</div>
                     {art ? <SharpImg fade className={`hcframe-art${swapHere ? ' hcswap-in' : ''}`} src={art} alt={hero.name} draggable={false} /> : <Icon name="anvil" />}
                     {oldArt && <SharpImg className="hcframe-art hcswap-out" src={oldArt} alt="" draggable={false} aria-hidden="true" />}
@@ -552,23 +550,20 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
                         height, so an extra line there spills over the card in the next row (measured). */}
                     {hero.practiceOnly && <span className="hcpractice">Not currently enabled in Play</span>}
                     {mateTaken === id && <span className="hcpractice hctaken-note">Your teammate's pick</span>}
-                    <PortraitFrame frame={frame} />
                     {/* Every mode shows the Health pill (Versus too since 2026-10-26: R-VERSUS-HEALTH-01, the hero's own
                         Health and Armor are what that seat starts on). */}
                     <div className="hchp hudpill-hp">
-                      {ph ? <HealthMedal /> : <Icon name="heartPill" />}
+                      <HealthMedal />
                       {hero.resolve}
-                      {hero.armor > 0 && <span className="hcarmor hudpill-arm">{ph ? <ArmorMedal /> : <Icon name="armor" />}<span className="hp-armplus">+</span>{hero.armor}</span>}
+                      {hero.armor > 0 && <span className="hcarmor hudpill-arm"><ArmorMedal /><span className="hp-armplus">+</span>{hero.armor}</span>}
                     </div>
                     {/* The hover face keeps the Health and Armor in view at the top of the flag (owner 2026-11-08,
                         R-HS-POWER-STATS-01: "i want the health and armor to still show on the hero power description"). */}
-                    {ph && (
-                      <div className="hchp hudpill-hp hcstats-top" aria-hidden="true">
+                    <div className="hchp hudpill-hp hcstats-top" aria-hidden="true">
                         <HealthMedal />
                         {hero.resolve}
                         {hero.armor > 0 && <span className="hcarmor hudpill-arm"><ArmorMedal /><span className="hp-armplus">+</span>{hero.armor}</span>}
                       </div>
-                    )}
                   </div>
                   {/* One box, two crossfading faces (owner ask 2026-08-20): at rest the card answers "how hard
                       is this hero, and what is the idea"; hovering answers "what does the button actually do".
@@ -578,29 +573,21 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
                     {/* PRACTICE shows no difficulty (owner ask 2026-08-22) — you are picking a hero to try,
                         not being graded. With no resting face the power text simply stays visible (see the
                         `.hsrow.browse` rule), which is the useful thing in a browse list anyway. */}
-                    {tip && !browse && showDifficulty && !ph && (
-                      <div className="hcmeta" aria-hidden={false}>
-                        <span className={`hcdiff d-${tip.difficulty.toLowerCase()}`}>{tip.difficulty}</span>
-                        {SHOW_HERO_TIPS && <span className="hctip">{tip.tip}</span>}
-                      </div>
-                    )}
                     <div className="hcpw">
-                      <HeroPowerLine power={power} stacked={ph} />
+                      <HeroPowerLine power={power} stacked />
                     </div>
                     {/* The party home look's hover face (owner 2026-11-07, R-HS-POWER-FOCUS-01): the power's name in the hero
                         name's format, its cost, then its description, as ONE block centred low on the cloth ("lower the hero
                         power section"). A long description fills up into the portrait's foot. Opacity crossfade only; the
                         screen reader reads the power from `.hcpw` above. */}
-                    {ph && (
-                      <div className="hcpw-focus" aria-hidden="true">
+                    <div className="hcpw-focus" aria-hidden="true">
                         <div className="hcname hudpill-name hcpw-title">{power.name}</div>
                         <div className="hcpw-titlecost">{power.passive ? 'Passive' : power.cost ? `Cost: ${power.cost}` : 'Free'}</div>
                         <RosslerRuleText className="hcpw-fbody" text={power.text} />
                         {power.unlockWave && power.unlockWave > 1 && <span className="hcpw-flock">Unlocks turn {power.unlockWave}</span>}
                       </div>
-                    )}
                   </div>
-                  {ph && <span className="hcfoot" aria-hidden="true" />}
+                  <span className="hcfoot" aria-hidden="true" />
                 </button>
               );
               // The Practice / Gauntlet browse grid sizes its cards as direct children of the row, and never has a
@@ -614,7 +601,7 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
                   {/* The LINE is kept even when no word shows (three heroes of one difficulty): the flags then stand at the same
                       height on every offer, so my teammate's Hero Select does not jump against mine and a re-roll never
                       shifts the row (R-DUOS-HEROSELECT-TITLE-01). */}
-                  {ph && <span className={`hcdiff hcdiff-out${tip && showDifficulty ? ` d-${tip.difficulty.toLowerCase()}` : ''}`}>{showDifficulty ? tip?.difficulty ?? '' : ''}</span>}
+                  <span className={`hcdiff hcdiff-out${tip && showDifficulty ? ` d-${tip.difficulty.toLowerCase()}` : ''}`}>{showDifficulty ? tip?.difficulty ?? '' : ''}</span>
                   {card}
                   {/* Centred under the difficulty pill; the row is reserved even once the re-roll is spent. */}
                   <div className="hcreroll-slot">
@@ -626,7 +613,7 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
                         data-tip="Re-roll this hero. Once per hero select."
                       >
                         <Icon name="refresh" />
-                        {ph && <span className="hcreroll-lbl">Re-roll</span>}
+                        <span className="hcreroll-lbl">Re-roll</span>
                       </button>
                     )}
                   </div>

@@ -1,9 +1,9 @@
 /**
- * VERSUS — the server bundle's entry (`npm run versus:bundle` → `supabase/functions/versus-resolve/engine.generated.js`).
+ * VERSUS: the server's entry, what the Cloudflare Worker (`workers/versus`) imports.
  *
  * Everything the authoritative resolver needs and nothing else: the one-fight resolver, the shape check, the
  * canonical digest the parity proof compares, and the identity stamps a client must match (protocol + content
- * revision). Imports only core + content + pure siblings, so the Deno bundle never drags in the reducer, the
+ * revision). Imports only core + content + pure siblings, so the Worker never drags in the reducer, the
  * shop or any UI code.
  */
 import { contentRevision, SETS, type SetId } from '@game/content';
@@ -29,8 +29,7 @@ export { handleVersusFinalize };
 // HEALTH AND ARMOR (owner 2026-10-26, R-VERSUS-HEALTH-01): the store drops a stale side's pool report with this.
 export { versusFreshSide };
 // VERSUS ON CLOUDFLARE (spike 2026-10-28, workers/versus): the Room Durable Object raises a stored pool's Armor on a
-// fresh report the way `versus__raise_reported_armor` does in SQL, so it needs the same three reads. Export-only: the
-// Edge Function's behaviour is unchanged.
+// fresh report the way `versus__raise_reported_armor` does in SQL, so it needs the same three reads.
 export { reportedVitals, versusArmorFloorMax, versusStartingVitals };
 export { VERSUS_COMBAT_VIEW_CAP_SECONDS, VERSUS_GATE_SECONDS, VERSUS_HERO_SELECT_SECONDS, VERSUS_INTRO_CAP_SECONDS, VERSUS_MISSED_ROUNDS_FORFEIT, VERSUS_PAUSE_GRACE_SECONDS, VERSUS_REVEAL_SECONDS, VERSUS_SPECTATOR_CAP };
 /** THE LOCATION REVEAL (R-LOCATION-03): how long Hero Select is open on the server, the reveal's own seconds included when

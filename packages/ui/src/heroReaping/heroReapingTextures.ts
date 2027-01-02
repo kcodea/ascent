@@ -28,9 +28,6 @@ import type { HeroReapingTextures } from './heroReapingScene';
 /** Texture sizes the scene scales by. */
 export const BLADE_TEX_W = 512;
 export const BLADE_TEX_H = 128;
-/** Where the blade's heel and point sit along the texture (0..1). */
-export const BLADE_HEEL_U = 40 / 512;
-export const BLADE_POINT_U = 500 / 512;
 export const LINE_TEX_W = 256;
 export const LINE_TEX_H = 32;
 export const CRESCENT_TEX_W = 512;

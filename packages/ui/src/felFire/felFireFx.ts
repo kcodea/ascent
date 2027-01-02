@@ -17,6 +17,7 @@
  * means a hidden tab cannot strand it. The card moves are `scale` and `translate` Web Animations added on top of whatever else
  * moves the card, always cancelled at the end.
  */
+import { standingRect } from '../landingSpot';
 import { pixiFx } from '../pixiFx';
 import { BURN, GASKET_TAIL, burnPose, drawBurnthrough, drawGasket, drawHellfire, gasketPlan, HELL, type Pt, type Victim } from './felFireDraw';
 import { unitSelector } from '../fx/combatAnchors';
@@ -38,8 +39,6 @@ function release(s: FireStage): void {
   s.unmount();
   if (pool.length < POOL_MAX) pool.push(s); else s.destroy();
 }
-/** How many stages wait in the pool, and how many plays are running (tests, the bench). */
-export const felFirePooled = (): number => pool.length;
 const live = new Set<() => void>();
 export const felFireLive = (): number => live.size;
 
@@ -86,7 +85,7 @@ const THROWN_END_MS: Readonly<Record<ThrownScene, number>> = { burnthrough: BURN
 
 /** One volley, by uid: `gone` is where its source stood if that body has already left the board. */
 export function throwScene(scene: ThrownScene, from: string | null, targets: readonly string[], gone: RectLike | undefined, speed: number): void {
-  const src = from ? unitEl(from)?.getBoundingClientRect() : undefined;
+  const el = from ? unitEl(from) : null, src = el ? standingRect(el) : undefined;
   playThrown(scene, src ?? gone ?? null, targets.map(unitEl).filter((el): el is Element => el !== null), speed);
 }
 
@@ -195,7 +194,7 @@ export function gasketLand(key: number, bodies: () => GasketBodies | null, speed
 
 function startPass(key: number, b: GasketBodies, landIn: number, speed: number, cold: boolean): void {
   if (!usable(speed) || b.victims.length === 0) return;
-  const sr = b.source.getBoundingClientRect(), vr = b.victims.map((el) => el.getBoundingClientRect());
+  const sr = standingRect(b.source), vr = b.victims.map((el) => el.getBoundingClientRect());
   const k = cardScale(vr);
   if (sr.width <= 0 || k <= 0) return;
   const scene = { S: centre(sr, k), victims: vr.map((r) => centre(r, k)), spared: b.spared.map((el) => centre(el.getBoundingClientRect(), k)) };

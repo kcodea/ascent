@@ -1,5 +1,5 @@
 /**
- * RECENT GAMES under the party home's app shell (DEV switch "Party home (prototype)", owner 2026-11-02: "all of these menus
+ * RECENT GAMES under the party home's app shell (owner 2026-11-02: "all of these menus
  * should get revamped to work with the new setup", "take a lot of inspiration from valorant's menus"). A match history in
  * the Docked rail's language, built from the shell kit. Same data, same reads, same handlers as the classic page
  * (`RecentGames.tsx` owns all of them and hands them in); this file is presentation only.

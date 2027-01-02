@@ -1,5 +1,5 @@
 /**
- * ONE BACK RULE (party home prototype; owner 2026-11-04). The shell keeps one stack of pages, mirrored by browser history entries
+ * ONE BACK RULE (owner 2026-11-04). The shell keeps one stack of pages, mirrored by browser history entries
  * (same URL, so deep links and `?partyhome` are untouched). Esc, every Back control, the browser's Back and Android's back gesture
  * are all ONE path: `phBack()` asks the browser to step back, and the `popstate` here does the step. Home is the root: nothing
  * steps back from it, and a browser Back there is put straight back, so it can never fall off the app.

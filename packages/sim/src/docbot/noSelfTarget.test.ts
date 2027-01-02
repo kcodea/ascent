@@ -207,19 +207,10 @@ const RECRUIT_NOT_A_CHOICE: Record<string, string> = {
   onRubyPlayedSpreadRandom: 'filters `c.uid !== self.uid` inline',
   deathrattleSummonRandomHandMinion: 'the pool is the HAND, and the source is a board body',
   impInheritOnDeath: 'filters `c.uid !== self.uid && c.uid !== dead.uid` inline (declared in anotherMinionExcludesSelf)',
-  deathrattleBuffRandom: 'filters `c !== self` inline',
   minionSoldBuffRandomTribeOthers: 'filters `c.uid !== self.uid` inline (declared in anotherMinionExcludesSelf)',
 };
 const COMBAT_NOT_A_CHOICE: Record<string, string> = {
-  rallyCastRandomTargetedSpell: 'filters `m !== self` inline (Badgington: "it can\'t target itself", owner ruling)',
-  onShieldBreakGrantShield: 'filters `m !== self` inline',
-  rallyGiveDemonAttack: 'filters `m !== self` inline',
   rallyGiveAttackToOthers: 'arena-backed (driven above)',
-  deathrattleSummonRandomTier: 'the pool is the CARD pool (summons fresh bodies)',
-  deathrattleFillTribe: 'the pool is a card-id list (summons fresh bodies)',
-  scSplitDamage: 'enemies only',
-  onShieldBreakDamage: 'enemies only',
-  deathrattleBuffAllRandomStat: 'the coin flip picks a STAT; the grant is board-wide ("every living friend"), not a choice',
 };
 
 const SELF_GUARD = /othersOnBoard\(|otherFriends\(|others\(arena|uid !== self\.uid|!== self\b|!== arena\.self\.uid|uid !== dead\.uid/;

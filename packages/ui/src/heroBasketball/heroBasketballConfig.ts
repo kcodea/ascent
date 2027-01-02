@@ -383,7 +383,6 @@ const store = configStore<HeroBasketballConfig>({
 export const heroBasketballStore = store;
 export const getHeroBasketballConfig = store.get;
 export const clampHeroBasketballValue = store.clamp;
-export const sanitizeHeroBasketballConfig = store.sanitize;
 export const heroBasketballConfigJson = store.json;
 /** The preview speed hook (Recruit + the Collection read one per style). Always 1: the tuner has no speed buttons. */
 export function heroBasketballPreviewSpeed(): number { return 1; }
@@ -395,7 +394,6 @@ export function basketballTierDials(tier: TierNum, c: HeroBasketballConfig = sto
 // ─── the variation roll (pure) ──────────────────────────────────────────────────────────────────────────────────────
 
 export type BasketballVariant = 1 | 2 | 3;
-export const BASKETBALL_VARIANTS: readonly BasketballVariant[] = [1, 2, 3];
 /** Tier 2's dribble moves and Tier 3's spots, by variant. */
 export const FADEAWAY_MOVES: Record<BasketballVariant, string> = { 1: 'behind-the-back wrap', 2: 'crossover', 3: 'spin move' };
 export const THREE_SPOTS: Record<BasketballVariant, string> = { 1: 'straight up court', 2: 'the left wing', 3: 'the right corner' };

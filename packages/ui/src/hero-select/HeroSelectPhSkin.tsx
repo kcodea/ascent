@@ -1,5 +1,5 @@
 /**
- * HERO SELECT IN THE PARTY HOME's LANGUAGE (party home prototype, DEV only; the "Party home (prototype)" switch).
+ * HERO SELECT IN THE PARTY HOME's LANGUAGE.
  *
  * Owner 2026-11-02: every menu moves to the party-first shell, "modern, whimsical, bubbly high fantasy". Hero select is
  * the screen right after START, so it wears the shell's ONE backdrop (the same painted ground as the home, so START

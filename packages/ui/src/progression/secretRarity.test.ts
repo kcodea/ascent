@@ -28,11 +28,10 @@ describe('a Secret item in the Collection', () => {
     expect(rarityCounts(album, owned).secret).toEqual({ owned: 1, total: 1 });
   });
 
-  it('is red (the shared rarity tokens), with a static breathing glow in the Collection', () => {
+  it('is red (the shared rarity tokens), its gem included, in the Collection', () => {
     const styles = readFileSync(join(__dirname, '../styles.css'), 'utf8');
     expect(styles).toMatch(/\.r-secret \{ --rc: #ff4a4a;/);
-    const coll = readFileSync(join(__dirname, 'collection.css'), 'utf8');
-    expect(coll).toContain('.colls-tile.owned.r-secret::before');
-    expect(coll).toContain('.r-secret .colls-gem, .colls-gem.r-secret');
+    const coll = readFileSync(join(__dirname, 'ph/collectionPh.css'), 'utf8');
+    expect(coll).toContain('.r-secret .phc-gem { background: var(--rc-grad); }');
   });
 });

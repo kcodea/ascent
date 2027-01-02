@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 /**
  * R-RAIL-DOCKED-CLICKTHROUGH-01 (owner 2026-10-31: "i cant interact with anything in scene builder right now, like i cant
  * buy cards etc."). The Docked rail turns the rail element into a full-size layer over the board, so every element of it
- * that spans the board must be click-through, and only the seat slices may take the pointer. The trap: styles.css gives
+ * that spans the board must be click-through, and only the seat slices' hit layers may take the pointer. The trap: styles.css gives
  * every DIRECT child of the rail `pointer-events: auto` (`.lobbyrail > *`), so the seats wrapper (`.lobbyseats`, a direct
  * child that fills the layer) has to switch it back off itself. jsdom has no layout, so this holds the stylesheet
  * contract; the live check (elementFromPoint at the shop / board / hand card centres, and a drag-buy) is in the PR notes.
@@ -25,13 +25,26 @@ describe('Docked rail stays click-through over the board (R-RAIL-DOCKED-CLICKTHR
     expect(styles).toMatch(/\.lobbyrail\s*>\s*\*\s*\{\s*pointer-events:\s*auto;/);
   });
 
-  it('every other docked rule that spans the layer is click-through, and only the slices take the pointer', () => {
+  it('every other docked rule that spans the layer is click-through, and only the slices\' hit layers take the pointer', () => {
     for (const r of rules) {
       if (!/inset:\s*0[;\s]/.test(`${r.body};`) || /\.lobbyseat\b(?!s)/.test(r.sel) || /::(before|after)/.test(r.sel) || /\.lrv-tileart/.test(r.sel)) continue;
       expect(r.body, `${r.sel} spans the layer`).toMatch(/pointer-events:\s*none/);
     }
     const slice = rules.find((r) => /\.lobbyrail\.lrv-docked \.lobbyseat:is\(/.test(r.sel) && /position:\s*absolute/.test(r.body));
-    expect(slice?.body).toMatch(/pointer-events:\s*auto/);
+    // R-RAIL-DOCKED-HITBOX-01: the slice's own box is click-through; its hit layer takes the pointer.
+    expect(slice?.body).toMatch(/pointer-events:\s*none/);
+    const live = rules.filter((r) => /\.lobbyrail\.lrv-docked/.test(r.sel) && /pointer-events:\s*auto/.test(r.body)).map((r) => r.sel);
+    expect(live).toEqual(['html:root .lobbyrail.lrv-docked .lrv-hit']);
+  });
+
+  it('the hit layer runs from the Health column to the slice\'s right edge, never over the overhang or the placement box (R-RAIL-DOCKED-HITBOX-01)', () => {
+    const hit = rules.find((r) => r.sel === 'html:root .lobbyrail.lrv-docked .lrv-hit');
+    expect(hit?.body).toMatch(/left:\s*var\(--hx, 0px\);\s*right:\s*0;/);
+    // The Health numbers start on that same line, and the placement box stands past the slice's right edge.
+    expect(rules.find((r) => r.sel === 'html:root .lobbyrail.lrv-docked .lrv-hpnum' && /left:/.test(r.body))?.body).toMatch(/left:\s*calc\(var\(--hx/);
+    expect(rules.find((r) => r.sel === 'html:root .lobbyrail.lrv-docked .lrv-rank')?.body).toMatch(/left:\s*calc\(100% \+/);
+    // Slid away for a fight it is off (its own rule: the one above out-ranks styles.css `.app.staged .lobbyrail *`).
+    expect(rules.find((r) => r.sel === 'html:root .app.staged .lobbyrail.lrv-docked .lrv-hit')?.body).toMatch(/pointer-events:\s*none/);
   });
 
   it('the End Turn gem and the Refresh pill take the pointer only through their own shapes (in every layout since R-HIT-SHAPE-01)', () => {

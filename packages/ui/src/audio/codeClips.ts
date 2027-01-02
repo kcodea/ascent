@@ -122,8 +122,8 @@ export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   dm_hungerling: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
   dm_malphas: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
   dm_tormentor: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],
-  dw3_tankerchief: ['fx/evolve-whoosh-d'], // his gold rush (R-TANKERCHIEF-GOLD-01)
-  s6_dw3_tankerchief: ['fx/evolve-whoosh-d'],
+  dw3_tankerchief: ['fx/evolve-charge-b'], // his forge burst (R-TANKERCHIEF-FORGE-01)
+  s6_dw3_tankerchief: ['fx/evolve-charge-b'],
   dw_exgalloper: ['fx/ancient-slam', 'fx/evolve-whoosh-e', 'fx/gen-ignite', 'fx/sonic-thump'], // its Rebirth (R-REBIRTH-FX-01)
   rune_rebirth: ['fx/ancient-slam', 'fx/evolve-whoosh-e', 'fx/gen-ignite', 'fx/sonic-thump'],
   dw_aleus: ['fx/evolve-land', 'fx/rise-wisp', 'fx/stars-implode'],

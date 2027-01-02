@@ -67,8 +67,6 @@ export function setSpectatorEmoteSink(fn: ((emoteId: string) => boolean) | null)
   spectatorSink = fn;
   closeEmoteMenu();
 }
-/** Am I emoting as a spectator right now? */
-export const spectatorEmoting = (): boolean => spectatorSink !== null;
 
 // ── The menu ────────────────────────────────────────────────────────────────────────────────────────────────
 

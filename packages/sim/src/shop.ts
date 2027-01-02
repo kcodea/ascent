@@ -3,12 +3,12 @@ import { runSpells } from './spellPool';
 import { CARD_INDEX } from '@game/content';
 import { discoverElevateCeiling, poolOf } from './cardPool';
 import { CIA_ENCHANT_CHANCE, POOL_QUANTITIES } from './config';
-import { getHero, hasPower } from './heroes';
+import { hasPower } from './heroes';
 import type { RunState, ShopCard } from './state';
 import { addOfferBuff, defIsTribe, rightmostShopMinion, stampVeinstormRubies } from './recruit';
 import { buffStarform, starformOf, starformRefreshLand, withStarformPinned } from './starform';
 import { mixSeed } from './runTribes';
-import { rollShardOffer, shopShards } from './nexusOffer';
+import { rollCoreSpell, rollShardOffer, shopShards } from './nexusOffer';
 
 /** END OF QUARTER (Set 2 Basic rune, owner design 2026-11-13): every card in the Shop has a 30% chance to cost 1 less. */
 export const END_OF_QUARTER_CHANCE = 0.3;
@@ -432,6 +432,7 @@ function rollShopRow(state: RunState, slots: number): void {
   }
   state.rngCursor = rng.state();
   rollShardOffer(state, (id) => returnToPool(state, id)); // NEXUS (nothing for any other hero)
+  rollCoreSpell(state); // and her own Shop spells
 }
 
 /**
@@ -577,13 +578,13 @@ export function elevateShop(state: RunState, opts: {
  * The bug (Discord report 2026-11-30) was that the top-up stamped its fillers without the slot enchant and the
  * combat's carry-back never landed anywhere, so a frozen Shop opened with a bare right-most.
  */
-export function topUpTavern(state: RunState, opts: { slotGain?: { attack: number; health: number } } = {}): void {
+export function topUpTavern(state: RunState, opts: { slotGain?: { attack: number; health: number }; /** places other Shards still hold (Matching Cut adds two) */ held?: number } = {}): void {
   const rng = makeRng(state.rngCursor);
-  const slots = tierSlots(state.tier);
+  const held = opts.held ?? 0, slots = tierSlots(state.tier) - held;
   const added: ShopCard[] = [];
   const spellsOwed = rowSpellsOwed(state, state.shop); // SCROLL DRAKE: a frozen row tops up its spell too
   const madness = shopMadness(state); // SHOP MADNESS: a frozen row tops up to 6 minions, whatever the Tier
-  while (madness ? shopMinionCount(state) < SHOP_MADNESS_MINIONS : state.shop.length - shopShards(state) < slots - spellsOwed) {
+  while (madness ? shopMinionCount(state) < SHOP_MADNESS_MINIONS - held : state.shop.length - shopShards(state) < slots - spellsOwed) {
     const id = drawOfferId(rng, availableOffers(state), state.pool);
     if (!id) break;
     state.pool[id] -= 1;

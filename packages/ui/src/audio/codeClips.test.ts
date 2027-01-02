@@ -18,7 +18,7 @@ const CARD_DIRS: Readonly<Record<string, readonly string[]>> = {
   gallowsAxe: ['s6_u_gallows'],
   pickyChoice: ['d3_choosey', 's6_d3_choosey'],
   grimSkull: ['grim'],
-  goldRush: ['dw3_tankerchief', 's6_dw3_tankerchief'], // both copies of him (R-TANKERCHIEF-GOLD-01)
+  tankerForge: ['dw3_tankerchief', 's6_dw3_tankerchief'], // both copies of him (R-TANKERCHIEF-FORGE-01)
   jensenGift: ['jenkins'],
   executeFx: ['venom', 'labexperiment', 'b2_raven', 'b2_tort'], // every minion that has Execute or gives it (R-FX-EXECUTE-THROUGH-01)
   flashoverFuse: ['d2_flashover', 'd2_flashover_lit'],

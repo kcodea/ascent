@@ -6,7 +6,7 @@ import { INDY_MINION_ID, boardBuffImproveGrant, minionSoldEvery, chooseOneBranch
 /** Effect `do` names that summon a fresh Imp (the `impscrap` token) — the gate for the live "(X/Y)" Imp-stat
  *  annotation below. `deathrattleSummon` / `avengeBuffImps` are generic summoners, so they only count when
  *  their `tokenId` is the Imp. */
-const IMP_SUMMON_DOS = new Set(['summonImps', 'rallySummonImpBuffImps', 'deathrattleImpsOverflowGrant', 'spellSummonImpsNextCombat']);
+const IMP_SUMMON_DOS = new Set(['summonImps', 'rallySummonImpBuffImps', 'spellSummonImpsNextCombat']);
 
 /** Runes whose reward SUMMONS Imps in combat (base 1/1 + the run's Imp Aura) — the same "(X/Y)" annotation as
  *  imp-summoning minions, but on the rune's forge text. */
@@ -40,14 +40,6 @@ export function withImpStats(id: string, text: string, impAura?: { attack: numbe
   // only the first match (the summoned body) is annotated.
   const stat = wrap ? `{{(${x}/${y})}}` : `(${x}/${y})`;
   return text.replace(/(\bsummons?\b[^.]*?\b)(Imps?)\b/i, `$1$2 ${stat}`);
-}
-
-/** How many of `playedThisTurn` (card ids) belong to any of `tribes` (dual-types count). */
-function countPlayed(playedThisTurn: string[] | undefined, tribes: Tribe[]): number {
-  return (playedThisTurn ?? []).filter((id) => {
-    const d = CARD_INDEX[id];
-    return !!d && tribes.some((t) => d.tribe === t || d.tribe2 === t);
-  }).length;
 }
 
 /**
@@ -235,34 +227,6 @@ export function summitTierText(cardId: string, tier7Access: boolean): string | n
 }
 
 
-/**
- * Menagerie Mammoth (`onSummonTribeBuffImproveSelf`) — an Attack-only grant that climbs by `step` every time it
- * pays out, permanently. Same contract as `summonImproveText`, but the printed magnitude is "**+N Attack**"
- * rather than a "+N/+N" pair, so it needs its own replace.
- */
-export function attackGrantImproveText(cardId: string, summonBonus: number, golden: boolean, mammothHealth = false): string | null {
-  // With the Rune of the Mammoth the text must go live even at ZERO procs — the printed "+3 Attack" is
-  // under-selling a grant that is actually +3/+3 (the hard live-text rule).
-  if (summonBonus <= 0 && !mammothHealth) return null;
-  const def = CARD_INDEX[cardId];
-  const eff = def?.effects.find((e) => e.do === 'onSummonTribeBuffImproveSelf');
-  if (!def || !eff) return null;
-  // Attack-only since the 2026-08-02 third pass; `summonBonus` counts PROCS. The Rune of the Mammoth makes
-  // the grant 1:1 symmetric, so BOTH printed magnitudes (the grant and the improve step) switch shape.
-  const p = eff.params as { attack?: number; stepAttack?: number };
-  const g = golden ? 2 : 1;
-  const a = (Number(p?.attack ?? 3) + summonBonus * Number(p?.stepAttack ?? 3)) * g;
-  const step = Number(p?.stepAttack ?? 3) * g;
-  const src = golden ? (def.goldenText ?? def.text) : def.text;
-  if (mammothHealth) {
-    // "+N Attack" → "+N/+N", grant first then the improve step.
-    return src
-      .replace(/\*\*\+\d+ Attack\*\*/, `{{+${a}/+${a}}}`)
-      .replace(/\*\*\+\d+ Attack\*\*/, `{{+${step}/+${step}}}`);
-  }
-  return src.replace(/\*\*\+\d+ Attack\*\*/, `{{+${a} Attack}}`);
-}
-
 // Runic Archivist / Mariet (`minionSoldGrantSpell`) and Valyou (`minionSoldBuffSelf` with a Gold payout) have
 // NO live-text helper on purpose (owner 2026-10-21: "i dont think we use text for this, just integers"). Their only
 // moving number is an every-N countdown, and every every-N card in the game shows that as its integer counter under
@@ -326,29 +290,6 @@ export function hunterText(cardId: string, summonBonus: number, golden: boolean)
   const src = golden ? (def.goldenText ?? def.text) : def.text;
   let done = false;
   return src.replace(/\+\d+\/\+\d+/g, (mt) => (done ? mt : ((done = true), `{{+${m}/+${m}}}`)));
-}
-
-/**
- * Vaultkeeper (`tribePlayedGainSelfImproving`, owner rework 2026-10-13, run-wide since 2026-10-20): "When you play a
- * Dragon, gain +3/+3. Improves every 4 Dragons or Dwarves played this game." The gain is base x (1 + floor(tally /
- * every)) x golden, where the tally is the RUN's Dragon-or-Dwarf play count (`RunState.tribeUnionPlays`, resolved by
- * `runTallyFor` into the `spiritTally` slot on every surface; a served foe's snapshot stamps it there). Surface the
- * CURRENT gain (green) in place of the printed one; the countdown to the next step is the N/4 step counter
- * (`stepProgress`), never a fraction in the text. Null until the gain has stepped up (the printed base is accurate
- * until then).
- */
-export function vaultkeeperText(cardId: string, golden: boolean, spiritTally: number): string | null {
-  const def = CARD_INDEX[cardId];
-  const eff = def?.effects.find((e) => e.do === 'tribePlayedGainSelfImproving');
-  if (!def || !eff) return null;
-  const p = eff.params as { attack?: number; health?: number; every?: number };
-  const level = 1 + Math.floor(Math.max(0, spiritTally) / Math.max(1, Number(p?.every ?? 3)));
-  if (level <= 1) return null;
-  const g = golden ? 2 : 1;
-  const a = Number(p?.attack ?? 1) * level * g, h = Number(p?.health ?? 1) * level * g;
-  const src = golden ? (def.goldenText ?? def.text) : def.text;
-  let done = false;
-  return src.replace(/\+\d+\/\+\d+/g, (mt) => (done ? mt : ((done = true), `{{+${a}/+${h}}}`)));
 }
 
 /**
@@ -655,28 +596,6 @@ export function shootingStarText(cardId: string, spellsThisTurn: number, golden:
   const live = `{{(×${1 + spellsThisTurn})}}`;
   const m = /(Repeat for every [^.]*?)(\.)(?!.*Repeat for every)/.exec(src);
   return m ? src.replace(m[0], `${m[1]} ${live}${m[2]}`) : `${src} ${live}`;
-}
-
-/**
- * Pack Leader (`scTribeBuffPerPlayed`) — Start of Combat buff that scales +perPlayed for each Beast you PLAYED
- * this turn. Surface the current grant (green) — (base + perPlayed × played) × golden — in place of the first
- * printed "+A/+B" (the grant), leaving the "+step/+step" improve rate. Null before any qualifying play.
- */
-export function scTribeBuffPerPlayedText(cardId: string, golden: boolean, playedThisTurn: string[] | number | undefined): string | null {
-  const def = CARD_INDEX[cardId];
-  const eff = def?.effects.find((e) => e.do === 'scTribeBuffPerPlayed');
-  if (!def || !eff) return null;
-  const tribe = String((eff.params as { tribe?: string })?.tribe ?? 'beast') as Tribe;
-  // Player: count the qualifying plays from the card-id array. Enemy (served board): the count is pre-computed
-  // in its snapshot (`beastsPlayed`) — the card ids aren't carried — so a number passes straight through.
-  const played = typeof playedThisTurn === 'number' ? playedThisTurn : countPlayed(playedThisTurn, [tribe]);
-  if (played <= 0) return null;
-  const base = Number((eff.params as { attack?: number })?.attack ?? 2);
-  const per = Number((eff.params as { perPlayed?: number })?.perPlayed ?? 2);
-  const x = (base + per * played) * (golden ? 2 : 1);
-  const src = golden ? (def.goldenText ?? def.text) : def.text;
-  let done = false;
-  return src.replace(/\+\d+\/\+\d+/g, (m) => (done ? m : ((done = true), `{{+${x}/+${x}}}`)));
 }
 
 /**

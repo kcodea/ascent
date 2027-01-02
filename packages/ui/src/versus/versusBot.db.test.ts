@@ -112,6 +112,9 @@ describe('the Versus test bot', () => {
     const bot = new VersusBotDriver(apiFor(BOT), room.id, { userId: BOT, now, seed: 7, beatMs: 3000 });
     // The scripted opponent: the same driver, but it never takes a shop action (an empty board every round).
     const dummy = new VersusBotDriver(apiFor(DUMMY), room.id, { userId: DUMMY, now, seed: 9, maxActions: 0, beatMs: 3000 });
+    // The database rolls the match and hero-offer seeds, so pin them: when the scripted opponent was offered Nexus, its
+    // Nexus Core stood on the "empty" board and the bot could lose round 1 (about 1 run in 30).
+    await db.exec('select setseed(0.07)');
     await as(DUMMY, 'select public.versus_start_game($1)', [room.id]);
     let steps = 0;
     // Its Hero Select as a watcher sees it (R-SPECTATE-HEROSELECT-01): its three, then its pick.

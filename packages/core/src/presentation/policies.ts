@@ -644,6 +644,8 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:spellPlayRubiesAll:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellRallyDoubleNext:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellRefreshTierUp:cast': { policy: 'ownBeat', family: 'spellCast' },
+  'factory:spellRefreshToShards:cast': { policy: 'ownBeat', family: 'spellCast' },
+  'factory:spellAddLastShard:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellRefreshToSpells:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellRefreshToTribe:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellReplayBattlecry:cast': { policy: 'ownBeat', family: 'spellCast' },

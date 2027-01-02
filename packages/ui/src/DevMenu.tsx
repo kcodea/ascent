@@ -1,6 +1,6 @@
 import { heroShowcaseOn, setHeroShowcase } from './hero-select/heroShowcaseFlag';
 import { refreshWarbleOn, setRefreshWarble } from './refreshWarbleSwitch';
-import { partyDemoOn, partyHomeOn, partyRoomOn, setPartyDemo, setPartyHome, setPartyRoom } from './partyHome/partyHomeFlag';
+import { partyDemoOn, partyRoomOn, setPartyDemo, setPartyRoom } from './partyHome/partyHomeFlag';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   devChatChatterOn, devChatSandboxOn, devChatTeamOn, installDevChatSandbox, setDevChatChatter, setDevChatSandbox, setDevChatTeam, devChatLongDemo,
@@ -80,8 +80,6 @@ import { RulebookTriage } from './RulebookTriage';
 import { BugBoard } from './BugBoard';
 import { SnapshotViewer } from './snapshotViewer/SnapshotViewer';
 import { QaWorkbench } from './QaWorkbench';
-import { TitleVeilTuner } from './TitleVeilTuner';
-import { TitleAccountTuner } from './TitleAccountTuner';
 import { BoardEdgeTuner } from './BoardEdgeTuner';
 import { SecondPowerTuner } from './SecondPowerTuner';
 import { CombatRampTuner } from './CombatRampTuner';
@@ -115,7 +113,6 @@ import { TitleTextTuner } from './TitleTextTuner';
 import { UiThemeTuner } from './UiThemeTuner';
 import { TribeColorTuner } from './TribeColorTuner';
 import { LayoutTuner } from './LayoutTuner';
-import { ModePickTuner } from './ModePickTuner';
 import { FrameTuner } from './FrameTuner';
 import { BookTuner } from './BookTuner';
 import { RefreshTuner } from './RefreshTuner';
@@ -149,12 +146,12 @@ import { PackLabTuner } from './progression/packOpening/PackLabTuner';
 import { PackShopLab } from './progression/packShop/PackShopLab';
 import { BackgroundTuner } from './BackgroundTuner';
 import { CardTextTuner } from './CardTextTuner';
-import { PlateDissolveTuner } from './PlateDissolveTuner';
 import { FreeFallTuner } from './FreeFallTuner';
+import { CardFormTuner } from './CardFormTuner';
+import { TripleTuner } from './TripleTuner';
 import { HandSummonTuner } from './HandSummonTuner';
 import { RosslerHealTuner } from './RosslerHealTuner'; // Rossler's Handsome restoration (2026-12-03)
 import { DuosPassTuner } from './versus/DuosPassTuner';
-import { PlateCoalesceTuner } from './PlateCoalesceTuner';
 import { EndTurnTuner } from './EndTurnTuner';
 import { HeroPowerTuner } from './HeroPowerTuner';
 import { AncientsTuner } from './ancients/AncientsTuner';
@@ -240,7 +237,6 @@ const GROUPS: Group[] = [
       { key: 'secondpower', icon: '👥', label: 'Second Power', C: SecondPowerTuner, hint: "Void's second hero-power button — offset + scale", alt: 'void twin power position' },
       { key: 'chatbubbles', icon: '💭', label: 'Chat Bubbles', C: ChatBubbleTuner, hint: 'The springs on the chat bubbles beside faces: the pop in, the words landing, being pushed down, leaving, and the hopping typing dots. Turn on Chat sandbox + fake chatter to watch them', alt: 'chat bubble speech spring bounce pop typing dots hop squash stretch wobble' },
       { key: 'boardedge', icon: '🌫️', label: 'Board Edge', C: BoardEdgeTuner, hint: 'The colour the board fades into on an ultrawide (wider than 16:9) window', alt: 'ultrawide margin side blend' },
-      { key: 'modepick', icon: '🎛️', label: 'Play Mode Screen', C: ModePickTuner, hint: 'The MODE picker — pan and zoom the art inside each mode tile', alt: 'play screen mode picker' },
       { key: 'buffdrawer', icon: '🧪', label: 'Buffs Panel', C: BuffDrawerTuner, hint: 'The run-buffs pop-out' },
       { key: 'replayrail', icon: '🎞️', label: 'Replay Rail', C: ReplayRailTuner, hint: 'The replay round rail + metrics dock' },
       { key: 'heroceremony', icon: '🎭', label: 'Hero Ceremony', C: HeroCeremonyTuner, hint: 'The hero-select ceremony timeline — every delay and duration from click to Start Game', alt: 'hero select ceremony timing' },
@@ -256,10 +252,8 @@ const GROUPS: Group[] = [
       { key: 'runesheen', icon: '💠', label: 'Rune Nodes', C: RuneSheenTuner, hint: 'The owned-rune node row — size/position + per-node nudges — and the glossy sheen over them', alt: 'rune sheen quest node badge row' },
       { key: 'titlelogo', icon: '🏔️', label: 'Title Logo', C: TitleLogoTuner, hint: 'The main-menu peak mark + ASCENT wordmark — size, spacing, and position', alt: 'main menu title wordmark' },
       { key: 'gateenter', icon: '🚪', label: 'Gate: ENTER word', C: GateEnterTuner, hint: 'The word under the crystal of the ranked gate: its place on the door, size, added glow (amount, blur, colour) and the colour and tint of the word itself. "Show gate" shuts the gate so you can see it', alt: 'ranked gate door crystal enter label text' },
-      { key: 'titleveil', icon: '🌒', label: 'Title Veil', C: TitleVeilTuner, hint: 'The dark navy gradient behind the main menu — colour, intensity and the bowed clear zone over the floating city', alt: 'main menu background darken vignette overlay' },
       { key: 'portraitframes', icon: '⭕', label: 'Portrait frames', C: PortraitFrameTuner, hint: 'The ring every hero portrait wears: hero select, your shop and combat portrait, the opponent in combat and Now Facing, the lobby rail, the end screen, Career, the Hall, Rankings, Recent Games and match details. Pick Your frame and a frame for opponents (or Same for everyone), then fit it: frame scale, portrait scale and x/y offset, globally or per frame. Live preview at three sizes and Copy JSON', alt: 'portrait frame ring hero avatar border bronze silver gold platinum diamond ascendant rank ranked reward cosmetic' },
       { key: 'tooltips', icon: '💬', label: 'Tooltips', C: TooltipTuner, hint: 'The one shared tooltip look: title, body, pill and one-line text sizes, line height, max width and padding, live on every tooltip in the game. Pinned samples and Copy values', alt: 'tooltip tip hover text size font readable bubble popover' },
-      { key: 'titleaccount', icon: '👤', label: 'Title Account', C: TitleAccountTuner, hint: 'The main-menu account corner — the portrait ring, the name plate on its bottom edge and the rank badge beneath: size + position of each', alt: 'main menu avatar portrait name plate rank badge account corner' },
       { key: 'loadscreen', icon: '⏳', label: 'Load Screen', C: LoadScreenTuner, hint: 'The boot splash — resize the AscentIcon and size/position the loading bar. "Toggle load screen" re-shows it live', alt: 'boot loading splash screen' },
       { key: 'dmgformation', icon: '🧮', label: 'Damage Formation', C: DamageFormationTuner, hint: 'How hero damage builds on screen before EVERY hero attack (Classic and every cosmetic): minion tier badges pulse left to right, their numbers flow up and merge, the hero tier joins, the full damage slams in, then it reduces to the cap under a Damage capped stamp. Pick a board (minions, tiers, hero tier, cap) and which attack follows. Has ▶ Play both directions, 1 / 4 / full board, capped and uncapped and No minions (the buttons sit at the top)', alt: 'damage formation hero attack numbers tier pulse merge join cap capped stamp combine tally' },
       { key: 'heroblast', icon: '💥', label: 'Hero Attack: Blast', C: HeroBlastTuner, hint: 'The Blast hero attack (the Arcane Barrage cosmetic): the charge, the bolts, the impact, the camera push and shake, colours and sound gains. Attack style row forces Classic or Blast in real fights (dev only). Has ▶ Play both directions at Tier 1 (3) / Tier 3 (12) / Tier 4 (40) (the buttons sit at the top)', alt: 'hero attack blast barrage bolts combine numbers damage cosmetic shake zoom' },
@@ -384,8 +378,8 @@ const GROUPS: Group[] = [
     title: 'Plate FX',
     items: [
       { key: 'freefall', icon: '🪂', label: 'Free Fall', C: FreeFallTuner, hint: 'A minion played from the hand: hang, fall, throw, slot pull, tilt, shadow and landing. Live on the next drop', alt: 'drop play coalesce tilt throw' },
-      { key: 'platedissolve', icon: '🌀', label: 'Dissolve', C: PlateDissolveTuner, hint: "What plays when a hand card's backplate leaves", alt: 'plate' },
-      { key: 'platecoalesce', icon: '🪄', label: 'Coalesce', C: PlateCoalesceTuner, hint: 'What plays when a card is generated into hand', alt: 'plate' },
+      { key: 'cardform', icon: '🔥', label: 'Card Effects', C: CardFormTuner, hint: 'How cards form and burn away: arriving in hand, Triple Reward, a minion played, spells, unused Whispers, Start of Turn, Duos passes. Every part has its own switch and sliders. Live on the next card', alt: 'card in out burn dissolve coalesce play drop spell whisper smoke sparks dust motes glow' },
+      { key: 'triple', icon: '✨', label: 'Triple', C: TripleTuner, hint: 'Three copies becoming one Gilded card: speed, gap, and a second triple. Live on the next triple', alt: 'gild gilded braid merge speed' },
       { key: 'handsummon', icon: '🃏', label: 'Hand Summon', C: HandSummonTuner, hint: 'A minion summoned from the hand (Spirits, Waking Reserve): pick Lift and land / Quick fly / Spirit pull, every timing and size, the landing ring, dust and sound. Live. ▶ Preview plays it on screen', alt: 'summon from hand spirit ghost lift fly pull landing' },
       { key: 'rosslerheal', icon: '💛', label: 'Rossler Heal', C: RosslerHealTuner, hint: "Rossler's Handsome restoration: the power gathering, the gold comets to each healed ally, the flash, warm glow, ring, wink and sparks. Live. ▶ Preview plays it on screen", alt: 'rossler handsome heal restore avenge hero power' },
       { key: 'duospass', icon: '✈', label: 'Duos Pass', C: DuosPassTuner, hint: 'The Duos pass on both screens: the card dissolving into a stream into your teammate portrait, the coin, the portrait pop, and the stream out of it that coalesces into your hand. Timings, stream speed and colours. Live. ▶ Send / ▶ Arrive play it on screen', alt: 'versus duos pass teammate stream coalesce dissolve arrival card' },
@@ -474,9 +468,6 @@ export function DevMenu() {
     { id: 'perfscreen', icon: '📈', label: 'Perf Analytics',
       hint: 'Findings, per-phase breakdown, jank timeline and run-over-run comparison — plus a report to paste to Claude',
       run: () => { useGame.getState().openPerf(); } },
-    { id: 'partyhome', icon: '🎉', label: 'Party home',
-      hint: 'The game\'s UI. Turn it off here to compare the old screens (DEV only; production has no way off). Remembered on this machine',
-      run: () => setPartyHome(!partyHomeOn()), live: () => partyHomeOn() },
     { id: 'heroshowcase', icon: '🖼️', label: 'Hero Select: showcase layout',
       hint: 'The Hero Select showcase layout players get. Turn it off here to compare the older three-banner layout (DEV only; production has no way off). Remembered on this machine',
       run: () => setHeroShowcase(!heroShowcaseOn()), live: () => heroShowcaseOn() },

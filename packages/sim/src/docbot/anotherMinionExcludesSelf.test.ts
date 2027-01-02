@@ -83,6 +83,7 @@ const SELF_EXCLUDING: Record<string, Exclusion> = {
   grantEquipment: 'Houndmaster\'s Leash ("another friendly non-Gilded Beast") and Everything\'s Disperse ("a different friendly minion"): `neverItsGranter` refuses every granting body in `equipmentAimStepLegal` (R-EQUIP-COPIES-01), driven in cascadesBeasts.test.ts, season1PlannerBake.test.ts and noSelfTarget',
   // ── Always excludes ────────────────────────────────────────────────────────────────────────────────────
   spellGainGoldIfTypes: 'Pocket Change (Cascades) is a SPELL: "3 different types" counts board minions and the spell is never one, so there is no source body to exclude',
+  spellRefreshToShards: 'Shardfall is a SPELL: "4 different Shards" is about the Shards it adds, and the spell is never one. Driven in coreSpells.test.ts',
   shoutBuffDifferentTypes: 'Symphony (Season 1) prints "different types", not "other": it pays one body per TYPE, and Symphony has no type, so it '
     + 'is never one of them. Driven in season1RuneRules.test.ts',
   battlecryBuffTribeOthersAttack: 'arena skips `f.uid === arena.self.uid` before buffing',

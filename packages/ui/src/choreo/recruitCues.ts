@@ -7,7 +7,7 @@ import { triggerFxFor } from './stockTriggerFx';
 import { RUBY_BEAT_MS, RUBY_GAP_MS, RIPPLE_GEM_SPACING_MS, darkRubyGemSpacingMs, spaceLands } from './channels/rubyLanded';
 import { SHARD } from '../shardStream/shardTiming';
 import type { RecruitMoment } from './recruitMoments';
-import { type LookEnd, playSpent } from '../moveFx/moveFx';
+import { playSpent } from '../moveFx/moveFx';
 import { CARD_INDEX } from '@game/content';
 import { recastLandMs } from '../multicast/dropDraw';
 
@@ -258,20 +258,19 @@ function runSpellCastFire(moment: RecruitMoment, ctx: RecruitCueContext): () => 
     // Only the single-fire shape. A `fanOut` def (the Ales) already models its own repetition through the
     // Edward Keg-hands echo below, and stacking a second repeat on top would double-count it.
     const repeats = Math.max(1, moment.casts ?? 1);
-    // A spell with no target and no effect of its own: its CARD turns to light (R-FX-SPELL-LOOKS-01). A repeat has no card left: the light alone.
+    // A spell with no target and no effect of its own: its CARD burns away (R-FX-COALESCE-01). A repeat, or a cast nobody has the card of, is the light alone (R-FX-SPELL-LOOKS-01).
     const def = binding.def === 'spell-sparks' && !moment.aim && !spellCastShopTarget(src) ? 'spell-light' : binding.def;
     let unspend = (): void => {};
     // One sound per burst of the same def (owner 2026-09-24, the Undead Aura rule: `spellCastSoundAllowed`).
-    const fire = (on?: LookEnd, onDone?: () => void): boolean => {
+    const fire = (): void => {
       const sound = spellCastSoundAllowed(def);
       // A Shop-targeted spell (Picnic) lands ON the Shop minion it buffed, not at the release point.
       const shop = spellCastShopTarget(src);
-      const playing = playDef(def, { source: pt, target: shop?.point ?? pt, cursor: pt, camera }, { uids: { source: src, target: shop?.uid ?? moment.aim ?? src }, gain: binding.gain, ...(on ? { on } : {}), ...(onDone ? { onDone } : {}), ...(moment.coins ? { coins: moment.coins } : {}), ...(sound ? {} : { muteSound: true }) });
+      playDef(def, { source: pt, target: shop?.point ?? pt, cursor: pt, camera }, { uids: { source: src, target: shop?.uid ?? moment.aim ?? src }, gain: binding.gain, ...(moment.coins ? { coins: moment.coins } : {}), ...(sound ? {} : { muteSound: true }) });
       if (sound && binding.sfx !== undefined) sfx[binding.sfx]?.();
-      return playing !== null;
     };
     const spent = def === 'spell-light' ? moment.spent : undefined;
-    if (spent) unspend = playSpent(spent, (done) => fire(spent, done));
+    if (spent) { unspend = playSpent(spent); if (spellCastSoundAllowed(def) && binding.sfx !== undefined) sfx[binding.sfx]?.(); }
     else fire();
     const timers: ReturnType<typeof setTimeout>[] = [];
     for (let i = 1; i < repeats; i++) timers.push(setTimeout(() => fire(), spellRecastAt(src, i)));

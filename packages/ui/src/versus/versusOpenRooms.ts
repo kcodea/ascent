@@ -1,7 +1,7 @@
 /**
  * HOW MANY VERSUS ROOMS ARE OPEN (owner 2026-10-17: "can we add a way to show if a lobby is up in versus mode so
- * players know to look"; R-VERSUS-OPEN-ROOMS-01). The Mode screen's Versus tile glows with "2 open", and the title's
- * Play and the side menu's Play carry a small badge, while this is above 0.
+ * players know to look"; R-VERSUS-OPEN-ROOMS-01). Play in the top nav and the party home's Versus tab say "2 open" while
+ * this is above 0.
  *
  * The count is `versus_open_rooms` (2026-10-17-versus-open-rooms.sql): open rooms with a member seen in the last 2
  * minutes (the browser's own freshness rule), on my protocol and content revision, that I am not in. Two integers
@@ -28,11 +28,7 @@ export function versusMatchLive(): boolean {
 const rooms = menuCount(
   async () => {
     try {
-      // One call answers both play areas: the Versus rooms and the Ranked Duos parties with a free seat (`duosOpen`,
-      // 2026-11-01-ranked-duos-party.sql). Packed into one number (duos x 1000 + versus) so the one menu poll keeps one
-      // value; each hook unpacks its half.
-      const r = await versusRemote.openRooms(contentRevision());
-      return Math.min(999, r.open) + 1000 * Math.min(999, r.duosOpen ?? 0);
+      return (await versusRemote.openRooms(contentRevision())).open;
     } catch (e) {
       if ((e as VersusError).code === 'not_deployed') deployed = false;
       throw e;
@@ -43,17 +39,7 @@ const rooms = menuCount(
 
 /** Open Versus rooms I could join right now (0 when unknown). */
 export function useVersusOpenRooms(): number {
-  return rooms.use() % 1000;
-}
-
-/** RANKED DUOS: open parties with a free seat I could join right now (0 when unknown). */
-export function useDuosOpenParties(): number {
-  return Math.floor(rooms.use() / 1000);
-}
-
-/** The Duos tile's hover line: "1 Ranked Duos party open". */
-export function duosPartiesTip(n: number): string {
-  return `${n} Ranked Duos ${n === 1 ? 'party' : 'parties'} open`;
+  return rooms.use();
 }
 
 /** The hover bubble's line: "2 Versus rooms open" / "1 Versus room open". */

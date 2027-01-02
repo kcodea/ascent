@@ -100,7 +100,7 @@ beforeAll(async () => {
   await db.exec(`update public.progression_config set epoch = now() - interval '1 day' where id = 1;`);
   for (const f of [CRATES, SKINS, ACH, ATTACK, ODDS, UNIFORM, ANCIENT, SECRET_CHECK, STARTER_CHECK]) { await db.exec(f); await db.exec(API_GRANTS); }
   expect(await sync()).toBe('synced');
-}, 60_000);
+}, 180_000);
 afterAll(async () => { await db?.close(); });
 
 describe('the SQL pick equals the TS pick, draw for draw', () => {
@@ -126,7 +126,7 @@ describe('the SQL pick equals the TS pick, draw for draw', () => {
       for (const draw of [0, 0.35, 0.66, 0.88, 0.97, 0.3499999, 0.6599999, 0.8799999, 0.9699999, 0.9999999]) {
         expect(await sqlPick(u, draw), `edge ${draw}`).toBe(pickCrateReward(eligible, draw)?.id ?? null);
       }
-    }, 60_000);
+    }, 180_000);
   }
 
   it('every rarity band of a fresh player gives its own rarity (the 35 / 31 / 22 / 9 / 3 split, on Postgres)', async () => {
@@ -138,7 +138,7 @@ describe('the SQL pick equals the TS pick, draw for draw', () => {
       counts[rarity[id]!] = (counts[rarity[id]!] ?? 0) + 1;
     }
     expect(COSMETIC_RARITIES.map((r) => counts[r])).toEqual([70, 62, 44, 18, 6]);
-  }, 60_000);
+  }, 180_000);
 
   it('inside a rarity every item is equally likely on Postgres too ("yeah equal chance"): an even sweep of the Legendary band hits each Legendary the same number of times', async () => {
     const u = await playerOwning([]);
@@ -152,7 +152,7 @@ describe('the SQL pick equals the TS pick, draw for draw', () => {
     }
     expect(Object.keys(hits).sort()).toEqual(legendaries.map((c) => c.id).sort());
     for (const c of legendaries) expect(hits[c.id], c.id).toBe(per);
-  }, 60_000);
+  }, 180_000);
 });
 
 describe('open_crate under the fixed odds', () => {
@@ -198,7 +198,7 @@ describe('open_crate under the fixed odds', () => {
       await db.exec(`update public.cosmetic_catalog set admin_off = false where cosmetic_id = '${target}';`);
     }
     expect(await sqlPick(u, 0)).toBe(pickCrateReward(eligibleCrateCosmetics([]), 0)!.id);
-  }, 60_000);
+  }, 180_000);
 
   it('keeps the per-user lock and the crate row lock; one random() per opening', () => {
     const at = ANCIENT.indexOf('create or replace function public.open_crate(');

@@ -429,8 +429,10 @@ describe('fxDef channel', () => {
     expect(mockAnchors).toHaveBeenCalledWith(null, 'b');
     expect(mockPlayDef).toHaveBeenCalledTimes(1);
     expect(mockPlayDef).toHaveBeenCalledWith('ward-gain-snap', { target: { x: 5, y: 7 } },
-      // the uids ride alongside the anchors so the effect can find the CARD it wards, and it follows that card
-      expect.objectContaining({ uids: { source: null, target: 'b' }, trackUnits: true }));
+      // the uids ride alongside the anchors so the effect can find the CARD it wards
+      expect.objectContaining({ uids: { source: null, target: 'b' } }));
+    // It follows that card by itself (R-FX-WARD-HELD-01): the player moving it as well would move it twice.
+    expect(mockPlayDef.mock.calls[0]![2]).not.toHaveProperty('trackUnits');
   });
 
   it('no-ops when canPlayDefs() is false (production: defs do not ship)', () => {
@@ -823,7 +825,7 @@ describe('fxDef channel — self-buff fan-out', () => {
     expect(mockPlayDef.mock.calls.filter((c) => c[0] === 'self-buff-burst').map((c) => c[2]!.uids!.source)).toEqual(['d']);
   });
 
-  // Tankerchief's gold light is his whole effect, on a swing or in a wave (R-TANKERCHIEF-GOLD-01).
+  // Tankerchief's forge burst is his whole effect, on a swing or in a wave (R-TANKERCHIEF-FORGE-01).
   it.each(['buffWave', 'attackExchange'] as const)('draws no rings on Tankerchief on a %s, and still draws them on another self-buffer', (kind) => {
     const events = [...(kind === 'attackExchange' ? [{ type: 'attack', attacker: 'a', defender: 'b' } as CombatEvent] : []), selfBuff('t'), selfBuff('t6'), selfBuff('u')];
     const ctx = baseCtx(events, { cardIds: new Map([['t', 'dw3_tankerchief'], ['t6', 's6_dw3_tankerchief'], ['u', 'dw3_kneel']]) });

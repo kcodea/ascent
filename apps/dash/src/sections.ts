@@ -14,10 +14,6 @@ export type Section = (typeof SECTIONS)[number];
 export const SECTION_LABEL: Record<Section, string> = {
   overview: 'Overview', live: 'Live', players: 'Players', fun: 'Fun stats', balance: 'Balance', cosmetics: 'Cosmetics', health: 'Health',
 };
-/** The game's gold menu icon each part wears in the nav (public/art/fun/<icon>.webp, synced from apps/web/public/menu). */
-export const SECTION_ICON: Record<Section, string> = {
-  overview: 'career', live: 'live', players: 'friends', fun: 'trophy', balance: 'mechanics', cosmetics: 'collection', health: 'settings',
-};
 
 /** The Players part's own tabs: the table, retention + engagement, the ladder + progression. */
 export const PLAYER_TABS = ['roster', 'retention', 'ladder'] as const;

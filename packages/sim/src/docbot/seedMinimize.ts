@@ -18,7 +18,7 @@
  * so a minimizer target is a structural condition, not prose matching.
  */
 import { deserialize, serialize, type Action } from '../state';
-import { runQaScenario, type QaExpectation, type QaScenarioV1 } from '../qaScenario';
+import { type QaExpectation, type QaScenarioV1 } from '../qaScenario';
 import { driveTrajectory, pinCurrentWave, type CombatBudget, type DriveOptions, type DriveOutcome } from './trajectory';
 
 export interface TrajectorySpec {
@@ -132,9 +132,3 @@ export function specToScenario(spec: TrajectorySpec, opts: ScenarioFromSpecOptio
 /** The exact local reproduction command for an emitted scenario file (§9.3 step 4). */
 export const scenarioRepro = (id: string): string => `npm run docbot:scenario -- ${id}`;
 
-/** Convenience: emit + immediately verify a minimized scenario still VALIDATES and runs (its expectations,
- *  if any, are the caller's business — a minimized failure scenario usually ships with none and lets the
- *  finding carry expected/observed instead). */
-export function scenarioRoundtripOk(scenario: QaScenarioV1): boolean {
-  return runQaScenario(scenario).validationErrors.length === 0;
-}

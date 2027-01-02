@@ -443,48 +443,49 @@ export const ORDERING_RULES: GameRule[] = [
   },
   {
     id: 'R-FX-WARD-SNAP-01',
-    title: 'A Ward grows out of its minion with its ring, too big, then snaps down into place; a broken Ward bursts away from the blow',
+    title: 'A Ward gathers out of swirling light, fills tile by tile, and snaps down into place; a broken Ward melts into mist, blown away from the hit',
     statement:
-      'Gaining Ward from anything but the minion itself (R-FX-WARD-OWN-01) is one move: the shield grows out of the minion with its ring of light already on the edge, gets too '
-      + 'big, ripples, hangs for a blink, then snaps down into place in about a twentieth of a second. The flash fades '
-      + 'out softly and one soft wave of light rolls off it. When another minion gives the Ward, two white hot motes leave the '
-      + 'giver, swing wide and meet in the receiver, shedding magic that drifts and dies behind them. Breaking a Ward: the '
-      + 'shield holds white for a blink where the blow landed, then its plates burst away from that point. A Resilient Ward does '
+      'Gaining Ward is one move, whoever gives it: streams of light swirl in from all around, two lights climb the rim, and the glass fills in '
+      + 'tile by tile behind them, clear enough that the art is never covered. It grows a little too big, then snaps down into place 400 ms after it began, with a '
+      + 'flash that fades out softly. When something else gives the Ward, two white hot motes leave the '
+      + 'giver first, swing wide and meet in the receiver. Breaking a Ward: the '
+      + 'glass swells white hot for a blink with a light where the blow landed, then melts away in torn patches while curls of mist and glowing motes are blown off '
+      + 'the far side. The glass stays on its minion; the mist and motes stay where they came off it and always play to their end, apart from a skipped fight. The minion gives a little, away from the blow. A Resilient Ward does '
       + 'the same in orange, and drops to a plain blue Ward on its first hit (R-RWARD-01). It is the same in the Shop, at '
-      + 'End of Turn and in combat, on both sides of the table. Gaining Ward never pushes a minion, moves the target or '
+      + 'End of Turn and in combat, on both sides of the table. The card may swell a little; gaining Ward never pushes a minion, moves the target or '
       + 'shakes the table. The minion wears its own standing Ward from the moment the shield snaps down. If the Ward '
-      + 'breaks, the minion falls or the fight is skipped part way, the effect and the rest of its sound stop and nothing is left behind.',
+      + 'breaks, the minion falls or the fight is skipped part way, the effect and the rest of its sound stop and nothing is left behind. A sale is R-FX-WARD-HELD-01.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, Ward concept page, concept A "Twin Shot, one big move"', quote: 'That ward animation looks great' },
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01, Ward project thread (his build from the concept page)', quote: 'Ward look, started from E. Swirl and tiles' },
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01 10:17 PM ET, Ward project thread (his build of the break, then "build this into the game")', quote: 'Ward break, started from D. Blown to mist' },
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01, Ward project thread', quote: 'I like gathered light the most so far, but can we try to emulate what happens today and also have like this like big swirling light gathering effect?' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-21, Ward concept page', quote: 'i dont want minions being pushed around from application, dial that down and dial up the loss of ward slightly' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-21, Ward concept page', quote: 'the glare on the minion needs an eased fade though cause its jarring when it goes away' },
       { kind: 'code', ref: 'packages/ui/src/fx/wardSnapClock.ts; packages/ui/src/fx/wardSnapDraw.ts; packages/ui/src/fx/primitives/wardSnap.ts; packages/ui/src/fx/wardSnapLive.ts; packages/ui/src/fx/wardMix.ts' },
     ],
     contentIds: ['n2_lastlight'],
-    currentBehaviour: 'Conforms from 2026-12-22 (feat/ward-twin-shot). The sounds are the page\x27s default mix, which the owner did not name; WARD_MIX in wardMix.ts swaps in the other one.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2026-12-22' },
+    currentBehaviour: 'Conforms from 2027-01-01; the big Ward of 2026-12-22 and its break into plates are replaced. A minion that already has Ward and gets a Resilient one only turns orange, and a minion summoned with Ward on it arrives wearing it: neither plays the forming effect.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
   {
     id: 'R-FX-WARD-OWN-01',
-    title: 'A minion that gives itself Ward forms a calm one: two lights run up its rim',
+    title: 'A minion that gives itself Ward forms the same one, with no lights flying in first and a quieter sound',
     statement:
-      'When a minion gives itself Ward (Oathshield Orin, Gem Bastion, Black Ice, Foamguard), two small lights run up both '
-      + 'sides of the card and meet at the top, and the glass fills in behind them. The shield is never bigger than its seat, '
-      + 'and there is no ring, wave of light, sparks or movement of the card. One faint glint ends it. Its sound is the '
-      + 'Ward sound, quieter. A Ward that comes from another minion, a spell, a rune or a hero power keeps the big one '
-      + '(R-FX-WARD-SNAP-01), and every Ward breaks the same way. It is the same in the Shop and in combat, on both sides.',
+      'When a minion gives itself Ward (Oathshield Orin, Gem Bastion, Black Ice, Foamguard), the Ward forms the same way as any other '
+      + '(R-FX-WARD-SNAP-01), but at once: nothing flies in from a giver. Its sound is the Ward sound, quieter. It breaks the same way too. '
+      + 'It is the same in the Shop and in combat, on both sides.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23', quote: 'the ward animation is a bit too much for minions like oatshield - can we open a concept page for that animation to improve it?' },
-      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23, calmer Ward concept page', quote: 'i like round the rim' },
-      { kind: 'code', ref: 'packages/ui/src/choreo/channels/wardGiven.ts (OWN_WARD_EFFECTS); packages/ui/src/fx/wardGivenLaunch.ts; packages/ui/src/fx/wardSnapDraw.ts (drawRim); packages/ui/src/fx/defs/ward-gain-rim.json' },
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01, Ward project thread (his build, tuned on Oathshield Orin)', quote: 'Ward look, started from E. Swirl and tiles' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/channels/wardGiven.ts (OWN_WARD_EFFECTS); packages/ui/src/fx/wardGivenLaunch.ts; packages/ui/src/fx/wardMix.ts' },
     ],
     contentIds: ['dw_orin'],
-    currentBehaviour: 'Conforms from 2026-12-23. The split between a minion\x27s own Ward and one it is given was proposed on the page, and the sound is the page\x27s default; the owner named neither.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2026-12-23' },
+    currentBehaviour: 'Conforms from 2027-01-01. Michael\x27s build replaces the calm Ward Kevin picked on 2026-12-23 ("round the rim"); its two climbing lights live on in the new one. Michael sent one build, and that it serves both kinds is the build\x27s reading.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
   {
     id: 'R-FX-EPIC-FIRE-01',
@@ -501,7 +502,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'code', ref: 'feat/fx-ward-given-epic-watchers: packages/core/src/types.ts epicFire event; packages/sim/src/recruit.ts stampEpicFire; packages/ui/src/choreo/replayOrder.ts epicFiresOf' },
     ],
     contentIds: ['drummer', 'sylus', 'chronos'],
-    currentBehaviour: 'PARTIAL from 2026-11-04 (feat/fx-ward-given-epic-watchers): every Epic card except Edward Keg-hands (his own Ale effect, R-FX-KEGHANDS-WATCH-01) and the archived Constellation Prime. In combat, Drakko can also pulse when he repeats a Shout-less trigger.',
+    currentBehaviour: 'PARTIAL from 2026-11-04 (feat/fx-ward-given-epic-watchers): every Epic card except Edward Keg-hands (his own Ale effect, R-FX-KEGHANDS-WATCH-01) and the archived Constellation Prime. In combat, Drakko can also pulse when he repeats a Shout-less trigger. Since 2026-12-31 Suulomades, Queen Morro, Grand Architect and Danny wear the medallion and are bound to the effect. Suulomades plays it; Queen Morro and Danny do not yet, because the engine sends no epicFire for their extra casts, and Grand Architect adds Equipment charges, which has no fire to mark.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/epicFire.test.ts', 'packages/ui/src/choreo/epicFireReplay.test.ts'], lastVerifiedAt: '2026-11-04' },
   },
   {
@@ -2054,25 +2055,29 @@ export const ORDERING_RULES: GameRule[] = [
   },
   {
     id: 'R-FX-COALESCE-01',
-    title: 'A generated card forms in 282 ms: dust lands on its own outline, the outline lights, the card fades up, and it always ends visible',
+    title: 'Every card that appears or goes plays one effect, in the look the owner built for that moment, and a card that forms always ends visible',
     statement:
-      'Every card that appears from nowhere plays the one coalesce (plateCoalesce): dust curls in and lands on the outline of '
-      + 'that card, the outline tightens and lights, and the card fades up inside it, 282 ms from start to finish and silent. '
-      + 'The outline is the one the card wears: the plate in the hand (and in the foe\'s face-down hand), and in the Shop and on '
-      + 'the board the oval, the Taunt shield, the spell arch or the Whisper arch. Gold for a Gilded card and a Triple Reward, '
-      + 'blue otherwise. It moves with its card. Whatever waits for an arrival waits for this length. However it ends (it '
-      + 'finishes, the card is sold, played or picked up, the screen closes, the tab is hidden, frames stop), the card is left '
-      + 'visible; with reduced motion the card simply appears.',
+      'A card that appears from nowhere forms, and a card that is used up burns away, with one effect: a soft lit edge runs over the card itself and uncovers it or takes it, with a glow that builds with it, '
+      + 'motes, sparks, dust and a little smoke. Each moment has its own build of it: a card arriving in a hand, a Triple Reward, the plate a minion leaves as it drops, a spell with no target, a spell cast on a target (its card, in the hand), '
+      + 'an unused Whisper, what Start of Turn gives, and a Duos pass (out and in). A card in hand is all there 295 ms after it arrives. It is gold for a Gilded card and a Triple Reward, violet for a Whisper, blue otherwise. '
+      + 'It never lights a shape before the card is there, never leaves a hard edge where it ends, and stays off the minion that drops out of its plate. Whatever waits for an arrival waits for this length. '
+      + 'However it ends (it finishes, the card is touched, sold, played or picked up, the screen closes, the tab is hidden, frames stop), a card that forms is left visible and a card that burns is gone; with reduced motion a card simply appears or goes. '
+      + 'What has come off a card (smoke, sparks, dust, motes) stays where it was and always plays to its end, whatever the card does next: picked up, sold, played or dragged away. Only a reset ends it.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22', quote: 'build a concept for replacing our coalesce effect that plays when cards are added to hand etc. it is a heavy effect and i want a cleaner rebuild of it' },
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-22 (the pick, from the concept page)', quote: "build the today's lighter animation but make it at the quicker pace" },
-      { kind: 'code', ref: 'packages/ui/src/plateCoalesce.ts; callers: Recruit.tsx (hand arrivals, End of Turn and combat grants, Start of Turn arrivals, lassoed cards), OpponentHand.tsx, versus/passLob.ts, versus/useSeatDrag.tsx; useCombatReplay.ts (the result waits plateCoalesceMs)' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-30, with the list of the eight builds from the page "Card in, card out"', quote: 'very happy with this.' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-30, asking for the page', quote: 'all of the various ways that a card can either form or deteriorate. I want to see how we can unify this experience where it makes sense, and also focus on cleanliness and performance as well.' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-30, about a glow that lit the whole shape first', quote: 'this shows as its building and that feels off, can this build with it?' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-31, after picking a minion up right after its drop', quote: 'the smoke from the card drop stops the instant you start dragging it. this should always play in full no matter what comes after. just like the landing smoke and whatnot' },
+      { kind: 'code', ref: 'packages/ui/src/cardForm/ (formConfig: the builds; formDraw: the light; formMask: the burn on the card; formFx: playing it); callers: Recruit.tsx, freeFall.ts, moveFx/moveFx.ts (playSpent), OpponentHand.tsx, versus/passLob.ts, versus/useSeatDrag.tsx; useCombatReplay.ts (the result waits formMs)' },
     ],
-    currentBehaviour: 'Conforms from 2026-12-22 (feat/coalesce-lighter). Before, the effect took 512 ms, used the hand plate\'s wireframe on every card (squashed onto a square in the Shop), and a fight\'s result waited only 368 ms of it.',
-    example: 'Discover a minion: it is in your hand and readable 282 ms later, about half the old wait. A Taunt minion that arrives in the Shop at Start of Turn forms out of its shield, not out of a plate.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/plateCoalesce.test.ts'], lastVerifiedAt: '2026-12-22' },
+    currentBehaviour:
+      'From 2026-12-30 (PR 3449). PARTIAL. The tests pin the builds, which way each runs, that every end leaves the card visible or the copy gone, which moment plays which build, and that a card picked up or a minion grabbed leaves its light to finish (from 2026-12-31); the picture was checked on film. '
+      + 'Before, four effects did this: the coalesce (hand arrivals), the drift coalesce (a drop), the plate dissolve (Whispers, passes) and a light on a spell; a spell cast on a target had no ending for its card. '
+      + 'Buying, selling, Refresh, summons, deaths, Rise and Rebirth keep their own. Rubies play none. A place nobody has a copy of (a drop with no fall, someone leaving a Versus seat) shows the light alone, and a browser that cannot mask past a card\'s own box fades the card instead.',
+    example: 'Discover a minion: it is uncovered from its middle outward and readable 295 ms later. Cast a spell on a minion: its card burns from the edges inward in its place in your hand.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardForm/cardForm.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
   {
     id: 'R-FX-HYDRA-BREATH-01',
@@ -2256,7 +2261,7 @@ export const ORDERING_RULES: GameRule[] = [
     id: 'R-FX-SPELL-LOOKS-01',
     title: 'Spells and Rubies play the effects the owner picked: they leave the caster, land in front of the minion, and numbers rise as they land',
     statement:
-      'A minion\'s spell opens an arcane ring round it; an ordinary spell lands as a small flash, sparks and a soft glow on the minion it was aimed at, and bends nothing behind it. A spell with no target and no effect of its own: the card shrinks where it was let go, turns to light and drifts off as mist and motes, and bends nothing behind it; a repeat of the cast plays the light alone. A cast that is refused, or still waits for a choice, shows nothing; a spell or Ruby that bounces runs as a thread of light from the minion it left to the one it reaches. '
+      'A minion\'s spell opens an arcane ring round it; an ordinary spell lands as a small flash, sparks and a soft glow on the minion it was aimed at, and bends nothing behind it. A spell with no target and no effect of its own: its card burns away where it was let go (R-FX-COALESCE-01), and bends nothing behind it; a repeat of the cast plays a light alone. A cast that is refused, or still waits for a choice, shows nothing; a spell or Ruby that bounces runs as a thread of light from the minion it left to the one it reaches. '
       + 'The Great Pot sends ribbons in its brew\'s colours to each minion it buffs, and Runebind sends a thread that closes as a shell round its minion. Lasso throws a rope that settles round the Shop card, snaps tight, and the card dissolves in a flash without being pulled: it leaves the Shop when it is gone, never before. A Lasso cast from hand is thrown from the next open hand slot, wherever the card was let go; any other Lasso from the thing that cast it. '
       + 'Bloodbinder\'s Bleed is a ruby lance to each marked enemy, Paymaster Pimm throws coins, and an Ale fizzes on the Dwarf that made it. '
       + 'What crosses the board starts at its caster (where the spell was let go, for any other spell from hand) and ends on its target, and follows both while they move. What lands on a minion is drawn in front of it and gives it a small knock in the direction it came from; rings stay behind, so Attack and Health are always readable. '
@@ -2275,7 +2280,7 @@ export const ORDERING_RULES: GameRule[] = [
     ],
     currentBehaviour:
       'From 2026-12-28 (claude/project-thread-psoru7). PARTIAL. The tests pin the list of effects against the approved one, their lengths, what is drawn in front, that the numbers and the Lasso wait for the landing, and that the stolen card stands still and is held until it has dissolved (2026-12-29; before, the rope pulled it from 2026-12-28). '
-      + 'The picture on screen and the speed are not pinned by a test. The card turning to light (`spell-light`, `holdSpent`) is from 2026-12-29; before, a clear ripple at half size. A spell that buffs the whole Shop keeps its own mist and plays no ring.',
+      + 'The picture on screen and the speed are not pinned by a test. The card burning away (`holdSpent`, `playSpent`) is from 2026-12-30, as the owner built it; for a day before it shrank and turned to light, which a repeat or a watched cast still shows (`spell-light`). A spell that buffs the whole Shop keeps its own mist and plays no ring.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/spellLooks.test.ts', 'packages/ui/src/moveFx/spentSpell.test.ts', 'packages/ui/src/refusedCast.test.ts', 'packages/ui/src/handSlot.test.ts', 'packages/ui/src/lassoHolds.test.ts', 'packages/ui/src/lassoCascade.test.tsx'], lastVerifiedAt: '2026-12-29' },
   },
   {
@@ -2398,17 +2403,22 @@ export const ORDERING_RULES: GameRule[] = [
     title: 'An effect the owner wants in place stays in the slot when its card is picked up or sold',
     statement:
       'Some short effects on a card belong to the spot where they went off. When the player picks that card up, to sell it or to move it, such an effect plays to its end where the card was and never travels with the pointer. '
-      + 'Until then it goes with its card like every other (R-FX-CARD-FOLLOW-01), so it still lies on a card the board itself is sliding. Paymaster Pimm\'s coins are the first of them, wherever they are used. The owner names each one.',
+      + 'Until then it goes with its card like every other (R-FX-CARD-FOLLOW-01), so it still lies on a card the board itself is sliding. Paymaster Pimm\'s coins are the first of them, wherever they are used. The owner names each one. '
+      + 'Everything a minion just played from the hand shows on itself (its landing dust, its Shout\'s burst), and everything that leaves it for another minion (a buff\'s trail, a beam, the horn, fel fire), is one of them too: picked up, even before it landed, it leaves them on the spot where it came down.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-28, playing the build with the new effects', quote: "for paymaster pim's effect, the effect follows the card, can we have it play in place instead? so if i go to sell the unit right away, it doesnt drag along with him?" },
       { kind: 'code', ref: 'packages/ui/src/moveFx/look.ts (Look.put), moveFx.ts (the player lets go of a picked up card), spellLooks.ts (coin-shout)' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'is it possible to have the effect that lands play on the spot it landed? even if the sell window happened earlier than the landing?' },
+      { kind: 'code', ref: 'packages/ui/src/landingSpot.ts, noted by freeFall.ts and read by cardFollow.ts, moveFx.ts, Recruit.tsx (restingCenterOf), fx/combatAnchors.ts, fx/unitFrameReads.ts, fx/riseGivenLaunch.ts, fx/wardGivenLaunch.ts, captainHorn, thaneClang, felFire and shopStrike' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project chat)', quote: 'and did we add all of the logic that would trigger the l anding effect in place if grabbed early?' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30, his picks on the landing spot switches page', quote: "Landing dust: stay, Shout burst: stay, Shout going off again: stay, Pimm's coins: stay, Buff trails to friends: stay, Warhorn wave: stay, Hitting your whole row: stay, Beam giving a keyword: stay, Buffs sent up to the Shop: stay, A look it keeps, like Ward: follow" },
     ],
     currentBehaviour:
-      'From 2026-12-28 (claude/project-thread-df54kc). Only `coin-shout` has it: Paymaster Pimm\'s Shout, and the Golden Ruby, which plays the same coins. The light on the card itself ends as the card is picked up. '
-      + 'Every other effect on a card still goes along with a drag.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/putLooks.test.ts'], lastVerifiedAt: '2026-12-28' },
+      'From 2026-12-28 (claude/project-thread-df54kc). Only `coin-shout` has it always: Paymaster Pimm\'s Shout, and the Golden Ruby, which plays the same coins. The light on the card itself ends as the card is picked up. '
+      + 'Since 2026-12-30 a minion played from the hand leaves its effects on its spot until 1.5 s after its on-play moment, whether they play on it or start from it, also when they begin before it has landed (until then the horn, a beam or a trail could start where it was let go). A look it wears for good still goes with it. Every other effect on a card still goes along with a drag.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/putLooks.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
     id: 'R-FX-CHOICE-CAST-01',
@@ -2452,6 +2462,24 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/saleGiverFx.test.ts', 'packages/ui/src/tribeBuff/saleShine.test.ts', 'packages/ui/src/choreo/score.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
+    id: 'R-FX-SOLD-PLAYS-ON-01',
+    title: 'What a minion set off plays to its end after the minion is sold',
+    statement:
+      'Selling a minion never cuts off what it has set off. Effects already playing finish, and the parts still to come (a later wave, its Shout going off again, a beam that has not left yet, an Equipment\'s spark) play when they would have, from the spot where the minion stood. '
+      + 'It holds for buying, playing and selling a minion within one second too. A look the minion wears, like its Ward, leaves with it (R-FX-WARD-HELD-01).',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-30 (project thread)', quote: 'what is the logic once the minion is sold? does everythign stop immediately? i think we\'d want everythign to continue playing out' },
+      { kind: 'code', ref: 'packages/ui/src/landingSpot.ts (noteSoldSpot, giverRect, leftAt); packages/ui/src/fx/actionPressure.ts (saleLeavesPlaying); packages/ui/src/Recruit.tsx (the cues\' cleanups, the second Shout)' },
+    ],
+    currentBehaviour:
+      'From 2026-12-30 (PR 3440). Before, a sold minion\'s second Shout never showed, and in a quick buy, play, sell the sale dropped every part still to come. The spot is kept for 8 s. The sale of a minion played just before is let through the tidying of rapid input (R-PERF-APM-01) up to four actions a second; '
+      + 'faster than that, or on any other quick action, the parts not yet started are still dropped. An effect that came from somewhere else and was riding on a sold card fades out with the card.',
+    example: 'Play Broodfire next to Drakko and sell it at once: Drakko\'s ring and the second Shout burst still play over the empty slot.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/soldPlaysOn.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
     id: 'R-OONA-BANANA-01',
     title: 'King Oona lobs her painted banana end over end high over the row, and it bursts on the Beast as the stats go up',
     statement:
@@ -2474,6 +2502,25 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/oonaLob/lob.test.ts', 'packages/ui/src/choreo/oonaBanana.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
   {
+    id: 'R-FX-EQUIP-COPY-01',
+    title: 'Every Equip minion you play plays the equip effect, even when you already hold its Equipment',
+    statement:
+      'Whenever a minion lands on your board in the Shop and its Equip fires, the equip effect and sound play once, on that minion and on the Equipment slot. '
+      + 'It does not matter whether you already hold that Equipment, or whether either copy is Gilded. The Start of Turn re-equip still plays once per Equipment, not once per copy. '
+      + 'A rune that hands you an Equipment you already hold adds nothing and plays nothing. The sweep of light over the slot\'s picture still plays only when the picture changes.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, Ascent project chat, 2026-12-30', quote: 'i noticed that if you have an euqipment equippied, playing a second of the sameequip minion doesnt trigger the equipment effect [...] it should' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-15 (each copy is a charge, so a copy is never nothing)', quote: 'playing more equipment minions of equipment already equipped adds a charge to it.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts fireEquip; packages/sim/src/reducer.ts runeEquip; packages/ui/src/Recruit.tsx (the equip cue effect)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-30. It replaces the owner ruling of 2026-08-28 that a duplicate is silent, made when a duplicate added no charge. The tests pin the cue the screen plays from, not the picture.',
+    contentIds: ['e3_frank'],
+    example: 'You hold a Bloodpot from one Alchemist Frank and play a second: Frank and the slot flare and clang as they did for the first, and the Bloodpot goes to 2 charges.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/equipment.test.ts', 'packages/sim/src/swapEquips.test.ts', 'packages/sim/src/dragonRunes1007.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
     id: 'R-FX-FLASHOVER-FUSE-03',
     title: 'Flashover\'s fuse burns in the same fight it evolves in, and on Flashover itself',
     statement:
@@ -2493,29 +2540,47 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/flashoverFuse/fuse.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
   {
-    id: 'R-TANKERCHIEF-GOLD-01',
-    title: 'When Tankerchief raises himself, a quick rush of golden light goes up through his art and his stats go up as it reaches the top',
+    id: 'R-FX-WARD-HELD-01',
+    title: 'A Ward goes with its minion into the hand, there is only ever one, and it melts into light on the sale',
     statement:
-      'Each time Tankerchief gives himself Attack and Health because another Dwarf gained Attack, one quick rush of golden light runs from the bottom of his '
-      + 'art to the top of it, and his numbers go up as it gets there. It stays inside his art: over the picture, under the frame, the badges and any Ward, in the '
-      + 'oval or the Taunt shield. Nothing else is drawn, on him or on the Dwarf that set it off, and no line runs to him from whatever raised that Dwarf. One '
-      + 'Dwarf or six at once is one rush of the same size, and quick triggers in a row share rushes. It reaches the top no sooner than the gain that set '
-      + 'it off lands. It is the same in the Shop, at End of Turn and in combat, on both sides, Gilded or not. Something else that raises him in the same '
-      + 'moment keeps its own effect.',
+      'A Ward that is still forming follows its minion wherever it goes, also when it is picked up, and finishes on it there. The held card never shows a finished Ward '
+      + 'while another is still forming. When the minion is sold, its Ward turns to light and fades where it was let go, and light already in the air plays to its end. '
+      + 'Nothing is left on the table.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Project thread, 2026-12-31', quote: 'create a concept artifact for tankerchief triggering his animation in a new thread' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-31, Ward project thread', quote: 'one thing i noticed was the ward deploy animation looks weird when buying and selling quickly' },
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01, Ward project thread (his build)', quote: 'When you sell it: Melts into light' },
+      { kind: 'code', ref: 'packages/ui/src/fx/primitives/wardSnap.ts (ride, lift, letGo); packages/ui/src/fx/wardGivenLaunch.ts (meltSoldWard); packages/ui/src/Card.tsx (copyOf)' },
+    ],
+    contentIds: ['dw_orin'],
+    currentBehaviour: 'Conforms from 2027-01-01. Before, the held copy wore a finished Ward at once while the forming one went on building over the empty spot, and stopped in one frame on the sale. The tests pin the sale, the melt and the held copy\x27s wiring; the following was checked on film.',
+    example: 'Play Oathshield Orin, grab him at once and sell him: the light follows him into your hand, the glass closes around him, and it melts as he is sold.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-TANKERCHIEF-FORGE-01',
+    title: 'When Tankerchief raises himself, he heats up, swells and bursts into forge sparks, and his stats go up on the burst; no other minion reacts',
+    statement:
+      'Each time Tankerchief gives himself Attack and Health because another Dwarf gained Attack, he glows gold and swells, then lets go in one burst of forge '
+      + 'sparks, and his numbers go up on the burst. Only he plays it: no other minion moves, lights up or is joined to him by a line, and the sparks and light that leave '
+      + 'him lie on the table, under the cards. Whatever raised the other Dwarf keeps its own effect. One Dwarf or six at once is one burst of the same size, and '
+      + 'quick triggers in a row share bursts. He never bursts before the gain that set it off lands. It is the same in the Shop, at End of Turn and in combat, on '
+      + 'both sides, Gilded or not. Something else that raises him in the same moment keeps its own effect.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
       { kind: 'owner-chat', ref: 'Project thread, 2026-12-31, on the first ideas', quote: 'id rather it be something he does, but it needs to be way simpler than the other ideas' },
-      { kind: 'owner-chat', ref: 'Project thread, 2026-12-31, on the third round', quote: 'I want a quick rush of gold from the bottom of his art to the top of his art as the animation' },
-      { kind: 'owner-chat', ref: 'Project thread, 2026-12-31, choosing between Molten gold and Gold light', quote: 'I like gold light' },
-      { kind: 'code', ref: 'packages/ui/src/goldRush/ (goldTiming.ts, goldDraw.ts, goldFx.ts); packages/ui/src/useCombatReplay.ts (goldRef); packages/ui/src/Recruit.tsx (ownGain); packages/sim/src/recruit.ts (ownLedger)' },
+      { kind: 'owner-chat', ref: 'Project thread, 2027-01-02, on the concept page', quote: 'Fresh from the forge isn\'t bad but don\'t have other minions react from it, only tsnkerxhief' },
+      { kind: 'owner-chat', ref: 'Project thread, 2027-01-02, after that change', quote: 'Build it' },
+      { kind: 'fix-pr', ref: 'PR #3460' },
+      { kind: 'code', ref: 'packages/ui/src/tankerForge/ (forgeTiming.ts, forgeFx.ts, forgeWho.ts); packages/ui/src/moveFx/forgeLook.ts; packages/ui/src/useCombatReplay.ts (forgeRef); packages/ui/src/Recruit.tsx (ownGain); packages/sim/src/recruit.ts (ownLedger)' },
     ],
     contentIds: ['dw3_tankerchief', 's6_dw3_tankerchief'],
     currentBehaviour:
-      'From 2026-12-31. The light takes 230 ms to reach the top and is gone by 520 ms, at 1x. Before, he played the stock self-buff rings (in a fight, the blue and gold watcher rings), and at End of Turn '
-      + 'the Dwarf effect ran to him from the minion that had raised the other Dwarf. Not drawn on a Skip. With reduced motion his art glows once instead. '
-      + 'Kneel, who works the same way, keeps the stock effect: the owner asked for Tankerchief only.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/goldRush/gold.test.ts', 'packages/ui/src/choreographer/consequencePresenters.test.ts', 'packages/ui/src/choreo/channels/watcherPulse.test.ts', 'packages/ui/src/choreo/score.test.ts'], lastVerifiedAt: '2026-12-31' },
+      'From 2027-01-02. He bursts 280 ms after he starts to glow and all of it is gone by 840 ms, at 1x. Before, he played the stock self-buff rings (in a fight, the blue and gold '
+      + 'watcher rings), and at End of Turn the Dwarf effect ran to him from the minion that had raised the other Dwarf. Not drawn on a Skip. With reduced motion he does '
+      + 'not swell. Kneel, who works the same way, keeps the stock effect: the owner asked for Tankerchief only.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tankerForge/forge.test.ts', 'packages/ui/src/choreographer/consequencePresenters.test.ts', 'packages/ui/src/choreo/channels/watcherPulse.test.ts', 'packages/ui/src/choreo/score.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
 ];

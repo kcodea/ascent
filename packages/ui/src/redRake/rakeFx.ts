@@ -102,8 +102,6 @@ function measure(c: RakeCall): { plan: RakePlan; scale: number; S: CardFollow | 
   const spots = c.targets.map((e, i) => { const f = T[i], r = rest(e); return f ? { x: f.x0 / scale, y: f.y0 / scale } : r ? { x: r.x / scale, y: r.y / scale } : from; });
   return { plan: planRake({ ...from, point: 'point' in c.source, k: 1 }, spots), scale, S, from, T };
 }
-/** When each target of this cast would be hit (ms at 1x), without playing anything. */
-export function redRakeHits(c: RakeCall): number[] | null { const m = measure(c); return m ? rakeHits(m.plan) : null; }
 
 /**
  * Play one cast, starting now. Null when none of it is on screen, or it damages nothing: the caller lands the damage at once.

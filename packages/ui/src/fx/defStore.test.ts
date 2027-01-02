@@ -338,6 +338,7 @@ describe('coerceDef / toStoredDef', () => {
       loopMode: 'seamless',
       loopJoinMs: -60,
       followSource: true,
+      marks: { readMs: 900 },
       layers: [{ primitive: 'test-prim', anchor: 'target', at: 0, params: { size: 3 } }],
     };
     // Exactly what the workbench does on Save, with an editor that reproduces the prior def's state.

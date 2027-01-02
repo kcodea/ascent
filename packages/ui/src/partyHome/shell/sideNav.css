@@ -2,10 +2,9 @@
    Title.tsx writes for a phone's menus and nothing else, so desktop never changes. Sizes are the shell's unit (about 0.65 px). */
 html[data-ph-side] { --ph-nav-h: 0px !important; --ph-side-w: calc(120 * var(--phu) + var(--safe-l, 0px)); }
 /* Every page starts beside the menu. The camera cut-out is the menu's to clear, so nothing inside a page adds it again. */
-html[data-ph-side] :is(.lbpage, .modepick.sb-host) { padding-left: var(--ph-side-w) !important; }
-html[data-ph-side] :is(.lbpage, .modepick.sb-host) > *, html[data-ph-side] .ph-bookpage > *, html[data-ph-side] .ph { --safe-l: 0px; }
+html[data-ph-side] .lbpage { padding-left: var(--ph-side-w) !important; }
+html[data-ph-side] .lbpage > *, html[data-ph-side] .ph-bookpage > *, html[data-ph-side] .ph { --safe-l: 0px; }
 html[data-ph-side] .ph-bookpage { padding-left: var(--ph-side-w); }
-html[data-ph-side] .book-ov { left: var(--ph-side-w); }
 html[data-ph-side] .ph { left: var(--ph-side-w); }
 html[data-ph-side] :is(.lbpage, .modepick, .ph, .ph-booknav) .ph-top { display: none; }
 html[data-ph-side] .ph-navhost { right: auto; }
@@ -75,7 +74,7 @@ html[data-ph-side] .ph-actions { grid-area: 1 / 2; align-self: stretch; width: 1
 /* One card: START's foot sits level with the card's (owner 2026-12-16: "shift this up a little so the button is even with the player card").
    The card is 1.6 wide to 1 tall, centred in its column, so this is the room left under it. */
 html[data-ph-side] .ph-stage:has(> .phs-lineup > .phs-full) > .ph-actions {
-  --ph-cardfoot: max(0px, calc((var(--lvh, 100vh) - 108 * var(--phu) - (var(--lvw, 100vw) - var(--ph-side-w) - var(--safe-r, 0px) - 484 * var(--phu)) / 1.6) / 2)); padding-block: var(--ph-cardfoot); }
+  --ph-cardfoot: max(0px, calc((var(--lvh, 100vh) - 108 * var(--phu) - var(--ph-updrow, 0px) - (var(--lvw, 100vw) - var(--ph-side-w) - var(--safe-r, 0px) - 484 * var(--phu)) / 1.6) / 2)); padding-block: var(--ph-cardfoot); }
 /* A note under START hangs below it, so START stays level with the card (owner 2026-12-16). */
 html[data-ph-side] .ph-stage:has(> .phs-lineup > .phs-full) > .ph-actions > .ph-side-r { position: absolute; left: 0; right: 0; bottom: var(--ph-cardfoot); width: 100%; translate: 0 calc(100% + 4 * var(--phu)); }
 html[data-ph-side] .ph-actions > .ph-side { width: 100%; min-width: 0; display: flex; flex-wrap: wrap; justify-content: stretch; align-items: stretch; gap: calc(12 * var(--phu)); padding: 0; }
@@ -124,7 +123,7 @@ html[data-ph-side][data-ph-side] .phk-btn.ph-sideconfirm, html[data-ph-side][dat
 /* The side menu sits above the home's layers, so it dims and blurs itself; a tap on it falls through and closes the panel. */
 html[data-ph-side]:has(.ph-fcatch) .phsn { pointer-events: none; }
 html[data-ph-side]:has(.ph-fcatch) .phsn > .phsn-tab { filter: blur(calc(6 * var(--phu))); opacity: 0.4; }
-html[data-ph-side] :is(.lbpage, .modepick.sb-host) > * { --safe-r: 0px; }
+html[data-ph-side] .lbpage > * { --safe-r: 0px; }
 /* THE PACK SHOP takes the whole screen, clear of the cut-outs, with its bar at thumb size and its own count and Close. */
 html[data-ph-side] .pks-top { height: 128px; padding: 0 calc(230px + var(--safe-r, 0px)) 0 calc(36px + var(--safe-l, 0px)); }
 html[data-ph-side] .pks-top > :is(.pks-tabs, .pks-refresh) { zoom: 1.4; }

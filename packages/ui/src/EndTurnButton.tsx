@@ -307,7 +307,9 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
       {/* LIVE READY GLOW (R-VERSUS-READY-02): a green copy of the gem over the lit one while I am ready. Always mounted so
           it fades (opacity), and its slow breathing is an OPACITY loop over a static filter: nothing repaints per frame. */}
       <span className="etb-gembox" aria-hidden="true">
-        <img decoding="sync" className="etb-readyglow" src={publicArt(`frames/end_button_gem.webp`)} alt="" draggable={false} />
+        <span className="etb-readyglow">
+          <img decoding="sync" className="etb-readyglow-art" src={publicArt(`frames/end_button_gem.webp`)} alt="" draggable={false} />
+        </span>
       </span>
       {/* Ambient SHEEN — a periodic glare sweeping the gem's face (lit AND pressed), clipped to the gem's
           diamond. The bar animates TRANSFORM only inside a static clip-path (compositor-cheap loop). */}

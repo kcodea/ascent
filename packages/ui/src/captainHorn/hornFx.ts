@@ -6,6 +6,7 @@
  * every Shout): that is when its number goes up, and the answer is the same whether or not anything can be drawn. The Shop asks
  * one Dwarf at a time (`askHorn`); one asked for a moment later joins the Shout already under way.
  */
+import { offSpot } from '../landingSpot';
 import { pixiFx } from '../pixiFx';
 import { HOLY_GOLD } from '../felFire/fireMesh';
 import { FireStage, moveCard } from '../felFire/fireStage';
@@ -68,6 +69,8 @@ function place(unit: Element, home = false): Placed | null {
   const m = /^matrix\(([^,]+),([^,]+)/.exec(css?.transform ?? ''), tilt = m ? Math.atan2(+m[2]!, +m[1]!) : 0, f = frameBox(el, levelBox(el, tilt));
   if (!f) return null;
   const at = { el, ...cardCentre(f), w: f.w, tilt }, parent = (unit as HTMLElement).offsetParent;
+  const off = offSpot(unit);
+  if (off.x !== 0 || off.y !== 0) { at.x += off.x; at.y += off.y; return at; }
   // The row makes room with `translate` (R-PERF-ROW-SLIDE-01), a card just dropped settles with `transform`.
   if (home && parent && (m || (css?.translate && css.translate !== 'none'))) {
     const p = parent.getBoundingClientRect(), r = unit.getBoundingClientRect(), h = unit as HTMLElement;

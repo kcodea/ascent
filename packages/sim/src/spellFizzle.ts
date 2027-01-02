@@ -4,6 +4,7 @@ import type { CardDef, Tribe } from '@game/core';
 import { poolOf } from './cardPool';
 import { defIsTribe, isTribe, offerIsTribe } from './recruit';
 import type { BoardCard, RunState } from './state';
+import { coreOf } from './nexusCore';
 import { distinctTypesControlled, tuneUpTargetOf } from './cascadesNeutrals';
 
 /**
@@ -71,8 +72,6 @@ const NO_OP: Record<string, (s: RunState, def: CardDef, params: Record<string, u
     return !!tribe && !shopMinions(s).some((o) => offerIsTribe(s, o, tribe as Tribe));
   },
 
-  // ── Conditional / stateful ───────────────────────────────────────────────────────────────────────────
-  healHero: (s) => s.resolve >= s.maxResolve,                        // heal spells can't overheal
   setArmor: (s, _def, params) => s.armor >= (typeof params.amount === 'number' ? params.amount : 5), // Mend: a floor — at/above it, nothing would happen
   // Insurance Policy is DELIBERATELY absent (owner ruling 2026-08-04): "you should be able to play it, it
   // just gives 0 Gold if you did not lose." Casting into a win is a legal, informed dud — not a fizzle.
@@ -98,6 +97,10 @@ const NO_OP: Record<string, (s: RunState, def: CardDef, params: Record<string, u
   // ── Cascades, Neutrals + spells (2026-11-29) ──
   spellGainGoldIfTypes: (s, _d, p) => distinctTypesControlled(s) < (typeof p.types === 'number' ? p.types : 3), // Pocket Change: the condition is on the board, so a cast that cannot pay is refused
   spellTuneUp: (s) => tuneUpTargetOf(s) === undefined, // Tune-Up: no Equipment held, nothing to refresh
+
+  // ── The Shard Weaver's own (R-CORE-SPELLS-01) ──
+  spellRefreshToShards: (s) => !s.nexus || !coreOf(s),      // Shardfall: no Core, no Shards
+  spellAddLastShard: (s) => !s.nexus || !coreOf(s)?.core!.last, // Matching Cut: no Shard bought yet
 
   // ── Target-facing ────────────────────────────────────────────────────────────────────────────────────
   // Ossuary Rite triggers "this minion's Echo" — a body with no Echo has none to trigger. The Resonance twin

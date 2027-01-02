@@ -44,7 +44,7 @@
  *
  * OFF unless every one of these holds (`updatesAllowed`): UPDATES_ENABLED, a packaged app, not the smoke test,
  * ASCENT_NO_UPDATE !== '1', and `resources/app-update.yml` exists. electron-builder writes that file only for the NSIS
- * install, so the hand-packaged zip exe (`npm run release:desktop`) can never self-update. Off: state 'off', nothing else.
+ * install, so the hand-packaged zip exe (`npm run package:desktop`) can never self-update. Off: state 'off', nothing else.
  *
  * The feed is `.../releases/latest/download` (electron-updater reads it from app-update.yml); `ASCENT_UPDATE_URL`
  * overrides both paths' feed (testing only). Every side effect is injectable so `updater.test.ts` drives this with fakes

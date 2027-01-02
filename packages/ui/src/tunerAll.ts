@@ -59,7 +59,6 @@ import { SPEC as HealthPillSpec } from './HealthPillTuner';
 import { SPEC as UiThemeSpec } from './UiThemeTuner';
 import { SPEC as ScoutCardSpec } from './ScoutCardTuner';
 import { SPEC as OpponentsBackplateSpec } from './OpponentsBackplateTuner';
-import { SPEC as ModePickSpec } from './ModePickTuner';
 import { SPEC as MedallionSpec } from './medallionConfig';
 import { SPEC as GildedBadgeSpec } from './gildedBadgeConfig';
 import { SPEC as EpicMedallionSpec } from './epicMedallionConfig';
@@ -108,9 +107,9 @@ import { SPEC as HeroFoldSpec } from './HeroFoldTuner';
 import { SPEC as HeroWarhostSpec } from './HeroWarhostTuner';
 import { SPEC as LoadScreenSpec } from './LoadScreenTuner';
 import { SPEC as LungeSpec } from './LungeTuner';
-import { SPEC as PlateCoalesceSpec } from './PlateCoalesceTuner';
-import { SPEC as PlateDissolveSpec } from './PlateDissolveTuner';
 import { SPEC as FreeFallSpec } from './FreeFallTuner';
+import { ALL_MOMENTS as CardFormSpec } from './CardFormTuner';
+import { SPEC as TripleSpec } from './TripleTuner';
 import { SPEC as HandSummonSpec } from './HandSummonTuner';
 import { SPEC as DuosPassSpec } from './versus/DuosPassTuner';
 import { SPEC as RefreshSpec } from './RefreshTuner';
@@ -125,8 +124,6 @@ import { SPEC as AnnouncerSpec } from './announcerConfig';
 import { SPEC as StepCounterSpec } from './StepCounterTuner';
 import { SPEC as StepProcFxSpec } from './StepProcFxTuner';
 import { SPEC as TavernUpSpec } from './TavernUpTuner';
-import { SPEC as TitleAccountSpec } from './titleAccountConfig';
-import { SPEC as TitleVeilSpec } from './titleVeilConfig';
 import { SPEC as TrailSpec } from './TrailTuner';
 import { SPEC as WardSpec } from './WardTuner';
 import { SPEC as WeldFxSpec } from './WeldFxTuner';
@@ -179,7 +176,6 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   UiThemeSpec,
   ScoutCardSpec,
   OpponentsBackplateSpec,
-  ModePickSpec,
   MilestoneFrameSpec,
   MedallionSpec,
   GildedBadgeSpec,
@@ -228,9 +224,9 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   HeroWarhostSpec,
   LoadScreenSpec,
   LungeSpec,
-  PlateCoalesceSpec,
-  PlateDissolveSpec,
   FreeFallSpec,
+  CardFormSpec,
+  TripleSpec,
   HandSummonSpec,
   DuosPassSpec,
   RefreshSpec,
@@ -245,8 +241,6 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   StepCounterSpec,
   StepProcFxSpec,
   TavernUpSpec,
-  TitleAccountSpec,
-  TitleVeilSpec,
   TrailSpec,
   WardSpec,
   WeldFxSpec,

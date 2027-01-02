@@ -28,3 +28,20 @@ describe('no card hover while a card effect is aimed', () => {
     expect(rules[0]).not.toMatch(/\*|hand/);
   });
 });
+
+// R-AIM-PREVIEW-01 (owner 2027-01-01): aiming a hero power or Equipment shows no card preview, the same as a spell or a Ruby.
+describe('no card preview while a hero power or Equipment is aimed', () => {
+  const card = readFileSync(join(__dirname, 'Card.tsx'), 'utf8');
+  it('none opens under the aim, and one already open goes away', () => {
+    expect(card).toMatch(/measure\('input:hover-preview', \(\) => \{\s*if \(document\.body\.classList\.contains\('aimpower'\)\) return;/);
+    expect(card).toContain('className={`cardref ofcard');
+    expect(css).toMatch(/body\.aimpower \.cardref\.ofcard \{ display: none; \}/);
+  });
+  it('the flag lives exactly as long as the aim', () => {
+    const start = recruit.indexOf('const disarm = ()');
+    const body = recruit.slice(start, recruit.indexOf('}, [heroArmed, equipArmed, equipFirstUid', start));
+    expect(body).toContain("document.body.classList.add('aimpower');");
+    expect(body).toContain("document.body.classList.remove('aimpower');");
+    expect(recruit.split("classList.add('aimpower')").length).toBe(2);
+  });
+});

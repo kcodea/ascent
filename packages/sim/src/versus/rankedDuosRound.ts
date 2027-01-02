@@ -1,6 +1,6 @@
 /**
  * RANKED DUOS: one round of the four-team table (owner design 2026-10-26; docs/design/2026-10-26-ranked-duos.md
- * section 5.3). Pure and deterministic; bundle-safe (rides `versus-resolve`'s `finalize_ranked_duos`).
+ * section 5.3). Pure and deterministic; bundle-safe (rides the Versus Worker).
  *
  * - PAIRING over TEAMS with the lobby's own rule (`pairRunLobby`, R-LOBBY pairing): a seeded shuffle, an exhaustive
  *   matching that never repeats a pairing within 3 rounds unless nothing else is left, and at an odd count a BYE taken
@@ -20,7 +20,6 @@ import type { PreparedCombatSide } from '../state';
 import { versusOddsInput, versusSideOrEmpty } from './combat';
 import { mirrorForEnemySeat } from './mirror';
 import { hitVitals, rankedDuosRoundCap, stampVersusDamage, vitalsTotal, type VersusVitals } from './vitals';
-import type { RankedDuosTeam } from './rankedDuos';
 import { tiedKnockoutPlacement } from '../lobby/placement';
 
 /** The lobby's no-repeat window (`NO_REPEAT_ROUNDS` in lobby/runLobby.ts). */
@@ -296,5 +295,3 @@ export function resolveRankedDuosRound(input: RankedDuosRoundInput): RankedDuosR
   return { round: input.round, pairing, fights, vitals: Object.fromEntries(after), placed, liveFirst, refused };
 }
 
-/** Which teams a round's teams map to, by letter (helper for callers that index by `RankedDuosTeam`). */
-export const isRankedDuosTeam = (t: string): t is RankedDuosTeam => t === 'a' || t === 'b' || t === 'c' || t === 'd';

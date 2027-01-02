@@ -79,6 +79,12 @@ describe('every image in the game is in the preload plan or explicitly exempt', 
     expect(unknown, `no source names these, so the plan skips them: ${unknown.join(', ')}`).toEqual([]);
   });
 
+  it('public art: no picture a game fetches by itself is in the boot list (R-PERF-PRELOAD-SCOPE-01)', () => {
+    const listed = publicArtList(join(WEB, 'public'), [UI, join(WEB, 'src')]);
+    expect(listed.length).toBeGreaterThan(200);
+    expect(listed.filter((f) => f.startsWith('locations/'))).toEqual([]);
+  });
+
   it('headers: every public image has a Cache-Control rule (no rule = a server round trip on every mount)', () => {
     const text = readFileSync(join(WEB, 'public/_headers'), 'utf8');
     const rules = [...text.matchAll(/^(\/\S*)\r?\n\s+Cache-Control:/gm)].map((m) => new RegExp(`^${m[1]!.replace(/[.+]/g, '\\$&').replace(/\*/g, '.*')}$`));

@@ -24686,4 +24686,61 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2027-01-01 for the board\'s own looks (looks.ts). The other effects that use a FireStage (the fires, horns, hearts) still put their box on both canvases for as long as they play.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/stageReuse.test.ts', 'packages/ui/src/fx/auxCanvasClearsOnRetire.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
+  {
+    id: 'R-PERF-COMBAT-RENDERS-01',
+    title: 'A fight re-renders the whole screen about once a beat, never for a damage number or a shake',
+    statement:
+      'While a fight plays, the whole game screen re-renders only when the board on it changes: about once for each beat. A damage '
+      + 'number appearing or leaving, the board shake starting or ending, and a beat with nothing to clear never re-render it. '
+      + 'What the player sees does not change for it: each number, shake, swing and sound comes on the same beat and the same '
+      + 'frame, and the fight ends at the same moment, in a live fight, a Skip, a rewatch, a spectated fight and Versus.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'code', ref: 'packages/ui/src/combatFxStore.ts; packages/ui/src/CombatFloats.tsx (CombatFloats, CombatShake); packages/ui/src/useCombatReplay.ts (lungeUid, lungeFix, standsStill, fx.beat)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2027-01-02. Before, a 57-beat 7v7 re-rendered the screen 238 times; now 86. Two renders in one beat are left where '
+      + 'a lunging minion also dies or arrives on it, because that beat\'s effects read where it stands and whether it is dying. A '
+      + 'summon\'s or a Rise\'s finished entrance style now leaves on its own time, where it used to leave at whatever render came next.',
+    example: 'Your minion hits for 6. The "-6" pops and leaves 1.5 seconds later. Before, both of those re-rendered the whole screen. Now only the number does.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatScreenRenders.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-PERF-SPARSE-MODS-01',
+    title: 'A side\'s combat modifiers hold only what that side owns',
+    statement:
+      'The combat modifiers a side takes into a fight (its runes, quests, hero and banked effects) hold only the ones it owns, and '
+      + 'working them out never costs noticeable time, however many runes the game has. Fights, saved boards and replays are the same either way.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts (definedOnly, questCombatMods); packages/sim/src/snapshot.ts (snapshotBoard)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2027-01-02. Before, all 263 possible modifiers were written as one object, nearly all empty: about 0.5 ms a call, '
+      + 'two or more calls an End Turn. Now about 0.02 ms. Fourteen whole bot games (1,110 actions) give the same hash before and after.',
+    example: 'You hold two runes that act in combat. Your side carries two modifiers into the fight, not 263 with 261 of them blank.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/sparseCombatMods.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-PERF-PRELOAD-SCOPE-01',
+    title: 'The loading screen never waits for a location\'s pictures',
+    statement:
+      'A picture the game fetches by itself when it needs it (a location\'s reveal, fetched for the one location being played) is never '
+      + 'in the list the loading screen waits for.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'code', ref: 'apps/web/publicArt.ts (NEVER_PRELOADED)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2027-01-02. Before, 100 location pictures (14.5 MB, about 785 MB once decoded) were in the list by accident: '
+      + 'their file names matched unrelated source text.',
+    example: 'You open the game. It loads your cards and boards, not the art of ten locations you are not in.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/artPlanCoverage.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
 ];

@@ -6351,7 +6351,7 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
 .unit.ascendpop .card { animation: ascendpop 0.55s cubic-bezier(0.34, 1.7, 0.64, 1); }
 @keyframes ascendpop { 0% { transform: scale(0.7); } 55% { transform: scale(1.32); } 100% { transform: scale(1); } }
 
-/* a kill shakes the unit rows (hit-stop feel) — see .app.shaking */
+/* a kill shakes the unit rows (hit-stop feel) — see .app[data-shake] (`CombatShake`) */
 @keyframes boardshake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } 88% { transform: translateX(2px); } }
 /* THE RUNE TALLY PILL (owner ask 2026-08-07: "above their runes, always visible when > 0").
    `.qb-tally` had been emitted by QuestBadges since 2026-08-03 with NO css rule at all, so every rune meter
@@ -6389,7 +6389,7 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
 .qb-tally { animation: qbtallypop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 
 /* a CRITICAL STRIKE hits harder — a punchier board shake (owner-tuned ~13px), fired at the crit's contact
-   (`.app.shaking-crit`, see useCombatReplay's onCritImpact). Two-axis so it reads distinctly from a plain kill. */
+   (`.app[data-shake~='crit']`, see useCombatReplay's onCritImpact). Two-axis so it reads distinctly from a plain kill. */
 @keyframes boardshake-crit { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-13px, 3px); } 35% { transform: translate(11px, -3px); } 55% { transform: translate(-8px, 2px); } 78% { transform: translate(5px, -1px); } 92% { transform: translate(-2px, 0); } }
 /* result vignette keyframe — used by .app.combat.done::after */
 @keyframes resulttint { from { opacity: 0; } to { opacity: 1; } }
@@ -6986,9 +6986,9 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
 }
 
 /* a kill shakes just the unit rows (never the HUD / hero) */
-.app.shaking .zone[data-zone='tavern'] .row, .app.shaking .zone[data-zone='warband'] .row { animation: boardshake 0.3s ease; }
+.app[data-shake~='kill'] .zone[data-zone='tavern'] .row, .app[data-shake~='kill'] .zone[data-zone='warband'] .row { animation: boardshake 0.3s ease; }
 /* a crit shakes harder — same rows, the punchier two-axis keyframe */
-.app.shaking-crit .zone[data-zone='tavern'] .row, .app.shaking-crit .zone[data-zone='warband'] .row { animation: boardshake-crit 0.3s ease; }
+.app[data-shake~='crit'] .zone[data-zone='tavern'] .row, .app[data-shake~='crit'] .zone[data-zone='warband'] .row { animation: boardshake-crit 0.3s ease; }
 
 /* FX `screen` cue — camera SHAKE. The primitive adds `.fxshake` to `.app` with `--fxshake-amp`/`--fxshake-ms`
    and removes it on animationend. ONE-SHOT (allowed to touch transform per CLAUDE.md), compositor-only. */

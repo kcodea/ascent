@@ -10,6 +10,7 @@ import { ensureDefsReady } from '../fx/playDef';
 import { stageHost, toStage } from '../stage';
 import { planClatter, type SlotRect } from './clatterPlan';
 import { cancelClatters, clatterKeyframes } from './clatterPlayer';
+import { markShake } from '../combatFxStore';
 import { clatterLengthMs } from './clatterPose';
 import { deathWaitMs, hitPowerFor } from './hitClatterConfig';
 import { playMomentClatter } from './playMoment';
@@ -179,8 +180,8 @@ function hit(amount: number, opts: ClatterLabHitOpts = {}): void {
     slotOf: (uid) => slots.find((x) => x.uid === uid) ?? null,
     onShake: () => {
       if (!app) return;
-      app.classList.add('shaking-crit');
-      later(300, () => app.classList.remove('shaking-crit'));
+      markShake(app, 'crit', true);
+      later(300, () => markShake(app, 'crit', false));
     },
   });
   if (a && d && opts.fx !== false) {
@@ -203,7 +204,7 @@ function stopAll(): void {
   for (const id of timers) window.clearTimeout(id);
   timers.clear();
   cancelClatters();
-  host?.querySelector('.app')?.classList.remove('shaking-crit');
+  markShake(host?.querySelector('.app'), 'crit', false);
 }
 
 function clear(): void {

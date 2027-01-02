@@ -20,7 +20,6 @@ export const TIP_CLASSES = [
   'lb-rune-tip',
   'cv2-rune-tip',
   'goldtip',
-  'tagtip',
   'sbtip',
   'frz-tip',
   'tvb-tip',

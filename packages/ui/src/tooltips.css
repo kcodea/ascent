@@ -79,7 +79,7 @@
    the dials are true on-screen px on every tip, and one dial moves every tip the same amount. The `--atip-z-*`
    values are re-derived on EVERY tip element (a custom property resolves where it is declared), and the tip's
    children inherit them. `em` inside a tip is relative to those sizes, so it scales along. ── */
-.atip, .herotip, .questbadge-tip, .riftpill-tip, .riftbtn-tip, .runtrophy-tip, .cv2-rune-tip, .tagtip,
+.atip, .herotip, .questbadge-tip, .riftpill-tip, .riftbtn-tip, .runtrophy-tip, .cv2-rune-tip,
 .sbtip, .tvb-tip, .etb-tip, .rfb-tip, .kwbox, .inspect-buffs,
 .gtip[data-tip]::after, .titlescreen [data-tip]:not(.menubtn)::after, .lbpage [data-tip]:not(.menubtn)::after, .balpage [data-tip]::after {
   --atip-z-title: calc(var(--atip-title-size) / var(--atip-k, 1));
@@ -103,7 +103,7 @@
 .inspect-card .kwbox, .inspect-card .inspect-buffs { --atip-k: 1.9; }
 
 /* ── 1. THE PANEL: every tip, rich or simple ── */
-.atip, .herotip, .questbadge-tip, .riftpill-tip, .riftbtn-tip, .runtrophy-tip, .cv2-rune-tip, .tagtip,
+.atip, .herotip, .questbadge-tip, .riftpill-tip, .riftbtn-tip, .runtrophy-tip, .cv2-rune-tip,
 .sbtip, .tvb-tip, .etb-tip, .rfb-tip, .kwbox, .inspect-buffs, .lobbyscout, .anc-pv,
 .gtip[data-tip]::after, .titlescreen [data-tip]:not(.menubtn)::after, .lbpage [data-tip]:not(.menubtn)::after, .balpage [data-tip]::after {
   background: var(--atip-bg) padding-box, var(--atip-edge) border-box;
@@ -118,13 +118,13 @@
 }
 
 /* ── 2. RICH TIPS: a title, a divider, body text ── */
-.atip, .herotip, .questbadge-tip, .riftpill-tip, .riftbtn-tip, .runtrophy-tip, .cv2-rune-tip, .tagtip, .sbtip.goldtip {
+.atip, .herotip, .questbadge-tip, .riftpill-tip, .riftbtn-tip, .runtrophy-tip, .cv2-rune-tip, .sbtip.goldtip {
   font-size: var(--atip-z-body); line-height: var(--atip-lh); font-weight: 600;
   text-align: left; letter-spacing: normal; text-transform: none; overflow-wrap: break-word;
   padding: var(--atip-z-pad) calc(var(--atip-z-pad) * 1.35) calc(var(--atip-z-pad) * 1.1);
 }
 /* Content-sized up to the max width (tips whose JS places them by a fixed width keep that width in styles.css). */
-.atip, .herotip, .questbadge-tip, .riftpill-tip, .riftbtn-tip, .runtrophy-tip, .tagtip {
+.atip, .herotip, .questbadge-tip, .riftpill-tip, .riftbtn-tip, .runtrophy-tip {
   box-sizing: border-box; width: max-content; max-width: min(var(--atip-z-maxw), calc(var(--lvw, 100vw) - 24px));
 }
 .atip { display: flex; flex-direction: column; gap: 0.45em; }

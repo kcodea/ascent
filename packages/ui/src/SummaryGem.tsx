@@ -21,6 +21,21 @@ const MOTES: readonly Mote[] = [
   ...TOP_LANES.map((x, i): Mote => ({ x, ...paced(i, TOP_LANES.length, 3 + 0.35 * Math.sin(i * 1.9 + 1)), s: 0, o: 0, up: true })),
 ];
 
+/** The light behind a live gem: the Tier 6 medallion's breathing glow and its rising motes (`.tieraura`). The Summary gem
+ *  wears it in yellow, the End Combat diamond in blue (R-GEM-STATES-01); the colours are CSS. Mount it only while the gem is
+ *  live, so its loops (opacity + transform only) never run during the fight. */
+export function GemAura({ className }: { className: string }): JSX.Element {
+  return (
+    <span className={`tieraura ${className}`} aria-hidden="true">
+      <i className="ta-glow" />
+      <i className="ta-boost" />
+      {MOTES.map((m, i) => (
+        <i key={i} className={`ta-mote${m.up ? ' up' : ''}`} style={{ '--x': `${m.x}%`, '--d': `${m.d}s`, '--t': `${m.t}s`, '--s': m.s, '--o': m.o } as React.CSSProperties} />
+      ))}
+    </span>
+  );
+}
+
 /**
  * THE SUMMARY GEM (owner 2026-12-02, R-SUMMARY-GEM-01): the diamond painted on the combat board's top rail is the
  * fight's Summary button. It replaces the old Summary pill. During the replay it is plain board art (inert, no tip);
@@ -47,16 +62,7 @@ export const SummaryGem = memo(function SummaryGem({ ready, onSummary }: {
       onClick={() => { sfx.pulse(); onSummary(); }}
       aria-label="Combat summary"
     >
-      {/* Mounted only while lit, so its loops (opacity + transform only) never run during the fight. */}
-      {ready && (
-        <span className="tieraura sumgem-aura" aria-hidden="true">
-          <i className="ta-glow" />
-          <i className="ta-boost" />
-          {MOTES.map((m, i) => (
-            <i key={i} className={`ta-mote${m.up ? ' up' : ''}`} style={{ '--x': `${m.x}%`, '--d': `${m.d}s`, '--t': `${m.t}s`, '--s': m.s, '--o': m.o } as React.CSSProperties} />
-          ))}
-        </span>
-      )}
+      {ready && <GemAura className="sumgem-aura" />}
       <img decoding="sync" className="sumgem-glow" src={publicArt('frames/summary_gem.webp')} alt="" draggable={false} aria-hidden="true" />
       <span className="sumgem-tip" aria-hidden="true">Summary</span>
     </button>

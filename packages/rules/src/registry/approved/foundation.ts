@@ -9306,7 +9306,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-SKIP-DIAMOND-01',
     title: 'Skip lives on the End Turn diamond, which glows yellow while the fight can be skipped',
     statement:
-      'During a combat replay the End Turn diamond is the Skip button; there is no separate Skip pill. From the moment the fight starts until Skip is pressed or the replay ends, the diamond fades into a bright yellow glow, its hover label reads "Skip Combat", and a click bursts the skip-sparks effect off the gem (on the real clock, not raced by the Skip it starts) and runs Skip (R-SKIP-TURBO-01). Pressing Skip fades the glow back to the spent gem; once the replay is done the diamond is End Combat exactly as before. End Combat belongs to THIS fight\x27s finished replay only: the diamond never offers it (not even for one frame) while the fight on screen has not played out, including the first frame of a new fight, so the diamond goes Skip then End Combat and never End Combat, Skip, End Combat. The glow is an opacity fade over a static tint and halo, never a looping paint animation.',
+      'During a combat replay the End Turn diamond is the Skip button; there is no separate Skip pill. From the moment the fight starts until Skip is pressed or the replay ends, the diamond fades into a bright yellow glow, its hover label reads "Skip Combat", and a click bursts the skip-sparks effect off the gem (on the real clock, not raced by the Skip it starts) and runs Skip (R-SKIP-TURBO-01). Pressing Skip fades the glow to the grey locked gem (R-GEM-STATES-01); once the fight is over the diamond is End Combat. End Combat belongs to THIS fight\x27s finished replay only: the diamond never offers it (not even for one frame) while the fight on screen has not played out, including the first frame of a new fight, so the diamond goes Skip then End Combat and never End Combat, Skip, End Combat. The glow is an opacity fade over a static tint and halo, never a looping paint animation.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -24689,5 +24689,23 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'strike is playing, everyone leaves together (owner 2026-10-14). That is the server\x27s clock, not a press, and has not been ruled on here.',
     example: 'You win round 5 and press Skip Combat: the minions race to the end, your hero swings and the damage lands on your opponent, and only then does the diamond offer End Combat.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/endCombatGate.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-GEM-STATES-01',
+    title: 'The combat diamond shows what a press does: yellow fast forwards, grey does nothing, vivid blue goes back to the Shop',
+    statement:
+      'The End Turn diamond always shows whether it can be pressed. It glows yellow while the fight can be fast forwarded. Whenever it is spent and a press would do '
+      + 'nothing (Skip has been pressed, the hero strike is playing, the turn is ending, or a Versus player has already pressed it) it is grey and still. The moment '
+      + 'End Combat opens it turns vivid blue, with a blue glow, wisps of light turning round it and motes rising. The three looks never mix. '
+      + 'Every loop moves only opacity or transform and runs only while the gem is blue; with reduced motion the blue glow stays and nothing moves.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: "can we have it glow like the vivid blue when it's returned to shop, and maybe we add some like swirls of energy and motion? ... let's have it glow yellow when it's fast forwardable. But when clicking it, let's have the gem almost gray out, so we know it's not interactable until the return to shop moment happens." },
+      { kind: 'code', ref: 'packages/ui/src/EndTurnButton.tsx (live, locked); packages/ui/src/SummaryGem.tsx GemAura; packages/ui/src/styles.css .etbwrap.locked / .live, .etb-wisp' },
+    ],
+    currentBehaviour: 'Since 2027-01-02. Before, the gem was the same cracked blue while locked and when End Combat was ready. Grey on the End Turn press itself is our reading of the same ask. The frame cost on a real graphics card has not been measured.',
+    example: 'The fight starts and the gem is yellow. You press it: it greys while the fight races and your hero swings. The hit ends and the gem turns bright blue with light circling it: press it to go back to the Shop.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/skipDiamond.test.tsx', 'packages/ui/src/loopStaticPaint.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
 ];

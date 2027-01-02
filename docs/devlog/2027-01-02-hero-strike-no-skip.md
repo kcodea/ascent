@@ -7,3 +7,11 @@
 - Left alone: in Versus the table's clock can still open the next shop over a strike and take everyone with it (owner 2026-10-14).
 - Checked in a browser on a win, a win with Skip and a loss with Skip, pressing the gem every frame: End Combat and Summary opened only after the hit had
   landed and the animation had ended.
+
+## The gem's three looks (R-GEM-STATES-01)
+
+- Holding End Combat for the strike made it matter that the locked gem and the ready gem looked the same. Now: yellow = fast forward, grey = locked, vivid
+  blue with turning wisps and rising motes = back to the Shop.
+- Reuses the Skip glow's recipe, the Summary gem's aura (`GemAura`, now shared) and the Rift plaque's swirl. Loops are transform / opacity only and mounted
+  only while the gem is blue. Phones with the lighter graphics setting keep the wisps still.
+- Grey also covers the End Turn press until the fight can be skipped (our reading). Cost on a real graphics card: not measured.

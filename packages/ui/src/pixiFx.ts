@@ -1,5 +1,6 @@
 import { Application, Container, Filter, GCSystem, Graphics, Sprite, Texture, UPDATE_PRIORITY, type BLEND_MODES, type Renderer, type Ticker } from 'pixi.js';
 import { clearUnitFrameReads } from './fx/unitFrameReads';
+import { clearHardAim, setHardAim } from './hardAim';
 import { liveAim } from './aimState';
 import { getSmokeConfig } from './smokeConfig';
 import { stageHost, stageScale } from './stage';
@@ -2228,6 +2229,8 @@ class FxController {
     _cfg?: AimLineCfg, defId: string = AIM_DEF_ID,
   ): void {
     liveAim.current = { from: { x: from.x, y: from.y }, onTarget, ...(defId !== AIM_DEF_ID ? { defId } : {}) }; // the stands draw it too
+    // The hard light pointers (hardAim/, R-AIM-POINTER-01) draw it where the machine can; a plain line already up stays to its end.
+    if (!this.aim && setHardAim(from, to, defId)) return;
     if (!this.ready || !this.layer) return;
     // The LOOK comes from the def named by `defId` (authored in the workshop), not `_cfg` — the param is kept
     // only so existing call sites don't change. `defId` lets a gesture pick a different effect (e.g. a Ruby
@@ -2247,6 +2250,7 @@ class FxController {
    *  the line (owner ask 2026-09-17). Tail-less layers (the cursor orb) are destroyed with the line. */
   clearAimLine(): void {
     liveAim.current = null;
+    clearHardAim();
     const a = this.aim;
     if (!a) return;
     this.aim = null;

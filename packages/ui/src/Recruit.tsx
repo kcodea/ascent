@@ -376,6 +376,8 @@ import { isUndeadCard, soulsInShop } from './choreo/undeadAura';
 import { GRIN } from './impGrin/grinDraw';
 import { BREATH } from './dragonBreath/breathDraw';
 import { SEED, isGrowth } from './growthSeeds/seedDraw';
+import { playAimed } from './hardAim';
+import { HERO_AIM_DEF_ID } from './hardAim/looks';
 import { playsRubyAim } from './rubyAim';
 import { STAR } from './riftStars/starDraw';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
@@ -6059,7 +6061,7 @@ export function Recruit() {
       if (!pt) return;
       const target = minionAt(pt.x, pt.y);
       const uid = target?.uid ?? null;
-      pixiFx.setAimLine({ x: ox, y: oy }, { x: pt.x, y: pt.y }, !!target, getAimFxConfig());
+      pixiFx.setAimLine({ x: ox, y: oy }, { x: pt.x, y: pt.y }, !!target, getAimFxConfig(), HERO_AIM_DEF_ID); // gold: it comes from your hero, not a card
       if (uid !== lastUid) {
         lastUid = uid;
         dragStore.set({ aimTargetUid: uid }); // rare — only when you cross onto/off a different minion
@@ -6085,8 +6087,10 @@ export function Recruit() {
           setEquipFirstUid(target.uid);
           return;
         }
-        if (equipArmed) dispatch(equipFirst !== null ? { type: 'activateEquipment', targetUid: equipFirst, targetUid2: target.uid } : { type: 'activateEquipment', targetUid: target.uid });
-        else dispatch({ type: 'heroPower', uid: target.uid, slot: useGame.getState().heroArmedSlot }); // Void: fire the ARMED slot's power
+        playAimed(target.uid, () => useGame.getState().run, () => {
+          if (equipArmed) dispatch(equipFirst !== null ? { type: 'activateEquipment', targetUid: equipFirst, targetUid2: target.uid } : { type: 'activateEquipment', targetUid: target.uid });
+          else dispatch({ type: 'heroPower', uid: target.uid, slot: useGame.getState().heroArmedSlot }); // Void: fire the ARMED slot's power
+        });
         // The authored 'hero-power-target' FX at the targeted unit (owner ask 2026-08-14). Feed the click
         // point to source/target AND cursor — the def anchors on `cursor`, which is ORIGIN if unsupplied.
         const p = { x: e.clientX, y: e.clientY };
@@ -6254,7 +6258,7 @@ export function Recruit() {
       const target = minionAt(e.clientX, e.clientY);
       if (target) {
         const before = useGame.getState().run;
-        dispatch({ type: 'battlecryTarget', targetUid: target.uid });
+        playAimed(target.uid, () => useGame.getState().run, () => dispatch({ type: 'battlecryTarget', targetUid: target.uid }));
         const cast = castByChoice(before, useGame.getState().run); // a Choose One spell is cast here, not when it was dropped (R-FX-CHOICE-CAST-01)
         if (cast) presentAction({ kind: 'cast', ...cast, at: { x: e.clientX, y: e.clientY }, targetUid: target.uid });
         return;
@@ -10669,7 +10673,7 @@ export function Recruit() {
       // nothing plays and the card goes home, like a drop on a bad target (R-FX-SPELL-REFUSED-01).
       const cast = (targetUid?: string): boolean => {
         const before = useGame.getState().run, play = (): void => { dispatch({ type: 'play', uid: d.uid, ...(targetUid ? { targetUid } : {}) }); };
-        if (CORE_SPELL_IDS.has(d.view.cardId)) dealRefresh(play); else play(); // her own spells deal their Shards in as Refresh does
+        playAimed(targetUid, () => useGame.getState().run, () => { if (CORE_SPELL_IDS.has(d.view.cardId)) dealRefresh(play); else play(); }); // her own spells deal their Shards in as Refresh does
         const after = useGame.getState().run;
         if (after !== before && CORE_SPELL_IDS.has(d.view.cardId)) lightDealtShards(before.shop, after, d.view.cardId === MATCHING_CUT);
         return after !== before;

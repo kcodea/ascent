@@ -170,6 +170,7 @@ import { getCardPlateConfig, plateTextBucket } from './cardPlateConfig';
 import { rectToStage, stageHost, stageViewport } from './stage';
 import { trackCardName } from './cardNameFilter';
 import { SunArc } from './sunWave/SunArc';
+import { AimRing } from './hardAim/AimRing';
 
 /** Card-minted hand spells (Tower Shield, Clue): they read as a Shop Spell with the Shop spell medallion, never a Gift
  *  (owner 2026-12-02: "keep it as a shop spell but give it the shop spell name and icon"). */
@@ -1519,6 +1520,8 @@ export const Card = memo(function Card({
             <span className="cframe-tint" aria-hidden="true" />
           </>
         )}
+        {/* The ring while an aim is on it: over the frame, under the badges (R-AIM-POINTER-01). */}
+        {targeted && <AimRing />}
         {/* REBIRTH (`RB`): the ember it comes back from, lit at the foot of the card (z4, over the frame and under the numbers and gems). */}
         {card.keywords.includes('RB') && <RebirthAura shield={tauntShown} />}
         {/* Golden (tripled) marker — authored gilded badge PNG (was a CSS gold-circle + crown glyph); pairs with

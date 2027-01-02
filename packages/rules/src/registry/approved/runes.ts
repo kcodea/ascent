@@ -688,7 +688,8 @@ export const RUNES_RULES: GameRule[] = [
       + 'Everything fades; nothing is swapped on one frame. The minions stand over the scene for as long as any of it shows, so they never blink out and back as it opens, closes or peeks. '
       + 'A re-roll starts to turn on the press, and a new rune is never seen before its card has turned. '
       + 'Inspect the board and Back to the runes each take about half a second. While the runes are up the scenery and the hand are a little blurred; the game board, its fittings, the heroes and their numbers stay sharp. '
-      + 'Nothing is cut in half: a card\'s light runs behind its price, the two pills stand clear of the clock\'s bar, the light along the rim follows the Freeze gem, and the Tier up price, which hangs over the hole, fades out. '
+      + 'Nothing is cut in half: a card\'s light runs behind its price, the pills stand clear of the clock\'s bar, the light along the rim follows the Freeze gem, and the Tier up price, which hangs over the hole, fades out. '
+      + 'While the runes are up the Gold counter darkens with the rest of the background; only the clock stays lit. Re-roll, gold like the Gold counter\'s coin, and Inspect the board, navy, are the same size and sit side by side under "Choose one rune to keep", centred; once the re-roll is spent, Inspect takes the middle. Back to the runes stands beside the clock, so it never covers the hand you are looking at. On a screen with no room below the title (a phone) both pills stand either side of the clock. '
       + 'The runes are drawn at the screen\'s own pixels, so their words are as sharp as the page\'s. With reduced motion, or on a machine that cannot draw it in time, the plain forge opens instead with the same choices.',
     domain: 'runes',
     status: 'approved',
@@ -700,14 +701,18 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin, 2026-12-30, with four screenshots of the forge', quote: 'some visual bugs here and unclean cuts. also looks somewhat blurry to me?' },
       { kind: 'owner-chat', ref: 'Kevin, 2026-12-30, on the peek', quote: 'we need to speed up the inspect/back to runes animation too, it\'s way too slow' },
       { kind: 'owner-chat', ref: 'Kevin, 2026-12-30, on the background', quote: 'the background should be a bit blurred, but not the game board' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-31, on a screenshot with arrows from the two pills to under the title', quote: 'i want to move these buttons to below' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-31, on the first build', quote: 'lower them a little and  make the buttons both wider and the same size. make reroll a gold color instead of navy. use the gold coin as reference.' },
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-31, on the second build', quote: 'can you make sure the new gold coin is also darkened like the rist of the background?' },
       { kind: 'code', ref: 'packages/ui/src/runeforgeBreak/ (scene.ts, stage.ts, timing.ts, useForgeBreak.ts); packages/ui/src/Recruit.tsx (RuneforgeOverlay, forgeBusy); packages/ui/src/replay/replayPlayer.ts' },
     ],
     contentIds: [],
     currentBehaviour:
       'From 2026-12-29 (feat/runeforge-breakthrough). The Shop timer waiting for the minions is Claude\'s reading of the owner\'s rule that the clock waits while the forge is open. '
       + 'R-RUNE-18 still describes the plain forge. The sounds are the owner\'s own mix, one clip a moment, the same for both forges. '
-      + 'From 2026-12-30: the peek takes 480 ms and the way back 560 (were 1350 and 1590), its clips fading out as the board stops; which parts count as background (scenery and hand) is Claude\'s reading. The test pins the numbers, the notch and the wiring; the drawing itself was checked by eye.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeforgeBreak/runeforgeBreak.test.ts'], lastVerifiedAt: '2026-12-30' },
+      + 'From 2026-12-30: the peek takes 480 ms and the way back 560 (were 1350 and 1590), its clips fading out as the board stops; which parts count as background (scenery and hand) is Claude\'s reading. The test pins the numbers, the notch and the wiring; the drawing itself was checked by eye. '
+      + 'From 2026-12-31: the pills are under the title. Keeping Back to the runes and a phone\'s pills by the clock, and centring a lone Inspect, are Claude\'s readings.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeforgeBreak/runeforgeBreak.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
   {
     id: 'R-RUNE-19',

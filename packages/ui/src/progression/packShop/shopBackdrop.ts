@@ -381,6 +381,8 @@ export class ShopBackdrop {
   private alive = true;
   /** The counter is the painted art (not the placeholder): it keeps its own proportions. */
   private counterArt = false;
+  /** Layer pictures still loading (shopScene.ts waits for them before it says it is ready). */
+  artPending = 0;
 
   constructor() {
     const tex = (c: HTMLCanvasElement): Texture => { const t = new Texture({ source: new CanvasSource({ resource: c }) }); this.textures.push(t); return t; };
@@ -413,7 +415,9 @@ export class ShopBackdrop {
     const sprites: Record<BackdropLayer, Sprite> = { wall: this.wall, counter: this.counter, fore: this.fore };
     for (const layer of Object.keys(SHOP_ART) as BackdropLayer[]) {
       const src = SHOP_ART[layer];
-      if (src) loadTexture(src, () => this.alive, (t) => { this.textures.push(t); sprites[layer].texture = t; sprites[layer].alpha = 1; if (layer === 'counter') this.counterArt = true; if (layer === 'wall') this.lamps.visible = true; this.size(); });
+      if (!src) continue;
+      this.artPending++;
+      loadTexture(src, () => this.alive, (t) => { this.textures.push(t); sprites[layer].texture = t; sprites[layer].alpha = 1; if (layer === 'counter') this.counterArt = true; if (layer === 'wall') this.lamps.visible = true; this.size(); }, () => { this.artPending--; });
     }
   }
 

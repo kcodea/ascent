@@ -1335,3 +1335,31 @@ describe('a pack\'s contents (R-PROG-PACK-24)', () => {
     expect(panel()).not.toBeNull();
   });
 });
+
+describe('ready to be seen (R-PROG-PACK-47)', () => {
+  const pictures = (done: boolean) => vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(done);
+  const frame = async (): Promise<void> => { await act(async () => { await new Promise((r) => setTimeout(r, 60)); }); };
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('is said once, when the scene is drawn and the page has its own pictures', async () => {
+    const pics = pictures(false);
+    const onReady = vi.fn();
+    render({ onReady });
+    await frame();
+    expect(onReady).not.toHaveBeenCalled(); // no scene yet
+    fire((e) => { e.onReady!(); });
+    await frame();
+    expect(onReady).not.toHaveBeenCalled(); // a picture is still loading
+    pics.mockReturnValue(true);
+    await frame();
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
+  it('the shop with no scene waits only for its own pictures', async () => {
+    pictures(true);
+    const onReady = vi.fn();
+    render({ onReady, reducedMotion: true });
+    await frame();
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+});

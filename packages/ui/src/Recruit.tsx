@@ -26,7 +26,7 @@ import { playedRiseGrants } from './choreo/channels/riseGiven';
 import { playedFlurryGrants } from './choreo/channels/flurryGiven';
 import { keywordBeamUnits } from './fx/keywordBeamUnits';
 import { unitSelector } from './fx/combatAnchors';
-import { playWardGained } from './fx/wardGivenLaunch';
+import { meltSoldWard, playWardGained } from './fx/wardGivenLaunch';
 import { shardsInCore } from './coreFace';
 import { SHARD as CORE_SHARD } from './coreShard/coreShardDraw';
 import { givesItselfWard } from './choreo/channels/wardGiven';
@@ -101,7 +101,7 @@ import { MinionSkins, heroPortrait, opponentSkins, seatCosmetics, useCombatFoeSk
 import { PortraitFrame, frameIdOf, usePortraitFrame } from './portraitFrame/PortraitFrame';
 import { resolvePortraitFrame } from './portraitFrame/portraitFrameConfig';
 import { beginDragTrace, cancelDragTrace, endDragTrace, sampleDragTrace } from './replay/dragTrace';
-import { SYM_KINDS } from './choreo/channels/float';
+import { CombatFloats, CombatShake } from './CombatFloats';
 import { cardViewEqual, stabilizeViewMap, stabilizeRefMap, stabilizeView } from './cardViewEqual';
 import { buildShopViews, type ShopViewCacheEntry } from './shopViewCache';
 import { boardDropZone, deriveDragDecision, dragDecisionEqual, computeCastingSpell, handDragLines, handMinionCommits, handReleaseKind, NO_DRAG_DECISION, INSERT_FRAC, indexFromSlots, reorderIndexFromSlots, type DragGeo, type DragDecision } from './dragDecision';
@@ -434,7 +434,7 @@ const SELF_DAMAGE_ROLL_MS = 320;
 /** A Red Rake's cut in the Shop (R-FX-RED-RAKE-01): the Health stays down at least this long after the cut lands. */
 const RAKE_DIP_MS = 220;
 import { fodderGainHolds, type FodderGain } from './fx/fodderGains';
-import { applyFloatSpeed, splashTilt, splashImgSrc } from './floatConfig';
+import { applyFloatSpeed } from './floatConfig';
 import gsap from 'gsap';
 import { DiceRoll } from './DiceRoll';
 import { diceCosmetics, diceSeed, type DieFace } from './diceRollTimeline';
@@ -3810,6 +3810,8 @@ export function Recruit() {
   // that commit was a drag decision that never re-rendered `Recruit`. The refs above are theirs to write.
 
   const replay = useCombatReplay(run.lastCombat, { active: fighting, findEl, combatSpeed, paused: overlayOpen || versusPaused || combatHalted, rampEnabled });
+  /** The screen's root: the board shake is an attribute on it (`CombatShake`). */
+  const appRef = useRef<HTMLDivElement>(null);
   // (PHONES. Desktop skips the play, see below: its layers are held canvases.)
   // THE VISTA'S WARM-UP (R-PRESENT-36; wipeMachine.ts `vistaWarmClassFor`): the moment a fight's replay ends, while it
   // still sits on screen (End Combat only opens now), the return trip's hold and dive play once, unseen, behind the
@@ -10568,6 +10570,7 @@ export function Recruit() {
           const g = { x: gr.left + gr.width / 2, y: gr.top + gr.height / 2 };
           playDef('coin', { source: g, target: g, cursor: g });
         }
+        meltSoldWard(dropRectsRef.current.sold?.still?.el, dropRectsRef.current.sold?.ward); // its Ward melts into light (R-FX-WARD-HELD-01)
         playSold(dropRectsRef.current.sold, a.at); // the card itself turns to gold and is gone (R-FX-BOARD-LOOKS-01)
         // The sold card's own On Sell effect, where it was let go (R-FX-SELL-01). `sell` is the picture above: only its sound is left.
         // A sale that cashes Quick Sale's bonus Gold also plays Quick Sale's On Sell effect on the unit, once per def.
@@ -10834,11 +10837,13 @@ export function Recruit() {
     // Every card below reads the run on screen (R-DUOS-VIEW-NOREMOUNT-01): see `ScreenContext`.
     <ScreenContext.Provider value={screenId}>
     <div
-      className={`app${run.lobby ? ' lobby' : ''}${compactCards ? ' compactui' : ''}${inCombat ? ' combat' : ''}${combatBgShown ? ' staged' : ''}${fighting ? ' fighting' : ''}${replay.shaking ? ' shaking' : ''}${replay.critShaking ? ' shaking-crit' : ''}${
+      className={`app${run.lobby ? ' lobby' : ''}${compactCards ? ' compactui' : ''}${inCombat ? ' combat' : ''}${combatBgShown ? ' staged' : ''}${fighting ? ' fighting' : ''}${
         inCombat && replay.done ? ` done ${replay.result}` : ''
       }${combatOutro === 'out' ? ' combatout' : combatOutro === 'in' ? ' combatin' : ''}${viewing ? ' viewing' : ''}${spectatorOn ? ' spectating' : ''}`}
+      ref={appRef}
       onPointerDown={onBoardPointerDown}
     >
+      <CombatShake fx={replay.fx} app={appRef} />
       {/* Board art on a full-viewport layer behind the 16:9 stage — extends into the margins on off-16:9 monitors
           (see `.boardbg` in styles.css) rather than letterboxing to black. */}
       <div className="boardbg" aria-hidden="true"><div className="boardbg-tex" /><div className="boardbg-shade" />
@@ -11088,45 +11093,7 @@ export function Recruit() {
           onRetire={() => setGambleDie((d) => (d && d.key === gambleDie.key ? null : d))}
         />
       )}
-      {fighting &&
-        createPortal(
-          <>
-            {replay.floats.map((f) => {
-              const sym = SYM_KINDS.has(f.kind);
-              const tilt = f.kind === 'dmg' ? splashTilt(String(f.id)) : undefined;
-              const splashStyle = tilt ? ({ '--dmg-splash-rot': tilt } as CSSProperties) : undefined;
-              return (
-                <div
-                  key={`float-${f.id}`}
-                  className={`floatanchor${sym ? ' symanchor' : ''}`}
-                  style={{ ...f.sv, left: xToStage(f.x), top: yToStage(f.y), width: toStage(f.w), height: toStage(f.h) } as CSSProperties}
-                  aria-hidden="true"
-                >
-                  <span className={`float ${f.kind}${sym ? ' sym' : ''}${f.climb ? ' climb' : ''}`} style={splashStyle}>
-                    {/* `.dmgbody`: the number + its burst on ONE static box that carries the drop-shadow, so the float's
-                        pop / rise / fade (on the span above) moves a rastered shadow instead of re-blurring it every
-                        frame (R-PERF-DMG-SHADOW-01). */}
-                    {f.kind === 'dmg'
-                      ? <span className="dmgbody"><img className="dmgsplash" src={splashImgSrc(f.atkTier)} alt="" aria-hidden draggable={false} decoding="sync" />{f.text}</span>
-                      : f.text}
-                  </span>
-                </div>
-              );
-            })}
-            {/* Killing-blow numbers for units that died this beat — never inside the unit (which collapses +
-                is removed), so the number reads + lingers at the spot the minion fell. */}
-            {replay.deathFloats.map((f) => (
-              <div key={`death-${f.id}`} className="deathfloat" style={{ ...f.sv, left: xToStage(f.x), top: yToStage(f.y) } as CSSProperties} aria-hidden="true">
-                <span className={`float ${f.kind}`}>
-                  {f.kind === 'dmg'
-                    ? <span className="dmgbody"><img className="dmgsplash" src={splashImgSrc(f.atkTier)} alt="" aria-hidden draggable={false} decoding="sync" />{f.text}</span>
-                    : f.text}
-                </span>
-              </div>
-            ))}
-          </>,
-          stageHost(),
-        )}
+      {fighting && <CombatFloats fx={replay.fx} />}
 
       {/* Gold gained from a sale, floating at the spot the minion was released (the actual sell value).
           Deliberately NOT portalled with the combat numbers above: this is the shop, where the only thing on
@@ -12545,7 +12512,7 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
             {/* Grab-shrink layer — eases the hover→held size change (hand drags only). Its own layer so the
                 one-shot scale can't fight the rAF's position/tilt writes above. See `.dragshrink` in styles.css. */}
             <div className="dragshrink">
-              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} onBoard={drag.source === 'board'} shopWarband={drag.source === 'board'} sellSignal={drag.source === 'board'} />
+              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} onBoard={drag.source === 'board'} shopWarband={drag.source === 'board'} sellSignal={drag.source === 'board'} copyOf={drag.uid} />
             </div>
           </div>
         </div>

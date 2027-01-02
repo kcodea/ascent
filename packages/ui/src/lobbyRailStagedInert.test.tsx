@@ -16,6 +16,7 @@ import { act } from 'react';
 import { createLobbyRun } from '@game/sim';
 import { mount, type Mounted } from './renderedText.mount';
 import { LobbyPanel } from './LobbyPanel';
+import { GauntletFoe } from './gauntlet/GauntletFoe';
 import { useGame } from './store';
 import { hoverHeld } from './lobbyScoutHover.testkit';
 
@@ -74,7 +75,23 @@ describe('lobby rail: no hover while staged (combat)', () => {
 
   it('the stylesheet makes every descendant of the slid-away rail, header and Gauntlet foe pointer-inert', () => {
     const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(css).toMatch(/\.app\.staged \.lobbyrail \*, \.app\.staged \.lobbyrailhead \* \{ pointer-events: none; \}/);
-    expect(css).toMatch(/\.app\.staged \.gauntletfoe \* \{ pointer-events: none; \}/);
+    expect(css).toMatch(/\.app \.lobbyrail\.railaway \*, \.app \.lobbyrailhead\.railaway \* \{ pointer-events: none; \}/);
+    expect(css).toMatch(/\.app \.gauntletfoe\.railaway \* \{ pointer-events: none; \}/);
+  });
+
+  it('the rail, its header and the Gauntlet foe wear that class exactly while they are slid away', () => {
+    const c = mountRail();
+    const away = (): boolean[] => ['.lobbyrail', '.lobbyrailhead'].map((s) => c.querySelector(s)!.classList.contains('railaway'));
+    expect(away()).toEqual([false, false]);
+    setStaged(true);
+    expect(away()).toEqual([true, true]);
+    setStaged(false);
+    expect(away()).toEqual([false, false]);
+    ui!.unmount();
+    ui = mount(<GauntletFoe />);
+    const foe = ui.container.querySelector('.gauntletfoe')!;
+    expect(foe.classList.contains('railaway')).toBe(false);
+    setStaged(true);
+    expect(foe.classList.contains('railaway')).toBe(true);
   });
 });

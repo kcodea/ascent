@@ -5469,7 +5469,7 @@ export const FOUNDATION_RULES: GameRule[] = [
         quote: 'the lobby rail shouldnt be able to be moused over here',
       },
       { kind: 'fix-pr', ref: 'PR fix/rail-no-hover-in-combat (2026-10-06): staged rail descendants pointer-inert + LobbyPanel closes / gates the scout card on combatStaged' },
-      { kind: 'code', ref: 'packages/ui/src/styles.css (.app.staged .lobbyrail *, .app.staged .lobbyrailhead *, .app.staged .gauntletfoe *); packages/ui/src/LobbyPanel.tsx (combatStaged gate)' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (.lobbyrail.railaway *, .lobbyrailhead.railaway *, .gauntletfoe.railaway *); packages/ui/src/LobbyPanel.tsx (combatStaged gate)' },
     ],
     example: 'Hover a seat in the shop so its scout card opens, then end the turn: the card closes as the curtain covers the board. During the fight, moving the cursor to the right margin of the window (where the faded rail sits on a wider-than-16:9 window) opens nothing.',
     currentBehaviour: 'Conforms as of 2026-10-06. Root cause of the bug: `.lobbyrail > * { pointer-events: auto }` overrode `pointer-events: none` on the staged rail for its children, and the slid-away rail lands in the visible margin when the window is wider than the 16:9 `.app` box.',
@@ -13073,8 +13073,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Try again), never a room made on another backend. Every room reference that leaves the client is `cf:<id>`; a bare id (a '
       + 'retired Supabase room from an older client) is reported as "That room has closed." instead of tried. Supabase keeps only '
       + 'the RECORDS the Worker writes through its limited writer (results, rounds, history, ratings, Live Games rows, spectator '
-      + 'XP) and the record reads the screens make (team names, a settled ranked result, the Duos leaderboard). Every pack '
-      + '(`npm run release:web`) deploys the Worker for its own commit first and bakes its URL in; a build with no trusted URL '
+      + 'XP) and the record reads the screens make (team names, a settled ranked result, the Duos leaderboard). Every release '
+      + '(`npm run ship`) deploys the Worker for its own commit first; a build with no trusted baked URL '
       + 'talks to the Worker named after its own engine. Live lobby / Practice games publish to the Worker too (no switch read); '
       + 'a game whose Worker does not answer is still listed through the Supabase listing for that game (R-LIVE-CF-01).',
     domain: 'foundation',
@@ -13082,7 +13082,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the lead, 2026-10-29', quote: 'why are we using supabase for versus instead of cloudflare? stop doing that' },
       { kind: 'owner-chat', ref: 'Kevin, standing rule (via the lead)', quote: 'never switch modes back to Supabase; fix forward on Cloudflare' },
-      { kind: 'code', ref: 'packages/ui/src/versus/versusRemote.ts (versusRemote, makeVersusRecords), packages/ui/src/versus/versusCfRemote.ts, packages/ui/src/versus/versusHost.ts, packages/ui/src/friends/friendsGo.ts (goToVersusRoom), scripts/release-web.mjs, supabase/migrations/2026-11-14-retire-supabase-versus.sql' },
+      { kind: 'code', ref: 'packages/ui/src/versus/versusRemote.ts (versusRemote, makeVersusRecords), packages/ui/src/versus/versusCfRemote.ts, packages/ui/src/versus/versusHost.ts, packages/ui/src/friends/friendsGo.ts (goToVersusRoom), scripts/ship.mjs, scripts/lib/deployServers.mjs, supabase/migrations/2026-11-14-retire-supabase-versus.sql' },
     ],
     currentBehaviour: 'Built 2026-10-29 (chore/retire-supabase-versus). Before: the cutover router (R-VERSUS-CF-CUTOVER-01) read versus_host_config and, when a Cloudflare create timed out, silently made the room on Supabase, where the versus-resolve Edge Function settled its rounds; every pack had to redeploy that function. The server half (switch pinned to cf, Supabase room creation refused, the versus-sweep job unscheduled) is live once 2026-11-14-retire-supabase-versus.sql is applied.',
     example: 'The Worker is down when Kev presses Create room: the room screen says "Connection problem. Try again." and no room is made anywhere. Ann accepts an old invite that names a bare room id from before the move: "That room has closed."',
@@ -14327,7 +14327,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'the same height. The Refresh pill, the End Turn gem and the Gold coin cut clean shapes out of the slices beside '
       + 'them. Each slice shows the hero art fading out to the right, the player’s name and a Health bar (red Health, a '
       + 'steel-blue Armor chunk, both out of the seat’s max Health); your slice is edged in gold and your next opponent’s '
-      + 'in red with a breathing glow and crossed swords. A knocked-out seat keeps its slice, greyed with a skull, so a '
+      + 'in red with a breathing glow and a white VS badge. A knocked-out seat keeps its slice, greyed with a skull, so a '
       + 'knockout never moves the stack (the rail order is still the standing). Hovering a slice opens the compact scout card: '
       + 'name, Health and Armor, shop tier, Gilded made, top tribe, runes, last three fights. Where the rail cannot dock (the '
       + 'Guides view, a Duos team rail, the Versus 1v1 block) it is the Gem rail as before. Presentation only.',
@@ -14959,7 +14959,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'In Versus Duos and Ranked Duos on the Docked lobby rail, a team\x27s dark backing never shows past its slices\x27 outlines: it '
       + 'takes the union of its members\x27 slice shapes, the gap between them (starting where both edges are clear of a board '
       + 'piece\x27s cut), and the strip for its side bracket, so a cut slice reads cut through its backing too. A team\x27s name over '
-      + 'its pair is right-aligned, kept clear of the round corner chip (YOU, the next foe\x27s swords), with a 2px black outline. '
+      + 'its pair is right-aligned, kept clear of the round corner chip (YOU, the next foe\x27s VS), with a 2px black outline. '
       + 'The Health and Armor column on a team rail sits 10px further right than on a solo rail.',
     domain: 'foundation',
     status: 'approved',
@@ -14999,9 +14999,9 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-RAIL-CHIP-TOP-01',
-    title: 'The Docked rail\x27s corner chips (YOU, the next foe\x27s swords, the teammate\x27s ready check) are drawn above every other rail piece',
+    title: 'The Docked rail\x27s corner chips (YOU, the next foe\x27s VS, the teammate\x27s ready check) are drawn above every other rail piece',
     statement:
-      'On the Docked lobby rail, a round corner chip on a slice (YOU, the next foe\x27s crossed swords, the Duos teammate\x27s ready '
+      'On the Docked lobby rail, a round corner chip on a slice (YOU, the next foe\x27s VS, the Duos teammate\x27s ready '
       + 'check) is never covered by another rail piece: not the placement column beside it, not a neighbouring slice. Every mode.',
     domain: 'foundation',
     status: 'approved',
@@ -24626,28 +24626,121 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/coreShard/dealtShards.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
   {
-    id: 'R-REFS-EVERYWHERE-01',
-    title: 'Anything that gives, makes, casts or names a card shows that card, on every screen',
+    id: 'R-PERF-LOOP-STATIC-PAINT-01',
+    title: 'An endless loop never carries its own filter or mask',
     statement:
-      'Wherever a minion, spell, rune, quest, hero power or Equipment is shown, resting on it (or tapping it on touch) also shows the cards it gives, makes, casts or names, so a choice never needs a trip to another screen. '
-      + 'This holds most of all on the screens where the player decides: a Discover, a Choose One, a hero offer, a rune offer. An Equip minion shows its Equipment first, as a card with its price and rule. '
-      + 'A card that is handed over brings what it names with it (a rune that gives a Jeweler shows the Chisel too) while there is room: at most three cards stand beside what was hovered. '
-      + 'A Choose One option shows only its own cards. A group (an Ale, a Special Ruby, a Reveler, a Whisper, a Gift) shows one of the group, drawn each time. A card named only as an exception is not shown. '
-      + 'Yours print what you would get right now; anybody else\x27s print the printed card. The preview never lies over the words it explains when there is room beside them, and a Choose One preview stands clear of both options. '
-      + 'The cards are found from the rules text and the effects, so new content needs no list.',
+      'An effect that fades or moves for as long as it is on screen animates a plain element. Its glow, tint and mask are on a still child inside that element, so they are drawn once and only moved or faded after that. On the animated element itself they are drawn again every frame.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01', quote: 'there are certain discover moments where when you hover a card, it may be an equip unit that you can select from the discover, but you actually don\x27t see the equip card also on hovering over the unit. [...] it\x27s extremely important that the player has all of the information available to them without having to navigate during those big decision moments.' },
-      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, on a picture of a Choose One', quote: 'the splintered Ruby looks like it\x27s encroaching on the two options. Can we make sure this is appropriately off to the side?' },
-      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01', quote: 'Can you also validate that all of these adjustments are possible on mobile as well?' },
-      { kind: 'code', ref: 'packages/ui/src/cardRefs.ts (which cards); packages/ui/src/refPreviewPlacement.ts (refAnchor); packages/ui/src/refViews.ts (their faces and numbers); packages/ui/src/Card.tsx (autoRefs); packages/ui/src/NamedCardsLayer.tsx (data-refs)' },
+      { kind: 'owner-chat', ref: 'Michael, project thread 2027-01-01', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'code', ref: 'packages/ui/src/TavernUpButton.tsx, packages/ui/src/styles.css (.tvb-pipglow-art, .ta::before, .etb-readyglow-art); packages/ui/src/EndTurnButton.tsx' },
     ],
-    example: 'A Discover offers a Jeweler. Resting on it shows the Jeweler, the Chisel (2 Gold: get 4 Rubies) and a Ruby.',
+    example: 'At Shop Tier 6 six copies of the lit pips flicker for the whole Shop phase, each with two glows and a mask.',
+    currentBehaviour: 'PARTIAL from 2027-01-01. The lit Tier pips, the triple arrows (yours and a teammate\'s) and the Versus Ready gem conform, pixel for pixel the same as before. The Choose One (Both) glow and the plated triple glow still loop on the element that holds their filter.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/loopStaticPaint.test.tsx', 'packages/ui/src/endTurnReadyToggle.test.tsx'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-PERF-APP-CLASS-01',
+    title: 'No class that flips on the game root restyles the whole game',
+    statement:
+      'A class that comes and goes on the game root (.app: Shop or fight, covered, shaking, watching) never stands in front of a part of a style rule that matches any element, not even inside :where(), :is() or :not(). Such a rule makes the browser restyle every element of the game each time the class changes. The part that is styled puts the class on itself, or is named.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project thread 2027-01-01', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (.railaway, :where(.app .row.warband)); packages/ui/src/LobbyPanel.tsx; packages/ui/src/gauntlet/GauntletFoe.tsx' },
+    ],
+    example: 'On a page of 160 elements with the real stylesheets, the class for a fight and the class for the covered Shop each restyled all of them; they now restyle 5 and 6.',
+    currentBehaviour: 'Conforms from 2027-01-01. What takes the pointer is the same in the Shop, in a fight, while dragging, while aiming and while watching (compared element by element).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/bodyClassRestyle.test.ts', 'packages/ui/src/lobbyRailStagedInert.test.tsx'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-PERF-FX-STAGE-REUSE-01',
+    title: 'A full board of effects reuses its drawing stages',
+    statement:
+      'When one source plays the board\'s own effects on every minion at once, the next time it does so nothing is built and nothing is thrown away: the drawing stages the last plays used are kept, up to sixteen. A phone keeps three, to hold less memory. No stage is built ahead of need, and the text of an effect\'s shader is put together once.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project thread 2027-01-01', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/moveFx.ts (POOL_MAX); packages/ui/src/felFire/fireMesh.ts (frag)' },
+    ],
+    example: 'Eleven looks at once (seven trails and the first four bursts of a rune that buffs seven minions): with three stages kept, eight were built and eight thrown away at every trigger.',
+    currentBehaviour: 'Conforms from 2027-01-01. The first such gift of a session still builds its stages as it plays. The other effects built on the same stage keep their own, smaller pools.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/stageReuse.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-PERF-FX-UNDER-IDLE-01',
+    title: 'An effect drawn only in front leaves the canvas behind the cards alone',
+    statement:
+      'An effect of the board puts something on the canvas behind the cards only when it draws there. While anything is on that canvas, even an empty box, the whole screen-sized picture is cleared and shown again every frame. When the last effect that used it ends, it is cleared once more and then rests.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project thread 2027-01-01', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/moveFx.ts (drawsBehind); packages/ui/src/felFire/fireStage.ts (FireStage.mount)' },
+    ],
+    example: 'A rune\'s trail of light, the sale of a card and a hero power\'s spark are all in front: none of them wakes the canvas behind the cards.',
+    currentBehaviour: 'Conforms from 2027-01-01 for the board\'s own looks (looks.ts). The other effects that use a FireStage (the fires, horns, hearts) still put their box on both canvases for as long as they play.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/stageReuse.test.ts', 'packages/ui/src/fx/auxCanvasClearsOnRetire.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-PERF-COMBAT-RENDERS-01',
+    title: 'A fight re-renders the whole screen about once a beat, never for a damage number or a shake',
+    statement:
+      'While a fight plays, the whole game screen re-renders only when the board on it changes: about once for each beat. A damage '
+      + 'number appearing or leaving, the board shake starting or ending, and a beat with nothing to clear never re-render it. '
+      + 'What the player sees does not change for it: each number, shake, swing and sound comes on the same beat and the same '
+      + 'frame, and the fight ends at the same moment, in a live fight, a Skip, a rewatch, a spectated fight and Versus.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'code', ref: 'packages/ui/src/combatFxStore.ts; packages/ui/src/CombatFloats.tsx (CombatFloats, CombatShake); packages/ui/src/useCombatReplay.ts (lungeUid, lungeFix, standsStill, fx.beat)' },
+    ],
     currentBehaviour:
-      'Built 2027-01-01. Before, Discover and Choose One options, units in a fight, end screens and saved teams showed no second card, the Equipment was never shown as a card anywhere, and owned runes, quests, hero powers and the Equipment slot only named theirs. '
-      + 'The limit of three, the one card per group and leaving out exceptions are ours, not yet confirmed by the owner. Patch notes and the small boards that open no hover at all are unchanged.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refsEverywhere.test.tsx', 'packages/ui/src/refViews.test.tsx'], lastVerifiedAt: '2027-01-01' },
+      'Conforms from 2027-01-02. Before, a 57-beat 7v7 re-rendered the screen 238 times; now 86. Two renders in one beat are left where '
+      + 'a lunging minion also dies or arrives on it, because that beat\'s effects read where it stands and whether it is dying. A '
+      + 'summon\'s or a Rise\'s finished entrance style now leaves on its own time, where it used to leave at whatever render came next.',
+    example: 'Your minion hits for 6. The "-6" pops and leaves 1.5 seconds later. Before, both of those re-rendered the whole screen. Now only the number does.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatScreenRenders.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-PERF-SPARSE-MODS-01',
+    title: 'A side\'s combat modifiers hold only what that side owns',
+    statement:
+      'The combat modifiers a side takes into a fight (its runes, quests, hero and banked effects) hold only the ones it owns, and '
+      + 'working them out never costs noticeable time, however many runes the game has. Fights, saved boards and replays are the same either way.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts (definedOnly, questCombatMods); packages/sim/src/snapshot.ts (snapshotBoard)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2027-01-02. Before, all 263 possible modifiers were written as one object, nearly all empty: about 0.5 ms a call, '
+      + 'two or more calls an End Turn. Now about 0.02 ms. Fourteen whole bot games (1,110 actions) give the same hash before and after.',
+    example: 'You hold two runes that act in combat. Your side carries two modifiers into the fight, not 263 with 261 of them blank.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/sparseCombatMods.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-PERF-PRELOAD-SCOPE-01',
+    title: 'The loading screen never waits for a location\'s pictures',
+    statement:
+      'A picture the game fetches by itself when it needs it (a location\'s reveal, fetched for the one location being played) is never '
+      + 'in the list the loading screen waits for.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'code', ref: 'apps/web/publicArt.ts (NEVER_PRELOADED)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2027-01-02. Before, 100 location pictures (14.5 MB, about 785 MB once decoded) were in the list by accident: '
+      + 'their file names matched unrelated source text.',
+    example: 'You open the game. It loads your cards and boards, not the art of ten locations you are not in.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/artPlanCoverage.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-MOBILE-UPDATE-BIG-01',
@@ -24686,19 +24779,28 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciTestGroups.test.ts', 'packages/ui/src/testQuietStore.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
   {
-    id: 'R-REFS-DENIED-01',
-    title: 'A previewed card the rule says you do not get is faded and stamped "Not granted"',
+    id: 'R-PROG-PACK-47',
+    title: 'The trip into the Pack Shop lands only in a shop that is ready',
     statement:
-      'When a rule names a card only to say it is not handed over ("a Gold Pouch instead of a Triple Reward", "It does not give a Triple Reward"), its preview is greyed out under a red "Not granted" stamp, so it never reads as part of the reward. The card that is handed over keeps its full color. It is found from the words, for any hero, rune or card.',
+      'Pressing Shop on the menu plays the trip to the cottage, and the trip goes through the door only once the shop behind it is whole: '
+      + 'the packs on offer are known and still good, the room is drawn, and its pictures are in. The player never lands on the '
+      + 'menu, an empty screen or a half-drawn shop. A shop that is ready in time is entered at the end of the usual hold. Otherwise the trip waits outside '
+      + 'with gentle movement, after five seconds it says so and offers Back, and Esc turns back too. If the shop cannot be reached the trip turns back onto the message. '
+      + 'One stalled picture never keeps the player outside for good. The packs and the pictures are loaded early, while the player is on the menu.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, on a picture of Midas\x27s power', quote: 'we need to show in this case that the triple reward is not being granted. How can we do that?' },
-      { kind: 'code', ref: 'packages/ui/src/cardRefs.ts (deniedCardNames); packages/ui/src/refViews.ts (withTheirOwn); packages/ui/src/styles.css (.refdenied)' },
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01', quote: 'there are moments where the animation occurs, but the shop does not load in time. Is there a way we can make sure that the animation doesn\x27t start until everything is loaded so that that is seamless?' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2027-01-01 (which shop)', quote: 'I mean the shop where you spend your ether on card packs.' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2027-01-01 (choosing between waiting, waiting and loading early, and leaving it)', quote: 'Wait, and load early' },
+      { kind: 'code', ref: 'packages/ui/src/progression/packShop/PackShopEntry.tsx (ShopDoorTrip, ServerPackShop, PackShopEntry), PackShop.tsx (onReady), shopScene.ts (readyStep), warmPackShop.ts' },
     ],
-    example: 'Midas: the Gold Pouch in full color, the Triple Reward grey with "Not granted" across it.',
-    currentBehaviour: 'Built 2027-01-01: Midas, and the Runes of Golden Bell, Gilded Wings and Carved Fate. The look is ours, not yet confirmed by the owner.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refsEverywhere.test.tsx'], lastVerifiedAt: '2027-01-01' },
+    example: 'With a server answer 4 seconds late, the trip used to dive back onto the menu, then a blank screen, then the shop. Now it waits at the cottage and dives into the finished shop.',
+    currentBehaviour:
+      'Conforms from 2027-01-02. The tests pin when the trip waits, dives and turns back, what counts as ready on the page, and that the packs are asked for before Shop is pressed. '
+      + 'The scene counting its own pictures was checked by eye on filmed frames (no renderer in the tests). A picture still out 8 seconds after the shop opens is no longer waited for. '
+      + 'The trip\x27s own land is loaded early but never waited for.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShopEntry.test.tsx', 'packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-PERF-FX-MIST-01',

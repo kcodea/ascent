@@ -97,19 +97,21 @@
 
 /* THE RE-ROLL (owner 2026-10-07: "change the refresh button to better fit the same pill style that we use else
    where"): the navy Gem plate pill with a gold rim and diamond studs, the Gold pill's and Inspect's sibling, with the
-   same hover (the theme's hover plate + edge). */
+   same hover (the theme's hover plate + edge).
+   GOLD (owner 2026-12-31: "make reroll a gold color instead of navy. use the gold coin as reference"): the Gold counter's own face, rim
+   and dark ink, sampled off the coin. Plain dark words, no stamped edge. */
 .forge-ov .forge-actions { position: relative; z-index: 3; margin-top: calc(22 * var(--u) + var(--rfl-footer-y, 0) * var(--u)); transform: scale(var(--rfl-footer-scale, 1)); }
 .forge-ov .forge-reroll {
   position: relative; display: inline-flex; align-items: center; gap: calc(8 * var(--u));
   padding: calc(8 * var(--u)) calc(30 * var(--u)); border: 2px solid transparent; border-radius: calc(10 * var(--u));
-  background: var(--ui-sheen) padding-box, var(--ui-plate) padding-box, var(--ui-edge) border-box;
-  box-shadow: var(--ui-bevel), inset 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 0 0 2px var(--ui-ring), 0 3px 10px -2px rgba(0, 0, 0, 0.66);
-  color: var(--ui-text); font-family: var(--font-ui); font-weight: 800; font-size: calc(17 * var(--u)); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+  background: linear-gradient(180deg, #d9941b, #f4b630 45%, #ffd55b) padding-box, linear-gradient(120deg, #fff5c7, #ffd55b 35%, #e6a223 65%, #b8720e) border-box;
+  box-shadow: inset 0 0 0 1px rgba(122, 72, 8, 0.75), 0 0 0 1px rgba(60, 34, 6, 0.8), 0 3px 10px -2px rgba(0, 0, 0, 0.66);
+  color: #2e1d05; font-family: var(--font-ui); font-weight: 800; font-size: calc(17 * var(--u)); text-shadow: none;
 }
-.forge-ov .forge-reroll:hover:not(:disabled) { color: #fff; background: var(--ui-sheen) padding-box, var(--ui-hover-plate) padding-box, var(--ui-hover-edge) border-box; }
+.forge-ov .forge-reroll:hover:not(:disabled) { background: linear-gradient(180deg, #edab2f, #ffcb4a 45%, #ffe591) padding-box, linear-gradient(120deg, #fffdf0, #ffe58c 35%, #f5bb42 65%, #cf8915) border-box; }
 .forge-ov .forge-reroll:active:not(:disabled) { transform: translateY(1px); }
-.forge-ov .forge-reroll svg { width: calc(18 * var(--u)); height: calc(18 * var(--u)); color: var(--ui-icon); }
-.forge-ov .forge-reroll .forge-reroll-cost { color: var(--ui-title); }
+.forge-ov .forge-reroll svg { width: calc(18 * var(--u)); height: calc(18 * var(--u)); color: #4a2f08; }
+.forge-ov .forge-reroll .forge-reroll-cost { color: inherit; font-weight: 900; }
 
 /* INSPECT THE BOARD: a smaller dark navy plate with diamond ends, pinned where it always was. */
 .disc-toggle.forge-toggle {

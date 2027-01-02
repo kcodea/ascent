@@ -155,6 +155,11 @@ R-PERF-STAT-ROLL-01):
   longer re-renders on every run change, so a field that is not compared stays stale.
 - **A display-only readout** published mid-fight goes through the shallow preview path (`reduceCombatPreview`) and is
   read through its own primitive selector. Never subscribe a per-unit component to the whole `run`.
+- **Nothing that only the FX layer draws goes in the replay's React state** (R-PERF-COMBAT-RENDERS-01): every `setState` in
+  `useCombatReplay` re-renders the whole `Recruit` screen. Damage numbers and the board shake live in `combatFxStore.ts`
+  and re-render `CombatFloats` / `CombatShake` alone. In a per-beat effect, a setter that would change nothing must not be
+  CALLED (a no-op updater still costs a render). The beat's layout effect ends with `fx.beat()`: a tiny state update that
+  makes React run the beat's passive effects (sounds, numbers, pulses) before the paint. Do not remove it.
 - **A rolling number** belongs to `StatBadge` (`Card.tsx`). Nothing that changes per frame may be read by `Card` itself.
 
 Pixi filters on particle layers are TIGHT (R-PERF-FX-FILTER-AREA-01, `fx/filterStack.ts` + `fx/particleLayerPool.ts`):

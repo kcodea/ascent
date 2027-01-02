@@ -2207,7 +2207,7 @@ Ranked Duos party).
   per seat (all the same height, in standing order) runs down to the Gold coin's foot. The Refresh button, the End Turn
   gem and the Gold coin cut clean shapes out of the slices beside them. Each slice is filled with the hero art (owner pick
   2026-10-31, "Full art": no name on the slice; the hover card names the player) and a Health bar (red Health, a steel-blue Armor chunk, out of the seat's max Health). Your slice is
-  edged in gold; your next opponent's is red, glowing, with crossed swords. A knocked-out seat keeps its slice, greyed
+  edged in gold; your next opponent's is red, glowing, with a white VS badge. A knocked-out seat keeps its slice, greyed
   with a skull, so the stack never moves. Hovering a slice opens a compact scout card (name, Health and Armor, shop tier,
   Gilded made, top tribe, runes, last three fights). Where the rail cannot dock (a board without its HUD) it is the
   Gem rail.

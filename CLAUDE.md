@@ -228,16 +228,12 @@ hour. If it stops, run it again; one left undone is carried on to the next relea
 `npm run db:apply -- ... --yes` line to the developer: an owner applies it, never Claude.** No file means nothing moved.
 `--no-rescore` on the ship skips it; `npm run strength -- rescore` runs it by hand.
 
-## Releasing: every Netlify package ships its Versus Worker (Versus is Cloudflare only)
+## Versus runs on Cloudflare only
 
-**Desktop releases go ONLY through Ship Ascent (`npm run ship`, above); Netlify / `release:web` is being retired (plan Task 6).**
-
-**`npm run release:web` deploys the Cloudflare Versus Worker for the SAME commit first, then builds the zip with its
-URL baked in.** Every Versus mode (1v1, Group, Duos, Ranked Duos) and live-game spectating runs on that Worker
-(R-VERSUS-CF-ONLY-01, owner 2026-10-29: "why are we using supabase for versus instead of cloudflare? stop doing
-that"). It needs `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` in the environment, checks the Worker's `/health`
-answers this build's engine, and sets a new Worker's result-writer secret (run the one SQL line it prints before
-uploading). Tell the owner the zip AND the Worker URL / content revision in the same message.
+**Releases go ONLY through Ship Ascent (`npm run ship`, above).** It deploys the Cloudflare Versus Worker (and the friends hub,
+when its code changed) for the SAME commit as the game. Every Versus mode (1v1, Group, Duos, Ranked Duos) and live-game
+spectating runs on that Worker (R-VERSUS-CF-ONLY-01, owner 2026-10-29: "why are we using supabase for versus instead of
+cloudflare? stop doing that"). The old Netlify and itch.io release scripts were removed 2027-01-02.
 
 There is **no Supabase Versus server to redeploy**: the `versus-resolve` Edge Function and the per-mode switch are
 retired, and no mode ever goes back to Supabase (fix forward on Cloudflare). Supabase keeps only the records the

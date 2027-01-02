@@ -24669,4 +24669,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'Ann moves the pointer from the End Turn gem across the navy end of Soren\x27s slice: nothing opens. She reaches his Health number: his card opens.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailDockedClickThrough.test.ts', 'packages/ui/src/lobbyRailDockedModes.test.tsx'], lastVerifiedAt: '2026-12-31' },
   },
+  {
+    id: 'R-PERF-OWN-VAR-01',
+    title: 'A variable a script writes on a card for that card alone does not inherit',
+    statement:
+      'When a script writes a CSS variable on a card or a unit and only that element\x27s own rule reads it, the variable is '
+      + 'registered with `inherits: false`. An inherited variable restyles everything inside the card on every write, and a row '
+      + 'written after it was measured is styled again, whole, for the next measurement. A variable registered this way is never '
+      + 'read from inside the card.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01 (performance sweep)', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'fix-pr', ref: 'PR #3489' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (@property --bz, --deal-dx, --hand-glide); writers badgeOrder.ts, shopDeal.ts' },
+    ],
+    example: 'A Refresh deals seven cards. Each card\x27s deal start and its medallion layer were inherited, so the same 232 elements were styled three times in one press. Now the two later writes stop at the card itself.',
+    currentBehaviour: 'Conforms from 2027-01-02 for `--hand-glide`, `--bz` and `--deal-dx`. Other variables scripts write on cards have not been audited.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ownVarRestyle.test.ts', 'packages/ui/src/combatSpeedRestyle.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
 ];

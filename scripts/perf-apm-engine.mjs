@@ -228,8 +228,10 @@ async function evaluate(c, expression, ms = 120_000) {
 // ---------------------------------------------------------------------------------------------------------------
 const PROBE = `(() => {
   const cap = 1 << 20;
-  const ft = new Float64Array(cap); let fn = 0;
-  const tick = (now) => { if (fn < cap) ft[fn++] = now; requestAnimationFrame(tick); };
+  const ft = new Float64Array(cap), fc = new Float64Array(cap); let fn = 0;
+  // ft = the frame's own timestamp (its scheduled start, for frame lengths); fc = when its callback really ran, which can be
+  // much later: a frame that came due while a handler was still running is stamped before that handler ended.
+  const tick = (now) => { if (fn < cap) { fc[fn] = performance.now(); ft[fn++] = now; } requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
   const loaf = []; const evt = []; const longtasks = [];
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) loaf.push([e.startTime, e.duration, e.blockingDuration || 0]); }).observe({ type: 'long-animation-frame', buffered: false }); } catch {}
@@ -290,7 +292,7 @@ const PROBE = `(() => {
       });
       try { if (window.__perf) window.__perf.subscribe((bk) => { perfBuckets.push({ t: performance.now(), long: bk.long, jank: bk.jank, worst: bk.worst, timings: bk.timings, counts: bk.counts, longAttrib: bk.longAttrib }); }); } catch {}
     },
-    dump: () => ({ ft: Array.from(ft.subarray(0, fn)), loaf, longtasks, evt, input, marks, storeLog, samples, notes, harness, perfBuckets }),
+    dump: () => ({ ft: Array.from(ft.subarray(0, fn)), fc: Array.from(fc.subarray(0, fn)), loaf, longtasks, evt, input, marks, storeLog, samples, notes, harness, perfBuckets }),
   };
 })();`;
 
@@ -493,6 +495,9 @@ async function oneRun(port, runIdx, dist) {
       if (!from) { await ev(`window.__apm.note('nopos', ${JSON.stringify(kind)})`); return null; }
       await ev(`window.__apm.note(${JSON.stringify(kind)})`);
       if (to) await drag(from, to); else await click(from);
+      // A player's hand moves on. Left where the card was dropped, the pointer rests on a lobby seat, whose scout card opens over the
+      // last board slot and takes the next press.
+      if (kind === 'play') await input({ type: 'mouseMoved', x: zones.warband.x, y: (zones.tavern.y + zones.warband.y) / 2 });
       if (flag('debug')) log(`      ${kind} shop ${s.shop.length} hand+${s.hand.length} board ${s.board.length}${hungInputs ? ` hung ${hungInputs}` : ''}`);
       return kind;
     };
@@ -692,7 +697,7 @@ function analyse(run) {
       const st = d.storeLog.find((s) => s[0] >= up[2] - 0.5 && s[0] < up[2] + 250);
       if (st) {
         a.accepted = true; a.toStore = st[0] - up[1];
-        const f = d.ft.find((x) => x >= st[0]); if (f) a.toFrame = f - up[1];
+        const f = d.fc.find((x) => x >= st[0]); if (f) a.toFrame = f - up[1];
         a.buffEvents = st[5] !== st[7] ? st[6] : 0;
       }
     }
@@ -1081,7 +1086,7 @@ async function main() {
         const a = analyse(run);
         if (run.profile) fs.writeFileSync(path.join(OUT, `profile-${LABEL || 'run'}-${i + 1}.cpuprofile`), JSON.stringify(run.profile));
         results.push(a);
-        fs.writeFileSync(path.join(OUT, `raw-${LABEL || 'run'}-${i + 1}.json`), JSON.stringify({ analysis: a, dump: { ...run.dump, ft: undefined }, frames: run.dump.ft.length }));
+        fs.writeFileSync(path.join(OUT, `raw-${LABEL || 'run'}-${i + 1}.json`), JSON.stringify({ analysis: a, dump: { ...run.dump, ft: undefined, fc: undefined }, frames: run.dump.ft.length }));
         log(`   frames burst: mean ${a.frames.burst.mean} p99 ${a.frames.burst.p99} max ${a.frames.burst.max} dropped/s ${a.frames.burst.droppedPerSec} | accepted ${a.input.accepted}/${a.input.attempted} | task ${a.cost.burstPerSec.TaskDuration} ms/s | stale badges ${a.staleBadge.pctOfBurst}% longest ${a.staleBadge.longestMs} ms | machine ${a.machineBusyPct}% busy`);
       } catch (e) { failed = true; log(`   RUN FAILED: ${e.message}`); }
     }

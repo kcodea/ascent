@@ -19867,6 +19867,67 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/summaryGem.test.tsx'], lastVerifiedAt: '2026-12-02' },
   },
   {
+    id: 'R-STRIKE-NOSKIP-01',
+    title: 'The blow between the two players at the end of a fight can never be skipped, whoever wins',
+    statement:
+      'When a fight has a winner, the winner\x27s hero strikes the loser, and that animation always plays from start to end: '
+      + 'the player can skip or speed up the minions\x27 fight, never this. Until it has finished, End Combat and the fight Summary (which would '
+      + 'cover it) are not offered, and the moment they become available is the same on a win and on a loss, with or without Skip Combat. '
+      + 'With no blow to show (a draw, or a fight reopened after its damage had already landed) they are offered as soon as the fight has played.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: 'depending on if you win or lose, you can skip combat at different points in time. We want to make it so no matter what happens, you cannot skip the player dealing damage to the other player animation.' },
+      { kind: 'code', ref: 'packages/ui/src/endCombatGate.ts endCombatReady; packages/ui/src/Recruit.tsx ShopControls (EndTurnButton combatReady, SummaryGem ready)' },
+    ],
+    currentBehaviour:
+      'PARTIAL since 2027-01-02. Before, a loss waited for the strike and a win did not, so a win could be left before your hero had swung, and the Summary '
+      + 'opened over the strike on both. One exit still cuts a strike: in Versus, when the table\x27s clock opens the next shop while the '
+      + 'strike is playing, everyone leaves together (owner 2026-10-14). That is the server\x27s clock, not a press, and has not been ruled on here.',
+    example: 'You win round 5 and press Skip Combat: the minions race to the end, your hero swings and the damage lands on your opponent, and only then does the diamond offer End Combat.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/endCombatGate.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-GEM-STATES-01',
+    title: 'The combat diamond shows what a press does: yellow fast forwards, grey does nothing, vivid blue goes back to the Shop',
+    statement:
+      'The End Turn diamond always shows whether it can be pressed. Raised and lit, it can be pressed; sunk and dark, it cannot. It is yellow and glowing, with two arrows of light running across it, while the fight can be fast forwarded. Whenever it is spent and a press would do '
+      + 'nothing (Skip has been pressed, the hero strike is playing, the turn is ending, or a Versus player has already pressed it) it is grey, still and sunk in its socket. The moment '
+      + 'End Combat opens it rises back out in vivid blue, with a blue glow, wisps of light turning round it and motes rising, all of it in front of the bronze and under the gem. While the gem is locked its hover label never offers the next press. The looks never mix. A Versus player who is ready sees it green. '
+      + 'Every loop moves only opacity or transform and runs only while the gem is blue; with reduced motion the blue glow stays and nothing moves.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: "can we have it glow like the vivid blue when it's returned to shop, and maybe we add some like swirls of energy and motion? ... let's have it glow yellow when it's fast forwardable. But when clicking it, let's have the gem almost gray out, so we know it's not interactable until the return to shop moment happens." },
+      { kind: 'code', ref: 'packages/ui/src/EndTurnButton.tsx (look, live, locked); packages/ui/src/gemFeel/gemDraw.ts GEM_LOOKS; packages/ui/src/SummaryGem.tsx GemAura; packages/ui/src/styles.css .gemlight, .etb-arrows, .etb-wisp' },
+      { kind: 'owner-chat', ref: 'Michael, gem buttons thread 2027-01-02, on the page that shows these looks on the new gems', quote: "I'm looking at everything in the artifact and it all looks perfect. Can we build this into the game?" },
+      { kind: 'owner-chat', ref: 'Michael, gem buttons thread 2027-01-02', quote: 'The only thing I see that can be improved is the back to shop glow is behind the gem socket. I think it would look better if it was in front.' },
+    ],
+    currentBehaviour: 'Since 2027-01-02. Before, the gem was the same cracked blue while locked and when End Combat was ready. Grey on the End Turn press itself is our reading of the same ask. The frame cost on a real graphics card has not been measured.',
+    example: 'The fight starts and the gem is yellow. You press it: it greys while the fight races and your hero swings. The hit ends and the gem turns bright blue with light circling it: press it to go back to the Shop.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/skipDiamond.test.tsx', 'packages/ui/src/loopStaticPaint.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-GEM-TACTILE-01',
+    title: 'The Freeze gem and the End Turn gem are solid: they slide out of the socket under the pointer and a press drives them in',
+    statement:
+      'The Freeze diamond and the End Turn diamond each hold a gem that is its own piece in an empty bronze socket. Under the pointer the gem slides up out of the socket; '
+      + 'a press drives it down below the rim, where it lands with a glass knock, a small jolt of the bronze and a little dust, and it stays down while it is held. A gem that is '
+      + 'switched off or cannot be pressed sits sunk with its light out: the Freeze gem while the Shop is frozen, the End Turn gem while it is locked. The gem keeps the same '
+      + 'sharp outline at every height. Both gems use the same numbers, locked by the owner. The press still acts on the click, and a press from a key, a clock or a '
+      + 'watched player moves the gem too. A viewer cannot push it, and it does not move for a press the game refuses. Touch has no hover; reduced motion changes only the light. Nothing runs while a gem is at rest except the lit fight looks (R-GEM-STATES-01).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: 'when you hover the gem, the gem itself sort of slides out of its socket a little bit, and when you press it, it really like sinks in and like presses like in a very tactile experience.' },
+      { kind: 'owner-chat', ref: 'Michael, gem buttons thread 2027-01-02, sending the locked numbers', quote: 'these are amazing' },
+      { kind: 'code', ref: 'packages/ui/src/gemFeel/ (gemSpring.ts the motion and the locked numbers, gemDraw.ts the drawing, useGemFeel.ts the wiring); EndTurnButton.tsx; FreezeButton.tsx; sfx.ts gemHover / gemPress / gemRelease' },
+    ],
+    currentBehaviour: 'Since 2027-01-02. Before, the gem was painted into the bronze: hovering lit it, and a press swapped it for a cracked one. The frame cost on a real graphics card has not been measured.',
+    example: 'You point at Freeze and the gem slides up a little. You press: it knocks against the floor of its socket, then sits sunk with its light out while the Shop is frozen. Press again and it comes back up, lit.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/gemFeel/gemSpring.test.ts', 'packages/ui/src/skipDiamond.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
     id: 'R-CURSOR-URL-01',
     title: 'A cursor image written into a shared cursor setting at runtime is an absolute URL, so it loads in the shipped game',
     statement:
@@ -24688,67 +24749,6 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Crossing the open seat\x27s own overhang to its card is ours (the runes on the card must stay reachable), not a separate owner ruling.',
     example: 'Ann moves the pointer from the End Turn gem across the navy end of Soren\x27s slice: nothing opens. She reaches his Health number: his card opens.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailDockedClickThrough.test.ts', 'packages/ui/src/lobbyRailDockedModes.test.tsx'], lastVerifiedAt: '2026-12-31' },
-  },
-  {
-    id: 'R-STRIKE-NOSKIP-01',
-    title: 'The blow between the two players at the end of a fight can never be skipped, whoever wins',
-    statement:
-      'When a fight has a winner, the winner\x27s hero strikes the loser, and that animation always plays from start to end: '
-      + 'the player can skip or speed up the minions\x27 fight, never this. Until it has finished, End Combat and the fight Summary (which would '
-      + 'cover it) are not offered, and the moment they become available is the same on a win and on a loss, with or without Skip Combat. '
-      + 'With no blow to show (a draw, or a fight reopened after its damage had already landed) they are offered as soon as the fight has played.',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: 'depending on if you win or lose, you can skip combat at different points in time. We want to make it so no matter what happens, you cannot skip the player dealing damage to the other player animation.' },
-      { kind: 'code', ref: 'packages/ui/src/endCombatGate.ts endCombatReady; packages/ui/src/Recruit.tsx ShopControls (EndTurnButton combatReady, SummaryGem ready)' },
-    ],
-    currentBehaviour:
-      'PARTIAL since 2027-01-02. Before, a loss waited for the strike and a win did not, so a win could be left before your hero had swung, and the Summary '
-      + 'opened over the strike on both. One exit still cuts a strike: in Versus, when the table\x27s clock opens the next shop while the '
-      + 'strike is playing, everyone leaves together (owner 2026-10-14). That is the server\x27s clock, not a press, and has not been ruled on here.',
-    example: 'You win round 5 and press Skip Combat: the minions race to the end, your hero swings and the damage lands on your opponent, and only then does the diamond offer End Combat.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/endCombatGate.test.ts'], lastVerifiedAt: '2027-01-02' },
-  },
-  {
-    id: 'R-GEM-STATES-01',
-    title: 'The combat diamond shows what a press does: yellow fast forwards, grey does nothing, vivid blue goes back to the Shop',
-    statement:
-      'The End Turn diamond always shows whether it can be pressed. Raised and lit, it can be pressed; sunk and dark, it cannot. It is yellow and glowing, with two arrows of light running across it, while the fight can be fast forwarded. Whenever it is spent and a press would do '
-      + 'nothing (Skip has been pressed, the hero strike is playing, the turn is ending, or a Versus player has already pressed it) it is grey, still and sunk in its socket. The moment '
-      + 'End Combat opens it rises back out in vivid blue, with a blue glow, wisps of light turning round it and motes rising, all of it in front of the bronze and under the gem. While the gem is locked its hover label never offers the next press. The looks never mix. A Versus player who is ready sees it green. '
-      + 'Every loop moves only opacity or transform and runs only while the gem is blue; with reduced motion the blue glow stays and nothing moves.',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: "can we have it glow like the vivid blue when it's returned to shop, and maybe we add some like swirls of energy and motion? ... let's have it glow yellow when it's fast forwardable. But when clicking it, let's have the gem almost gray out, so we know it's not interactable until the return to shop moment happens." },
-      { kind: 'code', ref: 'packages/ui/src/EndTurnButton.tsx (look, live, locked); packages/ui/src/gemFeel/gemDraw.ts GEM_LOOKS; packages/ui/src/SummaryGem.tsx GemAura; packages/ui/src/styles.css .gemlight, .etb-arrows, .etb-wisp' },
-      { kind: 'owner-chat', ref: 'Michael, gem buttons thread 2027-01-02, on the page that shows these looks on the new gems', quote: "I'm looking at everything in the artifact and it all looks perfect. Can we build this into the game?" },
-      { kind: 'owner-chat', ref: 'Michael, gem buttons thread 2027-01-02', quote: 'The only thing I see that can be improved is the back to shop glow is behind the gem socket. I think it would look better if it was in front.' },
-    ],
-    currentBehaviour: 'Since 2027-01-02. Before, the gem was the same cracked blue while locked and when End Combat was ready. Grey on the End Turn press itself is our reading of the same ask. The frame cost on a real graphics card has not been measured.',
-    example: 'The fight starts and the gem is yellow. You press it: it greys while the fight races and your hero swings. The hit ends and the gem turns bright blue with light circling it: press it to go back to the Shop.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/skipDiamond.test.tsx', 'packages/ui/src/loopStaticPaint.test.tsx'], lastVerifiedAt: '2027-01-02' },
-  },
-  {
-    id: 'R-GEM-TACTILE-01',
-    title: 'The Freeze gem and the End Turn gem are solid: they slide out of the socket under the pointer and a press drives them in',
-    statement:
-      'The Freeze diamond and the End Turn diamond each hold a gem that is its own piece in an empty bronze socket. Under the pointer the gem slides up out of the socket; '
-      + 'a press drives it down below the rim, where it lands with a glass knock, a small jolt of the bronze and a little dust, and it stays down while it is held. A gem that is '
-      + 'switched off or cannot be pressed sits sunk with its light out: the Freeze gem while the Shop is frozen, the End Turn gem while it is locked. The gem keeps the same '
-      + 'sharp outline at every height. Both gems use the same numbers, locked by the owner. The press still acts on the click, and a press from a key, a clock or a '
-      + 'watched player moves the gem too. A viewer cannot push it, and it does not move for a press the game refuses. Touch has no hover; reduced motion changes only the light. Nothing runs while a gem is at rest except the lit fight looks (R-GEM-STATES-01).',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: 'when you hover the gem, the gem itself sort of slides out of its socket a little bit, and when you press it, it really like sinks in and like presses like in a very tactile experience.' },
-      { kind: 'owner-chat', ref: 'Michael, gem buttons thread 2027-01-02, sending the locked numbers', quote: 'these are amazing' },
-      { kind: 'code', ref: 'packages/ui/src/gemFeel/ (gemSpring.ts the motion and the locked numbers, gemDraw.ts the drawing, useGemFeel.ts the wiring); EndTurnButton.tsx; FreezeButton.tsx; sfx.ts gemHover / gemPress / gemRelease' },
-    ],
-    currentBehaviour: 'Since 2027-01-02. Before, the gem was painted into the bronze: hovering lit it, and a press swapped it for a cracked one. The frame cost on a real graphics card has not been measured.',
-    example: 'You point at Freeze and the gem slides up a little. You press: it knocks against the floor of its socket, then sits sunk with its light out while the Shop is frozen. Press again and it comes back up, lit.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/gemFeel/gemSpring.test.ts', 'packages/ui/src/skipDiamond.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-PERF-OWN-VAR-01',

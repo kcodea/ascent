@@ -81,6 +81,13 @@ export interface DiscoverEntranceConfig {
   sfxTinyFadeMs: number;
   /** How much higher each next swoosh is. */
   sfxTinyStep: number;
+  /** The one gentle whoosh as the options come back from Peek, instead of everything above. */
+  sfxBackClip: string;
+  sfxBackGain: number;
+  sfxBackOffsetMs: number;
+  sfxBackStartMs: number;
+  sfxBackLenMs: number;
+  sfxBackFadeMs: number;
   /** The sparkle once the set is in: once per opening, at the LAST card's arrival. */
   sfxSparkleClip: string;
   sfxSparkleGain: number;
@@ -116,8 +123,10 @@ export const SPARKLE_WHOOSH_CLIP = 'fx/djartmusic-christmas-sparkle-whoosh-1-275
 /** The soft swish from the FX workbench imports. */
 export const SOFT_SWISH_CLIP = 'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-357164-3';
 
-/** The same swish, sped up and cut to a quarter of a second (Kevin 2027-01-02: "just add tiny swooshes for the 3 options"). */
+/** The same swish, short and with its top taken off (Kevin 2027-01-02: "just add tiny swooshes for the 3 options", then "softer/muffled more"). */
 export const TINY_SWOOSH_CLIP = 'fx/tiny-swoosh';
+/** The same swish, slow and muffled, fullest as the lights land ("a gentle woosh on unpeeking"). */
+export const PEEK_RETURN_CLIP = 'fx/peek-return-whoosh';
 
 /**
  * Shipped values (R-DISCOVER-ENTER-01), as Kevin approved them on the concept page. With three options the first light leaves
@@ -158,12 +167,18 @@ export const DCE_DEFAULTS: DiscoverEntranceConfig = {
   sfxArriveEach: 1,
   sfxArriveGapMs: 60,
   sfxTinyClip: TINY_SWOOSH_CLIP,
-  sfxTinyGain: 1.4,
+  sfxTinyGain: 0.9,
   sfxTinyOffsetMs: 75,
   sfxTinyStartMs: 0,
   sfxTinyLenMs: 0,
   sfxTinyFadeMs: 0,
   sfxTinyStep: 0.07,
+  sfxBackClip: PEEK_RETURN_CLIP,
+  sfxBackGain: 0.9,
+  sfxBackOffsetMs: 0,
+  sfxBackStartMs: 0,
+  sfxBackLenMs: 0,
+  sfxBackFadeMs: 0,
   sfxSparkleClip: SPARKLE_WHOOSH_CLIP,
   sfxSparkleGain: 0.4,
   sfxSparkleOffsetMs: 0,
@@ -184,7 +199,7 @@ export const DCE_DEFAULTS: DiscoverEntranceConfig = {
 
 type NumKey = { [K in keyof DiscoverEntranceConfig]: DiscoverEntranceConfig[K] extends number ? K : never }[keyof DiscoverEntranceConfig];
 type StrKey = { [K in keyof DiscoverEntranceConfig]: DiscoverEntranceConfig[K] extends string ? K : never }[keyof DiscoverEntranceConfig];
-const STR_KEYS: readonly StrKey[] = ['sfxOpenClip', 'sfxWhooshClip', 'sfxTinyClip', 'sfxArriveClip', 'sfxSparkleClip'];
+const STR_KEYS: readonly StrKey[] = ['sfxOpenClip', 'sfxWhooshClip', 'sfxTinyClip', 'sfxBackClip', 'sfxArriveClip', 'sfxSparkleClip'];
 const isStrKey = (k: string): k is StrKey => (STR_KEYS as readonly string[]).includes(k);
 
 export const DCE_RANGES: Record<NumKey, [number, number, number]> = {
@@ -222,6 +237,11 @@ export const DCE_RANGES: Record<NumKey, [number, number, number]> = {
   sfxTinyLenMs: [0, 4000, 10],
   sfxTinyFadeMs: [0, 1000, 10],
   sfxTinyStep: [0, 0.3, 0.01],
+  sfxBackGain: [0, 2, 0.01],
+  sfxBackOffsetMs: [-300, 600, 5],
+  sfxBackStartMs: [0, 4000, 10],
+  sfxBackLenMs: [0, 4000, 10],
+  sfxBackFadeMs: [0, 1000, 10],
   sfxSparkleGain: [0, 2, 0.01],
   sfxSparkleOffsetMs: [-300, 600, 5],
   sfxSparkleStartMs: [0, 4000, 10],
@@ -378,12 +398,12 @@ export const titleKeyframes = (): Keyframe[] => [
 
 // ─── sound cues ───────────────────────────────────────────────────────────────────────────────────────────────
 
-export type EntranceCue = 'open' | 'whoosh' | 'tiny' | 'arrive' | 'sparkle';
-export const ENTRANCE_CUES: readonly EntranceCue[] = ['open', 'whoosh', 'tiny', 'arrive', 'sparkle'];
+export type EntranceCue = 'open' | 'whoosh' | 'tiny' | 'arrive' | 'sparkle' | 'back';
+export const ENTRANCE_CUES: readonly EntranceCue[] = ['open', 'whoosh', 'tiny', 'arrive', 'sparkle', 'back'];
 
 /** The mixer category each cue plays through (its own desk fader; `open` keeps the existing Discover fader). */
 export const CUE_CATEGORY: Record<EntranceCue, string> = {
-  open: 'discover', whoosh: 'discoverWhoosh', tiny: 'discoverWhoosh', arrive: 'discoverArrive', sparkle: 'discoverSparkle',
+  open: 'discover', whoosh: 'discoverWhoosh', tiny: 'discoverWhoosh', back: 'discoverWhoosh', arrive: 'discoverArrive', sparkle: 'discoverSparkle',
 };
 
 export interface CueSetting {
@@ -403,6 +423,7 @@ export function cueSetting(c: DiscoverEntranceConfig, cue: EntranceCue): CueSett
     case 'open': return { clip: c.sfxOpenClip, gain: c.sfxOpenGain, offsetMs: c.sfxOpenOffsetMs, startMs: c.sfxOpenStartMs, lenMs: c.sfxOpenLenMs, tail: tail(c.sfxOpenFadeMs) };
     case 'whoosh': return { clip: c.sfxWhooshClip, gain: c.sfxWhooshGain, offsetMs: c.sfxWhooshOffsetMs, startMs: c.sfxWhooshStartMs, lenMs: c.sfxWhooshLenMs, tail: tail(c.sfxWhooshFadeMs) };
     case 'tiny': return { clip: c.sfxTinyClip, gain: c.sfxTinyGain, offsetMs: c.sfxTinyOffsetMs, startMs: c.sfxTinyStartMs, lenMs: c.sfxTinyLenMs, tail: tail(c.sfxTinyFadeMs) };
+    case 'back': return { clip: c.sfxBackClip, gain: c.sfxBackGain, offsetMs: c.sfxBackOffsetMs, startMs: c.sfxBackStartMs, lenMs: c.sfxBackLenMs, tail: tail(c.sfxBackFadeMs) };
     case 'arrive': return { clip: c.sfxArriveClip, gain: c.sfxArriveGain, offsetMs: c.sfxArriveOffsetMs, startMs: c.sfxArriveStartMs, lenMs: c.sfxArriveLenMs, tail: tail(c.sfxArriveFadeMs) };
     case 'sparkle': return { clip: c.sfxSparkleClip, gain: c.sfxSparkleGain, offsetMs: c.sfxSparkleOffsetMs, startMs: c.sfxSparkleStartMs, lenMs: c.sfxSparkleLenMs, tail: tail(c.sfxSparkleFadeMs) };
   }
@@ -446,6 +467,11 @@ const SPECS: Record<NumKey, [string, TunerUnit | undefined, string, string]> = {
   sfxTinyLenMs: ['tiny: clip length', 'ms', 'Play only this long (0 = to the end).', 'Sound: tiny'],
   sfxTinyFadeMs: ['tiny: fade-out', 'ms', 'Fade over the last N ms.', 'Sound: tiny'],
   sfxTinyStep: ['tiny: step up', undefined, 'How much higher each next swoosh is.', 'Sound: tiny'],
+  sfxBackGain: ['back: gain', undefined, 'Volume of the whoosh as the options come back from Peek.', 'Sound: back from Peek'],
+  sfxBackOffsetMs: ['back: offset', 'ms', 'Shift it from the Discover coming back.', 'Sound: back from Peek'],
+  sfxBackStartMs: ['back: clip start', 'ms', 'Start this far into the clip.', 'Sound: back from Peek'],
+  sfxBackLenMs: ['back: clip length', 'ms', 'Play only this long (0 = to the end).', 'Sound: back from Peek'],
+  sfxBackFadeMs: ['back: fade-out', 'ms', 'Fade over the last N ms.', 'Sound: back from Peek'],
   sfxSparkleGain: ['sparkle: gain', undefined, 'Volume of the sparkle once the set is in (the last card arriving).', 'Sound: sparkle'],
   sfxSparkleOffsetMs: ['sparkle: offset', 'ms', "Shift the sparkle from the last card's arrival.", 'Sound: sparkle'],
   sfxSparkleStartMs: ['sparkle: clip start', 'ms', 'Start this far into the clip (the default skips the whoosh and plays the glitter).', 'Sound: sparkle'],
@@ -467,6 +493,7 @@ const SELECT_BEFORE: Partial<Record<NumKey, [StrKey, string, string]>> = {
   sfxWhooshGain: ['sfxWhooshClip', 'whoosh: clip', 'Which clip this cue plays. (none) = silent.'],
   sfxTinyGain: ['sfxTinyClip', 'tiny: clip', 'Which clip this cue plays. (none) = silent.'],
   sfxArriveGain: ['sfxArriveClip', 'arrive: clip', 'Which clip this cue plays. (none) = silent.'],
+  sfxBackGain: ['sfxBackClip', 'back: clip', 'Which clip this cue plays. (none) = silent.'],
   sfxSparkleGain: ['sfxSparkleClip', 'sparkle: clip', 'Which clip this cue plays. (none) = silent.'],
 };
 

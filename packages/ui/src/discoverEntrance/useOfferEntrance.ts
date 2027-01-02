@@ -9,7 +9,7 @@ import { prefersReducedMotion, runEntrance, type EntranceHandle } from './entran
  *  · An offer OPENS (a new `occasion`): the full entrance. Each Discover of a chain (Disco Dan's T6 → T4 → T2, a
  *    golden's queued pair, Prismatic Pick's follow-up) is its own occasion, so each plays its own entrance.
  *  · RESTORED from Minimize ("Return to Discover"): the overlay remounts with an occasion it has already shown, so
- *    the lights bring the options in again, quicker, softer and with no sound (R-DISCOVER-ENTER-01; until 2027-01-02
+ *    the lights bring the options in again, quicker, softer and with one gentle whoosh (R-DISCOVER-ENTER-01; until 2027-01-02
  *    they were simply there, which read as a pop).
  *  · Any re-render: nothing. The occasion is remembered below, not in the component.
  * The overlays only ever mount once the combat wipe (and a pending shop death) has let go (`discoverHeld`), so the
@@ -78,7 +78,7 @@ export function useOfferEntrance(
     const key = occasion;
     const opening = isOpening(key);
     const h = runEntrance(root, {
-      speed: (optsRef.current.speed ?? 1) * (opening ? 1 : RETURN_SPEED), silent: !opening, lights: optsRef.current.lights, from: fromOf(key, opening), openCue: optsRef.current.openCue, reduced: prefersReducedMotion(),
+      speed: (optsRef.current.speed ?? 1) * (opening ? 1 : RETURN_SPEED), back: !opening, lights: optsRef.current.lights, from: fromOf(key, opening), openCue: optsRef.current.openCue, reduced: prefersReducedMotion(),
       onDone: () => { if (key !== null) remember(key, { done: true, tornAt: 0 }); },
     });
     if (key !== null && opening) remember(key, { done: false, tornAt: Number.POSITIVE_INFINITY });

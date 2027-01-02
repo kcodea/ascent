@@ -24815,12 +24815,13 @@ export const FOUNDATION_RULES: GameRule[] = [
       'When a Discover, a hero offer or a Choose One opens, one light for each option leaves the thing that gave it: the minion just played, the place a spell was let go of, the button that was pressed, or the option taken just before. '
       + 'Each light arcs to its option\'s place and opens into it from the middle outward, the nearest first, and the option can be picked from that moment. It comes in hot, cools to its own colours and comes to rest with no bounce. The title lights up from its middle. '
       + 'When nothing on the screen can be seen to have given it (the start of a turn, a rune, a Discover that waited in line), the lights leave the title instead: a source is never guessed. '
-      + 'Return to Discover brings the options in the same way, quicker, softer and with no sound. The Discover keeps its sounds, and each light adds one tiny swoosh. The title stands clear of the options\' Tier gems, and the options have clear space between them.',
+      + 'Return to Discover brings the options in the same way, quicker, in softer light, with one gentle whoosh and no other sound. The Discover keeps its sounds, and each light adds one tiny, muffled swoosh. The title stands clear of the options\' Tier gems, and the options have clear space between them.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on concept D, Lights from the source', quote: 'The lights from the source looks good' },
       { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on the sound', quote: 'Use today\u2019s sound and just add tiny swooshes for the 3 options' },
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on hearing it in the game clip', quote: 'the swooshes can get softer/muffled more, and there should be a gentle woosh on unpeeking where they come back up' },
       { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on the title and the space round the options', quote: 'You can move the discover text up a bit more and give a bit more horizontal padding too' },
       { kind: 'code', ref: 'packages/ui/src/discoverEntrance/ (entrance.ts, lights.ts, lightSource.ts, discoverEntranceConfig.ts, discoverEntrance.css); packages/ui/src/moveFx/discoverLook.ts' },
     ],

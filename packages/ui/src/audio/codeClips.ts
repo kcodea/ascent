@@ -51,6 +51,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/metal-woosh',
   'fx/multicast-shimmer',
   'fx/pa-hit',
+  'fx/peek-return-whoosh',
   'fx/quest-arrive',
   'fx/quest-shimmer',
   'fx/reaping-wind',

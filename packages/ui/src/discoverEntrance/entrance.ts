@@ -47,8 +47,8 @@ export interface EntranceOptions {
   from?: LightSource | null;
   /** False: no lights (something else already reaches the options). They still open from their middles. */
   lights?: boolean;
-  /** The offer coming back from Peek: the same motion in a softer light, with no sound (it was heard when the offer opened). */
-  silent?: boolean;
+  /** The offer coming back from Peek: the same motion in a softer light, with one gentle whoosh in place of the opening's sounds. */
+  back?: boolean;
   /** Override the config (tests). Defaults to the live tuner values. */
   config?: DiscoverEntranceConfig;
   /** Called once when the play is over (finished, skipped or cancelled). */
@@ -118,7 +118,7 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
   const played = new Set<string>();
   const cue = (name: EntranceCue, slot: number, rate = 1): void => {
     const key = `${name}:${slot}`;
-    if (opts.silent || played.has(key)) return;
+    if (!!opts.back !== (name === 'back') || played.has(key)) return;
     played.add(key);
     if (LOG_CUES) cueLog.push({ cue: name, slot });
     const s = cueSetting(c, name);
@@ -137,6 +137,8 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
 
   // THE OPEN CUE: the overlay's own sound, at the (padded) open. Reduced motion keeps it: it is information.
   if (opts.openCue !== false) at(Math.max(0, t.openAt + Math.round(cueSetting(c, 'open').offsetMs * k)), () => cue('open', -1));
+
+  if (opts.back) at(Math.max(0, t.openAt + Math.round(cueSetting(c, 'back').offsetMs * k)), () => cue('back', -1));
 
   if (reduced) {
     for (const el of slots) {
@@ -199,7 +201,7 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
   const light = (lagMs: number): void => {
     if (reduced || opts.lights === false || !(c.lights > 0) || !from || !fxOk()) return;
     const to = order.flatMap((i, rank) => { const r = rects[i]; return r ? [{ x: r.cx, y: r.cy, w: r.w, h: r.h, at: t.cards[rank]!.startAt - lagMs }] : []; });
-    fx.push(...playLights(from, to, { speed: 1 / k, strength: c.lights * (opts.silent ? 0.55 : 1), flyMs: c.flyMs }));
+    fx.push(...playLights(from, to, { speed: 1 / k, strength: c.lights * (opts.back ? 0.55 : 1), flyMs: c.flyMs }));
   };
 
   const settle = (): void => {

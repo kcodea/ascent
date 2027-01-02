@@ -277,11 +277,6 @@ export function resetAnnouncerTunerConfig(): void {
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
 }
 
-/** Re-read storage — for tests that seed localStorage before "loading". */
-export function reloadAnnouncerTunerConfigForTest(): void {
-  cfg = load();
-}
-
 /** The tuned gain multiplier for an event's line (1 = as recorded; the panel stores percent). */
 export function announcerEventVolume(event: AnnouncerEvent, c: AnnouncerTunerConfig = cfg): number {
   return (c[`${event}Vol`] ?? 100) / 100;

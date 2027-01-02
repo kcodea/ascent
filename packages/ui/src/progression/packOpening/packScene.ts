@@ -369,7 +369,6 @@ class PackSceneImpl implements PackScene {
   private teaseGlowOut = 0;
   // the top card's back crossfade
   private readonly xf = { active: false, t: 0 };
-  private glowFade = 1;
   /** The sealed pack's aura: its tier (packGlow.ts) and its fade (1 until the sleeve drops, then to 0). */
   private readonly packTier: GlowTier;
   private packGlowFade = 1;
@@ -1203,14 +1202,12 @@ class PackSceneImpl implements PackScene {
       flash.alpha = 0; flash.visible = true;
       this.xf.active = true;
       this.xf.t = 0;
-      this.glowFade = 0;
       ribbon.alpha = 0;
       this.wake();
     } else {
       card.texture = target;
       fade.visible = false; flash.visible = false;
       this.xf.active = false;
-      this.glowFade = 1;
       ribbon.alpha = 1;
     }
   }
@@ -1789,7 +1786,6 @@ class PackSceneImpl implements PackScene {
       const p = Math.min(1, xf.t / XFADE);
       v.fade.alpha = p;
       v.flash.alpha = Math.sin(Math.PI * p) * 0.55;
-      this.glowFade = p;
       v.ribbon.alpha = p;
       if (p >= 1) {
         xf.active = false;

@@ -93,24 +93,6 @@ export const LOBBY_PANEL_RANGES: Record<LobbyPanelKey, [number, number, number]>
   guideUnitSimple: [0.25, 1, 0.01],
 };
 
-export const LOBBY_PANEL_DESC: Record<LobbyPanelKey, string> = {
-  scale: 'Size of the whole rail — multiplies every other measurement.',
-  width: 'Rail width in design px.',
-  right: 'Gap from the stage’s right edge.',
-  top: 'Top edge, as a % of stage height.',
-  height: 'MAX rail height, as a % of stage height — the rail sizes to its rows and scrolls past this.',
-  offsetX: 'Shift the whole panel horizontally. Positive = right.',
-  offsetY: 'Shift the whole panel vertically. Positive = down.',
-  rowScale: 'Seat-row box: padding and portrait size.',
-  fontScale: 'Seat-row text: name, health and damage.',
-  foeScale: 'The Next Foe card — portrait and text.',
-  growRight: 'Rail width: grows the rail to the RIGHT (left edge fixed), clamped short of the window edge.',
-  guideWidth: 'Full guides view: rail width as a multiple of the normal rail width (grows left).',
-  guideText: 'Guides view: title, tagline and body text size.',
-  guideUnit: 'Full guides view: Core / Enablers portrait size, as a fraction of a board minion.',
-  guideUnitSimple: 'Simple guides view: the CAP on portrait size (fraction of a board minion); they shrink below it to fit 3 across.',
-};
-
 const KEY = 'ascent.lobbyPanel';
 
 let cfg: LobbyPanelConfig = (() => {

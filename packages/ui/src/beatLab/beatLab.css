@@ -32,7 +32,6 @@
   border-bottom: 1px solid rgba(120, 140, 200, 0.25);
 }
 .bl-title { font-weight: 700; font-size: 1.17em; color: #fff; }
-.bl-mode { color: #8a93a8; font-style: italic; }
 .bl-meta { margin-left: auto; color: #9aa3ba; }
 .bl-close {
   background: transparent;
@@ -110,9 +109,6 @@
 .bl-lib-filters { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid rgba(120,140,200,0.15); flex-wrap: wrap; }
 .bl-search { flex: 1; min-width: 120px; background: rgba(20,24,34,0.8); border: 1px solid rgba(150,160,200,0.3); color: #e6ebf6; border-radius: 6px; padding: 3px 8px; font: inherit; }
 .bl-lib-list { flex: 1; overflow: auto; padding: 6px; }
-.bl-lib-row { display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 6px; cursor: pointer; }
-.bl-lib-row:hover { background: rgba(60,70,100,0.3); }
-.bl-lib-row.bl-selected { background: rgba(120,150,220,0.35); }
 .bl-lib-right { flex: 1; display: flex; flex-direction: column; overflow: auto; min-height: 0; }
 .bl-insp-head { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-bottom: 1px solid rgba(120,140,200,0.15); }
 .bl-insp-head code { color: #cbd3e6; }

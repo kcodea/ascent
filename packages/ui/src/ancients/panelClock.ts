@@ -139,19 +139,6 @@ export function panelFigureMaskY(g: PanelGeo, fit: PanelFigureFit, size = 1): nu
   return g.vh / 2 + (fit.top / 100 - 0.5) * g.figS * r.s + r.ty + PANEL_MASK_Y * h;
 }
 
-/** No clip at all, as a four-point polygon in a panel's box (so it can animate to `cardPolygon`): a figure stands in
- *  front of the strips' edges until the reveal crops it to its card. */
-export function openPolygon(g: PanelGeo): string {
-  const far = g.vw * 2;
-  return `polygon(${px(-far)} ${px(-g.vh)}, ${px(g.boxW + far)} ${px(-g.vh)}, ${px(g.boxW + far)} ${px(2 * g.vh)}, ${px(-far)} ${px(2 * g.vh)})`;
-}
-
-/** A card's art square, `w` wide from `top` to `bottom`, centred in the panel's box (the box itself is moved onto it). */
-export function cardPolygon(g: PanelGeo, w: number, top: number, bottom: number): string {
-  const l = g.boxW / 2 - w / 2, r = g.boxW / 2 + w / 2;
-  return `polygon(${px(l)} ${px(top)}, ${px(r)} ${px(top)}, ${px(r)} ${px(bottom)}, ${px(l)} ${px(bottom)})`;
-}
-
 /** Stage x of the seam between panels `b - 1` and `b` (1..n-1) at stage height `y`. */
 export function seamX(g: PanelGeo, b: number, y: number): number {
   return b * g.stripW + g.slant * (1 - 2 * y / g.vh);

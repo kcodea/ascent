@@ -59,8 +59,6 @@ import { useBottomLeftAnchor } from './bottomLeft';
 import '../friends.css';
 import './friendsDock.css';
 
-type GameState = ReturnType<typeof useGame.getState>;
-
 /** Every friend for the dock's list: online, then in a game, then offline (each by name). */
 export function dockFriends(list: readonly Friend[] | null | undefined): Friend[] {
   return list ? sortFriends(list) : [];

@@ -220,8 +220,6 @@ export const heroSonicStore = store;
 export const getHeroSonicConfig = store.get;
 export const clampHeroSonicValue = store.clamp;
 export const sanitizeHeroSonicConfig = store.sanitize;
-export const setHeroSonicValue = store.set;
-export const resetHeroSonicConfig = store.reset;
 export const heroSonicConfigJson = store.json;
 /** The tuners' preview speed hook (Recruit + the Collection read one per style). Always 1: the Rare tuners have none. */
 export function heroSonicPreviewSpeed(): number { return 1; }

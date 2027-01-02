@@ -23,11 +23,6 @@ import { perfLogActive, perfLogView, uploadPerfNow, setPerfBenchInfo } from './p
 export const BENCH_ROUNDS = 4;
 const sleep = (ms: number): Promise<void> => new Promise((r) => window.setTimeout(r, ms));
 
-/** True when this load asked for the bench. */
-export function benchRequested(): boolean {
-  try { return new URLSearchParams(window.location.search).get('phonebench') === '1'; } catch { return false; }
-}
-
 function visible(sel: string): HTMLElement | null {
   return Array.from(document.querySelectorAll<HTMLElement>(sel)).find((e) => e.getClientRects().length > 0) ?? null;
 }

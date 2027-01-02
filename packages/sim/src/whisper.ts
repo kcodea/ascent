@@ -24,23 +24,11 @@ import { procRuneId, recordBounceFx, type BoardCard, type RunState } from './sta
  * Every copy is its own grant: two Galas on the board give two Tomes; a Gilded granter's copy is worth double.
  */
 
-/** The Whisper card id(s) a card grants (its `grantWhisper` markers), in printed order. */
-export function whisperGrantsOf(card: BoardCard): string[] {
-  return instanceEffects(card)
-    .filter((e) => e.do === 'grantWhisper' && typeof e.params?.cardId === 'string')
-    .map((e) => e.params!.cardId as string);
-}
-
 /** May this Whisper be cast on `target`? Every Whisper aims at any friendly minion except RIPPLE (Falx, 2026-10-14),
  *  which needs a minion with a Shout (the Resonance precedent: a Shout-less target refuses the cast, kept in hand). */
 export function whisperTargetLegal(def: CardDef, target: BoardCard): boolean {
   if (!def.effects.some((e) => e.do === 'whisperReplayShout')) return true;
   return !!CARD_INDEX[target.cardId]?.effects.some((e) => e.on === 'onPlay');
-}
-
-/** Is this card definition a Whisper granter? (A def-level read for text and pickers.) */
-export function defGrantsWhisper(def: CardDef | undefined): boolean {
-  return !!def?.effects.some((e) => e.do === 'grantWhisper');
 }
 
 /** One granter's Whisper(s) into hand: one copy per marker, at the granter's multiplier (Gilded = double). */

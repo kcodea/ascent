@@ -50,8 +50,6 @@ export const collectionCategories = (): CosmeticCategory[] => [
   ...COSMETIC_CATEGORIES.filter((c) => isCategoryLive(c) && RAIL_LAST.has(c)),
   ...COSMETIC_CATEGORIES.filter((c) => !isCategoryLive(c) && !HIDDEN_WHEN_OFF.has(c)),
 ];
-/** The rail order at load (the bundled flags only). Prefer `collectionCategories()`. */
-export const COLLECTION_CATEGORIES: readonly CosmeticCategory[] = collectionCategories();
 
 export const categoryLive = (c: CosmeticCategory): boolean => isCategoryLive(c);
 

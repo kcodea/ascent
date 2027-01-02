@@ -665,7 +665,7 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  * Serialisable plain data throughout, so saves / snapshots / replays can carry it cheaply later (not in the MVP).
  */
 import { inRunTribes, makeRng, type CardDef, type EffectDef, type Keyword, type QuestCombatMods, type RiseTint, type Tribe } from '@game/core';
-import { CARD_INDEX, EPIC_RUNES } from '@game/content';
+import { CARD_INDEX, EPIC_RUNES, forkedCardId } from '@game/content';
 import { handCap, HERO_FX_ANCHOR, spellPowerBy, mixSeed, type DiscoverAncientTag, type BoardCard, type Commission, type CommissionKind, type RunState, type ShopCard, type SotBeatFx } from './state';
 import { pushSotBeat, recordSotBeat } from './sotBeat';
 import { STARFORM_ID } from './starform';
@@ -691,7 +691,7 @@ import { GIFT_IDS } from '@game/content'; // ancient pass 2: Gambler × Time's G
 import { applyShopRefreshed } from './recruit'; // ancient pass 2: Gorr × Time's End-of-Turn refresh
 import { endOfTurnRepeats } from './recruit'; // the End-of-Turn readouts fold Chronos' repeats (R-ANCFIX-08)
 import { elevateShop, rollCiaEnchants, rollShop, takeFromPool } from './shop'; // ancient pass 2: Gorr × Time's End-of-Turn refresh; Rossler × Genesis' copy
-import { poolOf, randomTierCeiling } from './cardPool';
+import { poolOf, randomTierCeiling, setIdOf } from './cardPool';
 import { countedGoldSpent, countedGoldSpentThisTurn } from './goldSpent';
 import { ancientGrantOriginOf } from './ancientBuffFx'; // R-FX-ANCIENT-ORIGIN-01: the combat half of the per-pairing origin
 
@@ -5528,11 +5528,6 @@ export function ancientClearanceRefresh(state: RunState, refresh: () => void): v
   try { refresh(); } finally { a.rollTribe = undefined; }
 }
 
-/** GENESIS: the type the roll in progress is narrowed to (read by `rollShopRow`), else undefined. */
-export function ancientRollTribe(state: RunState): Tribe | undefined {
-  return live(state)?.rollTribe;
-}
-
 /** A Clearance offer was just stamped at 2 Gold: mark it as a Clearance offer (Ancients runs only, so every other run's
  *  state is byte-identical). DEATH: the whole set starts at 0 Gold, "the first one you buy is free". */
 export function ancientMarkClearanceOffer(state: RunState, offer: ShopCard): void {
@@ -7701,7 +7696,7 @@ function batch6OnPick(state: RunState, a: AncientsState): void {
   const mf = effectOf(state, 'goldPouchValue');
   if (mf) state.goldPouchValue = Math.max(state.goldPouchValue ?? 1, mf.value);
   const qw = effectOf(state, 'pickGetCard');
-  const qwDef = qw ? CARD_INDEX[qw.cardId] : undefined;
+  const qwDef = qw ? CARD_INDEX[forkedCardId(setIdOf(state), qw.cardId)] : undefined; // the run's own season's version (R-ANCQUILL-03)
   // KINDNESS × FORTUNE: `count` copies; a spell goes to hand only (a promised card: it may over-cap the hand).
   if (qwDef?.spell) conjureToHand(state, [qwDef], Math.max(1, qw?.count ?? 1), true);
   else if (qwDef) for (let i = 0; i < Math.max(1, qw?.count ?? 1); i++) grantMinionToHandOrBoard(state, qwDef, false);
@@ -8143,7 +8138,6 @@ export function ancientShopSocWardFlurry(state: RunState): boolean {
   if (hit) procAncient(state);
   return hit;
 }
-export const ancientShopSocWardFlurryLive = (state: RunState): boolean => !!effectOf(state, 'socWardFlurry');
 
 export function ancientUnitedFrontShape(state: RunState): { reps: number; all: boolean } {
   if (!live(state)) return { reps: 1, all: false };

@@ -344,7 +344,6 @@ const store = configStore<HeroComboConfig>({
 export const heroComboStore = store;
 export const getHeroComboConfig = store.get;
 export const clampHeroComboValue = store.clamp;
-export const sanitizeHeroComboConfig = store.sanitize;
 export const heroComboConfigJson = store.json;
 /** The preview speed hook (Recruit + the Collection read one per style). Always 1: the tuner has no speed buttons. */
 export function heroComboPreviewSpeed(): number { return 1; }

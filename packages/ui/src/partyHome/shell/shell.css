@@ -142,7 +142,6 @@ html[data-ph-shell] :is(.lbpage, .modepick).hop > .ph-top, html[data-ph-shell] .
 /* Every menu page under the shell paints the shell's one backdrop (PhPageChrome), a touch darker for reading. */
 .ph-pagebd { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 html[data-ph-shell] :is(.lbpage, .modepick.sb-host) { isolation: isolate; }
-.ph-pagebd .ph-veil { position: absolute; inset: 0; background: rgba(6, 12, 28, 0.45); }
 html[data-ph-shell] .lbpage.hop > .ph-pagebd, html[data-ph-shell] .modepick.hop > .ph-pagebd { animation: none !important; }
 
 /* THE COMPENDIUM under the shell: the book's layer starts below the pinned nav. */
@@ -188,13 +187,10 @@ html[data-ph-shell] :is(.ph-top, .ph, .phk-page, .ph-friends, .phk-dialog) :is(b
 .ph-frows { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(8 * var(--phu)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 /* The row's right end (Invite, In party) sits on a navy fade, never on the busy portrait. */
 .ph-friend .phk-rowright { align-self: stretch; padding-left: calc(24 * var(--phu)); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ph-navy) 92%, transparent) 30%); }
-.ph-friend.f-offline { opacity: 0.55; }
 .ph-fstatus { display: inline-flex; align-items: center; gap: calc(8 * var(--phu)); }
 .ph-fstatus > i { flex: none; width: calc(8 * var(--phu)); height: calc(8 * var(--phu)); border-radius: 50%; background: #6f7a90; }
 .ph-friend.f-online .ph-fstatus > i { background: var(--ph-teal); }
 .ph-friend.f-online .ph-fstatus { color: #d6efc6; }
-.ph-friend.f-in_game .ph-fstatus > i { background: var(--pill-gold, #f6cf5a); }
-.ph-friend.f-in_game .ph-fstatus { color: #fbe6a6; }
 .ph-fflash { font-size: var(--ph-t2); color: var(--ph-text); }
 .ph-fnote { font-size: var(--ph-t1); line-height: 1.4; color: var(--ph-muted); }
 .ph-friends .phk-empty { padding: calc(24 * var(--phu)) calc(8 * var(--phu)); }
@@ -207,7 +203,6 @@ html[data-ph-shell] body:has(.ph-bookpage) .book-ov { display: none; }
 .ph-fportrait { position: relative; flex: none; width: calc(48 * var(--phu)); height: calc(48 * var(--phu) * 135 / 128); }
 .ph-fportrait > img { position: absolute; left: 13%; top: 12%; width: 74%; height: 70%; border-radius: 50%; object-fit: cover; object-position: 50% 22%; }
 .ph-fportrait::after { content: ''; position: absolute; inset: 0; background: url('../ornaments/friend-frame.webp') center / 100% 100% no-repeat; }
-.ph-friend.f-offline .ph-fportrait > img { filter: grayscale(0.8); }
 
 /* THE NAV IS THE SAME EVERYWHERE: a page's own button / text rules can never restyle it. */
 html[data-ph-shell] .ph-top :is(.ph-navtab, .ph-iconbtn, .ph-brand) { font-family: var(--ph-font) !important; font-size: var(--ph-t2) !important; letter-spacing: 0.06em !important;
@@ -222,7 +217,6 @@ html[data-ph-shell][data-ph-compact][data-touch-ui][data-touch-small][data-page-
 html[data-ph-shell] :is(.lbpage, .modepick.sb-host) { overflow-x: hidden; }
 /* The friends drawer's outside-tap catcher (under the drawer, over the page). */
 .ph-fcatch { position: fixed; inset: 0; top: var(--ph-nav-h); z-index: 486; }
-.ph-gear { width: calc(24 * var(--phu)); height: calc(24 * var(--phu)); color: var(--pill-gold, #f6cf5a); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.8)); }
 .ph-coin.offline b { color: var(--ph-muted); }
 
 /* ── MODERN FANTASY: rounded, glossy, springy (overrides the cut shapes above) ── */
@@ -241,16 +235,10 @@ html[data-ph-shell] .ph-top :is(.ph-navtab, .ph-iconbtn, .ph-brand) { letter-spa
 .ph-friends.embedded .ph-fhead { justify-content: flex-end; }
 /* The nav's tabs never hop either: a warm glow on hover. */
 .ph-navtab:hover { transform: none; text-shadow: var(--ph-shadow), 0 0 calc(10 * var(--phu)) rgba(255, 214, 120, 0.45); }
-
-/* ROUND 5: the gear matches the cluster. */
-.ph-gear { width: calc(28 * var(--phu)); height: calc(28 * var(--phu)); }
-.ph-gear svg { width: 100%; height: 100%; }
 /* Rows with an action keep their whole frame (the action sits inside the gilded edge). */
 .ph-friend .phk-rowright { margin: calc(2 * var(--phu)) calc(2 * var(--phu)) calc(2 * var(--phu)) 0; border-radius: 0 var(--ph-r) var(--ph-r) 0; }
 
 /* ── CRITIC ROUND 6 ── */
-/* The empty slot that keeps the wallet still where the friends list is docked. */
-.ph-iconbtn.ph-slot { visibility: hidden; pointer-events: none; }
 /* KEYBOARD FOCUS: a rounded warm glow on the square-edged controls, never a sharp box. */
 html[data-ph-shell] :is(.ph-navtab, .phk-tab, .ph-iconbtn, .ph-brand, .phk-row, .phk-grow):focus-visible { border-radius: var(--ph-r-s); }
 html[data-ph-shell] :is(.ph-top, .ph, .phk-page, .ph-friends, .phk-dialog) :is(button, input, [role="button"], [role="tab"]):focus-visible {
@@ -600,6 +588,14 @@ html:not([data-ph-compact]) .ph-navgrp > .ph-navtab { width: auto; padding: 0 ca
   color: #6be592; background: var(--ph-navy); border: calc(1.5 * var(--phu)) solid #4fd27a;
   box-shadow: 0 calc(1 * var(--phu)) calc(3 * var(--phu)) rgba(0, 0, 0, 0.6); font-variant-numeric: tabular-nums; }
 html[data-ph-compact] .ph-livecount { top: calc(1 * var(--phu)); left: 110%; height: calc(20 * var(--phu)); font-size: calc(13 * var(--phu)); }
+/* VERSUS ROOMS WAITING (R-VERSUS-OPEN-ROOMS-01): "N open" in the live count's green pill, beside the Versus tab's word and on
+   Play's top-right shoulder, so it never covers a label. Static paint (no looping animation here). */
+.ph-roomsopen { flex: none; height: calc(18 * var(--phu)); padding: 0 calc(7 * var(--phu)); box-sizing: border-box; white-space: nowrap;
+  display: inline-grid; place-items: center; border-radius: 999px; pointer-events: none;
+  font-family: var(--ph-name-font); font-weight: 900; font-size: calc(11 * var(--phu)); line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; text-shadow: none;
+  color: #6be592; background: var(--ph-navy); border: calc(1.5 * var(--phu)) solid #4fd27a; box-shadow: 0 0 calc(8 * var(--phu)) rgba(80, 240, 130, 0.45); font-variant-numeric: tabular-nums; }
+.ph-play > .ph-roomsopen { position: absolute; top: calc(-7 * var(--phu)); right: calc(-14 * var(--phu)); }
+html[data-ph-compact] .ph-roomsopen { height: calc(24 * var(--phu)); font-size: calc(15 * var(--phu)); }
 /* The top nav's hover/press bounce reaches the icon inside its count wrapper too. */
 .ph-top .ph-navtab:not(.ph-play) > .ph-liveic { transform-origin: center; transition: transform 0.16s ease-out; }
 .ph-top .ph-navtab:not(.ph-play):hover > .ph-liveic { transform: scale(1.1); transition: transform 0.32s cubic-bezier(0.34, 1.9, 0.5, 1); }

@@ -128,6 +128,7 @@ export function slotPrewarmSteps(renderer: Renderer | null): PrewarmStep[] {
     keep(linkShockwaveShaderOn),
     ...(renderer === pixiFx.rendererFor('under') ? [() => prewarmWardGlass(renderer, 'under')] : []), // the light the Ward glass throws on the board
     ...(renderer === pixiFx.rendererFor('under') ? [() => prewarmWardSnap(renderer, 'under')] : []), // the light a Ward throws as it closes and as it breaks
+    ...(renderer === pixiFx.rendererFor('above') ? [() => prewarmWardSnap(renderer, 'over')] : []), // a Ward still forming goes there with a card picked up
     ...(renderer === pixiFx.rendererFor('under') ? [() => prewarmSkewer(renderer, 'under')] : []), // the fel skewer's tip is drawn there
     ...(renderer === pixiFx.rendererFor('under') ? [() => prewarmLandHo(renderer, 'under')] : []), // Land Ho's lens, rings and shards lie there
     ...filterPrewarmSteps(renderer), // a slot canvas is its own context: its filters link cold too

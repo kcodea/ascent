@@ -16,7 +16,7 @@
  * lobby. Lobby files are then keyed `<pinnedHero>-<seed>.json` (`lobbyFileKey`) and a record is accepted when its
  * manifest, stripped of the per-lobby fields, equals the base stripped the same way (`manifestMatches`).
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ExperimentIdentity, ExperimentManifest, LobbyRecord } from './deps';
@@ -173,7 +173,3 @@ export function loadJob(jobId: string, root = OUT_ROOT): Job {
   return { jobId, dir, manifest, identity, lobbies, rejected };
 }
 
-export function deleteJob(jobId: string, root = OUT_ROOT): void {
-  const dir = jobDir(jobId, root);
-  if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
-}

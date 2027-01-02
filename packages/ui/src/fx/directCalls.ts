@@ -176,6 +176,8 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // A consumed / death-lost Ward (R-FX-WARD-SNAP-01, 2026-12-22; `ward-lost-blast` before it). Fired from the aura
   // channel's two Ward-loss sites.
   'ward-break-burst': ['choreo/channels/aura.ts'],
+  // A minion sold with its Ward on: the glass turns to light where it was let go (R-FX-WARD-HELD-01).
+  'ward-melt': ['fx/wardGivenLaunch.ts'],
   'watcher-pulse': ['useCombatReplay.ts'],
 };
 

@@ -261,8 +261,6 @@ export const heroLodeStore = store;
 export const getHeroLodeConfig = store.get;
 export const clampHeroLodeValue = store.clamp;
 export const sanitizeHeroLodeConfig = store.sanitize;
-export const setHeroLodeValue = store.set;
-export const resetHeroLodeConfig = store.reset;
 export const heroLodeConfigJson = store.json;
 /** The tuners' preview speed hook (Recruit + the Collection read one per style). Always 1: this tuner has none. */
 export function heroLodePreviewSpeed(): number { return 1; }

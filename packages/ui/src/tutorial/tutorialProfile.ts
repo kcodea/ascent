@@ -62,9 +62,6 @@ export interface TutorialProfile {
   hintsSeen: string[];
 }
 
-/** The core first-launch course; the one whose status decides whether the player has ever seen the tutorial. */
-const CORE_COURSE_ID = 'learn-ascent';
-
 /** Bump when the persisted SHAPE changes incompatibly; an unrecognised version falls back to a fresh profile. */
 const CURRENT_VERSION = 1;
 
@@ -209,11 +206,6 @@ function draft(): TutorialProfile {
 
 // ── Public API — pure, synchronous, every path guarded ────────────────────────────────────────────────
 
-/** The cached profile, loading it once on first access. This is the `useSyncExternalStore` getSnapshot source. */
-export function getTutorialProfile(): TutorialProfile {
-  return load();
-}
-
 /** One course's progress, or `null` if the player has never touched it. */
 export function getCourseProgress(courseId: string): TutorialCourseProgress | null {
   return load().courses[courseId] ?? null;
@@ -319,42 +311,3 @@ export function markLessonDemonstrated(key: TutorialLessonKey): void {
   commit(next);
 }
 
-/** Whether a one-shot hint has already fired. */
-export function hasSeenHint(id: string): boolean {
-  return load().hintsSeen.includes(id);
-}
-
-/** Record a one-shot hint as fired, so it never shows again. Idempotent. */
-export function markHintSeen(id: string): void {
-  if (hasSeenHint(id)) return;
-  const next = draft();
-  next.hintsSeen = [...next.hintsSeen, id];
-  commit(next);
-}
-
-/** Wipe all tutorial progress — the "replay the tutorial from scratch" affordance, and the test reset. */
-export function resetTutorialProfile(): void {
-  commit(emptyProfile());
-}
-
-/**
- * Subscribe to profile mutations; returns an unsubscribe. Pair with `getTutorialProfile` as the snapshot getter
- * to drive `useSyncExternalStore`. Mirrors identity's backend `onChange` seam.
- */
-export function subscribeTutorialProfile(fn: () => void): () => void {
-  subscribers.add(fn);
-  return () => {
-    subscribers.delete(fn);
-  };
-}
-
-/**
- * True when the player has never made the first-launch decision — the core course has no `in_progress`,
- * `completed`, or `skipped` status. Any of those three means the tutorial has been offered and answered, so
- * only a total absence (or a lingering `not_started`) counts as a first launch.
- */
-export function isFirstLaunch(courseId: string = CORE_COURSE_ID): boolean {
-  const progress = load().courses[courseId];
-  if (!progress) return true;
-  return progress.status === 'not_started';
-}

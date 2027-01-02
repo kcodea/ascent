@@ -60,7 +60,6 @@ html[data-ph-shell] .phc-page .phc-achview:has(> .pha) { overflow: visible; padd
 .pha-prog { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(12 * var(--phu)); }
 .pha-prog .phc-bar { height: calc(8 * var(--phu)); }
 .pha-prog .phc-bar > span { background: linear-gradient(90deg, #3f9ae0, #7fd0ff); }
-.pha-proglbl { font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t1); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ph-muted); }
 .pha-prognum { font-family: var(--ph-name-font); font-weight: 800; font-size: var(--ph-t2); color: var(--ph-ink); font-variant-numeric: tabular-nums; }
 .pha-xpval { font-weight: 900; color: var(--ph-teal); }
 .pha-secret { color: #ff6b6b; }

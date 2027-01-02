@@ -290,5 +290,3 @@ export function playRosslerHealFx(play: HealPlay): () => void {
 
 /** End every live play now (a hard stop, a test). */
 export function finishRosslerHealFx(): void { for (const f of [...live]) f(); }
-/** How many plays are live (tests, the perf probe). */
-export const rosslerHealLive = (): number => live.size;

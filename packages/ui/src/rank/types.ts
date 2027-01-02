@@ -6,7 +6,7 @@
  * formatting helper) and adds the few presentation-only helpers the rules module has no reason to carry.
  */
 import {
-  RANK_MEDALS, RANK_RULES, divisionTierOf, isRankPosition, medalOf as medalOfRules, rankTopDivision,
+  RANK_MEDALS, RANK_RULES, isRankPosition, medalOf as medalOfRules, rankTopDivision,
   type RankPosition, type RankResult, type RankedProfile,
 } from '@game/sim';
 
@@ -71,12 +71,6 @@ export const DIVISION_COUNT = TOP_DIVISION + 1;
  *  digits (owner 2026-09-22, "1/2/3 on crest") while the spoken label (`rankLabel`, "Bronze II") keeps its Roman
  *  numeral. Indexed by `divisionTierOf - 1`. */
 export const DIVISION_NUMERALS = ['1', '2', '3', '4'] as const;
-export type DivisionNumeral = (typeof DIVISION_NUMERALS)[number];
-
-/** The numeral within its medal as a string plate ("II" for Gold II). */
-export function divisionNumeralOf(divisionIndex: number): DivisionNumeral {
-  return DIVISION_NUMERALS[divisionTierOf(divisionIndex) - 1] ?? '1';
-}
 
 /** Ascendant IV (the top division) has no cap. */
 export const isUncapped = (divisionIndex: number): boolean => divisionIndex >= TOP_DIVISION;

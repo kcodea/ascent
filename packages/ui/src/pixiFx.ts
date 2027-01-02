@@ -384,7 +384,6 @@ class FxController {
   private shardRectTex: Texture | null = null; // jagged spark: elongated rectangle
   private shardTriTex: Texture | null = null;   // jagged spark: triangle
   private shardHexTex: Texture | null = null;   // energy facet: hexagon (the Ward shield's shape, flung on break)
-  private bubbleTex: Texture | null = null;     // soft translucent disc — shield body
   private rimTex: Texture | null = null;        // bright ring — shield rim highlight
   private pulseTex: Texture | null = null;      // thin bright ring — the combat impact energy pulse
   private veinTex: Texture | null = null;       // thin streak — shield energy vein
@@ -900,7 +899,6 @@ class FxController {
     this.shardRectTex = this.makeShardRectTexture(app);
     this.shardTriTex = this.makeShardTriTexture(app);
     this.shardHexTex = this.makeShardHexTexture(app);
-    this.bubbleTex = this.makeBubbleTexture(app);
     this.rimTex = this.makeRimTexture(app);
     this.pulseTex = this.makePulseRingTexture(app);
     this.veinTex = this.makeVeinTexture(app);
@@ -1044,6 +1042,11 @@ class FxController {
     // exists. A no-op in a session that never loaded the primitives (see `fxRuntime.ts` for why this is a
     // registry call rather than a direct import — the GLSL must stay out of the entry chunk).
     resetFxPools();
+    // WHAT IS STILL MOUNTED BELONGS TO ITS EFFECT, NOT TO THIS STAGE (R-FX-DETACH-KEEP-01). About 45 code-drawn effects
+    // keep their own pool of containers; destroying the apps with `children: true` destroyed those too, the effect's own
+    // end then filed the dead stage back into its pool, and its next play threw on it. Taken off the stage first, each one
+    // ends on its own clock and plays again on the next Application (Pixi uploads its resources per renderer).
+    for (const l of [this.layer, this.underLayer, this.aboveLayer]) l?.removeChildren();
     this.app.ticker.remove(this.update);
     this.app.ticker.remove(this.renderUnder);
     this.app.ticker.remove(this.renderAbove);
@@ -1080,7 +1083,6 @@ class FxController {
     this.shardRectTex = null;
     this.shardTriTex = null;
     this.shardHexTex = null;
-    this.bubbleTex = null;
     this.rimTex = null;
     this.pulseTex = null;
     this.veinTex = null;
@@ -2910,16 +2912,6 @@ class FxController {
     const r = 7, pts: number[] = [];
     for (let k = 0; k < 6; k++) { const a = ((60 * k + 30) * Math.PI) / 180; pts.push(Math.cos(a) * r, Math.sin(a) * r); }
     g.poly(pts).fill({ color: 0xffffff, alpha: 0.22 }).stroke({ color: 0xffffff, width: 1.6, alignment: 0.5 });
-    const tex = app.renderer.generateTexture({ target: g, resolution: 2 });
-    g.destroy();
-    return tex;
-  }
-
-  /** The shield BODY — a soft translucent disc with a radial falloff (brightest mid, fading to the edge),
-   *  tinted gold + drawn at low alpha per-sprite so the unit reads through it. Radius ~BUBBLE_TEX_R. */
-  private makeBubbleTexture(app: Application): Texture {
-    const g = new Graphics();
-    for (let r = BUBBLE_TEX_R; r >= 2; r -= 2) g.circle(0, 0, r).fill({ color: 0xffffff, alpha: 0.03 });
     const tex = app.renderer.generateTexture({ target: g, resolution: 2 });
     g.destroy();
     return tex;

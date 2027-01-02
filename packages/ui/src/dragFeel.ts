@@ -154,37 +154,6 @@ export const DRAG_RANGES: Record<keyof DragFeel, [number, number, number]> = {
   shrinkFrom: [1, 1.6, 0.01],
 };
 
-/** One-line definitions, shown as a hover tooltip on each slider's name in the DEV tuner. */
-export const DRAG_DESC: Record<keyof DragFeel, string> = {
-  follow: 'How fast the card catches up to the cursor. Lower = heavier/laggier; 1 = instant (no lag).',
-  tiltGain: 'Degrees of dive per px/frame of travel — one uniform gain for both axes; the leading edge dips toward the board.',
-  tiltEase: 'Velocity smoothing for the dive. 1 = no smoothing (tracks raw travel, snaps flat on stop); lower = a softer build and settle.',
-  tiltMax: 'Ceiling on the dive (degrees) so a fast fling can’t over-rotate.',
-  perspective: 'CSS 3D depth (px). Smaller = stronger foreshortening / a deeper corner pinch.',
-  scale: 'How much the card grows while held — the “lifted off the table” size.',
-  staticRotate: 'A fixed 2D angle (deg) while held. 0 = sits flat like a card on the table.',
-  threshold: 'Pixels the pointer must move before a click turns into a drag.',
-  recenter: 'How fast the card glides to sit centred on the cursor (per frame; lower = slower slide).',
-  recenterAfter: 'Pixels you must drag from the grab point before the card starts recentring onto the cursor.',
-  handGrabY: 'Where a card lifted FROM HAND hangs from the cursor (fraction of card height; 0.5 = centre, higher = lower/nearer the stat badges). Hand only — shop and board always ride centred.',
-  snapMs: 'How fast an invalid drop springs back to its slot (milliseconds).',
-  magSlideMs: 'Duration of the Mech “absorb” slide when a Magnetic minion merges (milliseconds).',
-  magWeldLeadMs: 'How early (ms before the slide ends) the weld commits, so the ring OVERLAPS the tail of the slide instead of starting after it. 0 = the old back-to-back timing.',
-  collapseY: 'Vertical distance (px) you must lift a Shop card out of its row before the others slide in to fill the gap.',
-  sellLift: 'How high you can hold one of YOUR minions and still reorder (px). Above this line letting go sells it. Higher = more room to reorder.',
-  spellLine: 'How far a SPELL must be lifted from the hand before it arms (0 = up at the warband; 1 = right at the hand’s top edge). Higher = less drag to cast. Spells only — minions unchanged.',
-  playLine: 'The line a MINION must clear before it plays and the warband opens a slot to make room. LOWER = the warband reacts SOONER (opens the slot with less drag up); higher = later. Can sit well below 0. Minions only.',
-  playCommitLine: 'The line a MINION must be past for a RELEASE to play it (same scale as the play line). Between the two lines the warband makes room, but letting go sends the card back to hand. The card glows blue once it is past this line. Minions only.',
-  handFloor: 'Where a hovered hand card’s BOTTOM lands (× card height). Works against the pop lift. Higher = the card sits lower.',
-  handPop: 'How far a hovered hand card POPS UP (× card height). Height-independent lift (replaces the old -100% self-height term). Higher = pops further up.',
-  shGrow: 'Drag shadow SIZE while a card is lifted (scale). Bigger = the card reads as higher off the table.',
-  shLift: 'Drag shadow OFFSET below the lifted card (px). Further = higher off the table.',
-  shBlur: 'Drag shadow SOFTNESS while lifted (blur px). Softer = higher off the table.',
-  shFade: 'Drag shadow OPACITY while lifted. Lower = a lighter, airier shadow (reads as higher/further).',
-  shrinkMs: 'How long a card takes to shrink from its hover size down to its held size when you grab it (ms). 0 = instant.',
-  shrinkFrom: 'The size a grabbed card STARTS at (× its held size), easing to 1. Dial it to match the hover pop so there’s no jump. Hand drags only.',
-};
-
 const KEY = 'ascent.dragfeel';
 
 /**

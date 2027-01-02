@@ -38,8 +38,6 @@ import type { CohortRow } from './reportCohorts';
 
 /** #1589 merged: `calibrationRounds` 2 -> 0, so `derived.wins` counts every round from here on. */
 export const CALIBRATION_FIX_AT = '2026-09-21T01:40:51Z';
-/** #1641 merged: every new run starts a fresh live observer, so `derived.combats` holds one run from here on. */
-export const FRESH_OBSERVER_AT = '2026-09-23T02:56:05Z';
 /** #1871 merged: rank matchmaking bands, run strength = the plain average of board percentiles. */
 export const BANDS_AT = '2026-09-30T16:53:17Z';
 /** #1890 merged: run strength = the round-weighted average (20/35/45). */

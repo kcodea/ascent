@@ -99,7 +99,6 @@ export function withScout<T>(scout: SeatScout | null, fn: () => T): T {
   ACTIVE_SCOUT = scout;
   try { return fn(); } finally { ACTIVE_SCOUT = prev; }
 }
-export const activeScout = (): SeatScout | null => ACTIVE_SCOUT;
 
 /** The last result per visible state, so a caller holding the same `v` (the pilot's survival term, after
  *  `evaluate`) reads `expectedDamageTaken` without refighting the panel. */

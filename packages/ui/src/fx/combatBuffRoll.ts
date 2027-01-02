@@ -216,5 +216,3 @@ function ensureRollLoop(): void {
   rollLoop = requestAnimationFrame(tick);
 }
 
-/** Rolls riding the shared loop right now (tests / diagnostics). */
-export function sharedRollCount(): number { return rolls.size; }

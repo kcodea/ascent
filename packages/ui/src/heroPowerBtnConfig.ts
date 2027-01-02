@@ -120,32 +120,6 @@ export const HPB_RANGES: Record<Exclude<keyof HeroPowerBtnConfig, 'glowColor'>, 
   nameScale: [0.5, 2, 0.01],
 };
 
-/** One-line definitions, shown as a hover tooltip on each slider's name in the DEV tuner. */
-export const HPB_DESC: Record<keyof HeroPowerBtnConfig, string> = {
-  x: 'Horizontal offset (px × scale) from the stage-pinned base point on the board’s middle-left.',
-  y: 'Vertical offset (px × scale) from the base point. Positive = down.',
-  scale: 'Overall button size (×).',
-  artX: 'Power ART — slide it horizontally inside the face window (the diamond clip stays put).',
-  artY: 'Power ART — slide it vertically inside the face window.',
-  artScale: 'Power ART — zoom it inside the face window (the diamond clip stays put).',
-  artDim: 'Power ART — its opacity while the power is USED / unaffordable; it fades against the dark face. 1 = never dims.',
-  refreshFlash: 'Refresh flash — the one-shot face bloom (ms) when the power comes back up. 0 = no flash.',
-  glowBlur: 'Face glow softness — blur radius (px) of each drop-shadow pass.',
-  glowAlpha: 'Face glow peak opacity. 0 turns the glow off.',
-  glowStrength: 'Glow intensity — how many times the shadow is stacked. Higher = hotter rim.',
-  glowPulse: 'Breathing speed — seconds per full pulse cycle. 0 = steady glow.',
-  glowPulseDepth: 'Breathing depth — how far the glow dips each cycle (0 = none, 1 = fully out).',
-  glowX: 'Glow alignment — nudge the halo horizontally (design px) so it sits square on the face.',
-  glowY: 'Glow alignment — nudge the halo vertically (design px).',
-  glowW: 'Glow fit — halo width (× the face). Small corrections only; use blur/strength for overall size.',
-  glowH: 'Glow fit — halo height (× the face).',
-  glowColor: 'Face glow colour.',
-  nameRest: 'Name pill — height above the art when the power has no counter. Negative sits it on the rim.',
-  nameAbove: 'Name pill — height above the art when a counter pill sits on the rim.',
-  nameX: 'Name pill — sideways nudge.',
-  nameScale: 'Name pill — size (×).',
-};
-
 /** Keys grouped by control type for the tuner UI. */
 export const HPB_NUM_KEYS = [
   'x', 'y', 'scale',

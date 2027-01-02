@@ -270,7 +270,6 @@ const store = configStore<HeroPongConfig>({
 export const heroPongStore = store;
 export const getHeroPongConfig = store.get;
 export const clampHeroPongValue = store.clamp;
-export const sanitizeHeroPongConfig = store.sanitize;
 export const heroPongConfigJson = store.json;
 /** The preview speed hook (Recruit + the Collection read one per style). Always 1: the tuner has no speed buttons. */
 export function heroPongPreviewSpeed(): number { return 1; }

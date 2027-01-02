@@ -2776,16 +2776,16 @@ export const HEROES_RULES: GameRule[] = [
     id: "R-ANCQUILL-03",
     title: "Quillen × Ancient of War: get a Paragon",
     statement:
-      "With the Ancient of War, the moment it awakens you get a Paragon (hand first, the board when the hand is full). Once.",
+      "With the Ancient of War, the moment it awakens you get a Paragon (hand first, the board when the hand is full). Once. It is the run's own season's Paragon.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-10-27 (Ancients batch: Midas, Keshi, Quillen, Disco Dan)", quote: "War: \"Get a Paragon.\"" },
       { kind: 'code', ref: "packages/sim/src/ancients.ts pickGetCard / batch6OnPick" },
     ],
-    contentIds: ["n2_paragon"],
-    currentBehaviour: "Conforms (built 2026-10-27). Dev-only (Scene Builder, Set 3, the Ancients flag).",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsQuillen.test.ts"], lastVerifiedAt: '2026-10-27' },
+    contentIds: ["n2_paragon", "s6_n2_paragon"],
+    currentBehaviour: "Conforms. Since 2027-01-01 (Mike: \"Fix: Quillen + Ancient of War gives the old Paragon\") Season 1 gives its own 8/8 Paragon; before, it gave the older sets' 6/6.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsQuillen.test.ts"], lastVerifiedAt: '2027-01-01' },
   },
   {
     id: "R-ANCQUILL-04",
@@ -6001,5 +6001,20 @@ export const HEROES_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms from 2026-12-30 (player report). Before, the copies combined ahead of the action boundary that looks for arrivals, so the copy that completed a triple gave no stats and did not improve the power.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsUnderdweller.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-SOULKEEPER-REPEAT-01',
+    title: 'Underdweller\'s repeated Discover offers the same dead',
+    statement:
+      'When Underdweller\'s power happens more than once from one press (Rune of the Wishbone), every Discover it opens offers minions that died last combat, never a minion from the whole pool. A minion that died twice is twice as likely but is offered once.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Ascent project thread, 2027-01-01 (the code review page; his picks of what to fix)', quote: 'Fix: Underdweller + Rune of the Wishbone' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts soulkeeper; packages/sim/src/recruit.ts the \'pool\' Discover' },
+    ],
+    contentIds: ['rune_wishbone'],
+    currentBehaviour: 'Conforms since 2027-01-01. Before, the second Discover offered any minion of your Shop tier or lower.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/heroesBatchAug16.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
 ];

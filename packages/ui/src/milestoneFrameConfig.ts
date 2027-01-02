@@ -1,4 +1,3 @@
-import { publicArt } from './phoneArt';
 import type { TunerControl, TunerSpec } from './tunerSchema';
 
 /** `#rrggbb` + a 0..1 strength → a `rgba(r,g,b,a)` string, so a colour-picker hex and an opacity slider can

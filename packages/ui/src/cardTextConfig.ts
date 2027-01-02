@@ -65,19 +65,6 @@ export const CTX_RANGES: Record<CardTextNumKey, [number, number, number]> = {
   boxA: [0, 1, 0.01],
 };
 
-export const CTX_DESC: Record<keyof CardTextConfig, string> = {
-  top: 'Text box TOP — how far below the art the panel starts (× card width). Bigger = lower.',
-  padX: 'Side inset — left+right padding (× card width). Bigger = a NARROWER text column.',
-  padTop: 'Top padding — gap above the first line (× card width).',
-  padBottom: 'Bottom padding — gap below the last line (× card width).',
-  line: 'Description line height — line spacing.',
-  boxW: 'Backbox WIDTH (× card width). Height follows the art ratio. 0 hides it.',
-  boxX: 'Backbox horizontal offset from centre (× card width; + = right).',
-  boxY: 'Backbox vertical offset (× card width; + = down).',
-  boxA: 'Backbox opacity. 0 = invisible.',
-  boxBlend: 'How the backbox blends with the plate beneath: normal / overlay / multiply / soft-light.',
-};
-
 /** Numeric keys (sliders). `boxBlend` is a select, handled separately in the tuner. */
 export type CardTextNumKey = Exclude<keyof CardTextConfig, 'boxBlend'>;
 

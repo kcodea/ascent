@@ -430,10 +430,8 @@ export function heroHolyConfigJson(c: HeroHolyConfig = cfg): string {
 
 export const HERO_HOLY_SPEEDS = [1, 0.5, 0.25] as const;
 export type HeroHolySpeed = (typeof HERO_HOLY_SPEEDS)[number];
-let speed: HeroHolySpeed = 1;
-/** The tuner's slow motion. Always 1 in production. */
-export function heroHolyPreviewSpeed(): HeroHolySpeed { return import.meta.env.DEV ? speed : 1; }
-export function setHeroHolyPreviewSpeed(s: HeroHolySpeed): void { speed = s; }
+/** The preview speed. Nothing sets it any more, so it is always 1. */
+export function heroHolyPreviewSpeed(): HeroHolySpeed { return 1; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

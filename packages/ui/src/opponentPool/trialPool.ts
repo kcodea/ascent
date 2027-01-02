@@ -18,7 +18,7 @@
  *
  * Pure orchestration over injected deps, so the tests drive it without a network or real time.
  */
-import { ALL_POOLS, type BoardSnapshot, type RunRegistration, type UnrankedTrial } from '@game/sim';
+import { ALL_POOLS, type BoardSnapshot, type RunRegistration } from '@game/sim';
 import type { SetId } from '@game/content';
 import { isWholeRun, stampPoolRun, type PoolFetch } from './poolLoader';
 

@@ -3,13 +3,15 @@ import type { FxParamSpecs, ParamsOf } from '../params';
 import type { FxContext, FxInstance, FxPrimitive } from '../primitive';
 import { registerPrimitive } from '../registry';
 import { linkShader } from '../shaderPool';
-import { BADGE_X, BADGE_Y, PLATES, SNAP_FLOATS, SNAP_MAX_QUADS, SNAP_SHELL_W, SnapBuffer, cardSwell, writeWardSnap, type WardSnapShot } from '../wardSnapDraw';
-import { WARD_GAIN_END_MS, WARD_GATHER_MS, WARD_MEET_MS, wardSeatMs, wardSnapEndMs, type WardSnapMode } from '../wardSnapClock';
-import { claimWard, releaseWard } from '../wardSnapLive';
+import { BADGE_X, BADGE_Y, BREAK_GIVE_MS, SNAP_FLOATS, SNAP_MAX_QUADS, SNAP_SHELL_W, SnapBuffer, WardTrail, breakGive, cardSwell, wardGainEndMs, writeWardSnap, type WardSnapShot } from '../wardSnapDraw';
+import { WARD_GAIN_END_MS, WARD_GATHER_MS, WARD_MEET_MS, WARD_SEAT_MS, wardSnapEndMs, type WardSnapMode } from '../wardSnapClock';
+import { claimWard, meltSeat, releaseWard } from '../wardSnapLive';
 import { unitElement } from '../reactTargets';
 import { Nudge } from './nudge';
 import { pixiFx } from '../../pixiFx';
-import { stageScale } from '../../stage';
+import { stageScale, toStage } from '../../stage';
+import { CardFollow } from '../../cardFollow';
+import { soldSpotOf } from '../../landingSpot';
 
 /**
  * `wardSnap`: a Ward arriving, the shots that carry one from its giver, and a Ward breaking (R-FX-WARD-SNAP-01).
@@ -18,8 +20,11 @@ import { stageScale } from '../../stage';
  * one small mesh of light on the canvas beneath them. The material carries no per-play values, so every play on a canvas
  * shares one shader and one picture; buffers are pooled and stocked behind the load.
  *
- * THE HAND-OVER. The card's own Ward (`WardGlass` in Card.tsx) stays hidden while this draws the forming shell. The frame
- * the shell seats, this drops its shell and the card shows its own, both under a white flash, and only the flash fades.
+ * THE HAND-OVER. The card's own Ward (`WardGlass` in Card.tsx) stays hidden while this draws the forming shell. The forming glass IS that
+ * Ward's picture, uncovered, so nothing changes on the frame it seats: this drops its glass and the card shows its own.
+ *
+ * IT GOES WITH ITS CARD (R-FX-WARD-HELD-01): a forming Ward is worn, so it follows the card into the player's hand (`CardFollow`), on the
+ * canvas over it, and finishes there. Sold part way, its glass melts into light and whatever is in the air plays to its end.
  */
 
 const VERT = /* glsl */ `#version 300 es
@@ -44,7 +49,7 @@ void main() {
   uv = aUV; from = aFrom;
   kind = aLook.x; look = aLook.yzw;
   more = aMore.xy; pal = aMore.z; seed = aMore.w;
-  cell = (aUV + vec2(pal, abs(kind - 6.0) < 0.5 ? 1.0 : 0.0)) * 0.5; // the picture's quarter: Ward / Resilient, shell / plates
+  cell = aUV;
 }
 `;
 
@@ -87,20 +92,66 @@ float cells(vec2 p) {
 // Cloudy noise that fills 0..1.
 float cloud(vec2 p) { return clamp((cells(p) * 0.64 + cells(p * 2.0 + 7.3) * 0.26 + cells(p * 4.0 + 3.1) * 0.1 - 0.14) / 0.72, 0.0, 1.0); }
 
+float fbm(vec2 p) { return cells(p) * 0.55 + cells(p * 2.03 + 7.3) * 0.28 + cells(p * 4.1 + 3.1) * 0.17; }
+
+// The Ward's honeycomb in its picture's own 0..1 space: the middle of the tile 'u' is in (xy), and how near it is to that tile's edge (z).
+vec3 tile(vec2 u) {
+  const float R = 1.0 / (7.0 * 1.7320508);
+  vec2 p = ((u - 0.5) / R * vec2(1.0, 1.2826)).yx;
+  vec2 r = vec2(3.0, 1.7320508), a = mod(p, r) - r * 0.5, b = mod(p - r * 0.5, r) - r * 0.5;
+  vec2 g = dot(a, a) < dot(b, b) ? a : b, q = abs(g);
+  return vec3((p - g).yx * R / vec2(1.0, 1.2826), 0.8660254 - max(dot(q, vec2(0.8660254, 0.5)), q.y));
+}
+// The forming glass: the card's own finished Ward, uncovered tile by tile from the foot of the rim to its top, its honeycomb lit where it is new.
+// 'breaks': it goes instead, all over at once in torn patches, and 'front' is how far gone it is.
+vec4 glass(vec4 tex, vec2 c, float front, float alpha, float white, float gone, bool breaks) {
+  vec2 p = (c - 0.5) / vec2(0.4459, 0.4553);
+  float r = length(p), n = fbm(p * 2.6 + 4.0);
+  vec3 t = tile(c);
+  vec2 m = t.xy / vec2(0.4459, 0.4553);
+  float at = clamp(abs(atan(m.x, m.y + 0.0001)) / 3.14159265 * 0.84 + (1.0 - min(length(m), 1.0)) * 0.1 + hash2(floor(m * 40.0)) * 0.05, 0.0, 1.0);
+  float SOFT = breaks ? 0.228 : 0.28, WIDE = breaks ? 0.195 : 0.235;
+  float f = front * (1.0 + SOFT * 2.0) - SOFT, on, d, late = 0.0, edge, comb = 0.95;
+  if (breaks) {
+    at = clamp((fbm(p * 1.9 + 9.0) - 0.2) * 1.5, 0.0, 1.0); comb = 1.4;
+    on = smoothstep(f - SOFT * 0.35, f + SOFT, at); d = (at - f - SOFT * 0.35) / WIDE;
+    edge = exp(-d * d) * smoothstep(0.0, 0.06, front) * (1.0 - smoothstep(0.85, 1.0, front));
+  } else {
+    on = 1.0 - smoothstep(f - SOFT, f + SOFT * 0.35, at); d = (at - f + SOFT * 0.55) / WIDE; late = 1.0 - smoothstep(0.75, 1.0, front);
+    edge = exp(-d * d) * smoothstep(0.0, 0.05, on) * (1.0 - smoothstep(0.9, 1.0, front));
+  }
+  float line = exp(-t.z * t.z * 420.0) + 0.35 * exp(-t.z * t.z * 40.0);
+  float lit = (line * comb * (edge * 0.72 + 0.12 * on * late) + edge * 0.53) * (1.0 - smoothstep(0.985, 1.005, r)) * (1.0 - 0.6 * white);
+  vec4 q = tex * on;
+  q.rgb = mix(q.rgb, vec3(q.a), white);
+  q = mix(q, vec4(pal > 0.5 ? vec3(1.0, 0.96, 0.9) : vec3(0.93, 0.98, 1.0), 1.0) * tex.a * on, white * 0.45);
+  vec3 hue = pal > 0.5 ? mix(vec3(1.0, 0.5, 0.2), vec3(1.0, 0.82, 0.58), edge * edge) : mix(vec3(0.3, 0.6, 1.0), vec3(0.62, 0.84, 1.0), edge * edge);
+  q.rgb += hue * lit * (1.0 - q.a * 0.35);
+  q.a = min(1.0, q.a + lit * 0.35);
+  return q * alpha * (gone <= 0.0 ? 1.0 : smoothstep(gone * 1.25 - 0.2, gone * 1.25, n + 0.02));
+}
+// Mist: long thin threads that tear apart as they age, with nothing left at the edges. 'p': along, across.
+vec4 mist(vec2 p, float age, float alpha) {
+  float y = p.y + (fbm(vec2(p.x * 5.0 + seed, age * 1.2 + seed)) - 0.5) * 0.9 * age;
+  float body = pow(max(0.0, 1.0 - y * y), 2.6);
+  float th = fbm(vec2(p.x * 4.2 + seed * 3.0, y * 2.1 + seed + age * 1.1)), fine = fbm(vec2(p.x * 10.0 + seed, y * 5.0 + seed * 2.0 + age));
+  float d = body * (0.15 + 1.1 * smoothstep(0.28, 0.85, th)) * (0.7 + 0.45 * fine);
+  float a = smoothstep(age * 0.5, age * 0.5 + 1.05, d) * pow(max(0.0, 1.0 - age), 0.9) * alpha * (1.0 - smoothstep(0.7, 1.0, abs(p.y)));
+  float h = clamp(d * 1.5 - age * 0.35, 0.0, 1.0);
+  vec3 c = pal > 0.5 ? mix(vec3(0.95, 0.34, 0.1), vec3(1.0, 0.82, 0.58), h) : mix(vec3(0.2, 0.48, 0.98), vec3(0.66, 0.86, 1.0), h);
+  return vec4(c * a, a * 0.86);
+}
+
 void main() {
   int k = int(kind + 0.5);
-  vec4 tex = texture(uShell, cell); // read outside the branch: its mip level needs the neighbours
+  vec2 inside = k == 8 ? clamp(cell, 0.003, 0.997) : cell; // the glass is drawn a little past its picture
+  vec4 tex = texture(uShell, vec2((inside.x + pal) * 0.5, inside.y)); // Ward on the left, Resilient on the right; read outside the branch: its mip level needs the neighbours
   float heat = look.x, alpha = look.y, add = look.z;
   alpha *= smoothstep(20.0, 27.0, length(vec2(abs(from.x) - ${BADGE_X}.0, from.y - ${BADGE_Y}.0))); // round the stat badges
+  if (k == 8) { finalColor = glass(tex, inside, heat, alpha, clamp(add, 0.0, 1.0), more.x, more.y > 0.5); return; }
+  if (k == 9) { finalColor = mist(uv, more.x, alpha); return; }
   if (k == 4) { // the whole shell's picture, white hot by 'heat'
     finalColor = vec4(mix(tex.rgb, vec3(tex.a), clamp(heat, 0.0, 1.0)), tex.a) * alpha;
-    return;
-  }
-  if (k == 6) { // one plate of it, with a lit edge
-    float edge = 1.0 - smoothstep(0.0, 2.6, more.x);
-    vec3 c = mix(tex.rgb, ramp(0.97) * tex.a, clamp(heat, 0.0, 1.0));
-    c = mix(c, ramp(0.62) * tex.a, edge * 0.6);
-    finalColor = vec4(c, tex.a) * alpha;
     return;
   }
   float d = length(uv), a = 0.0;
@@ -138,63 +189,23 @@ void main() {
 }
 `;
 
-// ── the picture: the card Ward's own look, whole and in plates ──────────────────────────────────────────────────────
+// ── the picture: the card Ward's own look ───────────────────────────────────────────────────────────────────────────
 // `ward-shells.webp` is the game's own `.wardglass` (blue, and orange for a Resilient Ward) captured from its CSS, so the
-// shell this builds is the shell the card then wears. The plates are painted here, in the same outline.
+// shell this builds is the shell the card then wears.
 const CELL_W = 400;
 const CELL_H = 503;
 const SHELLS_URL = `${import.meta.env.BASE_URL}fx/ward-shells.webp`;
 let sheet: HTMLCanvasElement | null = null;
 let ready: Promise<void> | null = null;
 
-function paintPlates(g: CanvasRenderingContext2D, x: number, hi: string, mid: string, lo: string): void {
-  g.save();
-  g.translate(x, CELL_H);
-  g.save();
-  g.beginPath();
-  g.ellipse(CELL_W / 2, CELL_H / 2, CELL_W * 0.4446, CELL_H * 0.4545, 0, 0, Math.PI * 2);
-  g.clip();
-  PLATES.forEach((p, i) => {
-    const cx = p.cx * CELL_W;
-    const cy = p.cy * CELL_H;
-    const r = Math.abs(p.v[0]![0] * CELL_W - cx) * 1.16;
-    const v = 0.9 + 0.2 * ((i * 0.618) % 1);
-    const outline = (s: number): void => {
-      g.beginPath();
-      p.v.forEach(([a, b], q) => { const px = cx + (a * CELL_W - cx) * s; const py = cy + (b * CELL_H - cy) * s; if (q) g.lineTo(px, py); else g.moveTo(px, py); });
-      g.closePath();
-    };
-    const fill = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-    fill.addColorStop(0, `rgba(${hi},${0.62 * v})`);
-    fill.addColorStop(0.45, `rgba(${mid},${0.42 * v})`);
-    fill.addColorStop(1, `rgba(${lo},${0.56 * v})`);
-    outline(1);
-    g.fillStyle = fill;
-    g.fill();
-    outline(0.95);
-    g.lineWidth = 1.9;
-    g.strokeStyle = `rgba(${hi},.75)`;
-    g.stroke();
-  });
-  g.restore();
-  g.beginPath();
-  g.ellipse(CELL_W / 2, CELL_H / 2, CELL_W * 0.441, CELL_H * 0.4517, 0, 0, Math.PI * 2);
-  g.lineWidth = 3.6;
-  g.strokeStyle = `rgba(${hi},.95)`;
-  g.stroke();
-  g.restore();
-}
-
 function shellSheet(): HTMLCanvasElement {
   if (sheet) return sheet;
   const made = document.createElement('canvas');
   made.width = CELL_W * 2;
-  made.height = CELL_H * 2;
+  made.height = CELL_H;
   sheet = made;
   const g = made.getContext('2d');
   if (!g) return made;
-  paintPlates(g, 0, '205,232,255', '70,155,255', '14,74,196');
-  paintPlates(g, CELL_W, '255,224,170', '255,122,40', '186,42,6');
   ready = new Promise((done) => {
     const img = new Image();
     img.onload = () => { g.drawImage(img, 0, 0, CELL_W * 2, CELL_H); materials.get('over')?.picture.update(); done(); };
@@ -265,8 +276,8 @@ export function resetWardSnapPools(): void {
 
 const SPECS = {
   mode: {
-    kind: 'enum', label: 'Moment', group: 'Shape', options: ['gain', 'rim', 'shots', 'break'] as const, default: 'gain', essential: true,
-    help: 'Gain: the shell grows out of the chest with its ring, too big, and snaps down into place. Rim: the calm one, for a minion that gives itself Ward: two lights run up its rim and the glass fills in behind them. Shots: the light that carries a Ward from its giver. Break: the shell bursts.',
+    kind: 'enum', label: 'Moment', group: 'Shape', options: ['gain', 'shots', 'break', 'melt'] as const, default: 'gain', essential: true,
+    help: 'Gain: light spirals in from all around, the glass fills tile by tile behind two lights, grows a little too big and snaps down into place. Shots: the light that carries a Ward from its giver. Break: the glass swells white hot, melts away, and its light is blown off as mist and motes. Melt: the Ward of a sold minion turns to light.',
   },
   resilient: {
     kind: 'toggle', label: 'Resilient', group: 'Shape', default: false,
@@ -279,6 +290,8 @@ type WardSnapParams = ParamsOf<typeof SPECS>;
 class HalfMesh {
   private readonly body: Body;
   private readonly mesh: Mesh<Geometry, Shader>;
+  private whole = false;
+  private moved = false;
 
   constructor(private readonly half: Half, parent: Container) {
     this.body = bodies[half].pop() ?? makeBody();
@@ -292,15 +305,18 @@ class HalfMesh {
     writeWardSnap(quads, this.half, t, s);
     this.mesh.visible = quads.quads > 0;
     const floats = quads.finish();
-    if (floats > 0) vertices.update(floats * 4);
+    if (this.whole) { this.whole = false; vertices.update(quads.data.byteLength); } else if (floats > 0) vertices.update(floats * 4);
   }
 
   hide(): void { this.mesh.visible = false; }
+  /** Onto another canvas, or back. Each canvas has a copy of the buffer of its own, which missed every frame drawn on the other: the next one
+   *  is sent whole, and a body that has been there is not used again (its old light stood round the next Ward). */
+  into(parent: Container): void { parent.addChild(this.mesh); this.whole = this.moved = true; }
 
   release(): void {
     this.mesh.removeFromParent();
     this.mesh.destroy(); // never its geometry or shader: both are shared or pooled
-    if (bodies[this.half].length < BODY_POOL_MAX) bodies[this.half].push(this.body);
+    if (!this.moved && bodies[this.half].length < BODY_POOL_MAX) bodies[this.half].push(this.body);
     else this.body.geometry.destroy(true);
   }
 }
@@ -312,6 +328,14 @@ export function swellFrames(): Keyframe[] {
     const u = i / SWELL_FRAMES;
     const rest = u < 0.9 ? 1 : (1 - u) / 0.1;
     return { offset: u, transform: `scale(${(1 + (cardSwell(u * WARD_GAIN_END_MS) - 1) * rest).toFixed(4)})` };
+  });
+}
+
+/** PURE: how the card that lost its Ward gives, away from the blow on its `aim` side, at `k` stage px to an art px. It ends exactly at rest. */
+export function giveFrames(aim: number, k: number): Keyframe[] {
+  return Array.from({ length: 13 }, (_, i) => {
+    const d = i === 12 ? 0 : breakGive((i / 12) * BREAK_GIVE_MS) * k;
+    return { offset: i / 12, transform: `translate(${(-Math.cos(aim) * d).toFixed(2)}px, ${(-Math.sin(aim) * d).toFixed(2)}px)` };
   });
 }
 
@@ -334,14 +358,6 @@ const CHECK_MS = 40;
 const HOLD_MS = 2500;
 const BROKEN_HOLD_MS = 1200;
 
-/** How much larger than at rest a card still landing on the board is drawn (the `popin` drop starts at 1.28). The calm Ward is
- *  never bigger than its seat, so it is sized for the card at rest; the big one is meant to be too big and snaps down anyway. */
-function landing(card: HTMLElement): number {
-  if (!card.classList.contains('popin')) return 1;
-  const s = new DOMMatrixReadOnly(getComputedStyle(card).transform).a;
-  return s > 1 ? s : 1;
-}
-
 class WardSnapInstance implements FxInstance<WardSnapParams> {
   private t = 0;
   private placed = false;
@@ -349,8 +365,7 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
   private gone = false;
   private checked = 0;
   private readonly mode: WardSnapMode;
-  private readonly end: number;
-  /** A Ward arriving, either way. */
+  /** A Ward arriving. */
   private readonly arrives: boolean;
   private readonly uid: string | null;
   private readonly shot: WardSnapShot;
@@ -360,26 +375,40 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
   private below: Container | null = null;
   private unmountBelow: (() => void) | null = null;
   private swell: Nudge | null = null;
+  /** BREAK: the card that gives once the blow's side is known. */
+  private struck: HTMLElement | null = null;
+  /** The card a forming or breaking Ward goes with, and where the shell sits from the middle of its frame (CSS px on the level card). */
+  private follow: CardFollow | null = null;
+  private fx = 0;
+  private fy = 0;
+  private fw = 0;
+  /** The canvas over the card in the player's hand, while it is there. */
+  private high: Container | null = null;
+  private unmountHigh: (() => void) | null = null;
   private giver: string | null = null;
   private readonly owner: { cancel?: () => void } = {};
 
-  constructor(ctx: FxContext, params: WardSnapParams) {
+  constructor(private readonly ctx: FxContext, params: WardSnapParams) {
     this.mode = params.mode;
-    this.end = wardSnapEndMs(this.mode);
-    this.arrives = this.mode === 'gain' || this.mode === 'rim';
+    this.arrives = this.mode === 'gain';
     if (this.arrives) this.owner.cancel = () => this.stop();
     this.uid = ctx.uids?.target ?? null;
-    const unit = this.uid ? unitElement(this.uid) : null;
+    const melts = this.mode === 'melt' ? meltSeat(this.uid) : null;
+    const unit = this.uid && !melts ? unitElement(this.uid) : null;
     const card = unit ? (unit.matches('.card') ? unit : unit.querySelector<HTMLElement>('.card')) : null;
     const k = stageScale() || 1;
     if (unit && card) {
       const c = card.getBoundingClientRect();
-      if (c.width > 0) this.seat = shellSeat(unit.getBoundingClientRect(), c, this.mode === 'rim' ? k * landing(card) : k);
+      if (c.width > 0) this.seat = shellSeat(unit.getBoundingClientRect(), c, k);
     }
     this.shot = {
-      mode: this.mode, x: 0, y: 0, k: this.seat.w / SNAP_SHELL_W, resilient: params.resilient || card?.classList.contains('rwcard') === true,
+      mode: this.mode, x: 0, y: 0, k: this.seat.w / SNAP_SHELL_W, resilient: params.resilient || melts?.resilient === true || card?.classList.contains('rwcard') === true,
       seated: false, aim: Math.PI / 2, sx: 0, sy: 0, lead: true,
+      tilt: melts?.tilt ?? 0, sold: -1, trail: null,
     };
+    if (melts) { this.seat = { w: toStage(melts.w), dx: 0, dy: 0 }; this.shot.k = this.seat.w / SNAP_SHELL_W; }
+    if (this.arrives || this.mode === 'break') this.hold(unit);
+    if (this.mode === 'break') this.struck = unit;
     this.top = new HalfMesh('over', ctx.container);
     if (pixiFx.rendererFor('under')) { // without that canvas (a phone early in a run) it simply lights no board
       this.below = new Container();
@@ -388,7 +417,7 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
       this.light = new HalfMesh('under', this.below);
     }
     const layerOnly = this.mode === 'break' && params.resilient; // a plain Ward still stands under it: show that at once
-    if (this.uid && this.mode !== 'shots') claimWard(this.uid, this.owner, layerOnly ? 0 : this.mode === 'break' ? BROKEN_HOLD_MS : HOLD_MS);
+    if (this.uid && this.mode !== 'shots' && !melts) claimWard(this.uid, this.owner, layerOnly ? 0 : this.mode === 'break' ? BROKEN_HOLD_MS : HOLD_MS);
     if (this.uid && layerOnly) releaseWard(this.uid, this.owner);
     if (this.mode === 'gain' && unit) this.swell = new Nudge(unit, swellFrames(), WARD_GAIN_END_MS, 0, true);
   }
@@ -412,8 +441,70 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
     this.shot.sy = (sy - this.shot.y) / this.shot.k;
   }
 
+  /** Take hold of the card the Ward goes with. */
+  private hold(unit: HTMLElement | null): boolean {
+    const f = CardFollow.of(unit);
+    if (!f) return false;
+    f.worn = true;
+    this.follow = f;
+    const w = f.card.offsetWidth;
+    this.fw = w * 1.481 * 0.73 * 1.05;
+    this.fx = w * 0.502555 - w / 2 - f.mid.x;
+    this.fy = w * 0.44645 + 8 - f.card.offsetHeight / 2 - f.mid.y;
+    this.shot.trail ??= new WardTrail();
+    return true;
+  }
+
+  /** Where its card is this frame. False when there is nothing more to draw. */
+  private ride(): boolean {
+    const { shot } = this;
+    let f = this.follow;
+    if (!f) return true;
+    if (shot.sold < 0) {
+      f.update();
+      if (f.gone && this.arrives && !(this.uid && this.hold(unitElement(this.uid)))) { // a row that is built again hands its card over
+        if (!soldSpotOf(this.uid)) return false;
+        this.letGo();
+      }
+      f = this.follow!;
+      const { now } = f;
+      const c = Math.cos(now.tilt) * now.s;
+      const s = Math.sin(now.tilt) * now.s;
+      shot.x = toStage(now.x) + this.fx * c - this.fy * s;
+      shot.y = toStage(now.y) + this.fx * s + this.fy * c;
+      shot.k = (this.fw * now.s) / SNAP_SHELL_W;
+      shot.tilt = now.tilt;
+      this.lift(f.card.classList.contains('dragsrc') && !f.gone || f.gone && !!this.high);
+    }
+    shot.trail?.add(this.t, shot.x, shot.y, shot.k);
+    return true;
+  }
+
+  /** Its minion was sold while it formed: nothing new starts, and what is in the air plays on. */
+  private letGo(): void {
+    this.shot.sold = this.t;
+    this.swell?.stop();
+    if (this.uid && !this.shot.seated) releaseWard(this.uid, this.owner);
+  }
+
+  /** The held card is drawn over the usual canvas: what it wears goes onto the one above that, and back. */
+  private lift(up: boolean): void {
+    if (up === !!this.high) return;
+    if (up) {
+      this.high = new Container();
+      this.high.scale.set(stageScale() || 1);
+      this.top.into(this.high);
+      this.unmountHigh = pixiFx.mountLayer(this.high, 'above');
+      return;
+    }
+    this.top.into(this.ctx.container);
+    this.drop();
+  }
+  private drop(): void { this.unmountHigh?.(); this.unmountHigh = null; this.high?.destroy(); this.high = null; }
+
   private place(x: number, y: number): void {
     this.placed = true;
+    if (this.follow) return;
     this.shot.x = x + this.seat.dx;
     this.shot.y = y + this.seat.dy;
   }
@@ -425,17 +516,20 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
     this.t += dtMs;
     if (this.over || !this.placed) return;
     // Shots that have landed are spent light: what is left of it dies on its own.
-    if (this.uid && this.mode !== 'break' && (this.arrives || this.t < WARD_MEET_MS) && this.t - this.checked >= CHECK_MS) {
+    if (this.uid && this.shot.sold < 0 && (this.arrives || (this.mode === 'shots' && this.t < WARD_MEET_MS)) && this.t - this.checked >= CHECK_MS) {
       this.checked = this.t;
       const el = unitElement(this.uid);
-      if (!el || (el.classList.contains('dying') && !el.classList.contains('rising'))) { this.finish(); return; }
+      if (!el && !this.follow && this.arrives && soldSpotOf(this.uid)) this.letGo();
+      else if ((!el && !this.follow) || (el?.classList.contains('dying') && !el.classList.contains('rising'))) { this.finish(); return; }
     }
     if (this.giver && this.t >= WARD_GATHER_MS + 300) this.releaseGiver();
-    if (this.arrives && !this.shot.seated && this.t >= wardSeatMs(this.mode)) {
+    if (this.arrives && !this.shot.seated && this.shot.sold < 0 && this.t >= WARD_SEAT_MS) {
       this.shot.seated = true;
       if (this.uid) releaseWard(this.uid, this.owner);
     }
+    if (this.struck) { this.swell = new Nudge(this.struck, giveFrames(this.shot.aim, this.shot.k), BREAK_GIVE_MS, 0, true); this.struck = null; }
     this.swell?.at(this.t);
+    if (!this.ride()) { this.finish(); return; }
     this.top.draw(this.t, this.shot);
     this.light?.draw(this.t, this.shot);
   }
@@ -457,7 +551,7 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
 
   setParams(next: WardSnapParams): void { this.shot.resilient = next.resilient; }
 
-  isComplete(): boolean { return this.over || this.t >= this.end; }
+  isComplete(): boolean { return this.over || this.t >= (this.arrives ? wardGainEndMs(this.shot.sold) : wardSnapEndMs(this.mode)); }
 
   destroy(): void {
     if (this.gone) return;
@@ -465,6 +559,7 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
     this.finish(); // before the meshes go back
     this.releaseGiver();
     this.top.release();
+    this.drop();
     this.light?.release();
     this.unmountBelow?.();
     this.below?.destroy({ children: true });

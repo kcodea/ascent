@@ -9,23 +9,6 @@
  */
 
 /** A lesson's presentation depth on a repeat encounter after it's been demonstrated. */
-export type TutorialLessonRepeat = 'none' | 'keywordPulse' | 'compactReminder';
-
-export interface TutorialLesson {
-  id: string;
-  /** The keyword/concept slug, matching a lesson-flag key. */
-  concept: string;
-  title: string;
-  /** The stable rule sentence, styled with the game's keyword vocabulary. */
-  definition: string;
-  /** What WILL happen, shown before the effect resolves (Predict). */
-  prediction?: string;
-  /** What just happened, shown after it settles (Confirm). */
-  result?: string;
-  repeat: TutorialLessonRepeat;
-  /** Optional Glossary entry to deep-link. */
-  glossaryEntryId?: string;
-}
 
 /**
  * The canonical lesson-flag keys tracked at profile level, so a later course never reteaches a universal

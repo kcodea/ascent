@@ -999,26 +999,25 @@ export const FOUNDATION_RULES: GameRule[] = [
   // ── Versus rooms open: the menus say when someone is waiting (owner 2026-10-17) ─────────────────────────────────────
   {
     id: 'R-VERSUS-OPEN-ROOMS-01',
-    title: 'The menus show when a Versus room is open: a glowing "N open" Versus tile and a badge on Play',
+    title: 'The menus show when a Versus room is open: "N open" on the Versus tab and on Play',
     statement:
       'While at least one Versus room is open that the player could join (status open, not sealed or in a game; a member '
       + 'seen in the last 2 minutes, the same freshness rule the room browser prunes by; the protocol and content revision '
-      + 'of the player; and NOT a room the player is in), the Versus tile on the Mode screen breathes with an "N open" chip, '
-      + 'and Play on the title and in the side menu carries a small count badge. Each says "N Versus rooms open" in the data-tip '
-      + 'bubble (never a native title). Nothing shows at 0, offline, with no backend, before the migration runs, or when '
+      + 'of the player; and NOT a room the player is in), the home\'s Versus tab and Play in the top bar of every menu page carry an "N open" pill '
+      + '(a dot on a phone\'s Play), and a screen reader hears "N Versus rooms open". Nothing shows at 0, offline, with no backend, before the migration runs, or when '
       + 'Versus is not public. The count is one bounded call (versus_open_rooms: two integers, no rows, R-NET-01) on the '
       + 'shared menu poller with the Live Games count: one timer, every 45 s, only while a menu is on screen and the tab is '
-      + 'visible, never while a game is on screen or a Versus match of the player is being played. The glow animates '
-      + 'only the opacity of a ::before with a static shadow, paused while the window is unfocused, still under reduced motion.',
+      + 'visible, never while a game is on screen or a Versus match of the player is being played. The pill '
+      + 'is static paint.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-17', quote: 'can we add a way to show if a lobby is up in versus mode so players know to look' },
-      { kind: 'code', ref: 'packages/ui/src/menuPoll.ts; packages/ui/src/versus/versusOpenRooms.ts; packages/ui/src/versus/VsOpenBadge.tsx; packages/ui/src/Title.tsx; packages/ui/src/MenuSidebar.tsx; supabase/migrations/2026-10-17-versus-open-rooms.sql' },
+      { kind: 'code', ref: 'packages/ui/src/menuPoll.ts; packages/ui/src/versus/versusOpenRooms.ts; packages/ui/src/partyHome/shell/PhTopNav.tsx; packages/ui/src/partyHome/PartyHome.tsx; supabase/migrations/2026-10-17-versus-open-rooms.sql' },
     ],
-    currentBehaviour: 'Conforms as of 2026-10-17 (feat/versus-open-rooms-indicator), once 2026-10-17-versus-open-rooms.sql is applied. Before, a waiting room was visible only inside the Versus room browser.',
-    example: 'Two strangers are each waiting in an open room and the player is in neither: the Versus tile glows with "2 open", Play shows a 2 badge, and hovering either reads "2 Versus rooms open". The player creates a room of their own: it is not counted.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusOpenRooms.test.tsx', 'packages/ui/src/versus/versusOpenRooms.db.test.ts'], lastVerifiedAt: '2026-10-17' },
+    currentBehaviour: 'Conforms since 2027-01-01. Built 2026-10-17 on the old menus only, so no player saw it from 2026-11-05 (the party home) until then.',
+    example: 'Two strangers are each waiting in an open room and the player is in neither: the Versus tab and Play both read "2 open". The player creates a room of their own: it is not counted.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusOpenRoomsHome.test.tsx', 'packages/ui/src/versus/versusOpenRooms.test.tsx', 'packages/ui/src/versus/versusOpenRooms.db.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
   // ── The leaderboard's games played is the full total, never a 50-row window (owner 2026-10-12) ─────────────────────
   {
@@ -22492,7 +22491,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour:
       'Built 2026-12-15 (feat/moderation-sanctions). Needs three owner steps before it is live: apply 2027-01-07-moderation-sanctions.sql, deploy the guide-write Edge Function, and a release (game, Versus Worker and dashboard). '
       + 'PARTIAL by design: a suspension stops new sign-ins and session renewals at once, but a session already open keeps working until its token runs out (up to an hour). '
-      + 'A direct message and a guide publish are refused at once; lobby chat reads the mute from the token, so it starts and ends up to an hour late, or at the next reconnect. '
+      + 'A direct message and a guide publish are refused at once; lobby chat reads the mute from the token, so it starts and ends up to an hour late, or at the next reconnect. Games hosted on the friends hub ignored a mute until 2027-01-01. '
       + 'A muted player can still set their name, team name and Versus room name (the name filter and Reset name cover those), and can still edit a guide that is already public. '
       + 'A suspended person can start over as a new guest; nothing prevents that. Their recorded warbands stay in the opponent pool. '
       + 'Not yet run against the live database or a real Supabase Auth ban: the SQL is executed in PGlite with a stand-in auth schema.',
@@ -23574,7 +23573,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour:
       'Conforms since 2026-12-21 (fix/s1-fork-base-ids). A next-combat bank\'s Start of Combat cast names the side\'s own fork when its pinned pool holds one '
       + '(Overflowing Crypt, Rally Offensive). Rune grants of a single spell use the pinned set\'s fork (Red Storm and Storming Veins give the set 6 Veinstorm). A fork wearing its base\'s picture keeps its framing, and rune forks show the base rune\'s badge art. '
-      + 'Balance bots, docbot, tutorials, generated pool data and Ancient grants still name base ids on purpose and were left alone.',
+      + 'Balance bots, docbot, tutorials, generated pool data and most Ancient grants still name base ids on purpose and were left alone; a card an Ancient gives the moment it is picked is the season\'s own since 2027-01-01 (R-ANCQUILL-03).',
     contentIds: ['s6_grim', 's6_b2_dawnclaw', 's6_dw_chef', 's6_dw_brill', 's6_dm_gourmand', 's6_brood', 's6_sp_overflowingcrypt', 's6_rallyoffensive', 's6_growth', 's6_rubytransfer', 's6_veinstorm', 's6_rune_attacking_gems'],
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1ForkBase.test.ts', 'packages/sim/src/season1ForkBase.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
@@ -24715,5 +24714,47 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'The dust under each card a Refresh deals is three blurred layers. It was nearly all of what a Refresh draws.',
     currentBehaviour: 'Built 2027-01-01. Cloud, software graphics: one Refresh about 3,350 ms of drawing before, 1,040 after. The same frame differs by at most about 2 steps in 255. Not timed on a real graphics chip.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/softBlur.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-FX-DETACH-KEEP-01',
+    title: 'An effect still plays after the graphics are reset',
+    statement:
+      'When the effects canvas is torn down and built again (the browser reset the graphics, or the board was left and entered), an effect that was playing may be cut short, but it must play normally the next time. Tearing the canvas down never destroys the pieces an effect keeps for its next play.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Ascent project thread, 2027-01-01 (the code review page; his picks of what to fix)', quote: 'Fix: Effects may crash after the graphics reset' },
+      { kind: 'code', ref: 'packages/ui/src/pixiFx.ts detach' },
+    ],
+    currentBehaviour: 'Conforms since 2027-01-01. Before, the pooled pieces were destroyed with the canvas and the next play of that effect threw (measured on Burnthrough in Chromium).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/detachRetiresLivePlays.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-SHIP-KEY-CHECK-01',
+    title: 'A failed key check never changes a live server key',
+    statement:
+      'A ship sets a new writer key on a server only after the server itself answered that it has none. When that question cannot be answered, the ship asks again, then stops with the key untouched.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Ascent project thread, 2027-01-01 (the code review page; his picks of what to fix)', quote: 'Fix: A network blip during a ship can lock out the hub' },
+      { kind: 'code', ref: 'scripts/lib/deployServers.mjs hasSecret' },
+    ],
+    currentBehaviour: 'Conforms since 2027-01-01. Before, a failed check was read as no key, and a new one was set that the database did not know.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-PERF-REPORT-EACH-GAME-01',
+    title: 'Every finished game sends its own speed report',
+    statement:
+      'Each finished real game sends one speed report that holds only that game, however many games are played without reloading. Menus and earlier games are left out, and a game is never sent twice.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Ascent project thread, 2027-01-01 (the code review page; his picks of what to fix)', quote: 'Fix: Speed reports only send the first game' },
+      { kind: 'code', ref: 'packages/ui/src/perfGameSpan.ts; packages/ui/src/Game.tsx' },
+    ],
+    currentBehaviour: 'Conforms since 2027-01-01. Before, only the first finished game of a sitting was sent, with every second since the game was opened.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/perfGameSpan.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
 ];

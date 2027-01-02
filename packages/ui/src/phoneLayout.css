@@ -92,8 +92,8 @@ html[data-phone-layout] .row.hand .card:first-child:nth-last-child(n+7) ~ .card 
 /* ── Combat: the round title alone at the top centre, Skip on the Tier socket's corner (Tier is away in combat), so
    neither sits on the enemy row or on each other. ─────────────────────────────────────────────────────────────── */
 html[data-phone-layout] .combathud-skip { left: calc(var(--bar-x) + (var(--pl-ax) - 779px * var(--pl-z)) * var(--scale)); top: calc(var(--bar-y) + (var(--pl-ay) - 438px * var(--pl-z)) * var(--scale)); }
-/* The round summary (fight recap) reads at phone size: about 1.8x, still inside the box. */
-html[data-phone-layout] .fr-panel { scale: 1.8; }
+/* The round summary (fight recap) reads at phone size, still inside the box. */
+html[data-phone-layout] .fr-ov { --q: calc(var(--u) * 1.45); }
 html[data-phone-layout] .combatround { left: calc(var(--bar-x) + 1380px * var(--scale)); top: calc(var(--bar-y) + 70px * var(--scale)); font-size: calc(34 * var(--u)); }
 
 /* ── Discover: three FULL cards (Recruit passes `full` on a phone), large, their rules text bigger than the card's

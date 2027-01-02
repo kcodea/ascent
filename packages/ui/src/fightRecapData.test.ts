@@ -89,6 +89,19 @@ describe('combatGainItems', () => {
     ]);
     expect(items[1]!.cardId).toBe('card_p1');
   });
+
+  it('lists what the fight gave your Shop, Rubies, Undead, warband and hand, and marks what lasts one Shop only (R-SUMMARY-PANEL-01)', () => {
+    const items = combatGainItems(fight([], {
+      playerTavernBuyGain: { attack: 2, health: 2 }, playerRubyBonusGain: { attack: 1, health: 1 }, playerBoardBuffGain: { attack: 1, health: 0 },
+      playerUndeadBuyAtkGain: 2, playerUndeadAuraGain: { attack: 1, health: 3 },
+      playerHandBuffs: [{ uid: 'h1', attack: 1, health: 1 }, { uid: 'h1', attack: 2, health: 0 }, { uid: 'gone', attack: 5, health: 5 }],
+      playerNextShopBuff: { attack: 3, health: 3 }, playerBonusGold: 4, playerRubyGrants: 1, playerRubyGrantIds: ['ruby'], playerSlaughterCopy: 'taragosaheir',
+    }), [], [{ uid: 'h1', cardId: 'venom' }]);
+    expect(items.map((i) => [i.key, i.chip, !!i.next])).toEqual([
+      ['shop', '+2/+2', false], ['ruby', '+1/+1', false], ['warband', '+1/+0', false], ['undead', '+3/+3', false], ['hbh1', '+3/+1', false],
+      ['nextshop', '+3/+3', true], ['bonusgold', '+4', true], ['rubies', '+2', false], ['copy', 'To hand', false],
+    ]);
+  });
 });
 
 describe('Engraved keywords in the recap (owner 2026-10-21, R-ENGRAVE-03)', () => {

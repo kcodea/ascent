@@ -64,6 +64,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-357164-3',
   'fx/stereogenicstudio-swish-swoosh-woosh-sfx-39-357160',
   'fx/taunt-whoosh',
+  'fx/tiny-swoosh',
   'fx/triple-impact',
   'fx/universfield-cinematic-swoosh-impact-454392',
   'fx/universfield-ground-impact-352053',
@@ -228,7 +229,7 @@ export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/blue-impact-hit',
     'fx/djartmusic-christmas-sparkle-whoosh-1-275404',
     'fx/oona-powerup',
-    'fx/triple-impact',
+  'fx/triple-impact',
   ],
   backstab: [
     'fx/metal-woosh',
@@ -309,7 +310,7 @@ export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   ],
   blades: [
     'fx/metal-woosh',
-    'fx/triple-impact',
+  'fx/triple-impact',
     'fx/universfield-cinematic-swoosh-impact-454392',
     'fx/universfield-whip-snap-242215',
   ],
@@ -317,7 +318,7 @@ export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/blue-impact-hit',
     'fx/oona-launch',
     'fx/oona-powerup',
-    'fx/triple-impact',
+  'fx/triple-impact',
     'fx/universfield-cinematic-swoosh-impact-454392',
   ],
   bleed: [
@@ -434,14 +435,14 @@ export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/heavy-rock-impact',
     'fx/oona-powerup',
     'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-357164-3',
-    'fx/triple-impact',
+  'fx/triple-impact',
     'fx/universfield-ground-impact-352053',
   ],
   fire: [
     'fx/blue-impact-hit',
     'fx/oona-powerup',
     'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-357164-3',
-    'fx/triple-impact',
+  'fx/triple-impact',
     'fx/universfield-cinematic-swoosh-impact-454392',
     'fx/universfield-ground-impact-352053',
   ],
@@ -469,13 +470,13 @@ export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   ],
   quake: [
     'fx/heavy-rock-impact',
-    'fx/triple-impact',
+  'fx/triple-impact',
     'fx/universfield-ground-impact-352053',
   ],
   void: [
     'fx/blue-impact-hit',
     'fx/oona-powerup',
-    'fx/triple-impact',
+  'fx/triple-impact',
     'fx/whoosh-03',
   ],
   horizon: [
@@ -541,7 +542,7 @@ export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/metal-woosh',
     'fx/oona-powerup',
     'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-357164-3',
-    'fx/triple-impact',
+  'fx/triple-impact',
     'fx/universfield-whip-snap-242215',
   ],
   reaping: [

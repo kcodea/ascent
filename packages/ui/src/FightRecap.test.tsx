@@ -111,11 +111,11 @@ describe('the fight Summary', () => {
     expect(played).toEqual(['inspect', 'clickthock', 'inspect']); // the opening, then the way back once
   });
 
-  it('plays interface sounds: the opening once, a touch per gain, and a ting only for a win', () => {
+  it('plays interface sounds: the opening once, a soft swoosh per gain, and a ting only for a win', () => {
     const win: CombatResult = { ...empty, result: 'win', playerFreeRolls: 2, playerMaxGoldGain: 1 };
     ui = mount(<FightRecap {...props({ result: 'win', lastCombat: win })} />);
     ui.render(<FightRecap {...props({ result: 'win', lastCombat: win, combatOdds: odds })} />); // the odds arrive late
-    expect(played).toEqual(['inspect', 'clickthock', 'fx/quest-arrive', 'cardtouch', 'cardtouch']);
+    expect(played).toEqual(['inspect', 'clickthock', 'fx/quest-arrive', 'fx/tiny-swoosh', 'fx/tiny-swoosh']);
     ui.unmount(); played.length = 0;
     ui = mount(<FightRecap {...props()} />);
     expect(played).toEqual(['inspect', 'clickthock']);

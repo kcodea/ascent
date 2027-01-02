@@ -12,6 +12,6 @@
 - Motion is one-shot CSS in `fightRecap/fightRecap.css`; the percentage count is the only script. The opening is done in about 1.2 s with four gains, and closing takes 0.68 s and the parent is told at the end.
 - A CSS trap: giving a finished animation a new duration under the SAME keyframe name does not replay it. The way back uses its own keyframes.
 - Sound: the concept's stone hits were picked ("I like the stone sounds") but in the game they were "a bit over the top ... less stone crashing and more just like ui
-  sounds", and the whole thing "a bit faster". So it plays the game's own interface clips at their usual levels, has no files of its own, and the shakes went with the hits.
+  sounds", and the whole thing "a bit faster". So it plays the game's own interface clips at their usual levels, a quarter-second swoosh per gain ("soft short swooshes", `fx/tiny-swoosh`, cut from Discover's swish), and the shakes went with the hits.
 - The blur is a live `backdrop-filter`. With no GPU it cost 126 ms a frame while the gem's motes moved under it, and nothing once the board was still, so the panel
   pauses every endless loop on the page while it is up. The entrance then averages 42 ms a frame in software, and rests at 17.

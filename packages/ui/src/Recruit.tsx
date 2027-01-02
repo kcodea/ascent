@@ -726,7 +726,7 @@ function restingCenterOf(el: HTMLElement): { x: number; y: number } | null {
 const SELL_FLOAT_MS = 1000;
 
 /** No drop in progress: nothing was read ahead (R-PERF-APM-03, `dropRectsRef`). */
-const NO_DROP_RECTS: { plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null; sold?: LookEnd | null } = {};
+const NO_DROP_RECTS: { plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null; sold?: LookEnd | null; bought?: GildSource | null } = {};
 
 /** The held card as `armFall` wants it (freeFall.ts): one layout read, before the drag's body class comes off. */
 function heldMinionOf(sel: string, v: { vx: number; vy: number }): HeldMinion | null {
@@ -5883,6 +5883,8 @@ export function Recruit() {
         sold: sellDrop ? holdSold() : null,
         // A spell let go over the table with no effect of its own: its card turns to light if it is cast (R-FX-SPELL-LOOKS-01).
         spent: d.source === 'hand' && d.view.spell && e.clientY < spellFloorRef.current && bindingFor(d.view.cardId, 'spellCast')?.def === 'spell-sparks' ? holdSpent({ x: e.clientX, y: e.clientY }) : null,
+        // The bought copy as it is let go, in case this buy completes a triple (R-FX-TRIPLE-BRAID-01).
+        bought: buyDrop ? gildCopyOf(document.querySelector<HTMLElement>(`${LIVE_DRAG} .card`)) : undefined,
         held: handMinionDrop ? heldMinionOf(`${LIVE_DRAG} .card`, releaseVelocity(pointerTrailRef.current, performance.now())) : null,
       };
       document.body.classList.remove('dragging'); // cursor reverts on release
@@ -10541,7 +10543,7 @@ export function Recruit() {
      dust, not counted as an arrival), a spell's cast FX or sparks, a reposition's dust, a sale's Gold float and coins. */
   /** The rects the player's own drop read before the drag's body class came off (see `onUp`). `undefined` = not read
    *  for this drop (the consumer measures for itself); `null` = read, and the element was not there. */
-  const dropRectsRef = useRef<{ plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null; sold?: LookEnd | null; spent?: LookEnd | null }>(NO_DROP_RECTS);
+  const dropRectsRef = useRef<{ plate?: DOMRect | null; gold?: DOMRect | null; held?: HeldMinion | null; sold?: LookEnd | null; spent?: LookEnd | null; bought?: GildSource | null }>(NO_DROP_RECTS);
   const presentRef = useRef<(a: PresentedAction) => void>(() => undefined);
   presentRef.current = (a: PresentedAction): void => {
     switch (a.kind) {
@@ -10639,7 +10641,8 @@ export function Recruit() {
       const s0 = useGame.getState().run;
       const before = new Set(s0.hand.map((c) => c.uid));
       const triples0 = s0.triplesMade ?? 0;
-      const held = gildCopyOf(document.querySelector<HTMLElement>(`${LIVE_DRAG} .card`)); // as it is let go: the dispatch takes it away
+      // As it is let go: the dispatch takes it away. Read before the drag's body class came off (`dropRectsRef`, R-PERF-APM-03).
+      const held = dropRectsRef.current.bought !== undefined ? dropRectsRef.current.bought : gildCopyOf(document.querySelector<HTMLElement>(`${LIVE_DRAG} .card`));
       dispatch({ type: 'buy', uid: d.uid });
       const s1 = useGame.getState().run;
       const added = s1.hand.find((c) => !before.has(c.uid));

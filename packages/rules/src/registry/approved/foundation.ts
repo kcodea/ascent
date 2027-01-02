@@ -8926,7 +8926,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'A drop reads its rects before the drag\x27s body class comes off, and an action renders the Shop once',
     statement:
       'The release handler of a drag reads every rect the drop\x27s own presentation needs (the played card\x27s plate, the Gold '
-      + 'pill a sale sprays coins from) together with its row snapshot, BEFORE it removes `body.dragging`. Removing that class '
+      + 'pill a sale sprays coins from, a bought card in case it completes a triple) together with its row snapshot, BEFORE it removes `body.dragging`. Removing that class '
       + 'dirties style for the whole page, so a rect read after it forces that restyle inside the handler. And one player '
       + 'action renders the Shop screen once: a played Shout writes the medallion-pulse state only when a card takes the '
       + 'pulse, and a sale\x27s Gold float is unmounted in the next sale\x27s own commit (one sweep follows the last sale) instead '
@@ -8938,8 +8938,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (onUp: dropRectsRef before the class removal; applyDrop and the sold presenter read it; setBattlecryUids guard; SELL_FLOAT_MS sweep)' },
     ],
     example: 'CPU profile of `npm run perf:apm` on main, 2026-11-18: the plate read cost 90 ms over about 20 plays and the Gold pill read 101 ms over about 20 sales, each a whole-page restyle forced inside pointerup. The Shop screen rendered 256 times for 164 actions: one extra render per played Shout and one per sale.',
-    currentBehaviour: 'Conforms from 2026-11-18 (perf/apm-engine).',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/dropReadsBeforeRestyle.test.ts'], lastVerifiedAt: '2026-11-18' },
+    currentBehaviour: 'Conforms from 2026-11-18 (perf/apm-engine). The triple braid added a read of the bought card after the class removal, on every buy; it reads with the others again from 2027-01-02.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/dropReadsBeforeRestyle.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-PROG-AETHER-06',
@@ -19867,6 +19867,45 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/summaryGem.test.tsx'], lastVerifiedAt: '2026-12-02' },
   },
   {
+    id: 'R-STRIKE-NOSKIP-01',
+    title: 'The blow between the two players at the end of a fight can never be skipped, whoever wins',
+    statement:
+      'When a fight has a winner, the winner\x27s hero strikes the loser, and that animation always plays from start to end: '
+      + 'the player can skip or speed up the minions\x27 fight, never this. Until it has finished, End Combat and the fight Summary (which would '
+      + 'cover it) are not offered, and the moment they become available is the same on a win and on a loss, with or without Skip Combat. '
+      + 'With no blow to show (a draw, or a fight reopened after its damage had already landed) they are offered as soon as the fight has played.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: 'depending on if you win or lose, you can skip combat at different points in time. We want to make it so no matter what happens, you cannot skip the player dealing damage to the other player animation.' },
+      { kind: 'code', ref: 'packages/ui/src/endCombatGate.ts endCombatReady; packages/ui/src/Recruit.tsx ShopControls (EndTurnButton combatReady, SummaryGem ready)' },
+    ],
+    currentBehaviour:
+      'PARTIAL since 2027-01-02. Before, a loss waited for the strike and a win did not, so a win could be left before your hero had swung, and the Summary '
+      + 'opened over the strike on both. One exit still cuts a strike: in Versus, when the table\x27s clock opens the next shop while the '
+      + 'strike is playing, everyone leaves together (owner 2026-10-14). That is the server\x27s clock, not a press, and has not been ruled on here.',
+    example: 'You win round 5 and press Skip Combat: the minions race to the end, your hero swings and the damage lands on your opponent, and only then does the diamond offer End Combat.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/endCombatGate.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-GEM-STATES-01',
+    title: 'The combat diamond shows what a press does: yellow fast forwards, grey does nothing, vivid blue goes back to the Shop',
+    statement:
+      'The End Turn diamond always shows whether it can be pressed. It glows yellow while the fight can be fast forwarded. Whenever it is spent and a press would do '
+      + 'nothing (Skip has been pressed, the hero strike is playing, the turn is ending, or a Versus player has already pressed it) it is grey and still. The moment '
+      + 'End Combat opens it turns vivid blue, with a blue glow, wisps of light turning round it and motes rising. The three looks never mix. '
+      + 'Every loop moves only opacity or transform and runs only while the gem is blue; with reduced motion the blue glow stays and nothing moves.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: "can we have it glow like the vivid blue when it's returned to shop, and maybe we add some like swirls of energy and motion? ... let's have it glow yellow when it's fast forwardable. But when clicking it, let's have the gem almost gray out, so we know it's not interactable until the return to shop moment happens." },
+      { kind: 'code', ref: 'packages/ui/src/EndTurnButton.tsx (live, locked); packages/ui/src/SummaryGem.tsx GemAura; packages/ui/src/styles.css .etbwrap.locked / .live, .etb-wisp' },
+    ],
+    currentBehaviour: 'Since 2027-01-02. Before, the gem was the same cracked blue while locked and when End Combat was ready. Grey on the End Turn press itself is our reading of the same ask. The frame cost on a real graphics card has not been measured.',
+    example: 'The fight starts and the gem is yellow. You press it: it greys while the fight races and your hero swings. The hit ends and the gem turns bright blue with light circling it: press it to go back to the Shop.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/skipDiamond.test.tsx', 'packages/ui/src/loopStaticPaint.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
     id: 'R-CURSOR-URL-01',
     title: 'A cursor image written into a shared cursor setting at runtime is an absolute URL, so it loads in the shipped game',
     statement:
@@ -24690,43 +24729,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailDockedClickThrough.test.ts', 'packages/ui/src/lobbyRailDockedModes.test.tsx'], lastVerifiedAt: '2026-12-31' },
   },
   {
-    id: 'R-STRIKE-NOSKIP-01',
-    title: 'The blow between the two players at the end of a fight can never be skipped, whoever wins',
+    id: 'R-PERF-OWN-VAR-01',
+    title: 'A variable a script writes on a card for that card alone does not inherit',
     statement:
-      'When a fight has a winner, the winner\x27s hero strikes the loser, and that animation always plays from start to end: '
-      + 'the player can skip or speed up the minions\x27 fight, never this. Until it has finished, End Combat and the fight Summary (which would '
-      + 'cover it) are not offered, and the moment they become available is the same on a win and on a loss, with or without Skip Combat. '
-      + 'With no blow to show (a draw, or a fight reopened after its damage had already landed) they are offered as soon as the fight has played.',
+      'When a script writes a CSS variable on a card or a unit and only that element\x27s own rule reads it, the variable is '
+      + 'registered with `inherits: false`. An inherited variable restyles everything inside the card on every write, and a row '
+      + 'written after it was measured is styled again, whole, for the next measurement. A variable registered this way is never '
+      + 'read from inside the card.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: 'depending on if you win or lose, you can skip combat at different points in time. We want to make it so no matter what happens, you cannot skip the player dealing damage to the other player animation.' },
-      { kind: 'code', ref: 'packages/ui/src/endCombatGate.ts endCombatReady; packages/ui/src/Recruit.tsx ShopControls (EndTurnButton combatReady, SummaryGem ready)' },
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01 (performance sweep)', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'fix-pr', ref: 'PR #3489' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (@property --bz, --deal-dx, --hand-glide); writers badgeOrder.ts, shopDeal.ts' },
     ],
-    currentBehaviour:
-      'PARTIAL since 2027-01-02. Before, a loss waited for the strike and a win did not, so a win could be left before your hero had swung, and the Summary '
-      + 'opened over the strike on both. One exit still cuts a strike: in Versus, when the table\x27s clock opens the next shop while the '
-      + 'strike is playing, everyone leaves together (owner 2026-10-14). That is the server\x27s clock, not a press, and has not been ruled on here.',
-    example: 'You win round 5 and press Skip Combat: the minions race to the end, your hero swings and the damage lands on your opponent, and only then does the diamond offer End Combat.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/endCombatGate.test.ts'], lastVerifiedAt: '2027-01-02' },
-  },
-  {
-    id: 'R-GEM-STATES-01',
-    title: 'The combat diamond shows what a press does: yellow fast forwards, grey does nothing, vivid blue goes back to the Shop',
-    statement:
-      'The End Turn diamond always shows whether it can be pressed. It glows yellow while the fight can be fast forwarded. Whenever it is spent and a press would do '
-      + 'nothing (Skip has been pressed, the hero strike is playing, the turn is ending, or a Versus player has already pressed it) it is grey and still. The moment '
-      + 'End Combat opens it turns vivid blue, with a blue glow, wisps of light turning round it and motes rising. The three looks never mix. '
-      + 'Every loop moves only opacity or transform and runs only while the gem is blue; with reduced motion the blue glow stays and nothing moves.',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: "can we have it glow like the vivid blue when it's returned to shop, and maybe we add some like swirls of energy and motion? ... let's have it glow yellow when it's fast forwardable. But when clicking it, let's have the gem almost gray out, so we know it's not interactable until the return to shop moment happens." },
-      { kind: 'code', ref: 'packages/ui/src/EndTurnButton.tsx (live, locked); packages/ui/src/SummaryGem.tsx GemAura; packages/ui/src/styles.css .etbwrap.locked / .live, .etb-wisp' },
-    ],
-    currentBehaviour: 'Since 2027-01-02. Before, the gem was the same cracked blue while locked and when End Combat was ready. Grey on the End Turn press itself is our reading of the same ask. The frame cost on a real graphics card has not been measured.',
-    example: 'The fight starts and the gem is yellow. You press it: it greys while the fight races and your hero swings. The hit ends and the gem turns bright blue with light circling it: press it to go back to the Shop.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/skipDiamond.test.tsx', 'packages/ui/src/loopStaticPaint.test.tsx'], lastVerifiedAt: '2027-01-02' },
+    example: 'A Refresh deals seven cards. Each card\x27s deal start and its medallion layer were inherited, so the same 232 elements were styled three times in one press. Now the two later writes stop at the card itself.',
+    currentBehaviour: 'Conforms from 2027-01-02 for `--hand-glide`, `--bz` and `--deal-dx`. Other variables scripts write on cards have not been audited.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ownVarRestyle.test.ts', 'packages/ui/src/combatSpeedRestyle.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-DISCOVER-RETURN-01',

@@ -177,7 +177,7 @@ describe('Pick up', () => {
   });
 });
 
-describe.each(['wornTop', 'wornCharm', 'wornTag', 'wornPress', 'wornEmblem'] as const)('on the minion: %s', (layout) => {
+describe.each(['wornTop', 'wornCharm', 'wornTag', 'wornPress', 'wornEmblem', 'wornDrawer'] as const)('on the minion: %s', (layout) => {
   const on = (uid: string, id: string): HTMLElement | null => document.querySelector(`.card[data-uid="${uid}"] [data-equip="${id}"]`);
   const holdBoth = (): RunState => {
     const run = holding(['titan_hammer', 'summons']);
@@ -296,6 +296,30 @@ describe('who sits in the four drawers', () => {
     expect(s.gone).toEqual([]);
     expect(seatDrawers(s, items, 1, 'newest')).toEqual(s);
   });
+});
+
+it('Emblem + drawer: a sold minion\'s Equipment goes to a drawer, later ones go above it, and all seven fit', () => {
+  act(() => { setEquipLayout('wornDrawer'); });
+  card('a');
+  const ids = ['bloodpot', 'napkin', 'titan_hammer', 'summons', 'contract', 'chisel', 's6_culling_knife'];
+  const sold = (...gone: string[]): RunState => {
+    const run = holding(ids);
+    run.equipment!.available.forEach((a) => { a.sourceUids = gone.includes(a.equipmentId) ? ['sold'] : ['a']; });
+    return run;
+  };
+  const rail = (): string[] => [...ui.container.querySelectorAll<HTMLElement>('.eqd .eqt')].map((e) => e.dataset.equip!);
+  show(sold());
+  expect(rail()).toEqual([]);
+  show(sold('titan_hammer'));
+  expect(rail()).toEqual(['titan_hammer']);
+  show(sold('titan_hammer', 'bloodpot'));
+  expect(rail()).toEqual(['titan_hammer', 'bloodpot']);
+  show(sold(...ids));
+  expect(rail()).toHaveLength(7);
+  const at = [...ui.container.querySelectorAll<HTMLElement>('.eqd')].map((d) => [Number(d.style.getPropertyValue('--cy')), Number(d.style.getPropertyValue('--h'))] as const);
+  at.forEach(([y, h], i) => { if (i) expect(y + h).toBeLessThan(at[i - 1]![0]); });
+  act(() => { item('summons')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); });
+  expect(uses('summons')).toBe(0);
 });
 
 it('a drawer goes off on the whole click, not on the press', () => {

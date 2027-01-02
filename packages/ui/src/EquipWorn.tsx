@@ -1,11 +1,13 @@
 /**
- * EQUIPMENT ON THE MINION THAT GIVES IT (Casey 2026-12-30: "how could it look if we did have it tied to the minion"). Five looks
+ * EQUIPMENT ON THE MINION THAT GIVES IT (Casey 2026-12-30: "how could it look if we did have it tied to the minion"). Six looks
  * of one idea, behind the switch in equipLayoutConfig.ts:
  *
  *   wornTop    a round badge on the top edge of the minion.
  *   wornCharm  the same badge hanging under it on a short cord.
  *   wornTag    a plate under the minion with the picture, the name and the cost.
  *   wornEmblem in place of the little Equip emblem at the foot of the minion (Casey: "replaces the equipment icon with their equipment").
+ *   wornDrawer wornEmblem, and a sold minion's Equipment slides out of the board's left rail as a drawer (Casey 2027-01-02: "What if we
+ *              have the equipment on the minion but if it's sold it goes to the drawer?").
  *   wornPress  the minion itself glows: click it to use its Equipment, drag it to move it as always.
  *
  * Each piece is a portal INSIDE the minion's own card, so it moves, shrinks and lifts with it for free. Equipment with no minion
@@ -46,7 +48,13 @@ export function EquipWorn({ look, items, selectedId, armed, live, children }: Pr
   const heldUid = useDragSlice((d) => (d.drag?.active && d.drag.source === 'board' ? d.drag.uid : null));
   const [heldHost, setHeldHost] = useState<HTMLElement | null>(null);
   const pieces = wornPieces(items);
-  const loose = items.filter((it) => it.from.length === 0);
+  // In the order they lost their minion, so a new drawer never moves the ones already out.
+  const order = useRef<readonly string[]>([]);
+  const free = items.filter((it) => it.from.length === 0);
+  order.current = [...order.current.filter((id) => free.some((it) => it.id === id)), ...free.map((it) => it.id).filter((id) => !order.current.includes(id))];
+  const loose = order.current.map((id) => free.find((it) => it.id === id)!);
+  const drawers = look === 'wornDrawer';
+  const pitch = Math.min(70, 310 / Math.max(1, loose.length)); // u between drawers: past four they close up, so all of them always fit
   const piecesRef = useRef(pieces);
   piecesRef.current = pieces;
 
@@ -66,7 +74,8 @@ export function EquipWorn({ look, items, selectedId, armed, live, children }: Pr
     const p = mine.find((q) => q.key === from) ?? mine[0];
     const el = p ? boardCard(p.uid)?.querySelector(`[data-equip="${p.it.id}"]`) : box.querySelector(`[data-equip="${selectedId}"]`);
     if (!el) { a.style.transform = ''; return; }
-    const b = rectToStage(box.getBoundingClientRect()), r = rectToStage(el.getBoundingClientRect());
+    const at = el.closest('.eqd') ?? el; // a drawer's own place, not where its tab is while it slides
+    const b = rectToStage(box.getBoundingClientRect()), r = rectToStage(at.getBoundingClientRect());
     a.style.transform = `translate(${r.left + r.width / 2 - b.left - b.width / 2}px, ${r.top + r.height / 2 - b.top - b.height / 2}px)`;
   }, [selectedId, armed, from, hosts, look]);
 
@@ -127,7 +136,7 @@ export function EquipWorn({ look, items, selectedId, armed, live, children }: Pr
   for (const p of pieces) byCard.set(p.uid, [...(byCard.get(p.uid) ?? []), p]);
   const isArmed = (p: Piece): boolean => armed && p.it.id === selectedId && (from === p.key || p.it.from.length < 2);
   const wear = (mine: Piece[], host: HTMLElement): JSX.Element => (
-    <span className={`eqw ${look}${mine.some((p) => p.it.ready) ? ' on' : ''}${mine.some(isArmed) ? ' aim' : ''}`}>
+    <span className={`eqw ${drawers ? 'wornEmblem' : look}${mine.some((p) => p.it.ready) ? ' on' : ''}${mine.some(isArmed) ? ' aim' : ''}`}>
       {look === 'wornPress' && <span className="eqw-glow" aria-hidden="true" />}
       {mine.map((p) => (
         <span className="eqw-one" key={p.key}>
@@ -141,7 +150,18 @@ export function EquipWorn({ look, items, selectedId, armed, live, children }: Pr
   return (
     <div className={`heropanel equipslot entering eqnew eqworn${armed ? ' armed' : ''}`}>
       <div className="eq-box" ref={boxRef}>
-        {loose.map((it, i) => (
+        {drawers && (
+          <div className="eqd-rail">
+            {loose.map((it, i) => (
+              <div key={it.id} className={`eqd loose ${it.uses > 0 ? 'out' : 'used'}${armed && it.id === selectedId ? ' armed' : ''}`} style={{ '--cy': 33 - i * pitch, '--h': pitch - 8 } as CSSProperties}>
+                <div className="eqd-box">
+                  <Token it={it} anchor={false} armed={armed && it.id === selectedId} live={live} on="click" onHover={(id) => over(it, id ? boxRef.current!.querySelector(`[data-equip="${it.id}"]`) : null)} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {!drawers && loose.map((it, i) => (
           <Token key={it.id} it={it} anchor={false} armed={armed && it.id === selectedId} live={live} on="click" onHover={(id) => over(it, id ? boxRef.current!.querySelector(`[data-equip="${it.id}"]`) : null)} style={{ '--x': (i % 2 - (Math.min(2, loose.length) - 1) / 2) * 74, '--y': 20 - Math.floor(i / 2) * 74, '--d': 66 } as CSSProperties} />
         ))}
         <span className="hpwrap eqw-anchor" ref={anchorRef} data-ping={PING_EQUIP} aria-hidden="true"><span className="heropowerbtn" data-spec="equipment"><span className="hpb-art" /></span></span>

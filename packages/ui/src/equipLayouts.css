@@ -51,8 +51,8 @@ body.dragging .statusbar .eqnew .eqt { pointer-events: none; }
 .eqsockets .eqt.ready:active { transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))) scale(calc(var(--g, 1) * 0.94)); }
 
 /* The ring and the ready light are the board frame's own warm gold, not the lighter pill gold. */
-:is(.eqsockets, .wornEmblem, .eqdrawers) .eqt-pic { border-width: calc(3.5 * var(--u)); background: linear-gradient(var(--pill-navy-bot), var(--pill-navy-bot)) padding-box, linear-gradient(180deg, #ffdca0 0%, #dd9a50 32%, #8f5a2a 58%, #cf8d48 82%, #f0bd78 100%) border-box; }
-:is(.eqsockets, .wornEmblem, .eqdrawers) .eqt:not(.amp) .eqt-light { box-shadow: 0 0 calc(12 * var(--u)) calc(4 * var(--u)) #ffae42; }
+:is(.eqsockets, .wornEmblem, .eqd) .eqt-pic { border-width: calc(3.5 * var(--u)); background: linear-gradient(var(--pill-navy-bot), var(--pill-navy-bot)) padding-box, linear-gradient(180deg, #ffdca0 0%, #dd9a50 32%, #8f5a2a 58%, #cf8d48 82%, #f0bd78 100%) border-box; }
+:is(.eqsockets, .wornEmblem, .eqd) .eqt:not(.amp) .eqt-light { box-shadow: 0 0 calc(12 * var(--u)) calc(4 * var(--u)) #ffae42; }
 
 /* The description: beside a socket, over everything else. */
 .eqnew .eq-at { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 60; transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))); }
@@ -163,8 +163,12 @@ body.dragging .statusbar .eqnew .eqt { pointer-events: none; }
 .eqd .eqt .eqt-cost { --coin-d: 26; left: calc(-13 * var(--u)); top: 50%; margin-top: calc(-13 * var(--u)); border-width: calc(2 * var(--u)); }
 .eqd .eqt .eqt-cost .costn { font-size: calc(var(--coin-d) * 0.62 * var(--u)); }
 .eqd .eqt-uses { right: auto; left: calc(8 * var(--u)); bottom: calc(-5 * var(--u)); height: calc(17 * var(--u)); padding: 0 calc(5 * var(--u)); font-size: calc(11.5 * var(--u)); }
+/* A sold minion's Equipment (EquipWorn.tsx, wornDrawer): from the bottom up, and each one slides out as it arrives. */
+.eqd.loose { top: calc((var(--cy) - var(--h) / 2) * var(--u)); height: calc(var(--h) * var(--u)); }
+.eqd.loose .eqd-box { animation: eqdin 320ms cubic-bezier(0.2, 0.9, 0.3, 1.08) backwards; }
+@keyframes eqdin { from { transform: translateX(calc(74 * var(--u))); } }
 .eqd-wait { position: absolute; left: calc(50% + 62 * var(--u)); top: calc(50% + 50 * var(--u)); transform: translateX(-100%); padding: calc(5 * var(--u)) calc(10 * var(--u)); border-radius: 999px; white-space: nowrap; background: var(--pill-plate); border: 1px solid var(--pill-hair); color: var(--ui-muted); font: 700 calc(13 * var(--u))/1 var(--pill-font), sans-serif; }
-@media (prefers-reduced-motion: reduce) { .eqd-box { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .eqd-box { transition: none; } .eqd.loose .eqd-box { animation: none; } }
 
 /* The test bar (EquipLayoutSwitch.tsx), dev builds only. */
 .eqtest { position: fixed; z-index: 95; left: 420px; top: 10px; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px; background: var(--pill-plate); border: 1px solid var(--pill-edge); font: 700 14px/1 var(--pill-font); color: var(--ui-muted); }

@@ -521,8 +521,8 @@ export const TARGETING_RULES: GameRule[] = [
       { kind: "owner-chat", ref: "Michael 2027-01-01: \"When targeting a unit, can we not have it snap to the center visually? We can still have the effect emit from the center of the target\"; \"I think it can remain the same size throughout\"; \"I want the ribbon over the ring\"; \"I like all of these settings\"" },
       { kind: "code", ref: "packages/ui/src/hardAim (looks.ts, shape.ts, gl.ts, engine.ts, AimRing.tsx); packages/ui/src/pixiFx.ts setAimLine" },
     ],
-    currentBehaviour: "Conforms from 2027-01-01 on machines with a graphics card. Phones, tablets and machines without WebGL 2 keep the earlier flat lines (blue, and red for Rubies). A spectator sees the watched player's aim end on the target's middle (R-SPECTATE-AIM-01), not at their exact cursor.",
-    enforcement: { kind: "scenario", refs: ["packages/ui/src/hardAim/shape.test.ts"], lastVerifiedAt: "2027-01-01" },
+    currentBehaviour: "Conforms from 2027-01-01 on machines with a graphics card. Phones, tablets and machines without WebGL 2 keep the earlier flat lines (blue, and red for Rubies). A spectator sees the watched player's aim end on the target's middle (R-SPECTATE-AIM-01), not at their exact cursor. From 2027-01-02 the line is built once a frame and its stacked sheets are made by the graphics card, because holding an aim ran about 35% slower than the old line with the processor slowed six times.",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/hardAim/shape.test.ts"], lastVerifiedAt: "2027-01-02" },
   },
   {
     id: "R-AIM-PREVIEW-01",

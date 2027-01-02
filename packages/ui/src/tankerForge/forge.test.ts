@@ -39,6 +39,7 @@ describe('the look (R-TANKERCHIEF-FORGE-01)', () => {
     for (const m of ['mistring', 'streaks', 'fly']) expect(steps.find((s) => s.move === m)!.at).toBe(FORGE.hit);
     for (const m of ['warm', 'grow']) expect(steps.find((s) => s.move === m)!.at).toBe(0);
     expect((LOOKS['tankerchief-forge'] as Look).ms).toBe(FORGE.end);
+    expect((LOOKS['tankerchief-forge'] as Look).ember).toBe(true); // his own picture glows: it is never lost under flat light
   });
 
   it('plays on him alone: nothing on a giver, nothing that travels, and nothing drawn over the cards', () => {

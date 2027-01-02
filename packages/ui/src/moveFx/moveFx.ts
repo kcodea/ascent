@@ -16,7 +16,7 @@ import { pixiFx } from '../pixiFx';
 import { stageHost, xToStage, yToStage } from '../stage';
 import { K, Pen } from '../tribeBuff/tribeMesh';
 import { type Faces, facesIn } from './faces';
-import { flatOf, type LightOn, lightCard, lightPicture, lightPictures } from './lights';
+import { emberCard, flatOf, type LightOn, lightCard, lightPicture, lightPictures } from './lights';
 import { type Look, type LookId, LOOKS, type Step } from './looks';
 import { LookStage } from './lookStage';
 import { SPENT } from './spellLooks';
@@ -165,7 +165,7 @@ function thingOf(look: Look, end: LookEnd, scale: number, colour: Colour, steps:
         thing.spot.k *= scale;
         thing.pose = there ? [el] : [];
         if (there && lit(me)) thing.light = lightPictures(el.querySelectorAll<HTMLImageElement>(P.light), glow);
-      } else if (lit(me)) thing.light = lightCard(f.card, glow, addSprite);
+      } else if (lit(me)) thing.light = (look.ember ? emberCard : lightCard)(f.card, glow, addSprite);
     }
   }
   thing.soft = lit(me) && !thing.light && !thing.faces;

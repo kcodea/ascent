@@ -4,7 +4,7 @@
  *
  *   1. DEV override: a dev build (or a browser with the Versus test tools on) may point at a local `npm run hub:dev` with
  *      `?hubUrl=http://127.0.0.1:8788` (kept for the tab; `?hubUrl=off` clears it).
- *   2. The baked URL (`VITE_FRIENDS_HUB_URL`, set by `release:web -- --versus-cf`), trusted only when it is exactly the
+ *   2. The baked URL (`VITE_FRIENDS_HUB_URL`, set by the release build), trusted only when it is exactly the
  *      live hub (a typo never sends players elsewhere).
  *   3. OTHERWISE the live hub, whenever this page's origin is one the hub accepts (`HUB_PAGE_ORIGINS`, the hub's
  *      `ALLOWED_ORIGINS`): the Netlify site, the desktop app (`app://ascent`) and a local dev server. This is the fix for "why are messages unavailable?"

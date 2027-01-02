@@ -28,3 +28,5 @@ Four causes, all in how the old bar read the player:
 - The recorded player's own Skip still plays back when the replay plays INTO a fight, never on a fight the viewer opens.
 - Idle gaps are still literal (owner 2026-08-19). Skip waits is opt-in.
 - Gone: `RoundRail`, `ReplayOverlay`, `railPlacement`, the Replay Rail dev tuner, `.replaybar*` / `.roundrail*`.
+- A canvas drawn in window px must wear `pixi-screen`, or the smaller game of the spectate / replay frame scales and moves it. The
+  Runeforge scene did not (it sat up and to the right, in spectating too); `stageTripwire.test.ts` now checks raw WebGL canvases.

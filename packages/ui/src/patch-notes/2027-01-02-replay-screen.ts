@@ -9,5 +9,6 @@ export default patchNote({
     'Point at the bar to see the boards at that moment before you jump there.',
     'Play only the fights or only the Shops, skip long waits, step one action at a time, or jump to the next big moment.',
     'Tab hides the controls and shows the game at full size.',
+    'The Runeforge now opens in the right place when you watch a replay or spectate.',
   ],
 });

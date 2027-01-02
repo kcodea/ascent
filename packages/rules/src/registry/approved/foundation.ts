@@ -20271,7 +20271,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'size again; the choice is remembered on this device. The stage\x27s coordinate rule: its origin moves right by the '
       + 'rail\x27s width (StageFit.ox; oy stays 0), so a measured X POSITION converts through xToStage / xToScreen and a length '
       + 'by the scale alone, and bubbles, pings, emotes, the spectator\x27s cursor, inspect popups and effects land where they '
-      + 'did; the window-sized effect canvases take the inverse scale about their top-right corner, which cancels both.',
+      + 'did; the window-sized effect canvases take the inverse scale about their top-right corner, which cancels both: that holds for every canvas drawn in window px, '
+      + 'whatever draws it (the Runeforge scene included).',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -20280,10 +20281,11 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'i kinda want the view shrinking for spectate to maintain the 1:1 view so that it doesnt jumble the way the game looks' },
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (round 3 review)', quote: 'put the bar back at the bottom though' },
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (round 5)', quote: 'i wonder if the game browser being on the left side is cleaner since it kinda competes with the lobby rail' },
+      { kind: 'owner-chat', ref: 'Casey (Kevin), project chat 2027-01-02, passing on Lemon\x27s picture of a replay', quote: 'looks like the runeforge is off' },
     ],
     example: 'At 1920 x 1080 the rail is the left 340 px, the game is drawn at 0.823 in the top-right 1580 x 889, and the bar is the bottom 191 px. Tab: the game is 1920 x 1080 again, laid out exactly as before.',
-    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows round 3: the 1:1 scale replaced the round 2 re-layout beside the rail; round 5: the rail moved to the left, the game anchored top-right).',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2026-12-04' },
+    currentBehaviour: 'The Runeforge scene and the Good Luck star joined on 2027-01-02. Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows round 3: the 1:1 scale replaced the round 2 re-layout beside the rail; round 5: the rail moved to the left, the game anchored top-right).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/stageTripwire.test.ts', 'packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-SPECTATE-LIVERAIL-01',

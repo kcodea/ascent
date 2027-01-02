@@ -71,6 +71,15 @@ describe('the scaled stage: nothing escapes #stage', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('so does a raw WebGL canvas drawn in window px (the Runeforge scene sat too far right in the spectate and replay frame)', () => {
+    // Its file sizes the canvas from `innerWidth` and hangs it on the stage, whose box is smaller and moved right there.
+    const offenders = code.filter((f) => {
+      const src = readFileSync(f, 'utf8');
+      return /\binnerWidth\b/.test(src) && /stageHost\(\)\.append(Child)?\(this\.canvas\)/.test(src) && !src.includes('pixi-screen');
+    }).map(rel);
+    expect(offenders).toEqual([]);
+  });
+
   it('a Pixi renderer sized to a DOM host folds the stage scale into its resolution', () => {
     // `resizeTo: <element>` sizes the renderer in LAYOUT px; on a phone that is ~2.8x the screen per axis, so a
     // bare devicePixelRatio renders ~8x the pixels shown (the hero ceremony did: 9 ms -> 64 ms a frame).

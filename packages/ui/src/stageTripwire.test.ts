@@ -26,7 +26,7 @@ describe('the scaled stage: nothing escapes #stage', () => {
     // Outside the stage an element is drawn in window px while its sizes (--scale, --u, …) are layout px: on a
     // phone it renders ~3× too big and in the wrong place. The rotate prompt is the one deliberate exception (it
     // must be drawn in real device px), plus the bug reporter's throwaway download link.
-    const ALLOW = new Set(['Boot.tsx', 'bug-report/bugReportCapture.ts', 'stage.ts', 'renderedText.mount.tsx' /* jsdom test harness */, 'popIn.ts' /* the opt-in probe's panel: a measuring tool, not the game */, 'live/LiveTheater.tsx' /* the spectate theater's frame: it FRAMES the stage the theater shrinks, so it is drawn in screen px outside it (R-SPECTATE-THEATER-03; desktop and tablet only) */]);
+    const ALLOW = new Set(['Boot.tsx', 'bug-report/bugReportCapture.ts', 'stage.ts', 'renderedText.mount.tsx' /* jsdom test harness */, 'popIn.ts' /* the opt-in probe's panel: a measuring tool, not the game */, 'live/LiveTheater.tsx' /* the spectate theater's frame: it FRAMES the stage the theater shrinks, so it is drawn in screen px outside it (R-SPECTATE-THEATER-03; desktop and tablet only) */, 'replay/ReplayTheater.tsx' /* the replay screen: the same frame (R-REPLAY-THEATER-01) */]);
     const offenders: string[] = [];
     for (const f of code) {
       if (ALLOW.has(rel(f))) continue;
@@ -67,6 +67,15 @@ describe('the scaled stage: nothing escapes #stage', () => {
     const offenders = code.filter((f) => {
       const src = readFileSync(f, 'utf8');
       return /resizeTo:\s*window/.test(src) && !src.includes('pixi-screen');
+    }).map(rel);
+    expect(offenders).toEqual([]);
+  });
+
+  it('so does a raw WebGL canvas drawn in window px (the Runeforge scene sat too far right in the spectate and replay frame)', () => {
+    // Its file sizes the canvas from `innerWidth` and hangs it on the stage, whose box is smaller and moved right there.
+    const offenders = code.filter((f) => {
+      const src = readFileSync(f, 'utf8');
+      return /\binnerWidth\b/.test(src) && /stageHost\(\)\.append(Child)?\(this\.canvas\)/.test(src) && !src.includes('pixi-screen');
     }).map(rel);
     expect(offenders).toEqual([]);
   });

@@ -1,0 +1,116 @@
+/* THE REPLAY SCREEN (R-REPLAY-THEATER-01): the spectate frame's own pieces (liveTheater.css) plus the round list's two-part
+   tiles and the two bars. Screen px through --lvt-u, like the frame. Static paint; only transforms move. No cursor rules:
+   the gauntlet paints the buttons, and the tracks name the shared pointer. */
+.rpt .lvt-barin { gap: calc(18 * var(--lvt-u)); animation: none; }
+.rpt .lvt-barid { width: calc(272 * var(--lvt-u)); }
+.rpt-railhead { padding-bottom: calc(6 * var(--lvt-u)); }
+.rpt-railhead .lvt-wlt b { font-size: calc(17 * var(--lvt-u)); }
+.rpt-railhead .lvt-wlt { font-size: calc(13 * var(--lvt-u)); align-items: baseline; }
+.rpt-partial { padding: 0 calc(12 * var(--lvt-u)) calc(6 * var(--lvt-u)); font-weight: 700; font-size: calc(12.5 * var(--lvt-u)); color: var(--lvt-title); }
+
+/* A round: the tile is its Shop, the plate at its right end its fight. */
+.rpt-tile { padding: 0; min-height: calc(54 * var(--lvt-u)); gap: 0; align-items: stretch; grid-template-columns: minmax(0, 1fr) calc(66 * var(--lvt-u)); }
+.rpt-tile:hover { transform: none; }
+.rpt-tile.on { box-shadow: inset 0 0 0 calc(2 * var(--lvt-u)) var(--lvt-title); --lvt-evc: transparent; }
+.rpt-tile .lvt-tileart { opacity: 0.8; }
+.rpt-toshop, .rpt-tofight { margin: 0; border: 0; background: none; color: inherit; font: inherit; min-width: 0; }
+.rpt-toshop { display: grid; grid-template-columns: calc(40 * var(--lvt-u)) minmax(0, 1fr); align-items: center; gap: calc(28 * var(--lvt-u)); padding: 0 0 0 calc(8 * var(--lvt-u)); text-align: left; border-radius: calc(12 * var(--lvt-u)) 0 0 calc(12 * var(--lvt-u)); }
+.rpt-n { font-weight: 900; font-size: calc(23 * var(--lvt-u)); text-align: center; color: #fff; text-shadow: 0 0 calc(5 * var(--lvt-u)) #081129, 0 0 calc(3 * var(--lvt-u)) #081129, 0 1px 2px #000; }
+.rpt-toshop:hover .lvt-tilename b, .on-shop .lvt-tilename b { color: var(--lvt-title); }
+.rpt-tile .lvt-tilename b { font-size: calc(14.5 * var(--lvt-u)); }
+/* The big moments wear the Live Games rail's own colors. */
+.k-tier { --k: #7fe0c0; } .k-triple { --k: #b79bff; } .k-rune { --k: #5fd0ff; } .k-ancient { --k: #ff9c4a; }
+.rpt-marks { display: inline-flex; gap: calc(4 * var(--lvt-u)); }
+.rpt-marks span { display: inline-flex; color: var(--k); }
+.rpt-marks svg { width: calc(13 * var(--lvt-u)); height: calc(13 * var(--lvt-u)); }
+.rpt-tofight { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(3 * var(--lvt-u)); margin: calc(5 * var(--lvt-u)); border-radius: calc(8 * var(--lvt-u));
+  background: rgba(6, 12, 28, 0.55); box-shadow: inset 0 0 0 1px rgba(174, 189, 219, 0.25); }
+.rpt-tofight b { font-weight: 900; font-size: calc(17 * var(--lvt-u)); line-height: 1; color: #fff; }
+.rpt-tofight small { font-weight: 800; font-size: calc(11 * var(--lvt-u)); line-height: 1; color: rgba(255, 255, 255, 0.75); }
+.rpt-tofight small svg { width: calc(14 * var(--lvt-u)); height: calc(14 * var(--lvt-u)); }
+.rpt-tofight.win { background: linear-gradient(180deg, #2f8a4a, #1b5a2f); box-shadow: inset 0 0 0 1px rgba(155, 224, 127, 0.5); }
+.rpt-tofight.loss { background: linear-gradient(180deg, #a3303f, #6a1b28); box-shadow: inset 0 0 0 1px rgba(255, 140, 150, 0.45); }
+.rpt-tofight.draw { background: linear-gradient(180deg, #4b5670, #2c3448); }
+.rpt-tofight:hover:not(:disabled), .on-combat .rpt-tofight { box-shadow: inset 0 0 0 calc(2 * var(--lvt-u)) var(--lvt-title); }
+.rpt-toshop:disabled, .rpt-tofight:disabled { opacity: 0.5; }
+
+/* THE BAR's middle: the whole game, this round, the controls. */
+.rpt-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: calc(11 * var(--lvt-u)); }
+.rpt-track { position: relative; touch-action: none; cursor: var(--cursor-open), pointer; }
+.rpt-track::before { content: ''; position: absolute; inset: calc(-6 * var(--lvt-u)) 0; }
+.rpt-game { height: calc(20 * var(--lvt-u)); }
+.rpt-round { position: absolute; top: 0; bottom: 0; box-sizing: border-box; pointer-events: none; display: grid; place-items: center; border-right: calc(2 * var(--lvt-u)) solid #0b1733;
+  --f: #56617c; background: linear-gradient(90deg, #26365f var(--cut), var(--f) var(--cut)); }
+.rpt-round:first-child { border-radius: calc(5 * var(--lvt-u)) 0 0 calc(5 * var(--lvt-u)); }
+.rpt-round.win { --f: #2f8a4a; } .rpt-round.loss { --f: #a3303f; }
+.rpt-round b { font-weight: 800; font-size: calc(12 * var(--lvt-u)); line-height: 1; color: rgba(255, 255, 255, 0.8); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
+.rpt-round.now { box-shadow: inset 0 0 0 calc(1.5 * var(--lvt-u)) var(--lvt-title); }
+.rpt-round.now b { color: #fff; }
+
+.rpt-lanerow { display: flex; align-items: center; gap: calc(12 * var(--lvt-u)); }
+.rpt-time { flex: none; width: calc(44 * var(--lvt-u)); text-align: right; font-weight: 900; font-size: calc(17 * var(--lvt-u)); font-variant-numeric: tabular-nums; color: #fff; }
+.rpt-time.end { text-align: left; color: var(--lvt-muted); font-weight: 700; }
+.rpt-lane { flex: 1; min-width: 0; height: calc(40 * var(--lvt-u)); border-radius: calc(8 * var(--lvt-u)); background: #060c1c; box-shadow: 0 0 0 1px rgba(200, 149, 63, 0.5); }
+.rpt-part { position: absolute; top: 0; bottom: 0; pointer-events: none; }
+.rpt-part.shop { left: 0; background: linear-gradient(180deg, #1f2f58, #172446); border-radius: calc(8 * var(--lvt-u)) 0 0 calc(8 * var(--lvt-u)); }
+.rpt-part.fight { right: 0; background: linear-gradient(180deg, #3a445e, #2a3248); border-radius: 0 calc(8 * var(--lvt-u)) calc(8 * var(--lvt-u)) 0; }
+.rpt-part.fight.win { background: linear-gradient(180deg, #23573a, #183f29); } .rpt-part.fight.loss { background: linear-gradient(180deg, #652733, #481a25); }
+.rpt-part b { position: absolute; left: calc(10 * var(--lvt-u)); top: calc(5 * var(--lvt-u)); font-weight: 800; font-size: calc(11 * var(--lvt-u)); line-height: 1; color: rgba(255, 255, 255, 0.6); }
+.rpt-fill { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); background: rgba(140, 172, 255, 0.2); pointer-events: none; }
+.rpt-act, .rpt-death { position: absolute; bottom: calc(5 * var(--lvt-u)); width: calc(2 * var(--lvt-u)); margin-left: calc(-1 * var(--lvt-u)); pointer-events: none; }
+.rpt-act.low { height: calc(6 * var(--lvt-u)); background: rgba(174, 189, 219, 0.5); }
+.rpt-act.mid { height: calc(13 * var(--lvt-u)); background: rgba(255, 217, 138, 0.8); }
+.rpt-act.big { height: calc(13 * var(--lvt-u)); background: #fff; }
+.rpt-death { height: calc(13 * var(--lvt-u)); }
+.rpt-death.foe { background: #9be07f; } .rpt-death.you { background: #ff8c96; }
+.rpt-pin { position: absolute; bottom: calc(4 * var(--lvt-u)); width: calc(18 * var(--lvt-u)); height: calc(18 * var(--lvt-u)); margin-left: calc(-9 * var(--lvt-u)); display: grid; place-items: center; pointer-events: none; color: var(--k); filter: drop-shadow(0 1px 1px #000); }
+.rpt-pin svg { width: 100%; height: 100%; }
+/* A handle: a box the bar's own width that slides, so its place is a percentage and nothing is measured. */
+.rpt-head { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
+.rpt-head i { position: absolute; left: calc(-2 * var(--lvt-u)); top: calc(-5 * var(--lvt-u)); bottom: calc(-5 * var(--lvt-u)); width: calc(4 * var(--lvt-u)); border-radius: 99px; background: #fff; box-shadow: 0 0 0 calc(1.5 * var(--lvt-u)) rgba(6, 12, 28, 0.85); }
+.rpt-head.thin i { left: calc(-1.5 * var(--lvt-u)); width: calc(3 * var(--lvt-u)); top: calc(-4 * var(--lvt-u)); bottom: calc(-4 * var(--lvt-u)); }
+
+.rpt-controls { display: flex; align-items: center; gap: calc(16 * var(--lvt-u)); min-width: 0; }
+.rpt-group { display: flex; align-items: center; gap: calc(4 * var(--lvt-u)); flex: none; }
+.rpt-btn, .rpt-play { flex: none; display: inline-flex; align-items: center; justify-content: center; margin: 0; border: 0; padding: 0; color: #e8eefb; background: none; border-radius: calc(9 * var(--lvt-u)); width: calc(36 * var(--lvt-u)); height: calc(36 * var(--lvt-u)); }
+.rpt-btn svg { width: calc(21 * var(--lvt-u)); height: calc(21 * var(--lvt-u)); }
+.rpt-btn:hover { background: rgba(200, 149, 63, 0.22); color: #fff; }
+.rpt-btn.off { color: #6f7f9f; }
+.rpt-play { width: calc(48 * var(--lvt-u)); height: calc(42 * var(--lvt-u)); background: var(--lvt-plate); box-shadow: var(--lvt-gild-s); color: var(--lvt-title); transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.rpt-play:hover { transform: translateY(calc(-1 * var(--lvt-u))); }
+.rpt-play svg { width: calc(25 * var(--lvt-u)); height: calc(25 * var(--lvt-u)); }
+.rpt-star { width: calc(50 * var(--lvt-u)); color: var(--lvt-title); }
+.rpt-star svg:first-child { width: calc(16 * var(--lvt-u)); height: calc(16 * var(--lvt-u)); }
+.rpt-line { flex: 1 1 0; min-width: 0; display: flex; gap: calc(9 * var(--lvt-u)); align-items: baseline; white-space: nowrap; overflow: hidden; font-weight: 700; font-size: calc(15 * var(--lvt-u)); color: var(--lvt-muted); }
+.rpt-line b { font-weight: 900; color: #fff; }
+.rpt-line span { overflow: hidden; text-overflow: ellipsis; }
+.rpt-speeds { flex: none; display: flex; border-radius: calc(9 * var(--lvt-u)); background: rgba(6, 12, 28, 0.6); box-shadow: inset 0 0 0 1px rgba(200, 149, 63, 0.35); }
+.rpt-speeds button { margin: 0; border: 0; background: none; height: calc(32 * var(--lvt-u)); min-width: calc(38 * var(--lvt-u)); padding: 0 calc(6 * var(--lvt-u)); border-radius: calc(9 * var(--lvt-u)); font: 800 calc(13 * var(--lvt-u)) / 1 var(--font-title, 'Outfit'), sans-serif; color: var(--lvt-muted); }
+.rpt-speeds button:hover { color: #fff; }
+.rpt-speeds button.on { color: #1a1204; background: linear-gradient(180deg, #ffe2a0, #d9a544); }
+.rpt-waits { text-transform: none; letter-spacing: 0; font-size: calc(14 * var(--lvt-u)); white-space: nowrap; }
+.rpt .lvt-leave { height: calc(34 * var(--lvt-u)); }
+
+/* THE PREVIEW: stands over the pointer, just above the bar, kept inside the window. */
+.rpt-peek { --w: calc(468 * var(--lvt-u)); position: absolute; z-index: 4; bottom: calc(100% - 8 * var(--lvt-u)); left: clamp(calc(8 * var(--lvt-u)), calc(var(--x) - var(--w) / 2), calc(100% - var(--w) - 8 * var(--lvt-u))); width: var(--w); box-sizing: border-box; pointer-events: none;
+  display: flex; flex-direction: column; gap: calc(7 * var(--lvt-u)); padding: calc(10 * var(--lvt-u)) calc(12 * var(--lvt-u)); border-radius: calc(12 * var(--lvt-u)); background: linear-gradient(180deg, #14244a, #0a1530); box-shadow: var(--lvt-gild-s), 0 calc(10 * var(--lvt-u)) calc(26 * var(--lvt-u)) rgba(0, 0, 0, 0.55); }
+.rpt-peekhead { display: flex; align-items: baseline; gap: calc(8 * var(--lvt-u)); font-weight: 700; font-size: calc(14 * var(--lvt-u)); color: var(--lvt-muted); white-space: nowrap; }
+.rpt-peekhead b { color: #fff; font-weight: 900; } .rpt-peekhead span { flex: 1; overflow: hidden; text-overflow: ellipsis; } .rpt-peekhead i { font-style: normal; color: var(--lvt-title); font-variant-numeric: tabular-nums; }
+.rpt-minis { display: flex; justify-content: center; gap: calc(9 * var(--lvt-u)); min-height: calc(62 * var(--lvt-u)); align-items: center; }
+.rpt-minis em { font-style: normal; font-weight: 700; font-size: calc(13 * var(--lvt-u)); color: var(--lvt-muted); }
+.rpt-mini { position: relative; width: calc(54 * var(--lvt-u)); height: calc(60 * var(--lvt-u)); border-radius: 46%; box-shadow: 0 0 0 calc(1.5 * var(--lvt-u)) #6b7690; }
+.rpt-mini.gold { box-shadow: 0 0 0 calc(2 * var(--lvt-u)) #f0c04f; }
+.rpt-mini img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; border-radius: inherit; display: block; }
+.rpt-mini b { position: absolute; bottom: calc(-3 * var(--lvt-u)); left: calc(-3 * var(--lvt-u)); min-width: calc(17 * var(--lvt-u)); padding: calc(2 * var(--lvt-u)); box-sizing: border-box; border-radius: 99px; text-align: center; background: #a8741a; font-weight: 900; font-size: calc(12 * var(--lvt-u)); line-height: 1; color: #fff; }
+.rpt-mini b.r { left: auto; right: calc(-3 * var(--lvt-u)); background: #a3303f; }
+
+/* Hidden: a small tab at the window's left edge, play and show. */
+.rpt-handle { padding: 0; gap: 0; }
+.rpt-handle button { margin: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: 0.06em; display: inline-flex; align-items: center; height: calc(40 * var(--lvt-u)); padding: 0 calc(14 * var(--lvt-u)) 0 calc(6 * var(--lvt-u)); }
+.rpt-handle button:first-child { padding: 0 calc(4 * var(--lvt-u)) 0 calc(10 * var(--lvt-u)); }
+.rpt-handle svg { width: calc(20 * var(--lvt-u)); height: calc(20 * var(--lvt-u)); color: var(--lvt-title); }
+
+/* A phone: the game stays whole; the bar comes up over its foot without the head and the long controls. */
+.rpt.phone .lvt-barart, .rpt.phone .lvt-barid, .rpt.phone .rpt-line, .rpt.phone .rpt-waits { display: none; }
+.rpt.phone .rpt-controls { gap: calc(8 * var(--lvt-u)); justify-content: space-between; }
+.rpt.phone .rpt-speeds button { min-width: calc(34 * var(--lvt-u)); }

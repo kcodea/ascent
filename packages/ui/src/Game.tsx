@@ -808,8 +808,7 @@ export function Game() {
       {!preRun && (
         <>
           <Recruit key={runKey} />
-          {phase === 'gameover' && <EndScreen won={false} />}
-          {phase === 'victory' && <EndScreen won={true} />}
+          {(phase === 'gameover' || phase === 'victory') && <EndScreen />}
         </>
       )}
       {/* Keyed on run identity like Recruit: the StatusBar's `prevHp` ref tracks Resolve across the run to

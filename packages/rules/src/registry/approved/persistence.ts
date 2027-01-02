@@ -649,17 +649,17 @@ export const PERSISTENCE_RULES: GameRule[] = [
     id: 'R-ENDSCREEN-01',
     title: 'A lobby, tutorial or Gauntlet end screen does none of the work of the retired course screen',
     statement:
-      'The end screen picks its screen first (tutorial, Gauntlet, lobby). The derivations of the retired course screen '
-      + '(build tags, the Line verdict and a full replay of the action log for its round pips) run only when that '
-      + 'screen itself is shown, which no live mode does.',
+      'The end screen picks its screen first (tutorial, Gauntlet, lobby) and only that screen works anything out. The '
+      + 'retired course screen is gone: no end screen shows a Line verdict, build tags or round pips of a 17-round '
+      + 'course, and none replays the whole action log to draw itself.',
     domain: 'persistence',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner ruling 2026-10-14 (remove the old wave mode)', quote: 'there are remnants of the old wave based mode that you can outright remove. we do not use that mode ever anymore and dont need it anywhere. make sure it doesnt break our lobby/versus modes though' },
-      { kind: 'code', ref: 'packages/ui/src/EndScreen.tsx EndScreen (dispatch) + CourseEndScreen' },
+      { kind: 'code', ref: 'packages/ui/src/EndScreen.tsx EndScreen (dispatch) + FinalWarbandScreen' },
     ],
-    currentBehaviour: 'Conforms since 2026-10-14. Before, every non-practice end screen ran replayRun, buildTags and lineResult above its early returns.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/waveModeLiveBugs.test.tsx'], lastVerifiedAt: '2026-10-14' },
+    currentBehaviour: 'Conforms since 2026-10-14. Before, every non-practice end screen ran replayRun, buildTags and lineResult above its early returns. The course screen itself was deleted 2027-01-02.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/waveModeLiveBugs.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-PERSIST-CLOUD-01',

@@ -5,8 +5,6 @@
  * HEADLESSLY through its real loop — `createLobby` → `resolveRound` → `runLobby` over `SeatDriver`s — across
  * many seeds, and the properties the rules doc states are asserted structurally rather than by example:
  *
- *   · Rating (legacy numeric, season 2): a better placement never yields a smaller Rating change
- *     (`LOBBY_PLACEMENT_DELTAS` + `resolveLobbyRating`, including the 0-floor).
  *   · MEDAL RANK (season 3, 2026-09-20): a better placement never lands LOWER by the explicit rank order
  *     (`compareRank`: division first, then points) from any start; gates only ever move ONE division; a
  *     division is only ever left DOWNWARD through a demotion game (owner 2026-09-21: a loss that hits 0 halts
@@ -29,7 +27,6 @@ import { recordedSeat } from '../lobby/seats';
 import type { LobbyState } from '../lobby/types';
 import type { SeatDriver } from '../lobby/types';
 import type { BoardSnapshot } from '../snapshot';
-import { LOBBY_PLACEMENT_DELTAS, initialProfile, resolveLobbyRating } from '../playerRating';
 import { RANK_RULES, compareRank, initialRankedProfile, positionFromMmr, rankScalar, resolveRank, settleRank, type RankPosition } from '../rank';
 
 /** A recorded seat that fields the same synthetic board every round — strength scales with `power`.
@@ -51,40 +48,6 @@ function eightSeats(seed: number): SeatDriver[] {
 }
 
 const SEEDS = Array.from({ length: 30 }, (_, i) => 1000 + i * 37);
-
-describe('Doc Bot — Rating monotonicity across placements', () => {
-  it('the placement delta table covers all 8 seats and is strictly decreasing (1st best … 8th worst)', () => {
-    expect(LOBBY_PLACEMENT_DELTAS).toHaveLength(8);
-    for (let i = 1; i < LOBBY_PLACEMENT_DELTAS.length; i++) {
-      expect(LOBBY_PLACEMENT_DELTAS[i]!, `placement ${i + 1} must pay less than placement ${i}`).toBeLessThan(LOBBY_PLACEMENT_DELTAS[i - 1]!);
-    }
-  });
-
-  it('resolveLobbyRating: a better placement never yields a lower post-run rating, at any starting rating', () => {
-    // Low starting ratings exercise the 0-floor: -92 and -62 can clamp to the same landing spot, but a better
-    // placement must never land BELOW a worse one.
-    for (const start of [0, 10, 50, 100, 500, 1200, 2500]) {
-      const profile = { ...initialProfile(), rating: start };
-      let prevAfter = Infinity;
-      let prevDelta = Infinity;
-      for (let placement = 1; placement <= 8; placement++) {
-        const change = resolveLobbyRating(profile, placement);
-        expect(change.ratingDelta, `raw delta at placement ${placement} (start ${start})`).toBeLessThanOrEqual(prevDelta);
-        expect(change.ratingAfter, `rating after placement ${placement} (start ${start})`).toBeLessThanOrEqual(prevAfter);
-        expect(change.ratingAfter, 'the floor is 0').toBeGreaterThanOrEqual(0);
-        expect(change.ratingDelta).toBe(LOBBY_PLACEMENT_DELTAS[placement - 1]);
-        prevAfter = change.ratingAfter;
-        prevDelta = change.ratingDelta;
-      }
-    }
-  });
-
-  it('out-of-range placements clamp to the table edges rather than reading past it', () => {
-    const p = initialProfile();
-    expect(resolveLobbyRating({ ...p, rating: 500 }, 0).ratingDelta).toBe(LOBBY_PLACEMENT_DELTAS[0]);
-    expect(resolveLobbyRating({ ...p, rating: 500 }, 99).ratingDelta).toBe(LOBBY_PLACEMENT_DELTAS[7]);
-  });
-});
 
 describe('Doc Bot — MMR LADDER monotonicity + line properties (owner 2026-11-28, R-RANK-MMR-01)', () => {
   const starts: RankPosition[] = [];

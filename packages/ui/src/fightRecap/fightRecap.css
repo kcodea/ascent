@@ -66,7 +66,7 @@
 .fr-clash { position: absolute; top: calc(10 * var(--q)); width: 0; height: 0; pointer-events: none; }
 .fr-burst { position: absolute; left: calc(-170 * var(--q)); top: calc(-80 * var(--q)); width: calc(340 * var(--q)); height: calc(160 * var(--q)); opacity: 0;
   background: radial-gradient(closest-side, rgba(255, 250, 230, 0.95), rgba(255, 222, 150, 0.4) 30%, transparent); animation: fr-burst 0.6s ease-out 1300ms both; }
-.fr-spark { position: absolute; left: 0; top: -1px; width: calc(16 * var(--q)); height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #ffe2a0); opacity: 0; animation: fr-spark var(--st) cubic-bezier(0.1, 0.7, 0.4, 1) 1300ms both; }
+.fr-spark { position: absolute; left: 0; top: -1px; width: calc(16 * var(--q)); height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #ffe2a0); opacity: 0; animation: fr-spark var(--st) cubic-bezier(0.1, 0.7, 0.4, 1) 1300ms forwards; }
 
 /* What you keep, in the free space under the bar. Nothing above moves for it. */
 .fr-gains { flex: 1; min-height: calc(96 * var(--q)); display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: calc(8 * var(--q)) calc(26 * var(--q)); margin: 0 calc(-28 * var(--q)); }
@@ -88,7 +88,7 @@
 .many .fr-gain-text b.long { font-size: calc(14.5 * var(--q)); }
 .many .fr-gain-text span { font-size: calc(14.5 * var(--q)); line-height: calc(17 * var(--q)); max-width: calc(108 * var(--q)); }
 .fr-gain-light { position: absolute; left: calc(26 * var(--q)); top: 50%; width: calc(56 * var(--q)); height: calc(56 * var(--q)); margin: calc(-28 * var(--q)) 0 0 calc(-28 * var(--q)); opacity: 0; pointer-events: none;
-  background: radial-gradient(closest-side, #fffaf0, rgba(255, 214, 140, 0.6) 35%, transparent); animation: fr-landglow 0.42s ease-out var(--land) both; }
+  background: radial-gradient(closest-side, #fffaf0, rgba(255, 214, 140, 0.6) 35%, transparent); animation: fr-landglow 0.42s ease-out var(--land) forwards; }
 .fr-gain.next .fr-gain-light { background: radial-gradient(closest-side, #f6faff, rgba(170, 200, 255, 0.6) 35%, transparent); }
 
 /* Replay, Log and Close: real buttons, cut like the panel, a gold edge on a darker lip. They lift and light up under the pointer and sink when pressed. */

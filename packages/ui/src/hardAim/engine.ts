@@ -14,7 +14,7 @@ const LET_GO = 0.16;
 /** The ring's home ellipse on a board card, world units (a 1080p card). */
 const RING_RX = 74, RING_RY = 92;
 
-interface Aim { look: AimLook; A: Pt; B: Pt; gather: number; lag: Pt; vel: Pt }
+interface Aim { look: AimLook; A: Pt; B: Pt; gather: number; lag: Pt; vel: Pt; /** Seconds it takes to grow out to the pointer (0: it is there at once), and how long it has been growing. */ reach: number; age: number }
 interface Ring { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; k: number; age: number; box: { x: number; y: number; w: number; h: number } | null; measured: number }
 interface Shot { aim: Aim; hit: Pt; t: number }
 interface Hit { look: AimLook; at: Pt; t: number }
@@ -42,7 +42,7 @@ export class AimEngine {
   /** Finish the shaders and draw once unseen, so the first aim costs nothing extra. */
   warm(): void {
     this.gl.check(); this.fit();
-    const a: Aim = { look: 'spell', A: { x: -200, y: 200 }, B: { x: 100, y: 0 }, gather: 1, lag: { x: 100, y: 0 }, vel: { x: 0, y: 0 } };
+    const a: Aim = { look: 'spell', A: { x: -200, y: 200 }, B: { x: 100, y: 0 }, gather: 1, lag: { x: 100, y: 0 }, vel: { x: 0, y: 0 }, reach: 0, age: 0 };
     this.draw(a, 1, null);
   }
   private fit(): void {
@@ -52,10 +52,11 @@ export class AimEngine {
   }
   private world(p: Pt): Pt { return { x: (xToStage(p.x) - this.lw / 2) / this.k, y: (yToStage(p.y) - this.lh / 2) / this.k }; }
 
-  set(from: Pt, to: Pt, look: AimLook): void {
+  /** `reach`: ms a new aim takes to grow out to the pointer. */
+  set(from: Pt, to: Pt, look: AimLook, reach = 0): void {
     if (!this.awake) this.fit();
     const A = this.world(from), B = this.world(to), a = this.aim;
-    if (a && a.look === look) { a.A = A; a.B = B; } else this.aim = { look, A, B, gather: 0, lag: { ...B }, vel: { x: 0, y: 0 } };
+    if (a && a.look === look) { a.A = A; a.B = B; } else this.aim = { look, A, B, gather: 0, lag: { ...B }, vel: { x: 0, y: 0 }, reach: reach / 1000, age: 0 };
     this.wake();
   }
   /** The aim ended with nothing played: it comes apart where it is. */
@@ -97,7 +98,7 @@ export class AimEngine {
     this.t += dt;
     const f = stageFit(); if (f.lw !== this.lw || f.lh !== this.lh) this.fit();
     const a = this.aim;
-    if (a) { a.gather = Math.min(1, a.gather + dt / LOOKS[a.look].form); follow(a, dt); }
+    if (a) { a.gather = Math.min(1, a.gather + dt / LOOKS[a.look].form); a.age += dt; follow(a, dt); }
     if (this.leaving) { this.leaving.gather -= dt / LET_GO; if (this.leaving.gather <= 0) this.leaving = null; }
     const s = this.shot;
     if (s) { s.t += dt; const v = LOOKS[s.aim.look]; if (s.t >= v.ftime) { this.hit = { look: s.aim.look, at: s.hit, t: 0 }; this.shot = null; } }
@@ -112,10 +113,13 @@ export class AimEngine {
 
   /** Put the whole pointer's shapes in the renderer's hands. */
   private build(a: Aim, p: number | null): { v: LookSpec; shot: number } {
-    const v = LOOKS[a.look], eye = eyeOf(v), B = seatTip(a.B, eye), A = a.A, gl = this.gl, t = this.t;
-    const e = 1 - Math.pow(1 - clamp(a.gather), 2), gather = mix(0.1, 1, e), vis = Math.min(1, e * 2), len = Math.hypot(B.x - A.x, B.y - A.y) || 1;
+    const out = a.reach && p === null ? 1 - Math.pow(1 - clamp(a.age / a.reach), 2.2) : 1, at = { x: mix(a.A.x, a.B.x, out), y: mix(a.A.y, a.B.y, out) };
+    const v = LOOKS[a.look], eye = eyeOf(v), B = seatTip(at, eye), A = a.A, gl = this.gl, t = this.t;
+    // Too short to be an arrow yet: it swells out of the point it starts from.
+    const near = out < 1 ? smooth(30, 110, Math.hypot(at.x - A.x, at.y - A.y)) : 1;
+    const e = 1 - Math.pow(1 - clamp(a.gather), 2), gather = mix(0.1, 1, e) * near, vis = Math.min(1, e * 2) * near, len = Math.hypot(B.x - A.x, B.y - A.y) || 1;
     const go = p === null ? { tail: 0, shot: -999, thin: 1, head: 1 } : firing(v, p, len);
-    const z = v.size * v.head * mix(0.5, 1, e) * go.head;
+    const z = v.size * v.head * mix(0.5, 1, e) * mix(0.4, 1, near) * go.head;
     const { arc, path } = buildPath(A, B, v, { x: (a.lag.x - a.B.x) * 0.75 * v.whip, y: (a.lag.y - a.B.y) * 0.75 * v.whip }, HEAD_LEN[v.tip] * z * 0.9);
     const L = path.len, sol = (s: number): number => gather * (go.tail > 0 ? smooth(go.tail - 0.02, go.tail + 0.1, s / L) : 1);
     if (go.tail < 0.98) {

@@ -289,6 +289,8 @@ import { getAimFxConfig } from './aimFxConfig';
 import { getInfuseFxConfig } from './infuseFxConfig';
 import { playShardStream, SHARD } from './shardStream/shardFx';
 import { burnHeld, burnPlace, formCard, holdCard } from './cardForm/formFx';
+import { ARROW } from './cardForm/arrowDraw';
+import { intoArrow, outOfArrow } from './cardForm/arrowFx';
 import { abandonFall, afterFall, armFall, fallLeadMs, grabbed, gripOf, isFalling, isGrabLocked, minionFrameRect, onTouchdown, restingRect, startFall, useFallHold, type HeldMinion } from './freeFall';
 import { releaseVelocity } from './freeFallMotion';
 import { mergeWhisperFade, planWhisperDissipate, WHISPER_DISSIPATE_MS, type WhisperFadeItem } from './whisperDissipate';
@@ -5683,6 +5685,8 @@ export function Recruit() {
     const publish = (next: DragState, zone: Zone | null, patch: Partial<DragSnapshot> = {}): DragDecision => {
       const dec = decOf(next, next.x, next.y, zone, patch.magSlide ?? dragStore.get().magSlide);
       const casting = computeCastingSpell(next, next.y, spellFloorRef.current, asksFirst);
+      // Aiming starts: the card burns into the point the arrow grows from, copied before it leaves the screen (R-FX-ARROW-DISSOLVE-01).
+      if (casting && !castAimRef.current.casting) intoArrow({ uid: next.uid, at: { x: next.startX, y: next.startY }, ruby: !!castDefId, held: document.querySelector<HTMLElement>(LIVE_DRAG), slot: handCardEl(next.uid) });
       castAimRef.current = { casting, onTarget: !!dec.castTargetUid, defId: castDefId };
       dragStore.set({ ...patch, drag: next, overZone: zone, decision: dec, castingSpell: casting });
       if (dec.gapIndex >= 0) prevWarbandGapRef.current = dec.gapIndex;
@@ -5700,7 +5704,7 @@ export function Recruit() {
       // The spell aim line follows the cursor EXACTLY (every frame), even though the state behind it only
       // advances on the decision gate — otherwise the line would visibly step.
       if (castAimRef.current.casting && d0) {
-        pixiFx.setAimLine({ x: d0.startX, y: d0.startY }, { x: e.clientX, y: e.clientY }, castAimRef.current.onTarget, getAimFxConfig(), castAimRef.current.defId);
+        pixiFx.setAimLine({ x: d0.startX, y: d0.startY }, { x: e.clientX, y: e.clientY }, castAimRef.current.onTarget, getAimFxConfig(), castAimRef.current.defId, ARROW.reach);
       }
       const zone = boardMinion ? boardDropZone(e.clientY, wbTop, !timeUp, zoneAtCached(e.clientX, e.clientY)) : inBuyRegion(e.clientY) ? 'hand' : zoneAtCached(e.clientX, e.clientY);
       // VERSUS DUOS: over the teammate's portrait? (the cached rect; the pass's refusal reason when it would be refused)
@@ -5760,6 +5764,8 @@ export function Recruit() {
       window.removeEventListener('contextmenu', onCtx);
       document.body.classList.remove('dragging');
       hideDragCursorVeil();
+      // Let go over nothing, or called off: the card comes back out of the point, into its place in the hand. One that was cast stays gone.
+      if (castAimRef.current.casting && useGame.getState().run.hand.some((c) => c.uid === drag.uid)) outOfArrow(drag.uid, handCardEl(drag.uid));
       castAimRef.current = { casting: false, onTarget: false };
       endSessionRef.current = null;
       dragStore.endDrag();
@@ -10748,8 +10754,6 @@ export function Recruit() {
         // Handout / CueBee's Pass: a Golden minion is no target, on the board or in the Shop (R-DUOS-PASS-GOLDEN-TARGET-01).
         { const cd = CARD_INDEX[d.view.cardId]; const tc = [...run.board, ...run.shop].find((c) => c.uid === targetUid);
           if (cd && tc && spellRefusesTarget(cd, tc)) return false; } // + Second Draft never takes Recaller
-        // Its card stands in its slot, unseen, while it is aimed: the copy that burns away there once it is cast (R-FX-COALESCE-01).
-        const spentCard = d.view.ruby || (RAPID_FX.skipPlates && shopInputRapid()) ? null : holdCard(document.querySelector<HTMLElement>(`[data-zone="hand"] .card[data-uid="${CSS.escape(d.uid)}"]`));
         if (d.view.cardId === 'devour') {
           // Capture the devoured minion's centre BEFORE the cast removes it, then fling its stats over.
           const el = document.querySelector(`[data-zone="warband"] .row.warband .card[data-uid="${targetUid}"]`);
@@ -10757,7 +10761,6 @@ export function Recruit() {
           const fromX = r ? r.left + r.width / 2 : x;
           const fromY = r ? r.top + r.height / 2 : y;
           if (!cast(targetUid)) return false;
-          burnHeld(spentCard, 'aimed');
           const fx = useGame.getState().run.devourFx;
           if (fx) {
             sparkKeyRef.current += 1;
@@ -10768,7 +10771,6 @@ export function Recruit() {
         const castCard = run.hand.find((c) => c.uid === d.uid); // the instance, before the cast removes it
         noteDuosRelease(d, x, y, true);
         if (!cast(targetUid)) return false;
-        burnHeld(spentCard, 'aimed');
         presentAction({ kind: 'cast', cardId: d.view.cardId, at: { x, y }, ...(castCard ? { card: castCard } : {}), targetUid });
         return true;
       }
@@ -12328,6 +12330,8 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
   return null;
 });
 
+/** A card where it stands in the hand. */
+const handCardEl = (uid: string): HTMLElement | null => document.querySelector<HTMLElement>(`.row.hand > .card[data-uid="${CSS.escape(uid)}"]`);
 const selectOverlayDrag = (s: DragSnapshot) => ({
   drag: s.drag, castingSpell: s.castingSpell, snapping: s.snapping, magSlide: s.magSlide, passOver: s.passOver,
   wouldMagnetize: s.decision.wouldMagnetize, castTargetUid: s.decision.castTargetUid,
@@ -12475,6 +12479,12 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
     // (re)bind the freshly-mounted node and write its transform before paint (no top-left flash / stranding).
   }, [drag?.active, castingSpell, touch]);
 
+  // Below the cast line again: what went into the arrow runs back onto the floating card, mounted anew (R-FX-ARROW-DISSOLVE-01).
+  useLayoutEffect(() => {
+    const d = dragStore.get().drag;
+    if (!castingSpell && d?.active && dragCardRef.current) outOfArrow(d.uid, dragCardRef.current);
+  }, [castingSpell]);
+
   // The living aim line (owner redesign 2026-07-16): sync the Pixi curved line to whichever targeting
   // gesture is live — the armed hero power / a pending targeted Battlecry (the `aim` state), or a
   // targeted spell being cast from hand (the drag). Replaces the old dotted SVG line; the arch is rolled
@@ -12492,7 +12502,7 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
       // per-frame update in the move flush (otherwise the line would flick back on every commit).
       const lp = dragStore.pos ?? { x: drag.x, y: drag.y };
       const defId = playsRubyAim(CARD_INDEX[drag.view.cardId]) ? RUBY_AIM_DEF_ID : undefined; // a Ruby / ruby spell → ruby-target
-      pixiFx.setAimLine({ x: drag.startX, y: drag.startY }, lp, !!castTargetUid, getAimFxConfig(), defId);
+      pixiFx.setAimLine({ x: drag.startX, y: drag.startY }, lp, !!castTargetUid, getAimFxConfig(), defId, ARROW.reach);
     } else if (!heroArmed && !equipArmed && !hasPendingTarget) {
       pixiFx.clearAimLine(); // no targeting gesture of any kind is live
     }

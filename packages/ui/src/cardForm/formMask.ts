@@ -8,6 +8,7 @@
  */
 import { paintNoise } from '../felFire/fireMesh';
 import { stageHost } from '../stage';
+import { ARROW_SHEETS, paintArrowSheet, setArrowSheets } from './arrowMask';
 import { cutAt, cutFrom, CUTS, cutScale, PATTERNS } from './formDraw';
 
 const COLS = 4, ROWS = 2, PER = COLS * ROWS, SHEETS = 4, STEPS = PER * SHEETS;
@@ -76,10 +77,13 @@ export function warmMasks(): void {
   if (warming || !able()) return;
   warming = true;
   let i = 0;
+  const arrow: HTMLCanvasElement[] = [];
   const next = (): void => {
-    if (i >= CUTS.length * PATTERNS) { noise = null; return; }
+    const all = CUTS.length * PATTERNS;
+    if (i >= all + ARROW_SHEETS) { noise = null; void Promise.all(arrow.map(load)).then(setArrowSheets, () => undefined); return; }
     const at = i++;
     noise ??= paintNoise();
+    if (at >= all) { const cv = paintArrowSheet(at - all, read); if (cv) arrow.push(cv); idle(next); return; } // the card that goes into its arrow
     const made = paint(Math.floor(at / PATTERNS), at % PATTERNS);
     if (made.length) void Promise.all(made.map(load)).then((urls) => { sheets[at] = urls; }, () => undefined);
     idle(next);

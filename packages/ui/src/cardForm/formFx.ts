@@ -19,6 +19,7 @@ import { LITE_ART } from '../phoneArt';
 import { pixiFx } from '../pixiFx';
 import { stageHost, xToStage, yToStage } from '../stage';
 import { setOf } from '../tribeBuff/tribeTiming';
+import { clearArrows, warmArrows } from './arrowFx';
 import { buildOf, formPace, type Moment } from './formConfig';
 import { ALL, cutOf, drawForm, FORM_BLUE, FORM_FUEL, FORM_GOLD, FORM_MAX, FORM_TRIBE, FORM_WHISPER, NOTHING, PATTERNS, type Plan, planForm, type Pose, poseAt, type Spot } from './formDraw';
 import { CardMask, type On, warmMasks } from './formMask';
@@ -305,7 +306,7 @@ export function warmForms(): void {
   if (warmed || typeof document === 'undefined') return;
   warmed = true;
   warmMasks();
-  void import('../combatHardStop').then((m) => { m.onCombatHardStop(clearForms); });
-  pixiFx.onRendererReady((renderer: Renderer, slot) => { if (slot === 'over') setTimeout(() => made().layer.link(renderer), 0); });
+  void import('../combatHardStop').then((m) => { m.onCombatHardStop(() => { clearForms(); clearArrows(); }); });
+  pixiFx.onRendererReady((renderer: Renderer, slot) => { if (slot === 'over') setTimeout(() => { made().layer.link(renderer); warmArrows(renderer); }, 0); });
 }
 if ((import.meta.env.DEV || import.meta.env.VITE_PERF_BENCH === '1') && typeof window !== 'undefined') Object.assign(window, { __formsLive: formsLive, __formCard: formCard });

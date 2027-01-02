@@ -32,8 +32,8 @@ const live = (): AimEngine | null => {
   return engine;
 };
 export const hardAimReady = (): boolean => live() !== null;
-/** Draw the pointer from `from` to `to` (screen px). False when the caller must draw the plain line itself. */
-export function setHardAim(from: Pt, to: Pt, defId: string): boolean { const e = live(); if (!e) return false; e.set(from, to, lookOf(defId)); return true; }
+/** Draw the pointer from `from` to `to` (screen px). `reach`: ms a new one takes to grow out to the pointer. False when the caller must draw the plain line itself. */
+export function setHardAim(from: Pt, to: Pt, defId: string, reach = 0): boolean { const e = live(); if (!e) return false; e.set(from, to, lookOf(defId), reach); return true; }
 export function clearHardAim(): void { live()?.clear(); }
 /** The aim was played: call BEFORE the aim is cleared. `center` is the middle of the target, where the hit lands. */
 export function fireHardAim(center: Pt): void { live()?.fire(center); }

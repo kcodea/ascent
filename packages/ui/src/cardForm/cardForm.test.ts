@@ -31,7 +31,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const src = (f: string): string => readFileSync(join(here, '..', f), 'utf8');
 const blank = (): Pose => ({ front: 0, white: 0, line: 0, glow: 0, pulse: 0, pulseR: 0, smoke: 0, smokeT: 0, grow: 1 });
 type Name = keyof typeof BUILDS;
-const INTO: Name[] = ['hand', 'reward', 'turn', 'pass'], AWAY: Name[] = ['drop', 'cast', 'aimed', 'whisper', 'pass'];
+const INTO: Name[] = ['hand', 'reward', 'turn', 'pass'], AWAY: Name[] = ['drop', 'cast', 'whisper', 'pass'];
 
 let frames: { id: number; cb: FrameRequestCallback }[] = [];
 let ids = 0;
@@ -68,8 +68,7 @@ describe('the builds', () => {
   it('each moment is as he sent it', () => {
     expect(BUILDS.hand).toMatchObject({ way: 'out', edge: 1.25, art: 100, artMs: 195, speed: 1, smoke: { amt: 0.95, reach: 1.25, wild: 0.05, end: 730 } });
     expect(BUILDS.drop).toMatchObject({ way: 'in', edge: 1.52, detail: 1.95, art: 0, artMs: 65, speed: 0.9, body: 0.8, sparks: { amt: 1.7 }, smoke: { amt: 0.95, spd: 2.3, at: -90, end: 865, fade: 315, dir: -55 } });
-    expect(BUILDS.aimed).toMatchObject({ way: 'in', edge: 2, art: 0, artMs: 150, pulse: { amt: 0.1, size: 2.2 } });
-    expect(BUILDS.whisper).toEqual({ ...BUILDS.aimed, art: 100, artMs: 195 });
+    expect(BUILDS.whisper).toMatchObject({ way: 'in', edge: 2, art: 100, artMs: 195, pulse: { amt: 0.1, size: 2.2 } });
     expect(BUILDS.pass).toMatchObject({ way: 'in', edge: 1.85, pulse: { amt: 0.15 } });
     expect(formMs()).toBeCloseTo(295); // "art starts 100 ms, art fade 195 ms"
     expect(burnMs('drop')).toBeCloseTo(65 / 0.9);
@@ -94,7 +93,7 @@ describe('the builds', () => {
       return dir > 0 ? mid > side : mid < side; // `front` falls as a card forms and climbs as it burns
     };
     expect([middleFirst('hand', 1), middleFirst('pass', 1)]).toEqual([true, false]);
-    expect([middleFirst('drop', -1), middleFirst('cast', -1), middleFirst('aimed', -1), middleFirst('whisper', -1)]).toEqual([false, true, false, false]);
+    expect([middleFirst('drop', -1), middleFirst('cast', -1), middleFirst('whisper', -1)]).toEqual([false, true, false]);
   });
   it('works its smoke and specks out once: a card costs the same however many frames it is shown in, and looks the same', () => {
     const spot = () => ({ x: 500, y: 500, w: 248, tilt: 0, shape: 'plate' as const, set: FORM_BLUE, seed: 0.3, pattern: 0 });
@@ -287,7 +286,7 @@ describe('every moment is wired', () => {
     expect(r).toContain("formCard(el, 'turn')");
     expect(r).toContain("burnHeld(held, 'whisper')");
     expect(r).toContain("burnPlace(a.plate, 'drop')");
-    expect(r.match(/burnHeld\(spentCard, 'aimed'\)/g)?.length).toBe(2); // Devour, and every other aimed spell: after the cast went through
+    expect(r).not.toContain('spentCard'); // an aimed spell's card has gone into its arrow by then (arrowFx.test.ts)
     expect(src('freeFall.ts')).toContain("burnCopy(shell, drift, 'drop', { clear })");
     expect(src('moveFx/moveFx.ts')).toContain("burnCopy(card, root, 'cast')");
     expect(src('versus/passLob.ts')).toContain("burnCopy(f, outer, 'pass')");

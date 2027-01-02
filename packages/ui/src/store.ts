@@ -1,4 +1,5 @@
 import { noteShopActionOrigin, shopKeywordOrigin } from './fx/keywordOrigin';
+import { noteRefusedAction } from './discoverEntrance/offerNudge';
 import { noteShopAction } from './fx/actionPressure';
 import { KEYWORD_BEAMS } from './fx/keywordBeam';
 import { clearWardSnaps } from './fx/wardSnapLive';
@@ -2874,6 +2875,8 @@ export const useGame = create<GameStore>((rawSet, get) => {
     // its presentation can ask whether input is rapid (`fx/actionPressure.ts`). Presentation only: nothing the
     // reducer, a replay or a snapshot reads.
     if (prev.phase === 'recruit' && get().run !== prev) noteShopAction(action.type);
+    // A Shop action the run refused: while a peeked offer waits, its Return button flares in answer (R-DISCOVER-RETURN-01).
+    else if (prev.phase === 'recruit') noteRefusedAction(action.type);
     // Feed the tutorial action bus AFTER the commit — a no-op (one set-size check) on every non-tutorial run,
     // so it's safe on the hot path. Only the tutorial controller subscribes, and only while a course is live.
     notifyTutorialActions(action, prev, get().run);
@@ -2932,6 +2935,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
     versusAfterCommit(tx.action, prev, get().run);
     localMateAfterCommit(tx.action, get().run);
     if (get().run.mode !== 'versus' && get().run !== prev) tapAct(tx.action);
+    if (get().run === prev) noteRefusedAction(tx.action.type); // End Turn with an offer waiting (R-DISCOVER-RETURN-01)
   },
   /**
    * Drop a prepared transaction without committing. Only legitimate when the run itself is being abandoned

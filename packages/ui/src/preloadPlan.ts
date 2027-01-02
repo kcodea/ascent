@@ -43,7 +43,7 @@ const PUBLIC_CHROME_ORDER: readonly RegExp[] = [
   /^(?:cursors\/|homescreen\.webp|backdrops\/|menu\/|frames\/title-logo|fx\/crystal-fuse)/,
   // 2. the shop: board, card frames, tier badges, keyword medallions, the first stat-milestone disc, the shop
   //    buttons (every state they mount with, e.g. the cracked gem sits hidden in the DOM), the opponent rail
-  /^(?:playingboard(?:-combat)?\.webp|opponents-backplate\.webp|(?:opp-)?rune-slot-|medallions\/|frames\/(?:rune-|milestone-(?:atk|hp)-1\.|minion\/(?:silver-[a-z]+\.|shadow-silver\.|outline\.)|taunt\/(?:silver-[a-z]+\.|shadow-silver\.|outline\.)|spell-|spell\/|tier\/silver-|desc-backbox|end_button|summary_gem|freeze_|refresh_button|tavernup_|heropowerbutton))/,
+  /^(?:playingboard(?:-combat)?\.webp|opponents-backplate\.webp|(?:opp-)?rune-slot-|medallions\/|frames\/(?:rune-|milestone-(?:atk|hp)-1\.|minion\/(?:silver-[a-z]+\.|shadow-silver\.|outline\.)|taunt\/(?:silver-[a-z]+\.|shadow-silver\.|outline\.)|spell-|spell\/|tier\/silver-|desc-backbox|end_button|summary_gem|freeze_|refresh_button|button-socket|tavernup_|heropowerbutton))/,
   // 3. a card in hand (the plate, and the light it burns off in when its minion is played)
   /^frames\/(?:cardplate|coalesce-)/,
 ];

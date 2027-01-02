@@ -67,7 +67,7 @@ body:has(.dce-preview) .tunerpanel { z-index: 910; }
    the plates would run under the Peek button (viewport-pinned at 67%, the one spot it has for every Discover). So
    each card reserves its plate's real footprint below it (plate + the kind line on its bottom gem), and the panel is
    seated by its BOTTOM just above the button's line instead of centred. Static layout: nothing animates. */
-.discover-ov.disc-full { place-items: end center; padding-bottom: calc(33 * var(--vh, 1vh) - 18 * var(--u)); }
+.discover-ov.disc-full { place-items: end center; padding-bottom: calc(33 * var(--vh, 1vh) - 8 * var(--u)); }
 /* The enlarged plate also rises further above its card (`--plate-k`, see `.disc-cards`): give the row that extra
    lift back as top margin, so the plate's crown keeps its clearance under the banner's "From X" line. */
 .discover-ov.disc-full .disc-cards { margin-top: calc(24 * var(--u) - var(--plate-top, -37px) * (var(--plate-k, 1) - 1)); }
@@ -171,25 +171,79 @@ body:has(.dce-preview) .tunerpanel { z-index: 910; }
   opacity: 0;
   transition: opacity 0.16s ease;
 }
-.disc-toggle.disc-peek .disc-peek-icon {
-  width: calc(19 * var(--u) * var(--pk)); height: calc(19 * var(--u) * var(--pk));
-  flex: none; color: #f0cd72;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.8)); /* static */
-}
 .disc-peek-label { position: relative; }
-/* "3 options": a small gold chip, only while minimized. */
-.disc-peek-count {
-  position: relative;
-  padding: calc(2 * var(--u) * var(--pk)) calc(9 * var(--u) * var(--pk));
-  border-radius: 999px;
-  background: linear-gradient(180deg, #f3d484, #c8913a);
-  color: #241507; text-shadow: none;
-  font-size: calc(11 * var(--u) * var(--pk)); letter-spacing: 0.08em;
-}
-/* Minimized: the board is un-dimmed behind it, so the Return state carries the glow at half strength to stay easy
-   to find. Still static. */
-.disc-toggle.disc-peek.is-min .disc-peek-glow { opacity: 0.55; }
 .disc-toggle.disc-peek:hover { border-color: transparent; color: #fff4d6; transform: translateX(-50%) translateY(calc(-2 * var(--u))) scale(1.04); }
 .disc-toggle.disc-peek:hover .disc-peek-glow { opacity: 1; }
 .disc-toggle.disc-peek:active { transform: translateX(-50%) translateY(0) scale(0.97); transition-duration: 0.06s; }
 .disc-toggle.disc-peek:focus-visible { outline: 2px solid #f0cd72; outline-offset: calc(4 * var(--u)); }
+
+/* THE PEEK / RETURN BUTTON (R-DISCOVER-RETURN-01, Kevin 2027-01-02: "match the rest of our ui better", "Breathing gold
+   looks good. Build it"). The rules above still dress the inspect sheets' Buy and Pick; this is the Discover's own.
+   The socket is the board art's, the one round Refresh (`frames/button-socket.webp`: its two ends, and a middle that
+   stretches); the navy, lettering and shadow are the shared pill's (`--pill-*`, uiTheme.css).
+   `--ps` is one drawn pixel. PERF: every layer is static paint; the loops move `opacity` and `transform` only. */
+.disc-toggle.disc-peek.disc-ret {
+  --ps: calc(1 * var(--u) * var(--pk) * var(--pr, 1));
+  display: block; padding: 0; border: 0; border-radius: calc(33 * var(--ps)); background: none; box-shadow: none;
+  margin-top: calc(-14 * var(--ps)); /* taller than the old pill: keep its middle on the board's gold edge */
+}
+.disc-toggle.disc-peek.disc-ret::before, .disc-toggle.disc-peek.disc-ret::after { content: none; }
+.disc-ret-body { position: relative; display: flex; align-items: center; justify-content: center; height: calc(66 * var(--ps)); padding: 0 calc(50 * var(--ps)); }
+.disc-ret-socket {
+  position: absolute; inset: 0;
+  border: 0 solid transparent; border-image: url('/frames/button-socket.webp') 0 110 fill / 0 calc(40 * var(--ps)) stretch;
+  filter: drop-shadow(0 calc(4 * var(--ps)) calc(5 * var(--ps)) rgba(0, 0, 0, 0.45)); /* static */
+}
+.disc-ret-plate {
+  position: absolute; inset: calc(9 * var(--ps)) calc(9.5 * var(--ps)) calc(11 * var(--ps)); overflow: hidden; border-radius: 999px;
+  background: var(--pill-plate);
+  box-shadow: inset 0 calc(3 * var(--ps)) calc(7 * var(--ps)) rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+.disc-toggle.disc-peek.disc-ret:hover .disc-ret-plate { background: var(--pill-plate-hover); }
+.disc-ret .disc-peek-label {
+  color: var(--pill-text); font-family: var(--pill-font), sans-serif; font-weight: 800; font-size: calc(22 * var(--ps)); line-height: 1;
+  letter-spacing: 0; text-transform: none; text-shadow: var(--pill-text-shadow); white-space: nowrap;
+}
+/* The light, behind the button. It fades out just below it, so the cards in hand stay clear. */
+.disc-ret-light {
+  position: absolute; inset: calc(-90 * var(--ps)); pointer-events: none;
+  -webkit-mask: linear-gradient(#000 calc(100% - 92 * var(--ps)), rgba(0, 0, 0, 0.28) calc(100% - 68 * var(--ps)));
+  mask: linear-gradient(#000 calc(100% - 92 * var(--ps)), rgba(0, 0, 0, 0.28) calc(100% - 68 * var(--ps)));
+}
+.disc-ret-light > span { position: absolute; inset: calc(91 * var(--ps)); border-radius: 999px; }
+.disc-ret-halo {
+  box-shadow: 0 0 calc(12 * var(--ps)) calc(3 * var(--ps)) #ffcf66, 0 0 calc(38 * var(--ps)) calc(14 * var(--ps)) rgba(255, 154, 31, 0.85);
+  animation: discRetBreathe 2.6s ease-in-out infinite;
+}
+.disc-ret-pulse {
+  border: calc(2.5 * var(--ps)) solid #ffc455; box-shadow: 0 0 calc(10 * var(--ps)) #ff9d1e;
+  opacity: 0; animation: discRetPulse 2.6s linear infinite;
+}
+.disc-ret-flare {
+  box-shadow: 0 0 calc(14 * var(--ps)) calc(6 * var(--ps)) #ffe08a, 0 0 calc(46 * var(--ps)) calc(24 * var(--ps)) #ff9a1f;
+  opacity: 0;
+}
+.disc-ret-warm {
+  position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: inset 0 0 calc(18 * var(--ps)) calc(2 * var(--ps)) #ffb23c, inset 0 0 calc(5 * var(--ps)) #ffe9b0;
+  animation: discRetWarm 2.6s ease-in-out infinite;
+}
+.disc-ret-sheen {
+  position: absolute; top: -10%; bottom: -10%; left: 0; width: 26%;
+  background: linear-gradient(90deg, transparent, rgba(255, 240, 200, 0.2) 30%, rgba(255, 246, 220, 0.62) 50%, rgba(255, 240, 200, 0.2) 70%, transparent);
+  transform: translateX(-160%) skewX(-16deg); animation: discRetSheen 2.6s linear infinite;
+}
+/* One breath: dim, full at the half, dim again. The pulse leaves the edge as the breath is fullest. */
+@keyframes discRetBreathe { 0%, 100% { opacity: 0.42; transform: none; } 50% { opacity: 1; transform: scale(1.03, 1.1); } }
+@keyframes discRetWarm { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.75; } }
+@keyframes discRetPulse {
+  0%, 50% { opacity: 0; transform: none; }
+  53% { opacity: 0.9; transform: scale(1.03, 1.14); }
+  72% { opacity: 0.42; transform: scale(1.17, 1.76); }
+  92%, 100% { opacity: 0; transform: scale(1.23, 2.02); }
+}
+@keyframes discRetSheen { 0%, 34% { transform: translateX(-160%) skewX(-16deg); } 73%, 100% { transform: translateX(460%) skewX(-16deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .disc-ret-halo, .disc-ret-warm, .disc-ret-pulse, .disc-ret-sheen { animation: none; }
+  .disc-ret-halo { opacity: 0.85; }
+}

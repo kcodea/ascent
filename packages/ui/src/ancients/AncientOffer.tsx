@@ -114,7 +114,7 @@ export const AncientOfferOverlay = memo(function AncientOfferOverlay({ held, run
     <>
       {reveal}
       {peekable && (
-        <DiscoverPeekToggle minimized={minimized} options={realOffer.length} noun="Ancients" className="anc-peek"
+        <DiscoverPeekToggle minimized={minimized} noun="Ancients" className="anc-peek"
           onToggle={() => setMinimized((m) => !m)} />
       )}
     </>

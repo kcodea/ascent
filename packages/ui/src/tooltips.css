@@ -99,7 +99,7 @@
 .frzwrap .sbtip { --atip-k: calc(var(--frz-s, 1.36) * var(--piece-grow, 1.05)); }
 .tvbwrap .tvb-tip { --atip-k: calc(var(--tvb-s, 1.24) * var(--piece-grow, 1.05)); }
 .rfbwrap .rfb-tip { --atip-k: calc(var(--rfb-s, 1.54) * var(--piece-grow, 1.05)); }
-.cardref .kwbox { --atip-k: calc(var(--inspect-zoom, 1) * var(--z-inspect-s, 1.52)); }
+.cardref .kwbox { --atip-k: calc(var(--inspect-zoom, 1) * var(--z-inspect-s, 1.52) * var(--ref-fit, 1)); }
 .inspect-card .kwbox, .inspect-card .inspect-buffs { --atip-k: 1.9; }
 
 /* ── 1. THE PANEL: every tip, rich or simple ── */

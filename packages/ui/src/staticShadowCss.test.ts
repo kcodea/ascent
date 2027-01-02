@@ -32,8 +32,8 @@ describe('the hover preview: the bob does not re-blur the haze (R-PERF-HOVER-SHA
   });
   it('the bob travels the same distance: 4 px times the popup zoom the bobbing element used to carry', () => {
     const bob = css.match(/@keyframes cardreffloat \{([\s\S]*?)\n\}/)![1]!;
-    expect(bob).toContain('calc(-4px * var(--inspect-zoom, 1) * var(--z-inspect-s, 1.52))');
-    expect(rule('.cardref-inner')).toContain('zoom: calc(var(--inspect-zoom, 1) * var(--z-inspect-s, 1.52))');
+    expect(bob).toContain('calc(-4px * var(--inspect-zoom, 1) * var(--z-inspect-s, 1.52) * var(--ref-fit, 1))');
+    expect(rule('.cardref-inner')).toContain('zoom: calc(var(--inspect-zoom, 1) * var(--z-inspect-s, 1.52) * var(--ref-fit, 1))');
   });
 });
 

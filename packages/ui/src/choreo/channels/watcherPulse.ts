@@ -23,11 +23,13 @@ export function watcherPulseUids(
   beat: { start: number; end: number },
   events: CombatEvent[],
   attackerUid: string,
+  /** Units whose own effect tells this beat by itself (Tankerchief's forge burst, R-TANKERCHIEF-FORGE-01): no stock pulse on them. */
+  own: ReadonlySet<string> = new Set(),
 ): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   const take = (uid: string | undefined): void => {
-    if (!uid || uid === attackerUid || seen.has(uid)) return;
+    if (!uid || uid === attackerUid || own.has(uid) || seen.has(uid)) return;
     seen.add(uid);
     out.push(uid);
   };

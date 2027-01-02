@@ -2558,4 +2558,29 @@ export const ORDERING_RULES: GameRule[] = [
     example: 'Play Oathshield Orin, grab him at once and sell him: the light follows him into your hand, the glass closes around him, and it melts as he is sold.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
+  {
+    id: 'R-TANKERCHIEF-FORGE-01',
+    title: 'When Tankerchief raises himself, he heats up, swells and bursts into forge sparks, and his stats go up on the burst; no other minion reacts',
+    statement:
+      'Each time Tankerchief gives himself Attack and Health because another Dwarf gained Attack, he glows gold and swells, then lets go in one burst of forge '
+      + 'sparks, and his numbers go up on the burst. Only he plays it: no other minion moves, lights up or is joined to him by a line, and the sparks and light that leave '
+      + 'him lie on the table, under the cards. Whatever raised the other Dwarf keeps its own effect. One Dwarf or six at once is one burst of the same size, and '
+      + 'quick triggers in a row share bursts. He never bursts before the gain that set it off lands. It is the same in the Shop, at End of Turn and in combat, on '
+      + 'both sides, Gilded or not. Something else that raises him in the same moment keeps its own effect.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Project thread, 2026-12-31, on the first ideas', quote: 'id rather it be something he does, but it needs to be way simpler than the other ideas' },
+      { kind: 'owner-chat', ref: 'Project thread, 2027-01-02, on the concept page', quote: 'Fresh from the forge isn\'t bad but don\'t have other minions react from it, only tsnkerxhief' },
+      { kind: 'owner-chat', ref: 'Project thread, 2027-01-02, after that change', quote: 'Build it' },
+      { kind: 'fix-pr', ref: 'PR #3460' },
+      { kind: 'code', ref: 'packages/ui/src/tankerForge/ (forgeTiming.ts, forgeFx.ts, forgeWho.ts); packages/ui/src/moveFx/forgeLook.ts; packages/ui/src/useCombatReplay.ts (forgeRef); packages/ui/src/Recruit.tsx (ownGain); packages/sim/src/recruit.ts (ownLedger)' },
+    ],
+    contentIds: ['dw3_tankerchief', 's6_dw3_tankerchief'],
+    currentBehaviour:
+      'From 2027-01-02. He bursts 280 ms after he starts to glow and all of it is gone by 840 ms, at 1x. Before, he played the stock self-buff rings (in a fight, the blue and gold '
+      + 'watcher rings), and at End of Turn the Dwarf effect ran to him from the minion that had raised the other Dwarf. Not drawn on a Skip. With reduced motion he does '
+      + 'not swell. Kneel, who works the same way, keeps the stock effect: the owner asked for Tankerchief only.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tankerForge/forge.test.ts', 'packages/ui/src/choreographer/consequencePresenters.test.ts', 'packages/ui/src/choreo/channels/watcherPulse.test.ts', 'packages/ui/src/choreo/score.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
 ];

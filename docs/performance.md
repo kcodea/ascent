@@ -1368,6 +1368,19 @@ Numbers: `docs/devlog/2026-12-16-static-tier-glow.md` (R-TIER-AURA-01).
 - **Count animations times cards on screen.** One moving copy (the Summary gem) is fine; a copy per card is not (§3p).
 - `tierAura.test.tsx` fails if a card's glow rule gets an `animation` or `will-change`.
 
+## 3u. Code review pass, 2027-01-01: loops, root classes, idle canvases
+
+- **The `filter` on a looping element hides in plain sight** (§3f says why it costs). The lit Tier pips (two shadows and a mask, one copy per
+  pip, all Shop phase long), the triple arrows and the Versus Ready gem each animated the element that held their paint. Loop a plain
+  wrapper, keep the paint on a still child, and give the wrapper the SAME box as the child: a wrapper without the child's padding moved
+  the pips' halo by a fraction of a pixel (up to 21/255). R-PERF-LOOP-STATIC-PAINT-01.
+- **`:where()` and `:not()` do not hide a class from the style engine.** `:where(.app:not(.combat) .row) > *` has no weight, but `.combat`
+  on `.app` still restyled all 160 elements of a test page (5 after). Same for `.app.staged .lobbyrail *`. Put the class on the subject's own
+  parent, or drop it. R-PERF-APP-CLASS-01; `bodyClassRestyle.test.ts` reads inside the functions.
+- **An equal custom-property write costs nothing in Chromium.** `setProperty('--x', sameValue)` on `<html>` restyled 0 elements (a changed
+  value: all of them), so a guard in front of it saves only the string.
+- **An empty box on an extra canvas is a full-screen clear and present every frame.** R-PERF-FX-UNDER-IDLE-01.
+
 ## 4. Established anti-patterns (don't reintroduce these)
 
 These are the rules the audits surfaced; the codebase already follows them — keep it that way.

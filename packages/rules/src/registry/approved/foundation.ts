@@ -24662,4 +24662,39 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'leaves no timer that writes to storage. Random rolls are fixed in advance test by test (the Versus test bot pins its database seed): nothing yet fails a new test that forgets to.',
     enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciTestGroups.test.ts', 'packages/ui/src/testQuietStore.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
+  {
+    id: 'R-PERF-FX-MIST-01',
+    title: 'Mist is drawn small and laid over the board once',
+    statement:
+      'Mist in a board effect (Freeze, a thaw, coins, a smart Refresh) is drawn on a layer of its own at a third of each side, then laid over the board once. '
+      + 'What has an edge (shards, sparks, lines, thin rings) is drawn at full size. It looks the same as mist drawn at full size. On desktop each of these effects\' programs is drawn once behind the loading screen, so the first press does not wait for it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2027-01-01, a player report sent on without comment', quote: 'when I reroll or hit the freeze button it lags the game a lot. I\'m on my laptop that never had issues running it before' },
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md, memory fps-bar-160)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/lookStage.ts; packages/ui/src/moveFx/moveFx.ts (drawLooksOnce); packages/ui/src/fx/playDef.ts (whenFxPrewarmed)' },
+    ],
+    example: 'A Freeze used to cover the whole screen more than three times over with full-size mist, every frame.',
+    currentBehaviour: 'Built 2027-01-01. Cloud, software graphics: a Freeze frame about 520 ms before, 110 ms after. Not timed on a real graphics chip. The boot drawing has no test of its own.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/mist.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-PERF-FX-BLUR-01',
+    title: 'A wide blur on particles is drawn small',
+    statement:
+      'A particle layer whose only filter is a blur is drawn at half size once the blur reaches 3 px, and at a third from 6 px, with three passes each way. It looks the same. '
+      + 'A narrower blur, or one beside another filter, is drawn at full size.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2027-01-01, a player report sent on without comment', quote: 'when I reroll or hit the freeze button it lags the game a lot. I\'m on my laptop that never had issues running it before' },
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2027-01-01, on whether it is every reroll or the first', quote: 'seems like every roll' },
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md, memory fps-bar-160)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/ui/src/fx/filterStack.ts (blurResolution, BLUR_PASSES)' },
+    ],
+    example: 'The dust under each card a Refresh deals is three blurred layers. It was nearly all of what a Refresh draws.',
+    currentBehaviour: 'Built 2027-01-01. Cloud, software graphics: one Refresh about 3,350 ms of drawing before, 1,040 after. The same frame differs by at most about 2 steps in 255. Not timed on a real graphics chip.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/softBlur.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
 ];

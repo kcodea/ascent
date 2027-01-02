@@ -22,9 +22,8 @@ import { memo, useMemo, useState, type ReactNode } from 'react';
 import type { DuosHistoryMember, DuosHistoryTeam } from '@game/sim';
 import { RUNE_INDEX } from '@game/content';
 import { getHero } from '@game/sim';
-import { GameCard, placeText } from '../GameCard';
+import { placeText } from '../GameCard';
 import { rankLabel } from '../rank/types';
-import { LbHeroFrame } from '../LadderBits';
 import { StoredTeam } from '../StoredTeam';
 import { RuneEmblem } from '../RuneEmblem';
 import { MiniBoard } from '../matchDetails/LobbyPicker';
@@ -124,18 +123,6 @@ const DuosLobby = memo(function DuosLobby({ teams, myTeam, me, spectator, picked
   );
 });
 
-/** BOTH TEAMMATES' PORTRAITS (owner 2026-12-03: "duos should show both heroes where the hero art is shown"): the classic
- *  page's hero frame twice, the teammate's tucked behind and to the right of the first player's, so the pair reads as one
- *  mark in the same column. One hero when there is no teammate. */
-export function DuosPairFrames({ heroId, mateHeroId, side, size }: { heroId: string | undefined; mateHeroId: string | undefined; side: 'self' | 'opp'; size?: 'row' | 'big' }) {
-  if (!mateHeroId) return <LbHeroFrame heroId={heroId} side={side} size={size} />;
-  return (
-    <span className="dh-pairframes">
-      <LbHeroFrame heroId={heroId} side={side} size={size} />
-      <LbHeroFrame heroId={mateHeroId} side={side} size={size} />
-    </span>
-  );
-}
 
 /** One fact of the open game (both pages draw the same list: the classic card's pills, the party home's tiles). */
 export interface DuosFact { label: string; value: ReactNode; key: string }
@@ -226,35 +213,3 @@ export function useDuosParts(row: DuosGameRow, myId: string | null, opts: { meda
   };
 }
 
-export const DuosGameCard = memo(function DuosGameCard({ row, myId }: { row: DuosGameRow; myId: string | null }) {
-  // The party home's Duos detail, in the classic GameCard (round 3: "both pages match"): the team's name, the team line of
-  // medallions, Place and Rank pills first, one "Team" row over the two seats, the lobby by team. The stats row sits ABOVE
-  // the boards, as the Ranked page's does (owner 2026-12-04, R-DUOS-GAME-TEAM-BOARDS-01).
-  const d = useDuosParts(row, myId, { medals: true });
-  const stats = (
-    <div className="lb-facts dh-stats">
-      {[...d.placeFacts, ...d.facts].map((f) => (
-        <span key={f.key} className="lb-fact"><span className="lb-fact-l">{f.label}</span><span className="lb-fact-v">{f.value}</span></span>
-      ))}
-    </div>
-  );
-  return (
-    <GameCard
-      as="div"
-      place={d.place}
-      band={d.band}
-      label={d.record}
-      resultClass="lb-verdict"
-      className="lb-row rg-card gc-detail dh-card ph-tokens"
-      rootProps={{ 'aria-label': `${duosModeLabel(row.mode)}: ${d.record}` }}
-      hero={<DuosPairFrames heroId={d.v.me?.heroId} mateHeroId={d.v.mate?.heroId || undefined} side={d.spectator ? 'opp' : 'self'} />}
-      title={<span className="lb-row-name">{d.title}</span>}
-      subtitle={d.teamPlayers}
-      lobby={<>{stats}{d.teamLine}</>}
-      boardKey={d.picked ?? undefined}
-      board={d.board}
-      meta={null}
-      extra={d.lobby}
-    />
-  );
-});

@@ -1,5 +1,5 @@
 /**
- * A MENU PAGE THAT IS LATE, OR NEVER COMES (party home prototype, DEV only; owner 2026-11-04). Pages load lazily. While one is
+ * A MENU PAGE THAT IS LATE, OR NEVER COMES (owner 2026-11-04). Pages load lazily. While one is
  * on its way the shell shows its steady backdrop and, only if the wait is long enough to notice, one quiet word: no spinner on
  * a fast load. If its chunk fails (a stale hash after a deploy) the page says so plainly, with a way out, instead of the app's
  * crash screen. Eager and styled inline, so it works before any lazy stylesheet has arrived.

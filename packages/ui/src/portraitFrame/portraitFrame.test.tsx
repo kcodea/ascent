@@ -181,7 +181,6 @@ describe('geometry', () => {
 describe('every hero-portrait surface goes through the shared renderer', () => {
   // [file, the side(s) it asks for]
   const SURFACES: [string, RegExp][] = [
-    ['HeroSelect.tsx', /usePortraitFrame\('self'\)/],
     ['hero-select/HeroSelectCeremony.tsx', /usePortraitFrame\('self'\)/],
     // In-run surfaces pass the frame RECORDED on the run (yours) or the seat (theirs, through "Show opponent
     // cosmetics"), the portrait frame cosmetics (owner 2026-10-01).
@@ -194,9 +193,8 @@ describe('every hero-portrait surface goes through the shared renderer', () => {
     ['OpponentFrame.tsx', /usePortraitFrame\('opp', frameIdOf\(opponentSkins\(showOppSkins/],
     // Career and the Collection's hero-skin preview paint the shared ring component, which asks for its side.
     ['portraitFrame/HeroPortraitRing.tsx', /usePortraitFrame\(side, frameId\)/],
-    ['LadderBits.tsx', /usePortraitFrame\(side, frameId\)/], // Hall, Rankings, Recent Games
+    ['LadderBits.tsx', /usePortraitFrame\(side, frameId\)/], // the Hall of Champions row
     ['matchDetails/MatchScoreboard.tsx', /usePortraitFrame\(self \? 'self' : 'opp', frameIdOf\(skins\)\)/],
-    ['Title.tsx', /usePortraitFrame\('self'\)/],
   ];
   it.each(SURFACES)('%s', (file, side) => {
     const src = read(file);
@@ -212,15 +210,10 @@ describe('every hero-portrait surface goes through the shared renderer', () => {
     }
   });
 
-  it('Career passes its page owner side; the Collection previews a hero skin in the same ring as self', () => {
-    expect(read('Career.tsx')).toMatch(/<HeroPortraitRing [^>]*side=\{useContext\(CareerSkinContext\)\.own \? 'self' : 'opp'\}/);
-    expect(read('progression/CollectionScreen.tsx')).toMatch(/<HeroPortraitRing art=\{art\}/);
+  it('the Collection previews a hero skin in the same ring as self', () => {
+    expect(read('progression/ph/CollectionPh.tsx')).toMatch(/<HeroPortraitRing art=\{art\}/);
   });
 
-  it('Rankings passes your own row as self', () => {
-    // Since 2026-10-12 the row also passes the skinned portrait (`art`), and NO frame id: the portrait keeps its own outline.
-    expect(read('Rankings.tsx')).toMatch(/<LbHeroFrame heroId=\{r\.favoriteHero\} side=\{mine \? 'self' : 'opp'\} art=\{[^\n]*\} \/>/);
-  });
 });
 
 describe('the ladder frame renders the resolved ring per side', () => {

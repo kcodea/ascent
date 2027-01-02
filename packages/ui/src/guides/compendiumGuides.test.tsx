@@ -9,15 +9,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { SETS, setPlaceName, activeSet, type SetId } from '@game/content';
-import { MinionBook } from '../MinionBook';
+import { PhCompendium } from '../partyHome/pages/PhCompendium';
 import { useGame } from '../store';
 import { mount, type Mounted } from '../renderedText.mount';
 import { GUIDES, guidesFor } from './guides';
 import { loadGuides } from './guidesStore';
 
 const click = (el: Element): void => { act(() => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); }); };
-/** The Guides toggle sits in the header beside Glossary (owner 2026-10-09), not in the left rail. */
-const guidesTab = (c: HTMLElement): Element => [...c.querySelectorAll('.book-head .book-gloss')].find((b) => b.textContent?.trim() === 'Guides')!;
+/** Guides is one of the page's view tabs (owner 2026-10-09: in the header, not in the left rail). */
+const guidesTab = (c: HTMLElement): Element => [...c.querySelectorAll('.phk-tab')].find((b) => b.textContent === 'Guides')!;
 const shownIds = (c: HTMLElement): string[] => [...c.querySelectorAll('.bookguide')].map((g) => g.getAttribute('data-guide')!);
 
 describe('Compendium Guides tab', () => {
@@ -25,11 +25,12 @@ describe('Compendium Guides tab', () => {
   let prevShowTitle: boolean;
   beforeEach(async () => {
     prevShowTitle = useGame.getState().showTitle;
+    localStorage.clear(); // the Compendium reopens on the last rail row
     useGame.setState({ showTitle: true });
     // The game reads the guides when identity lands, long before the Compendium can be opened. Do the same here, so
     // the first answer does not arrive (and redraw the Guides tab) after a test has already finished.
     await loadGuides();
-    m = mount(<MinionBook />);
+    m = mount(<PhCompendium />);
   });
   afterEach(() => {
     m.unmount();
@@ -48,7 +49,7 @@ describe('Compendium Guides tab', () => {
       expect(g.querySelector('.lobbyguide-text')!.textContent).toBe(data.body);
       expect(g.querySelectorAll('.lobbyguide-unit .card').length).toBeGreaterThan(0);
     }
-    expect(m.container.querySelector('.book-sub')!.textContent).toContain(`${expected.length} guide`);
+    expect(m.container.querySelector('.phb-sub')!.textContent).toContain(`${expected.length} guide`);
     expect(m.container.querySelector('[title]')).toBeNull();
   });
 
@@ -63,23 +64,22 @@ describe('Compendium Guides tab', () => {
     expect(shownIds(m.container)).toEqual(all);
   });
 
-  it('Guides sits beside Glossary in the header, Gilded sits in the tier row, and a rail tab leaves Guides', () => {
-    const head = [...m.container.querySelectorAll('.book-head button')].map((b) => b.textContent?.trim());
-    expect(head.indexOf('Guides')).toBe(head.indexOf('Glossary') + 1);
+  it('Guides is a view tab in the header, Gilded sits in the tier row, and a rail tab leaves Guides', () => {
+    const head = [...m.container.querySelectorAll('.phk-tab')].map((b) => b.textContent?.trim());
+    expect(head).toEqual(['Cards', 'Glossary', 'Rules', 'Guides']);
     expect(m.container.querySelector('.book-rail .book-cat[aria-label="Guides"]')).toBeNull();
-    expect(m.container.querySelector('.book-head .book-gilded')).toBeNull();
     const gilded = m.container.querySelector('.book-tiers .book-gilded') as HTMLButtonElement;
     expect(gilded.disabled).toBe(false);
     click(gilded);
     expect(gilded.getAttribute('aria-pressed')).toBe('true');
     expect(m.container.querySelector('.book-grid .card.golden')).not.toBeNull();
     click(guidesTab(m.container));
-    expect(guidesTab(m.container).getAttribute('aria-pressed')).toBe('true');
+    expect(guidesTab(m.container).getAttribute('aria-selected')).toBe('true');
     expect((m.container.querySelector('.book-tiers .book-gilded') as HTMLButtonElement).disabled).toBe(true);
     click(m.container.querySelector('.book-rail .book-cat[aria-label="Heroes"]')!);
-    expect(guidesTab(m.container).getAttribute('aria-pressed')).toBe('false');
+    expect(guidesTab(m.container).getAttribute('aria-selected')).toBe('false');
     expect(m.container.querySelector('.bookguide')).toBeNull();
-    expect(m.container.querySelector('.bookhero')).not.toBeNull();
+    expect(m.container.querySelector('.is-heroes .book-cell')).not.toBeNull();
   });
 
   it('follows the set picker', () => {

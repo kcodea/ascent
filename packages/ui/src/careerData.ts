@@ -299,12 +299,6 @@ export function isMatchWin(placement: number | null): boolean | null {
   return placement <= 4;
 }
 
-/** The banner's placement outcome under the hero name: WIN (green) / LOSS (red) / "—". */
-export function matchResultOf(placement: number | null): { label: string; cls: 'win' | 'loss' | 'none' } {
-  const w = isMatchWin(placement);
-  if (w === null) return { label: '—', cls: 'none' };
-  return w ? { label: 'WIN', cls: 'win' } : { label: 'LOSS', cls: 'loss' };
-}
 
 /** "Sep 19, 2026" for the outcome block; '' when the time is unknown. */
 export function playedOnText(atMs: number): string {

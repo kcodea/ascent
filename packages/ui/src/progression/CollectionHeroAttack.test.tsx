@@ -5,7 +5,7 @@
  * preview, Equip (slot `hero_attack`, target '') and "Use Classic" (null) when worn; the kill switch hides it and
  * locks the tab. No native tooltips, no em dashes.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import type { ProgressionProfile } from '@game/progression';
 import { mount, type Mounted } from '../renderedText.mount';
@@ -27,6 +27,14 @@ import { setCrateFxFactoryForTests } from './crateFx/crateFxPixi';
 import { useGame } from '../store';
 
 const noopFx = (): CrateFx => new Proxy({}, { get: (_t, k) => (k === 'then' ? undefined : k === 'mount' ? async () => true : () => {}) }) as CrateFx;
+
+// The drawn page is a lazy chunk: load it once, so every test's mount paints at once.
+beforeAll(async () => {
+  useProgression.setState({ capability: 'on', cratesCapability: 'on' });
+  const warm = mount(<CollectionPage reducedMotion />);
+  await vi.waitFor(async () => { await act(async () => { await new Promise((r) => setTimeout(r, 10)); }); expect(document.querySelector('.phc')).not.toBeNull(); }, 60_000);
+  warm.unmount();
+}, 120_000);
 
 let ui: Mounted | null = null;
 afterEach(() => { ui?.unmount(); ui = null; setCrateFxFactoryForTests(null); resetProgressionForTests(); });
@@ -50,8 +58,12 @@ function open(over: Partial<ProgressionProfile> = {}): void {
 const $ = (sel: string): HTMLElement | null => document.querySelector<HTMLElement>(sel);
 const $$ = (sel: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(sel)];
 const text = (sel: string): string => ($(sel)?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const tab = (label: string): HTMLButtonElement => $$('.colls-tab').find((t) => t.querySelector('.colls-tab-name')?.textContent === label) as HTMLButtonElement;
-const tile = (name: string): HTMLButtonElement => $$('.colls-tile').find((t) => t.querySelector('.colls-tile-name')?.textContent === name) as HTMLButtonElement;
+const tab = (label: string): HTMLElement => $$('.phc-cat').find((t) => t.querySelector('.phk-rowtitle')?.textContent === label)!;
+const rowButton = (label: string): HTMLButtonElement => { const r = tab(label); return (r.tagName === 'BUTTON' ? r : r.querySelector('button')) as HTMLButtonElement; };
+const go = (label: string): void => { act(() => { rowButton(label).click(); }); };
+/** "2/75" on a category's row. */
+const countOn = (label: string): string => (/(\d+) of (\d+)/.exec(rowButton(label).getAttribute('aria-label') ?? '') ?? []).slice(1).join('/');
+const tile = (name: string): HTMLButtonElement => $$('.phc-tile').find((t) => t.querySelector('.phc-tile-name')?.textContent === name) as HTMLButtonElement;
 const button = (label: string): HTMLButtonElement | undefined => [...document.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === label);
 const settle = async (): Promise<void> => { await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); }); };
 const clean = (): void => { expect(document.body.textContent).not.toMatch(/[—–]/); expect(document.querySelector('[title]')).toBeNull(); };
@@ -59,12 +71,12 @@ const clean = (): void => { expect(document.body.textContent).not.toMatch(/[—�
 describe('the Attack Animations tab', () => {
   it('Arcana (owner 2026-09-28: "one more attack animation ... a magic one called arcana") has its own tile and plays its own preview; Equip sends attack_arcana', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_quake', 'attack_arcana'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('3/40'); // 2026-09-28: Phantom Blades, Enraged Strike, Venom Volley then Frost Nova then Consecration joined, then Inferno, Grave Call, the Stampede and Oona's Banana Cannon, then the Epics Card Shark and Storm Call (2026-09-29), so three of fourteen
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('3/40'); // 2026-09-28: Phantom Blades, Enraged Strike, Venom Volley then Frost Nova then Consecration joined, then Inferno, Grave Call, the Stampede and Oona's Banana Cannon, then the Epics Card Shark and Storm Call (2026-09-29), so three of fourteen
     act(() => tile('Arcana').click());
     expect(tile('Arcana').getAttribute('aria-label')).toBe('Arcana, Ancient, owned'); // moved Legendary -> Ancient (owner 2026-10-02)
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -79,13 +91,13 @@ describe('the Attack Animations tab', () => {
 
   it('Tectonic Slam (Quake, owner 2026-09-28) has its own tile and plays its own preview; Equip sends attack_quake', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_quake'] });
-    act(() => tab('Attack Animations').click());
+    go('Attack Animations');
     // 2026-09-28: Arcana, Phantom Blades, Enraged Strike, Venom Volley, Frost Nova, Consecration, then (2026-09-29) Inferno, Grave Call, the Stampede and Oona's Banana Cannon and Hemorrhage joined, then the Epics Card Shark and Storm Call, then the four Rares, so two of nineteen are owned here.
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Tectonic Slam').click());
     expect(tile('Tectonic Slam').getAttribute('aria-label')).toBe('Tectonic Slam, Legendary, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -100,12 +112,12 @@ describe('the Attack Animations tab', () => {
 
   it('Phantom Blades (owner 2026-09-28: "surprise me") has its own tile and plays its own preview; Equip sends attack_blades', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_blades'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Phantom Blades').click());
     expect(tile('Phantom Blades').getAttribute('aria-label')).toBe('Phantom Blades, Legendary, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -120,12 +132,12 @@ describe('the Attack Animations tab', () => {
 
   it('Enraged Strike (owner 2026-09-28: "a legendary version of this strike") has its own tile and plays its own preview; Equip sends attack_enraged', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_enraged'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Enraged Strike').click());
     expect(tile('Enraged Strike').getAttribute('aria-label')).toBe('Enraged Strike, Legendary, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -140,12 +152,12 @@ describe('the Attack Animations tab', () => {
 
   it('Venom Volley (Poison Darts, owner 2026-09-28: "make a poison dart animation") has its own tile and plays its own preview; Equip sends attack_poison', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_poison'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Venom Volley').click());
     expect(tile('Venom Volley').getAttribute('aria-label')).toBe('Venom Volley, Legendary, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -160,12 +172,12 @@ describe('the Attack Animations tab', () => {
 
   it('Frost Nova (owner 2026-09-28: "an ice/freeze blast one. icicles and then a frost nova") has its own tile and plays its own preview; Equip sends attack_frost', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_frost'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Frost Nova').click());
     expect(tile('Frost Nova').getAttribute('aria-label')).toBe('Frost Nova, Legendary, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -180,12 +192,12 @@ describe('the Attack Animations tab', () => {
 
   it('Consecration (owner 2026-09-28: "a holy weapon + consecration attack") has its own tile and plays its own preview; Equip sends attack_holy', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_holy'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Consecration').click());
     expect(tile('Consecration').getAttribute('aria-label')).toBe('Consecration, Ancient, owned'); // moved Legendary -> Ancient (owner 2026-10-02)
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -200,12 +212,12 @@ describe('the Attack Animations tab', () => {
 
   it('Inferno (owner 2026-09-29: "we need a fire animation") has its own tile and plays its own preview; Equip sends attack_fire', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_fire'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Inferno').click());
     expect(tile('Inferno').getAttribute('aria-label')).toBe('Inferno, Legendary, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -220,12 +232,12 @@ describe('the Attack Animations tab', () => {
 
   it('Grave Call (owner 2026-09-29: "some sort of an undead animation") has its own tile and plays its own preview; Equip sends attack_undead', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_undead'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Grave Call').click());
     expect(tile('Grave Call').getAttribute('aria-label')).toBe('Grave Call, Legendary, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -240,12 +252,12 @@ describe('the Attack Animations tab', () => {
 
   it('Stampede (owner 2026-09-29: "a beast chomp rush animation") has its own tile and plays its own preview; Equip sends attack_beast', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_beast'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Stampede').click());
     expect(tile('Stampede').getAttribute('aria-label')).toBe('Stampede, Legendary, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -260,12 +272,12 @@ describe('the Attack Animations tab', () => {
 
   it('Oona\'s Banana Cannon (owner 2026-09-29: "i would love a king oona banana cannon animation") has its own tile and plays its own preview; Equip sends attack_banana', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_banana'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile("Oona's Banana Cannon").click());
     expect(tile("Oona's Banana Cannon").getAttribute('aria-label')).toBe("Oona's Banana Cannon, Legendary, owned");
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -281,12 +293,12 @@ describe('the Attack Animations tab', () => {
   for (const [id, name] of [['attack_cards', 'Card Shark'], ['attack_storm', 'Storm Call']] as const) {
     it(`${name} (an Epic, owner 2026-09-29: "build 5 animations that range from rare -> epic") has its own tile and plays its own preview; Equip sends ${id}`, async () => {
       open({ cosmetics: ['alpha_tester', 'attack_blast', id] });
-      act(() => tab('Attack Animations').click());
-      expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+      go('Attack Animations');
+      expect(countOn('Attack Animations')).toBe('2/40');
       act(() => tile(name).click());
       expect(tile(name).getAttribute('aria-label')).toBe(`${name}, Epic, owned`);
-      expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-      expect($('.colls-detail .hapv-box')).not.toBeNull();
+      expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+      expect($('.phc-detail .hapv-box')).not.toBeNull();
       const preview = button('▶ Preview');
       expect(preview).toBeTruthy();
       expect(preview!.disabled).toBe(false);
@@ -300,12 +312,12 @@ describe('the Attack Animations tab', () => {
   }
   it('Hemorrhage (the bleed attack, owner 2026-09-29: "a bleed/gash animation") has its own tile and plays its own preview; Equip sends attack_bleed', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_bleed'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Hemorrhage').click());
     expect(tile('Hemorrhage').getAttribute('aria-label')).toBe('Hemorrhage, Legendary, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -320,12 +332,12 @@ describe('the Attack Animations tab', () => {
 
   it('Nothing But Net (the basketball attack, owner 2026-09-29: "make a basketball attack animation") has its own tile and plays its own preview; Equip sends attack_basketball', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_basketball'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Nothing But Net').click());
     expect(tile('Nothing But Net').getAttribute('aria-label')).toBe('Nothing But Net, Legendary, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -340,12 +352,12 @@ describe('the Attack Animations tab', () => {
 
   it('Golazo (the soccer attack, owner 2026-11-02: "make 2 attack animations, a soccer one, and a baseball one") has its own tile and plays its own preview; Equip sends attack_soccer', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_soccer'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Golazo').click());
     expect(tile('Golazo').getAttribute('aria-label')).toBe('Golazo, Legendary, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -366,12 +378,12 @@ describe('the Attack Animations tab', () => {
   ] as const) {
     it(`${name} (${rarity}, the batch of eight, 2026-11-13) has its own tile and plays its own preview; Equip sends ${id}`, async () => {
       open({ cosmetics: ['alpha_tester', 'attack_blast', id] });
-      act(() => tab('Attack Animations').click());
-      expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+      go('Attack Animations');
+      expect(countOn('Attack Animations')).toBe('2/40');
       act(() => tile(name).click());
       expect(tile(name).getAttribute('aria-label')).toBe(`${name}, ${rarity}, owned`);
-      expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-      expect($('.colls-detail .hapv-box')).not.toBeNull();
+      expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+      expect($('.phc-detail .hapv-box')).not.toBeNull();
       const preview = button('▶ Preview');
       expect(preview).toBeTruthy();
       expect(preview!.disabled).toBe(false);
@@ -387,12 +399,12 @@ describe('the Attack Animations tab', () => {
 
   it('Void (Mike 2026-11-11: "lets do void!") has its own tile and plays its own preview; Equip sends attack_void', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_void'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Void').click());
     expect(tile('Void').getAttribute('aria-label')).toBe('Void, Legendary, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -407,12 +419,12 @@ describe('the Attack Animations tab', () => {
 
   it('Charge the Mound (the baseball attack, owner 2026-11-02: "have the opponent be the pitcher and the batter be the player dealing dmg") has its own tile and plays its own preview; Equip sends attack_baseball', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_baseball'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Charge the Mound').click());
     expect(tile('Charge the Mound').getAttribute('aria-label')).toBe('Charge the Mound, Legendary, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -427,12 +439,12 @@ describe('the Attack Animations tab', () => {
 
   it('Soul Stitch (the first Ancient-built attack, owner 2026-10-02: "this ancient binds things together and using soulbindings") has its own tile and plays its own preview; Equip sends attack_soul_stitch', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_soul_stitch'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Soul Stitch').click());
     expect(tile('Soul Stitch').getAttribute('aria-label')).toBe('Soul Stitch, Ancient, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -447,12 +459,12 @@ describe('the Attack Animations tab', () => {
 
   it('Timebreak (the Ancient of Time, owner 2026-10-02: "build a new ancient animation for this ancient, the ancient of time") has its own tile and plays its own preview; Equip sends attack_bullet_time', async () => {
     open({ cosmetics: ['alpha_tester', 'attack_blast', 'attack_bullet_time'] });
-    act(() => tab('Attack Animations').click());
-    expect(tab('Attack Animations').querySelector('.colls-tab-count')?.textContent).toBe('2/40');
+    go('Attack Animations');
+    expect(countOn('Attack Animations')).toBe('2/40');
     act(() => tile('Timebreak').click());
     expect(tile('Timebreak').getAttribute('aria-label')).toBe('Timebreak, Ancient, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     const preview = button('▶ Preview');
     expect(preview).toBeTruthy();
     expect(preview!.disabled).toBe(false);
@@ -467,14 +479,13 @@ describe('the Attack Animations tab', () => {
 
   it('is live with its count; Arcane Barrage has a tile and a detail panel with an in-place preview', () => {
     open();
-    const t = tab('Attack Animations');
-    expect(t.className).not.toMatch(/\blocked\b/);
+    expect(tab('Attack Animations').className).not.toMatch(/\blocked\b/);
     // 2026-09-28: Quake ("Tectonic Slam"), Arcana, Phantom Blades, Enraged Strike, Venom Volley and Frost Nova joined Blast, then Inferno, Grave Call, the Stampede and Oona's Banana Cannon and Hemorrhage (2026-09-29), then the Epics Card Shark and Storm Call, then the four Rares, then Nothing But Net (the basketball, 2026-09-29), then Timebreak and Soul Stitch (the first Ancient-built attack, 2026-10-02), then Charge the Mound (the baseball, 2026-11-02), then Golazo (the soccer, 2026-11-02), then the batch of eight (2026-11-13: Checkmate, Grand Finale, Fourth Wall, Top Rope, Flawless, Warhost, The Reaping, Written in the Stars), so one of thirty-two is owned.
-    expect(t.querySelector('.colls-tab-count')?.textContent).toBe('1/40');
-    act(() => t.click());
+    expect(countOn('Attack Animations')).toBe('1/40');
+    go('Attack Animations');
     expect(tile('Arcane Barrage').getAttribute('aria-label')).toBe('Arcane Barrage, Legendary, owned');
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero attack');
-    expect($('.colls-detail .hapv-box')).not.toBeNull();
+    expect(text('.phc-detail .phc-kind')).toBe('Hero attack');
+    expect($('.phc-detail .hapv-box')).not.toBeNull();
     expect(button('▶ Preview')).toBeTruthy();
     expect(button('Equip')).toBeTruthy();
     clean();
@@ -482,7 +493,7 @@ describe('the Attack Animations tab', () => {
 
   it('Equip sends the hero_attack slot with the global target; "Use Classic" sends null', async () => {
     open();
-    act(() => tab('Attack Animations').click());
+    go('Attack Animations');
     equipCosmeticRemote.mockResolvedValue({ status: 'ok', value: null, profile: { ...base, revision: 10, loadout: { heroAttack: 'attack_blast' } } });
     await act(async () => { button('Equip')!.click(); });
     await settle();
@@ -498,17 +509,17 @@ describe('the Attack Animations tab', () => {
 
   it('a refusal keeps it as it was and says so', async () => {
     open({ loadout: { heroAttack: 'attack_blast' } });
-    act(() => tab('Attack Animations').click());
+    go('Attack Animations');
     equipCosmeticRemote.mockResolvedValue({ status: 'error', reason: 'not_equippable' });
     await act(async () => { button('Use Classic')!.click(); });
     await settle();
     expect(tile('Arcane Barrage').className).toMatch(/\bworn\b/);
-    expect(text('.coll-error')).toBe('Could not change your hero attack. Try again.');
+    expect(text('.phc-error')).toBe('Could not change your hero attack. Try again.');
   });
 
   it('unowned: no Equip, the preview still plays; the kill switch locks the tab', () => {
     open({ cosmetics: ['alpha_tester'] });
-    act(() => tab('Attack Animations').click());
+    go('Attack Animations');
     expect(button('Equip')).toBeUndefined();
     expect(button('▶ Preview')).toBeTruthy();
     act(() => applyServerCatalogState({ retiredIds: [], disabledCategories: ['hero_attack'] }));

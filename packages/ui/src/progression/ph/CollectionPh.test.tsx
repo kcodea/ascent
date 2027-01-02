@@ -33,14 +33,13 @@ vi.mock('../progressionRemote', async (orig) => ({
 import { CollectionPage } from '../CollectionScreen';
 import { resetProgressionForTests, useProgression } from '../progressionStore';
 import { setCrateFxFactoryForTests } from '../crateFx/crateFxPixi';
-import { setPartyHome } from '../../partyHome/partyHomeFlag';
 import { leaveCrates, openCrates, setCollectionIntent, usePhShell } from '../../partyHome/shell/shellStore';
 import { useGame } from '../../store';
 
 const noopFx = (): CrateFx => new Proxy({}, { get: (_t, k) => (k === 'then' ? undefined : k === 'mount' ? async () => true : () => {}) }) as CrateFx;
 
 let ui: Mounted | null = null;
-afterEach(() => { ui?.unmount(); ui = null; setCrateFxFactoryForTests(null); setPartyHome(false); setCollectionIntent(null); usePhShell.setState({ crates: false }); });
+afterEach(() => { ui?.unmount(); ui = null; setCrateFxFactoryForTests(null); setCollectionIntent(null); usePhShell.setState({ crates: false }); });
 beforeEach(() => {
   resetProgressionForTests();
   localStorage.clear();
@@ -63,7 +62,7 @@ async function open(opts: { ph: boolean; aether?: boolean; guest?: boolean; crat
   localStorage.setItem('ascent.collection.seen.u-1', JSON.stringify(opts.unseen ? ['alpha_tester'] : ['alpha_tester', 'title_star_chaser']));
   localStorage.setItem('ascent.collection.baseline.u-1', '1');
   localStorage.setItem('ascent.aetherIntro.seen.u-1', '1');
-  setPartyHome(opts.ph);
+  
   if (opts.guest) useGame.setState({ account: { userId: 'u-1', email: null, anonymous: true, discriminator: null } });
   useProgression.setState({ capability: 'on', cratesCapability: 'on', aetherCapability: opts.aether ? 'on' : 'off', crateList: opts.crates ?? crateList, mirror: { userId: 'u-1', ...profile() } });
   ui = mount(<CollectionPage reducedMotion />);
@@ -87,13 +86,6 @@ const cat = (label: string): HTMLElement => $$('.phc-cat').find((c) => c.querySe
 const tileBy = (name: string): HTMLElement => [...document.querySelectorAll<HTMLElement>('.phc-tile')].find((t) => t.textContent?.includes(name))!;
 
 describe('the Collection in the party home shell', () => {
-  it('with the switch OFF the page is today\'s: nothing of the shell mounts', async () => {
-    await open({ ph: false });
-    expect($('.colls-tabs')).not.toBeNull();
-    expect($('.phc')).toBeNull();
-    expect($('.phk-page')).toBeNull();
-  });
-
   it('COMPACT: no side column; a tap opens the item in a sheet, and the close button, Esc and a new category shut it', async () => {
     document.documentElement.setAttribute('data-ph-compact', '');
     try {

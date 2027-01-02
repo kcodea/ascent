@@ -831,7 +831,8 @@ export const PERSISTENCE_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/gameRankData.ts (careerGameRankOf, telemetryGameRankOf, shortRankLabel); packages/ui/src/gameRank.tsx (GameRank); packages/ui/src/GameSplit.tsx (GameListItem.rank); packages/ui/src/GameCard.tsx (rank slot); packages/ui/src/careerData.ts CareerRun.rank; packages/ui/src/remoteBoards.ts (CAREER_LIGHT_SELECT rank_before, RECENT_GAMES selects rank_at_start, RecentGameRow.rank); Career.tsx + RecentGames.tsx' },
     ],
     currentBehaviour:
-      'Conforms from 2026-10-17. No backend change: both sources already existed. On the live feed 98 of the newest 100 '
+      'PARTIAL since the party home (2026-11-05): the rank shows on the open game, not on the list rows, which are two plain lines. '
+      + 'Conforms from 2026-10-17. No backend change: both sources already existed. On the live feed 98 of the newest 100 '
       + 'Recent Games rows carried a division; a Career row shows one wherever the server stamped entry.rank. Lobby seats '
       + 'of other players carry no rank in the recorded match details, so the lobby tiles show none.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/gameRank.test.tsx'], lastVerifiedAt: '2026-10-17' },

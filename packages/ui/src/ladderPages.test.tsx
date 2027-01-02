@@ -10,7 +10,7 @@
  * "Partial recording" caption; ONE Watch button per row, live only with a replay; and the designed loading /
  * empty / offline states.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { mount, type Mounted } from './renderedText.mount';
 import type { BoardSnapshot } from '@game/sim';
@@ -44,6 +44,12 @@ vi.mock('./remoteBoards', async (importOriginal) => ({
   fetchPracticeGames: () => fetchPracticeGames(),
   fetchPracticeReplay: (id: number) => fetchPracticeReplay(id),
   fetchRecentMatch: (rowId: number | null | undefined, userId: string | null | undefined) => fetchRecentMatch(rowId, userId),
+}));
+// An opened game waits for its board's art; no picture ever loads here, so it reads as in hand.
+vi.mock('./partyHome/pages/gameWarm', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./partyHome/pages/gameWarm')>()),
+  boardArtReady: () => true,
+  warmBoardArt: () => Promise.resolve(),
 }));
 // The LOBBY STRENGTH readout is hidden behind one switch (owner 2026-09-30); a getter-backed mock lets a test
 // flip it on and prove the readout still renders when the switch comes back.
@@ -118,9 +124,19 @@ const PRACTICE: PracticeGameRow[] = [
 
 let ui: Mounted;
 const scrollIntoView = vi.fn();
-const flush = async (): Promise<void> => { await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); }); };
+const flush = async (): Promise<void> => { await act(async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); }); };
 const text = (sel: string): string[] => [...ui.container.querySelectorAll(sel)].map((n) => (n.textContent ?? '').trim());
 const click = (el: Element | null): void => { act(() => { (el as HTMLElement).click(); }); };
+
+const $ = (sel: string): HTMLElement | null => ui.container.querySelector<HTMLElement>(sel);
+const $$ = (sel: string): HTMLElement[] => [...ui.container.querySelectorAll<HTMLElement>(sel)];
+const empty = (): string => $('.phk-emptytitle')?.textContent ?? '';
+// The drawn pages and the nav over them are lazy: load them once, so every mount paints at once.
+beforeAll(async () => {
+  await import('./partyHome/pages/leaderboard/PhLeaderboard');
+  await import('./partyHome/pages/RecentGamesPh');
+  await import('./partyHome/shell/PhPageChrome');
+}, 120_000);
 
 beforeEach(() => {
   clearSocialCache(); // the ladder lists are cached across opens (socialCache.ts); every case starts cold
@@ -219,199 +235,90 @@ describe('asRecentGameRow — the widened light-list mapper', () => {
 
 /* ─────────────────────────────────────────── Rankings (the Leaderboard) ─────────────────────────────────────────── */
 
-describe('Rankings — the ranked table', () => {
-  beforeEach(async () => {
-    useGame.setState({ showRankings: true });
-    ui = mount(<Rankings />);
-    await flush();
+describe('Leaderboard — the Solo board', () => {
+  const rankAt = (divisionIndex: number, points = 10) => ({ seasonId: 3, rulesVersion: 2, revision: 2, position: { divisionIndex, points, demotionReady: false }, highest: { divisionIndex, points, demotionReady: false } });
+  const show = async (): Promise<void> => { useGame.setState({ showRankings: true }); ui = mount(<Rankings />); await flush(); };
+  /** The podium is drawn 2nd, 1st, 3rd; these read it in place order. */
+  const pods = (): HTMLElement[] => [1, 2, 3].map((n) => $(`.phl-pod.p${n}`)!);
+  const arts = (): string[] => pods().map((n) => n.querySelector('.phl-podart')?.getAttribute('src') ?? '');
+  const FOURTH: PlayerRow = { userId: 'u-four', author: 'Mika', rating: 120, gamesPlayed: 3 };
+
+  it('the top three stand as a podium with their MMR and games; the rest are rows', async () => {
+    fetchTopPlayers.mockResolvedValue([...PLAYERS, FOURTH]);
+    await show();
+    expect(pods().map((n) => n.querySelector('.phl-podname')?.textContent)).toEqual(['Nadja', 'Kev', 'Robin']);
+    expect(pods().map((n) => [...n.querySelectorAll('.phl-num b')].map((b) => b.textContent))).toEqual([['782', '46'], ['763', '35'], ['264', '2']]);
+    expect(text('.phl-row:not(.phl-head) .phl-name')).toEqual(['Mika']);
+    expect(text('.phl-row .phl-place')).toEqual(['4']);
   });
 
-  it('renders the three rows with podium medallions, handles, ratings and games', () => {
-    const rows = ui.container.querySelectorAll('.lb-trow-btn');
-    expect(rows).toHaveLength(3);
-    expect(text('.lb-medal').slice(0, 3)).toEqual(['1', '2', '3']);
-    expect([...ui.container.querySelectorAll('.lb-medal')].map((m) => m.className)).toEqual(['lb-medal gold', 'lb-medal silver', 'lb-medal bronze']);
-    expect(text('.lb-rating')).toEqual(['782', '763', '264']);
-    expect(text('.lb-num')).toEqual(['46', '35', '2']);
-    expect(text('.lb-handle')[0]).toBe('Nadja#1001');
-    expect(text('.lb-herosub')).toEqual(['Brackus', 'Sable', 'No favorite hero yet']);
-  });
-
-  it('highlights YOUR row (by user id, not name) with the you chip and scrolls it into view once', () => {
-    const me = ui.container.querySelector('.lb-trow-btn.me');
-    expect(me).not.toBeNull();
-    expect(me!.querySelector('.lb-handle')?.textContent).toBe('Kev#4821you');
+  it('highlights YOUR place (by user id, not name) and scrolls it into view once', async () => {
+    await show();
+    expect($$('.me').map((n) => n.querySelector('.phl-podname')?.textContent)).toEqual(['Kev']);
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
-  it('the columns are # · Player · Rating · Games (+ actions) — no board tiles, no latest-game caption', () => {
-    expect(text('.lb-thead > *')).toEqual(['#', 'Player', 'MMR', 'Games', '']);
-    expect(ui.container.querySelectorAll('.lb-tile, .lb-team, .lb-team-none, .lb-latest-place, .lb-c-board')).toHaveLength(0);
-    // The rating cell is ONE element (aliased .rk-rating) so a crest can be slotted into it.
-    expect(ui.container.querySelectorAll('.lb-trow-btn .lb-c-rating.rk-rating')).toHaveLength(3);
-    expect(text('.lb-trow-btn .lb-c-rating')).toEqual(['782MMR', '763MMR', '264MMR']);
-  });
-
-  it('a row opens THAT player’s Career, once; rows carry no Career page / Watch buttons (owner 2026-10-16)', () => {
-    const rows = [...ui.container.querySelectorAll('.lb-trow-btn')];
-    expect(ui.container.querySelectorAll('.lb-trow-btn button')).toHaveLength(0);
+  it('a press opens THAT player’s Career, and hands the medal rank over when the row carries one', async () => {
+    fetchTopPlayers.mockResolvedValue([{ ...PLAYERS[0]!, rating: 46, rank: rankAt(0, 46) }, PLAYERS[1]!, PLAYERS[2]!]);
+    await show();
     const real = useGame.getState().openCareer;
     const openCareer = vi.fn(real);
     act(() => { useGame.setState({ openCareer }); });
     try {
-      click(rows[2]!);
+      click(pods()[0]!.querySelector('button'));
       expect(openCareer).toHaveBeenCalledTimes(1);
-      expect(openCareer).toHaveBeenCalledWith({ userId: 'u-three', author: 'Robin', rating: 264, gamesPlayed: 2, favoriteHero: undefined });
+      expect(openCareer).toHaveBeenLastCalledWith(expect.objectContaining({ userId: 'u-top', author: 'Nadja', rating: 46, gamesPlayed: 46, favoriteHero: 'brackus', rank: rankAt(0, 46) }));
+      // A rankless row (pre-migration) hands nothing extra over.
+      click(pods()[2]!.querySelector('button'));
       expect(useGame.getState().careerOf?.userId).toBe('u-three');
+      expect('rank' in (openCareer.mock.calls[1]![0] as object)).toBe(false);
       expect(startReplay).not.toHaveBeenCalled();
     } finally {
       act(() => { useGame.setState({ openCareer: real }); });
     }
   });
-});
 
-describe('Rankings — the medal rank rides into the Career page', () => {
-  it('a row that carries a rank hands it to openCareer (so the Career card paints the SAME crest + bar, not a bare number)', async () => {
-    // Bronze I 46: the "46 MMR" the owner saw on a viewed Career (rating = 100 × division + points).
-    const rank = { seasonId: 3, rulesVersion: 2, revision: 2, position: { divisionIndex: 0, points: 46, demotionReady: false }, highest: { divisionIndex: 0, points: 46, demotionReady: false } };
-    fetchTopPlayers.mockResolvedValue([{ ...PLAYERS[0]!, rating: 46, rank }, PLAYERS[1]!, PLAYERS[2]!]);
-    useGame.setState({ showRankings: true });
-    ui = mount(<Rankings />);
-    await flush();
-    const rows = [...ui.container.querySelectorAll('.lb-trow-btn')];
-    const ranked = rows.find((r) => r.querySelector('.rankbar'))!;
-    expect(ranked).toBeDefined();
-    const real = useGame.getState().openCareer;
-    const openCareer = vi.fn(real);
-    act(() => { useGame.setState({ openCareer }); });
-    try {
-      click(ranked);
-      expect(openCareer).toHaveBeenCalledTimes(1);
-      expect(openCareer).toHaveBeenCalledWith({ userId: 'u-top', author: 'Nadja', rating: 46, gamesPlayed: 46, favoriteHero: 'brackus', rank });
-      expect(useGame.getState().careerOf?.rank?.position).toEqual({ divisionIndex: 0, points: 46, demotionReady: false });
-      // A rankless row (pre-migration) hands nothing extra over.
-      const plain = rows.find((r) => r.querySelector('.lb-handle')?.textContent?.startsWith('Robin'))!;
-      click(plain);
-      expect(openCareer).toHaveBeenLastCalledWith({ userId: 'u-three', author: 'Robin', rating: 264, gamesPlayed: 2, favoriteHero: undefined });
-      expect('rank' in (openCareer.mock.calls[1]![0] as object)).toBe(false);
-    } finally {
-      act(() => { useGame.setState({ openCareer: real }); });
-    }
-  });
-});
-
-describe('Rankings — the MMR column', () => {
-  it('a table with medal ranks adds MMR between Rank and Games: the number per row, and Unranked in a rankless rank cell', async () => {
-    const rank = { seasonId: 3, rulesVersion: 2, revision: 2, position: { divisionIndex: 2, points: 110, demotionReady: false }, highest: { divisionIndex: 2, points: 110, demotionReady: false } }; // Bronze III 110 = 610 MMR
-    fetchTopPlayers.mockResolvedValue([{ ...PLAYERS[0]!, rating: 610, rank }, PLAYERS[1]!, PLAYERS[2]!]);
-    useGame.setState({ showRankings: true });
-    ui = mount(<Rankings />);
-    await flush();
-    expect(ui.container.querySelector('.lb-table')!.classList.contains('lb-has-mmr')).toBe(true);
-    expect(text('.lb-thead > *')).toEqual(['#', 'Player', 'Rank', 'MMR', 'Games', '']);
-    expect(text('.lb-trow-btn .lb-c-mmr')).toEqual(['610MMR', '763MMR', '264MMR']);
-    expect(text('.lb-trow-btn .lb-c-mmr .lb-mmr')).toEqual(['610', '763', '264']);
-    // The ranked row keeps its crest + bar; the rankless rows no longer repeat the number in the rank cell.
-    const cells = [...ui.container.querySelectorAll('.lb-trow-btn .lb-c-rating')];
-    expect(cells[0]!.querySelector('.rankbar')).not.toBeNull();
-    expect(cells.slice(1).map((c) => c.textContent)).toEqual(['Unranked', 'Unranked']);
-    expect(ui.container.querySelectorAll('.lb-rating')).toHaveLength(0);
-    // Every row has the same six cells as the header, so the grid tracks line up.
-    expect([...ui.container.querySelectorAll('.lb-trow')].map((r) => r.children.length)).toEqual([6, 6, 6, 6]);
+  it('ranked players stand ahead of rankless ones, by medal; a rankless one reads Unranked', async () => {
+    fetchTopPlayers.mockResolvedValue([PLAYERS[0]!, { ...PLAYERS[1]!, rank: rankAt(9) }, { ...PLAYERS[2]!, rank: rankAt(21) }]);
+    await show();
+    expect(pods().map((n) => n.querySelector('.phl-podname')?.textContent)).toEqual(['Robin', 'Kev', 'Nadja']);
+    expect(pods()[2]!.querySelector('.phl-podrank')?.textContent).toBe('Unranked');
+    expect($$('.phl-pod .rankcrest')).toHaveLength(2);
+    expect($$('.rankcrest .pframe-box')).toHaveLength(0); // the medal stands alone (owner 2026-11-19: "Drop the ring")
   });
 
-  it('a legacy table (no ranks at all) keeps five columns: its Rating cell already is the MMR', async () => {
-    useGame.setState({ showRankings: true });
-    ui = mount(<Rankings />);
-    await flush();
-    expect(ui.container.querySelector('.lb-table')!.classList.contains('lb-has-mmr')).toBe(false);
-    expect(ui.container.querySelectorAll('.lb-c-mmr, .lb-unranked')).toHaveLength(0);
-    expect(text('.lb-rating')).toEqual(['782', '763', '264']);
-  });
-});
-
-describe('Rankings — portrait skins and the rank crest ring (owner 2026-10-12)', () => {
-  const rankAt = (divisionIndex: number) => ({ seasonId: 3, rulesVersion: 2, revision: 2, position: { divisionIndex, points: 10, demotionReady: false }, highest: { divisionIndex, points: 10, demotionReady: false } });
-  const portraitSrc = (): string[] => [...ui.container.querySelectorAll('.lb-trow-btn .heroimg')].map((n) => n.getAttribute('src') ?? '');
-  const frames = (): Array<string | null> => [...ui.container.querySelectorAll('.lb-trow-btn .lb-heroframe')].map((n) => n.querySelector('.pframe-box')?.getAttribute('data-frame') ?? null);
-
-  it('each ranked row’s RANK crest is its medal with no ring; the hero portrait keeps its own outline; no Rank #1 ring on #1', async () => {
-    fetchTopPlayers.mockResolvedValue([{ ...PLAYERS[0]!, rank: rankAt(13) }, { ...PLAYERS[1]!, rank: rankAt(9) }, { ...PLAYERS[2]!, rank: rankAt(21) }]);
-    useGame.setState({ showRankings: true });
-    ui = mount(<Rankings />);
-    await flush();
-    const crests = [...ui.container.querySelectorAll('.lb-trow-btn .rankcrest')].map((n) => [n.className.match(/rankcrest-(ascendant|diamond|platinum|gold|silver|bronze)/)?.[1] ?? null, n.querySelector('.pframe-box')]);
-    expect(crests).toEqual([['ascendant', null], ['platinum', null], ['gold', null]]); // rank-sorted, and no ring on any crest
-    expect(frames()).toEqual([null, null, null]);
-  });
-
-  it('the portrait is the player’s equipped skin for that hero, read once for the shown players, through the opponent switch', async () => {
+  it('a portrait is the player’s equipped skin for that hero, read once for the shown players, through the opponent switch', async () => {
     fetchPortraitLoadouts.mockResolvedValue(new Map([['u-top', { heroSkinByHeroId: { brackus: 'skin_brackus_2' } }]]));
-    useGame.setState({ showRankings: true, showOpponentSkins: true });
-    ui = mount(<Rankings />);
-    await flush();
-    await flush();
+    useGame.setState({ showOpponentSkins: true });
+    await show();
     expect(fetchPortraitLoadouts).toHaveBeenCalledTimes(1);
     expect(fetchPortraitLoadouts.mock.calls[0]![0]).toEqual(['u-top', 'me-1', 'u-three']);
-    expect(portraitSrc()[0]).toContain('skin_brackus_2');
-    expect(portraitSrc()[1]).not.toContain('skin_');
+    expect(arts()[0]).toContain('skin_brackus_2');
+    expect(arts()[1]).not.toContain('skin_');
     ui.unmount();
-    // "Show opponent skins" off: someone else's row shows the hero's own art.
+    // "Show opponent skins" off: someone else's place shows the hero's own art.
     clearSocialCache();
-    useGame.setState({ showRankings: true, showOpponentSkins: false });
-    ui = mount(<Rankings />);
-    await flush();
-    await flush();
-    expect(portraitSrc()[0]).not.toContain('skin_');
-  });
-});
-
-describe('Rankings — every player wears their equipped portrait frame (owner 2026-10-16, R-PROG-FRAMES-LIST-01)', () => {
-  // Owner 2026-10-16: "the player frames they have equipped arent showing here and they should".
-  const frames = (): Array<string | null> => [...ui.container.querySelectorAll('.lb-trow-btn .lb-heroframe')].map((n) => n.querySelector('.pframe-box')?.getAttribute('data-frame') ?? null);
-
-  it('the loadout read asks for the hero skin AND the portrait frame, and another player’s row wears their frame', async () => {
-    fetchPortraitLoadouts.mockResolvedValue(new Map([
-      ['u-top', { portraitFrame: 'frame_fire' }],
-      ['u-three', { heroSkinByHeroId: { brackus: 'skin_brackus_2' }, portraitFrame: 'frame_gold' }],
-    ]));
-    useGame.setState({ showRankings: true, showOpponentSkins: true });
-    ui = mount(<Rankings />);
-    await flush();
-    await flush();
-    // Row 2 is YOUR row ('me-1'): your live frame (none equipped in this fixture), never another player's.
-    expect(frames()).toEqual(['frame_fire', null, 'frame_gold']);
-    expect(ui.container.querySelectorAll('.lb-trow-btn .lb-heroframe.pf-on')).toHaveLength(2);
+    useGame.setState({ showOpponentSkins: false });
+    await show();
+    expect(arts()[0]).not.toBe('');
+    expect(arts()[0]).not.toContain('skin_');
+    useGame.setState({ showOpponentSkins: true });
   });
 
-  it('"Show opponent cosmetics" off puts the default ring back on other players’ rows', async () => {
-    fetchPortraitLoadouts.mockResolvedValue(new Map([['u-top', { portraitFrame: 'frame_fire' }]]));
-    useGame.setState({ showRankings: true, showOpponentSkins: false });
-    ui = mount(<Rankings />);
-    await flush();
-    await flush();
-    expect(frames()).toEqual([null, null, null]);
-  });
-});
-
-describe('Rankings — designed states', () => {
-  it('loading, then empty', async () => {
+  it('loading, then the board; with no backend it says so', async () => {
     let resolve!: (r: PlayerRow[]) => void;
     fetchTopPlayers.mockReturnValue(new Promise<PlayerRow[]>((r) => { resolve = r; }));
-    useGame.setState({ showRankings: true });
-    ui = mount(<Rankings />);
-    expect(ui.container.querySelector('.lb-state.loading .lb-spin')).not.toBeNull();
-    await act(async () => { resolve([]); });
+    await show();
+    expect(empty()).toBe('Loading the ladder');
+    await act(async () => { resolve(PLAYERS); });
     await flush();
-    expect(ui.container.querySelector('.lb-state')?.textContent).toContain('No ranked players yet');
-  });
-  it('offline (no backend) shows the designed offline state', async () => {
+    expect($$('.phl-pod')).toHaveLength(3);
+    ui.unmount();
+    clearSocialCache();
     remote = false;
-    useGame.setState({ showRankings: true });
-    ui = mount(<Rankings />);
-    await flush();
-    expect(ui.container.querySelector('.lb-state')?.textContent).toContain('No backend configured');
-    expect(ui.container.querySelector('.lb-table')).toBeNull();
+    await show();
+    expect(empty()).toBe('Leaderboard unavailable');
+    expect($('.phl-podium')).toBeNull();
   });
 });
 
@@ -488,254 +395,135 @@ describe('Leaderboard — the Hall of Champions banners', () => {
 
 /* ─────────────────────────────────────────── Recent Games ─────────────────────────────────────────── */
 
-describe('RecentGames — layout B: the game list + the selected game in full (owner 2026-10-16)', () => {
-  beforeEach(async () => {
-    useGame.setState({ showRecentGames: true });
-    ui = mount(<RecentGames />);
-    await flush();
-  });
-  const pick = (i: number): void => click(ui.container.querySelectorAll('.gs-item')[i]!);
-  const detail = (): Element => ui.container.querySelector('.gs-detail .lb-row')!;
+describe('RecentGames', () => {
+  const show = async (): Promise<void> => { useGame.setState({ showRecentGames: true }); ui = mount(<RecentGames />); await flush(); };
+  const pick = async (i: number): Promise<void> => { click($$('.rgp-item')[i]!); await flush(); };
+  const tab = async (name: string): Promise<void> => { click($$('.phk-pagetabs .phk-tab').find((t) => t.textContent === name)!); await flush(); };
+  const names = (): string[] => text('.rgp-item .phk-rowtitle');
+  const facts = (): Record<string, string> => Object.fromEntries($$('.rgp-facts .phk-stat').map((n) => [n.querySelector('.phk-statlbl')!.textContent!, n.querySelector('.phk-statval')!.textContent!]));
+  const btn = (kind: RegExp): HTMLButtonElement | undefined => ($$('.rgp-bannerbtns .phk-btn') as HTMLButtonElement[]).find((b) => kind.test(b.textContent ?? ''));
+  const record = (): string => ($('.rgp-record')?.textContent ?? '').replace(/\D+/g, ' ').trim();
 
-  it('one compact row per game (placement, portrait, player, hero, when), and the newest game open in full: hero + record · 7 board cards · runes · outcome', () => {
-    expect(text('.gs-item .gs-title')).toEqual(['Nadja', 'Kev', 'Robin']);
-    expect(text('.gs-item .gs-place')).toEqual(['1st', '5th', '2nd']);
-    expect([...ui.container.querySelectorAll('.gs-item')].map((n) => n.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
-    // Only the selected game mounts its card (and its board).
-    expect(ui.container.querySelectorAll('.gs-detail .lb-row')).toHaveLength(1);
-    expect(text('.gs-detail .lb-row-name')).toEqual(['Nadja']);
-    expect(text('.gs-detail .lb-row-record')).toEqual(['9–4']);
-    expect(detail().querySelectorAll('.cv2-tile .card')).toHaveLength(7);
-    expect(text('.gs-detail .lb-rune-name').slice(0, 2)).toEqual(['Spellslinging', 'Happy Birthday']);
-    expect(detail().querySelectorAll('.lb-rune-em img, .lb-rune-em svg')).toHaveLength(2);
-    expect(detail().querySelector('.lb-verdict')?.className).toBe('gc-place won lb-verdict won');
-    // length · rounds · board strength (only on the scored game). The lobby strength is HIDDEN for now (owner 2026-09-30).
-    expect(text('.gs-detail .lb-fact-v')).toEqual(['18 min', '15', '72']);
-    expect(text('.gs-detail .lb-fact-lobby')).toEqual([]);
-    const fact = ui.container.querySelector('.lb-fact-bstrength')!.parentElement!;
-    expect(fact.querySelector('.lb-fact-l')?.textContent).toBe('Game strength');
-    expect(fact.getAttribute('data-tip')).toMatch(/Later rounds count more\.$/);
-    expect(fact.getAttribute('title')).toBeNull();
-    // Another game: its own facts, its own (empty) runes, one card still.
-    pick(1);
-    expect(ui.container.querySelectorAll('.gs-detail .lb-row')).toHaveLength(1);
-    expect(text('.gs-detail .lb-row-record')).toEqual(['4–5–1']);
-    expect(detail().querySelector('.lb-runes-none')?.textContent).toBe('No runes taken');
-    expect(text('.gs-detail .lb-fact-v')).toEqual(['7 min', '11']);
-    expect(text('.gs-detail .lb-verdict')).toEqual(['5th']);
-    pick(2);
-    expect(text('.gs-detail .lb-row-record')).toEqual(['3 wins']); // no record → the scalar wins column
-    expect(text('.gs-detail .lb-fact-v')).toEqual(['—']);
+  it('one row per game, and the newest open in full: who, record, facts, the board as real cards, the runes', async () => {
+    await show();
+    expect(names()).toEqual(['Nadja', 'Kev', 'Robin']);
+    expect($$('.rgp-detail')).toHaveLength(1); // only the open game mounts its board
+    expect($('.rgp-name')?.textContent).toBe('Nadja');
+    expect(record()).toBe('9 4');
+    expect(facts()).toMatchObject({ Length: '18 min', Rounds: '15' });
+    expect(facts()).not.toHaveProperty('Lobby'); // SHOW_LOBBY_STRENGTH is off (owner 2026-09-30)
+    expect($$('.rgp-board .card')).toHaveLength(7);
+    expect(text('.rgp-runes .lb-rune-name').slice(0, 2)).toEqual(['Spellslinging', 'Happy Birthday']);
+    await pick(1);
+    expect(record()).toBe('4 5 1');
+    expect(facts()).toMatchObject({ Length: '7 min', Rounds: '11' });
+    expect($('.rgp-runes .lb-runes-none')?.textContent).toBe('No runes taken');
+    expect($('.rgp-partial')?.textContent).toBe('Partial recording · from round 5');
+    await pick(2);
+    expect($('.rgp-partial')).toBeNull();
+    expect($('.rgp-detail')!.textContent).toContain('No board recorded for this game');
+    expect($$('.rgp-board .card')).toHaveLength(0);
   });
 
-  it('a ranked game loads its lobby on demand (the player\u2019s career row, by seed); none recorded = no lobby section at all', async () => {
-    expect(fetchRecentMatch).toHaveBeenCalledWith(91, 'u-top');
-    expect(ui.container.querySelector('.lp-tilewrap')).toBeNull(); // nothing came back: no section, no gap
-    const seats = Array.from({ length: 8 }, (_, j) => ({ id: `s${j}`, name: j === 0 ? 'Nadja' : `P${j}`, heroId: 'brackus', ...(j === 0 ? { self: true } : {}), placement: j + 1, health: 0, armor: 0, board: { round: 9, tier: 4, minions: board(3).minions } }));
+  it('a ranked game loads its lobby on demand (the player’s career row); another player’s seat is their name, never "You" (R-LOBBY-PICKER-VIEWER-01)', async () => {
+    const seats = Array.from({ length: 8 }, (_, j) => ({ id: `s${j}`, name: j === 0 ? 'Nadja' : `P${j}`, heroId: 'brackus', ...(j === 0 ? { self: true } : {}), placement: j + 1, health: 0, armor: 0, board: { round: 9, tier: 4, minions: board(3).minions, runes: [] } }));
     fetchRecentMatch.mockResolvedValue({ v: 1, endRound: 12, placement: 1, eliminated: false, seats });
-    ui.unmount();
-    clearSocialCache();
-    ui = mount(<RecentGames />);
-    await flush();
-    await flush();
-    expect(ui.container.querySelectorAll('.gs-detail .lp-tile')).toHaveLength(8);
-    // Nadja's game, not the viewer's: her seat is her name, never "You" (R-LOBBY-PICKER-VIEWER-01).
-    expect(ui.container.querySelector('.lp-showing-v')?.textContent).toBe("Nadja's board");
-    expect(Array.from(ui.container.querySelectorAll('.gs-detail .lp-chip-name'), (n) => n.textContent)).not.toContain('You');
-  });
-
-  it('Up / Down on the list move the selection', () => {
-    const list = ui.container.querySelector('.gs-list')!;
-    act(() => { list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); });
-    expect(text('.gs-detail .lb-row-name')).toEqual(['Kev']);
-    act(() => { list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })); });
-    expect(text('.gs-detail .lb-row-name')).toEqual(['Nadja']);
+    await show();
+    expect(fetchRecentMatch).toHaveBeenCalledWith(91, 'u-top');
+    expect($$('.rgp-lobby .lp-tile')).toHaveLength(8);
+    expect(text('.rgp-lobby .lp-chip-name')).not.toContain('You');
+    expect($('.lp-showing-v')?.textContent).toBe("Nadja's final board");
   });
 
   it('with SHOW_LOBBY_STRENGTH on, the Lobby % returns, only on a game that carries the stamp', async () => {
     lobbyDisplay.show = true;
     try {
-      ui.unmount();
-      ui = mount(<RecentGames />);
-      await flush();
-      expect(text('.gs-detail .lb-fact-v')).toEqual(['18 min', '15', '74%', '72']);
-      expect(text('.lb-fact-lobby')).toEqual(['74%']);
-      pick(1);
-      expect(text('.lb-fact-lobby')).toEqual([]);
+      await show();
+      expect(facts().Lobby).toBe('74%');
+      await pick(1);
+      expect(facts()).not.toHaveProperty('Lobby');
     } finally { lobbyDisplay.show = false; }
   });
 
-  it('labels the partial recording, and the board-less game gets the empty plate', () => {
-    expect(detail().querySelector('.lb-partial')).toBeNull();
-    pick(1);
-    expect(detail().classList.contains('partial')).toBe(true);
-    expect(detail().querySelector('.lb-partial')?.textContent).toBe('Partial recording · from round 5');
-    pick(2);
-    expect(detail().querySelector('.lb-team-none')?.textContent).toBe('No board recorded for this game');
-    expect(detail().querySelectorAll('.cv2-tile')).toHaveLength(0);
-  });
-
-  it('ONE Replay button on the open game, live only with a replay; a click fetches that game’s payload and starts the viewer', async () => {
-    pick(2);
-    let btns = [...ui.container.querySelectorAll('.lb-watch')] as HTMLButtonElement[];
-    expect(btns).toHaveLength(1);
-    expect([btns[0]!.disabled, btns[0]!.textContent]).toEqual([true, 'No replay']);
-    pick(0);
-    btns = [...ui.container.querySelectorAll('.lb-watch')] as HTMLButtonElement[];
-    expect([btns[0]!.disabled, btns[0]!.textContent]).toEqual([false, 'Replay']);
-    click(btns[0]!);
+  it('Replay works only where a replay is stored; a press fetches THAT game’s recording and starts the viewer', async () => {
+    await show();
+    await pick(2);
+    expect(btn(/replay/i)!.disabled).toBe(true);
+    await pick(0);
+    expect(btn(/replay/i)!.disabled).toBe(false);
+    click(btn(/replay/i)!);
     await flush();
     expect(fetchReplayPayload).toHaveBeenCalledWith(91);
     expect(startReplay).toHaveBeenCalledTimes(1);
     expect(useGame.getState().showCareer).toBe(false);
   });
 
-  it('a game with a known player has a Career button that opens their Career; a pre-accounts game has none', async () => {
-    pick(2);
-    expect(ui.container.querySelector('.lb-career')).toBeNull();
-    pick(0);
-    click(ui.container.querySelector('.lb-career'));
-    await flush();
-    expect(useGame.getState().showCareer).toBe(true);
-    expect(useGame.getState().careerOf?.userId).toBe('u-top');
-    expect(useGame.getState().careerOf?.rank).toBeUndefined(); // the profile fetch answered without a rank
-  });
-
-  it('the profile fetch that opens a Career hands its medal rank over too', async () => {
+  it('Career opens that player with the medal rank their profile carries; a game from before accounts has no button', async () => {
     const rank = { seasonId: 3, rulesVersion: 2, revision: 2, position: { divisionIndex: 0, points: 46, demotionReady: false }, highest: { divisionIndex: 0, points: 46, demotionReady: false } };
     fetchPlayerById.mockResolvedValue({ userId: 'u-top', author: 'Nadja', rating: 46, gamesPlayed: 46, favoriteHero: 'brackus', rank });
-    click(ui.container.querySelector('.lb-career'));
+    await show();
+    await pick(2);
+    expect(btn(/^Career/)).toBeUndefined();
+    await pick(0);
+    click(btn(/^Career/)!);
     await flush();
     expect(fetchPlayerById).toHaveBeenCalledWith('u-top');
-    const of = useGame.getState().careerOf!;
-    expect(of.userId).toBe('u-top');
-    expect(of.rating).toBe(46);
-    expect(of.rank).toEqual(rank);
-  });
-});
-
-describe('RecentGames — the portrait wears the frame + skin recorded with the game (owner 2026-10-16, R-PROG-FRAMES-LIST-01)', () => {
-  const frames = (): Array<string | null> => [...ui.container.querySelectorAll('.gs-item .lb-heroframe')].map((n) => n.querySelector('.pframe-box')?.getAttribute('data-frame') ?? null);
-  const portraitSrc = (): string[] => [...ui.container.querySelectorAll('.gs-item .lb-heroframe .heroimg')].map((n) => n.getAttribute('src') ?? '');
-  const withCosmetics = (): RecentGameRow[] => [
-    game({ board: { ...board(7), cosmetics: { portraitFrame: 'frame_fire', heroSkinByHeroId: { brackus: 'skin_brackus_2' } } } as BoardSnapshot }),
-    game({ userId: 'me-1', author: 'Kev', heroId: 'sable', rowId: 90, board: { ...board(5, 'sable'), cosmetics: { portraitFrame: 'frame_gold' } } as BoardSnapshot }),
-    GAMES[2]!,
-  ];
-
-  it('another player’s game shows their recorded frame and skin; yours shows yours; a board-less game the default ring', async () => {
-    fetchRecentGames.mockResolvedValue(withCosmetics());
-    useGame.setState({ showRecentGames: true, showOpponentSkins: true });
-    ui = mount(<RecentGames />);
-    await flush();
-    expect(frames()).toEqual(['frame_fire', 'frame_gold', null]);
-    expect(portraitSrc()[0]).toContain('skin_brackus_2');
-  });
-
-  it('"Show opponent cosmetics" off strips other players’ frame + skin but never your own', async () => {
-    fetchRecentGames.mockResolvedValue(withCosmetics());
-    useGame.setState({ showRecentGames: true, showOpponentSkins: false });
-    ui = mount(<RecentGames />);
-    await flush();
-    expect(frames()).toEqual([null, 'frame_gold', null]);
-    expect(portraitSrc()[0]).not.toContain('skin_');
-  });
-});
-
-describe('RecentGames — the Practice tab (owner ask 2026-09-24)', () => {
-  beforeEach(async () => {
-    useGame.setState({ showRecentGames: true });
-    ui = mount(<RecentGames />);
-    await flush();
-  });
-  const tabs = (): HTMLButtonElement[] => [...ui.container.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-  const selected = (): string => (ui.container.querySelector('[role="tab"][aria-selected="true"]')?.textContent ?? '').trim();
-  const pick = (i: number): void => click(ui.container.querySelectorAll('.gs-item')[i]!);
-
-  it('opens on Ranked (the feed as before) and does not read practice games until the tab is picked', () => {
-    expect(ui.container.querySelector('[role="tablist"]')?.classList.contains('cv2-tabs')).toBe(true); // the Career tab style
-    expect(tabs().map((t) => t.textContent?.trim())).toEqual(['Ranked', 'Practice', 'Duos']);
-    expect(selected()).toBe('Ranked');
-    expect(text('.gs-item .gs-title')).toEqual(['Nadja', 'Kev', 'Robin']);
-    expect(fetchPracticeGames).not.toHaveBeenCalled();
-  });
-
-  it('Practice lists the latest practice games: the same card, the practice options as facts, and no Watch', async () => {
-    click(tabs()[1]!);
-    await flush();
-    expect(selected()).toBe('Practice');
-    expect(fetchPracticeGames).toHaveBeenCalledTimes(1);
-    expect(text('.gs-item .gs-title')).toEqual(['Nadja', 'Kev']);
-    expect(text('.gs-item .gs-place')).toEqual(['3rd', '6th']);
-    expect(text('.gs-detail .lb-row-record')).toEqual(['9–4']);
-    expect(text('.gs-detail .lb-fact-l')).toEqual(['Length', 'Rounds', 'Opponents', 'Health']);
-    expect(text('.gs-detail .lb-fact-v')).toEqual(['18 min', '15', 'Bots Lv 5', 'Unlimited']);
-    pick(1);
-    expect(text('.gs-detail .lb-row-record')).toEqual(['3–6']);
-    expect(text('.gs-detail .lb-fact-v')).toEqual(['18 min', '9', 'Players', 'Normal']);
-    expect(ui.container.querySelectorAll('.lb-watch')).toHaveLength(0);
-    expect(ui.container.querySelector('.lbsub')?.textContent).toContain('practice games');
-  });
-
-  it('a practice game WITH a replay (owner 2026-09-27) offers Watch, reading the practice table by id; games without one show none', async () => {
-    fetchPracticeGames.mockResolvedValue([{ ...PRACTICE[0]!, hasReplay: true }, PRACTICE[1]!]);
-    click(tabs()[1]!);
-    await flush();
-    pick(1);
-    expect(ui.container.querySelector('.lb-watch')).toBeNull();
-    pick(0);
-    const watches = [...ui.container.querySelectorAll('.lb-watch')];
-    expect(watches).toHaveLength(1);
-    click(watches[0]!);
-    await flush();
-    expect(fetchPracticeReplay).toHaveBeenCalledWith(5);
-    expect(fetchReplayPayload).not.toHaveBeenCalled();
-    expect(startReplay).toHaveBeenCalledTimes(1);
-    expect(useGame.getState().showCareer).toBeFalsy();
-  });
-
-  it('a practice game’s Career button opens the player’s Career without focusing a run (practice is not in their match history)', async () => {
-    click(tabs()[1]!);
-    await flush();
-    click(ui.container.querySelector('.lb-career'));
-    await flush();
     expect(useGame.getState().showCareer).toBe(true);
-    expect(useGame.getState().careerOf?.userId).toBe('u-top');
-    expect(useGame.getState().careerOf?.focus).toBeUndefined();
+    expect(useGame.getState().careerOf).toMatchObject({ userId: 'u-top', rating: 46, rank });
   });
 
-  it('switching back and forth keeps each list (no refetch, no loading flash)', async () => {
-    click(tabs()[1]!);
+  it('a portrait wears the skin recorded with the game; "Show opponent cosmetics" off strips other players’, never your own', async () => {
+    const skinned = (over: Partial<RecentGameRow>, heroId: string, skin: string): RecentGameRow => game({ ...over, heroId, board: { ...board(5, heroId), cosmetics: { heroSkinByHeroId: { [heroId]: skin } } } as BoardSnapshot });
+    fetchRecentGames.mockResolvedValue([skinned({}, 'brackus', 'skin_brackus_2'), skinned({ userId: 'me-1', author: 'Kev', rowId: 90 }, 'albus', 'skin_albus_1')]);
+    const arts = (): string[] => $$('.rgp-itemart').map((n) => n.getAttribute('src') ?? '');
+    useGame.setState({ showOpponentSkins: true });
+    await show();
+    expect(arts()[0]).toContain('skin_brackus_2');
+    expect(arts()[1]).toContain('skin_albus_1');
+    act(() => { useGame.getState().setShowOpponentSkins(false); });
     await flush();
-    click(tabs()[0]!);
-    await flush();
-    expect(selected()).toBe('Ranked');
-    expect(text('.gs-item .gs-title')).toEqual(['Nadja', 'Kev', 'Robin']);
-    click(tabs()[1]!);
-    await flush();
-    expect(text('.gs-item .gs-title')).toEqual(['Nadja', 'Kev']);
-    expect(fetchRecentGames).toHaveBeenCalledTimes(1);
-    expect(fetchPracticeGames).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('RecentGames — designed states', () => {
-  it('Practice empty (none played yet, or the table not migrated): its own empty state', async () => {
-    fetchPracticeGames.mockResolvedValue([]);
-    useGame.setState({ showRecentGames: true });
-    ui = mount(<RecentGames />);
-    await flush();
-    click(ui.container.querySelectorAll('[role="tab"]')[1]!);
-    await flush();
-    expect(ui.container.querySelector('.lb-state')?.textContent).toContain('No practice games yet');
-    expect(ui.container.querySelectorAll('.gs-item')).toHaveLength(0);
+    expect(arts()[0]).not.toContain('skin_');
+    expect(arts()[1]).toContain('skin_albus_1');
+    useGame.setState({ showOpponentSkins: true });
   });
 
-  it('empty: "No recordings yet"', async () => {
-    fetchRecentGames.mockResolvedValue([]);
-    useGame.setState({ showRecentGames: true });
-    ui = mount(<RecentGames />);
-    await flush();
-    expect(ui.container.querySelector('.lb-state')?.textContent).toContain('No recordings yet');
+  describe('the Practice tab (owner ask 2026-09-24)', () => {
+    it('opens on Ranked; switching tabs keeps each list, each feed read once', async () => {
+      await show();
+      expect(text('.phk-pagetabs .phk-tab')).toEqual(['Ranked', 'Practice', 'Duos']);
+      expect($('.phk-pagetabs .phk-tab.on')?.textContent).toBe('Ranked');
+      await tab('Practice');
+      expect(names()).toEqual(['Nadja', 'Kev']);
+      await tab('Ranked');
+      expect(names()).toEqual(['Nadja', 'Kev', 'Robin']);
+      await tab('Practice');
+      expect(names()).toEqual(['Nadja', 'Kev']);
+      expect(fetchRecentGames).toHaveBeenCalledTimes(1);
+      expect(fetchPracticeGames).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the practice options as facts; Replay only on a game that carries one, read from the practice table', async () => {
+      fetchPracticeGames.mockResolvedValue([{ ...PRACTICE[0]!, hasReplay: true }, PRACTICE[1]!]);
+      await show();
+      await tab('Practice');
+      expect(facts()).toMatchObject({ Length: '18 min', Rounds: '15', Opponents: 'Bots Lv 5', Health: 'Unlimited' });
+      click(btn(/replay/i)!);
+      await flush();
+      expect(fetchPracticeReplay).toHaveBeenCalledWith(5);
+      expect(fetchReplayPayload).not.toHaveBeenCalled();
+      expect(startReplay).toHaveBeenCalledTimes(1);
+      await pick(1);
+      expect(facts()).toMatchObject({ Rounds: '9', Opponents: 'Players', Health: 'Normal' });
+      expect(btn(/replay/i)).toBeUndefined();
+    });
+
+    it('its Career button opens the player’s Career without focusing a run (practice is not in their match history)', async () => {
+      await show();
+      await tab('Practice');
+      click(btn(/^Career/)!);
+      await flush();
+      expect(useGame.getState().careerOf?.userId).toBe('u-top');
+      expect(useGame.getState().careerOf?.focus).toBeUndefined();
+    });
   });
 });

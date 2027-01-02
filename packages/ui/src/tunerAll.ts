@@ -59,7 +59,6 @@ import { SPEC as HealthPillSpec } from './HealthPillTuner';
 import { SPEC as UiThemeSpec } from './UiThemeTuner';
 import { SPEC as ScoutCardSpec } from './ScoutCardTuner';
 import { SPEC as OpponentsBackplateSpec } from './OpponentsBackplateTuner';
-import { SPEC as ModePickSpec } from './ModePickTuner';
 import { SPEC as MedallionSpec } from './medallionConfig';
 import { SPEC as GildedBadgeSpec } from './gildedBadgeConfig';
 import { SPEC as EpicMedallionSpec } from './epicMedallionConfig';
@@ -125,8 +124,6 @@ import { SPEC as AnnouncerSpec } from './announcerConfig';
 import { SPEC as StepCounterSpec } from './StepCounterTuner';
 import { SPEC as StepProcFxSpec } from './StepProcFxTuner';
 import { SPEC as TavernUpSpec } from './TavernUpTuner';
-import { SPEC as TitleAccountSpec } from './titleAccountConfig';
-import { SPEC as TitleVeilSpec } from './titleVeilConfig';
 import { SPEC as TrailSpec } from './TrailTuner';
 import { SPEC as WardSpec } from './WardTuner';
 import { SPEC as WeldFxSpec } from './WeldFxTuner';
@@ -179,7 +176,6 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   UiThemeSpec,
   ScoutCardSpec,
   OpponentsBackplateSpec,
-  ModePickSpec,
   MilestoneFrameSpec,
   MedallionSpec,
   GildedBadgeSpec,
@@ -245,8 +241,6 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   StepCounterSpec,
   StepProcFxSpec,
   TavernUpSpec,
-  TitleAccountSpec,
-  TitleVeilSpec,
   TrailSpec,
   WardSpec,
   WeldFxSpec,

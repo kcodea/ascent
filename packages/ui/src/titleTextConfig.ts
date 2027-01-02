@@ -4,7 +4,7 @@
  * can be reworded from the DEV Title Text tuner — live, no code edit, no asking anyone to type it for you.
  *
  * NOT CSS. Unlike the other tuners (which push numbers into CSS custom properties), these are React strings:
- * `Title.tsx` reads them through `getTitleText()` and re-renders on change via `subscribeTitleText`.
+ * the navigation bar and the party home read them through `getTitleText()` when they render.
  *
  * TO SHIP A WORDING: dial it in the tuner, hit Copy, and paste the values into `DEFAULTS` below. That is what
  * "locking it in" means — the tuner writes localStorage, which is per-browser and invisible to everyone else
@@ -47,13 +47,6 @@ let cfg: TitleTextConfig = (() => {
   }
 })();
 
-/** Subscribers (the Title screen) — a plain set rather than a store, since exactly one surface reads this. */
-const listeners = new Set<() => void>();
-export function subscribeTitleText(fn: () => void): () => void {
-  listeners.add(fn);
-  return () => { listeners.delete(fn); };
-}
-
 export function getTitleText(): TitleTextConfig {
   return cfg;
 }
@@ -67,11 +60,9 @@ export function titleContinueNote(round: number): string {
 export function setTitleTextValue(key: keyof TitleTextConfig, value: string): void {
   cfg = { ...cfg, [key]: value };
   try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* ignore */ }
-  for (const fn of listeners) fn();
 }
 
 export function resetTitleTextConfig(): void {
   cfg = { ...DEFAULTS };
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
-  for (const fn of listeners) fn();
 }

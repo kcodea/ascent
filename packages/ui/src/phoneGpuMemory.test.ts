@@ -60,7 +60,7 @@ describe('phone diagnostics switches', () => {
   });
 
   it('Settings offers them on a phone only', () => {
-    const s = src('EscMenu.tsx');
+    const s = src('partyHome/pages/PhSettings.tsx');
     expect(s).toMatch(/touchDevice && PHONE_GPU && <PhoneDiagnostics \/>/);
   });
 });
@@ -91,7 +91,7 @@ describe('no FX context on the phone menus', () => {
 
   it('the menu loop rules are phone-keyed', () => {
     const css = src('touchUi.css');
-    expect(css).toMatch(/html\[data-touch-ui\]\[data-phone-gpu\] :is\(\.titlescreen, \.lbpage\) :is\(\.titlelogo/);
+    expect(css).toMatch(/html\[data-touch-ui\]\[data-phone-gpu\] :is\(\.titlescreen, \.lbpage\) \*/);
     expect(css).toMatch(/animation-iteration-count: 1 !important; will-change: auto !important;/);
     expect(css).toMatch(/animation-fill-mode: backwards !important/);
   });

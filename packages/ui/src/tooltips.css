@@ -81,7 +81,7 @@
    children inherit them. `em` inside a tip is relative to those sizes, so it scales along. ── */
 .atip, .herotip, .questbadge-tip, .riftpill-tip, .riftbtn-tip, .runtrophy-tip, .cv2-rune-tip,
 .sbtip, .tvb-tip, .etb-tip, .rfb-tip, .kwbox, .inspect-buffs,
-.gtip[data-tip]::after, .titlescreen [data-tip]:not(.menubtn)::after, .lbpage [data-tip]:not(.menubtn)::after, .balpage [data-tip]::after {
+.gtip[data-tip]::after, .titlescreen [data-tip]::after, .lbpage [data-tip]::after, .balpage [data-tip]::after {
   --atip-z-title: calc(var(--atip-title-size) / var(--atip-k, 1));
   --atip-z-body: calc(var(--atip-body-size) / var(--atip-k, 1));
   --atip-z-pill: calc(var(--atip-pill-size) / var(--atip-k, 1));
@@ -105,7 +105,7 @@
 /* ── 1. THE PANEL: every tip, rich or simple ── */
 .atip, .herotip, .questbadge-tip, .riftpill-tip, .riftbtn-tip, .runtrophy-tip, .cv2-rune-tip,
 .sbtip, .tvb-tip, .etb-tip, .rfb-tip, .kwbox, .inspect-buffs, .lobbyscout, .anc-pv,
-.gtip[data-tip]::after, .titlescreen [data-tip]:not(.menubtn)::after, .lbpage [data-tip]:not(.menubtn)::after, .balpage [data-tip]::after {
+.gtip[data-tip]::after, .titlescreen [data-tip]::after, .lbpage [data-tip]::after, .balpage [data-tip]::after {
   background: var(--atip-bg) padding-box, var(--atip-edge) border-box;
   border: 1px solid transparent;
   border-top-width: 2px;
@@ -258,7 +258,7 @@
 
 /* ── 3. SIMPLE TIPS: one line, the same panel ── */
 .atip-simple, .sbtip, .tvb-tip, .etb-tip, .rfb-tip,
-.gtip[data-tip]::after, .titlescreen [data-tip]:not(.menubtn)::after, .lbpage [data-tip]:not(.menubtn)::after, .balpage [data-tip]::after {
+.gtip[data-tip]::after, .titlescreen [data-tip]::after, .lbpage [data-tip]::after, .balpage [data-tip]::after {
   font-size: var(--atip-z-simple); font-weight: 700; line-height: 1.3; letter-spacing: normal; text-transform: none;
   border-radius: var(--atip-radius-simple);
   padding: calc(var(--atip-z-pad) * 0.5) calc(var(--atip-z-pad) * 1.1);
@@ -276,11 +276,11 @@
 .atip-arrow-down::before { bottom: -6px; background: var(--atip-bg-bot); border-right: 1px solid var(--atip-line-bot); border-bottom: 1px solid var(--atip-line-bot); }
 /* Legacy arrows: the menu bubbles' rotated square (the shop pill's and build tag's carets take the tokens in
    styles.css). */
-.titlescreen [data-tip]:not(.menubtn)::before, .lbpage [data-tip]:not(.menubtn)::before, .balpage [data-tip]::before {
+.titlescreen [data-tip]::before, .lbpage [data-tip]::before, .balpage [data-tip]::before {
   background: var(--atip-bg-top); border-left: 1px solid var(--atip-line-top); border-top: 2px solid var(--atip-line-top);
 }
 /* The sidebar's bubble opens to the RIGHT, so its square shows its LEFT vertex: left + bottom edges. */
-.msb .msb-item[data-tip]::before, .titlenav .tn-item[data-tip]::before, .continuerow .clearrun[data-tip]::before {
+.msb .msb-item[data-tip]::before {
   background: var(--atip-bg-top); border-top: none; border-left: 1px solid var(--atip-line); border-bottom: 1px solid var(--atip-line);
 }
 

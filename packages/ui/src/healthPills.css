@@ -170,9 +170,6 @@
 }
 /* The FOE's name takes the rail's foe tint (`.lobbyseat.foe .lrv-name`), so the opponent reads the same in both places. */
 :root[data-hp-look="gem"] :is(.combatopp-name, .vsfoe-name).hudpill-name { color: var(--pill-foe); }
-/* Title-screen name: the old hover brightened the gold border; now a brighter gold ring (static on hover). */
-:root[data-hp-look="gem"] .titlename.hudpill-name:hover { border-color: var(--pill-edge-hover); box-shadow: var(--pill-outline), 0 0 0 1px var(--pill-edge-hover), 0 2px 8px -2px rgba(0, 0, 0, 0.6); }
-:root[data-hp-look="gem"] .titlename-seat .titlename-input.hudpill-name::placeholder { color: color-mix(in srgb, var(--ui-text) 45%, transparent); }
 /* State variants that used to recolour the cream face or its border. */
 :root[data-hp-look="gem"] .modecard.mclocked .mcname.hudpill-name,
 :root[data-hp-look="gem"] .gslot:is([data-state='locked'], [data-state='soon']) .gslot-tag.hudpill-name {

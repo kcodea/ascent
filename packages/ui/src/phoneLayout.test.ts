@@ -102,16 +102,12 @@ describe('R-PHONE-ZOOM-01: phones get the desktop game, slightly zoomed', () => 
     // board badges step in on a zoomed phone only
     expect(css).toMatch(/html\[data-touch-ui\]\[data-phone-zoom\] \.zone:is\(\[data-zone='tavern'\], \[data-zone='warband'\]\) \.card\.compact \.atk \{ left: var\(--pz-badge-in/);
   });
-  it('R-PHONE-MENUS-02: the Compendium grows by scale (WebKit double-zooms its card sizes), the sidebar never overlaps, the title column fits', () => {
+  it('R-PHONE-MENUS-02: the Compendium grows by scale (WebKit double-zooms its card sizes), the sidebar never overlaps', () => {
     const css = readFileSync(join(__dirname, 'touchUi.css'), 'utf8');
     const K = 'html[data-touch-ui][data-touch-small]:not([data-phone-layout])';
     expect(css).toContain(`${K} .book { scale: var(--pm-book);`);
     expect(css).not.toMatch(/\.book \{ zoom:/);
     expect(css).toContain(`${K} .msb .msb-nav { flex: 1 0 auto; }`);
-    // the title column steps down as it gains plaques; its :has() rules sit in the touch media query (desktop never matches)
-    const media = css.split('@media (hover: none) and (pointer: coarse) {').slice(1).join('');
-    expect(media).toContain(`${K} .titlemenu:has(.titlenav > :nth-child(5))`);
-    expect(media).toContain(`${K} .titlemenu:has(.titlenav > :nth-child(6))`);
   });
   it('a press marks only a hand card', () => {
     // a stand-in for the DOM (this suite runs in node): `closest` answers for the hand-card selector only

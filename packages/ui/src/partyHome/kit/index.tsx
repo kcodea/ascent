@@ -1,5 +1,5 @@
 /**
- * THE SHELL KIT (party home prototype, DEV only): the building blocks every menu page uses under the shared top nav, in
+ * THE SHELL KIT: the building blocks every menu page uses under the shared top nav, in
  * the Docked rail's language (see ../shell/shell.css for the tokens). Pages revamped for the shell should be built from
  * these and the `--ph-*` tokens only, so the whole app reads as one.
  *

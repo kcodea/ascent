@@ -1,8 +1,7 @@
 /**
- * PATCH NOTES under the APP SHELL (party home prototype, DEV only; owner 2026-11-02: "all of these menus should get revamped
- * to work with the new setup", "take a lot of inspiration from valorant's menus"). PatchNotesPage.tsx swaps this in for
- * `PatchNotesBody` while the "Party home (prototype)" switch is on and the player is on the menus; off, or in a game, the
- * page is exactly as before.
+ * PATCH NOTES under the APP SHELL (owner 2026-11-02: "all of these menus should get revamped
+ * to work with the new setup", "take a lot of inspiration from valorant's menus"). PatchNotesPage.tsx draws it, on
+ * the menus and in a game.
  *
  * THE LAYOUT (Valorant's patch notes, a reading page): the header carries the Game / Systems tabs and the Summary / Detailed
  * switch. Under it, two columns: on the left a PATCH INDEX grouped by month (each patch: its day, its label, how many
@@ -10,7 +9,7 @@
  * feed to that patch; the index follows the feed as it scrolls (one IntersectionObserver, no layout reads). A SEARCH box
  * narrows both to the changes that mention a word (a card, a hero, a rune), searching the details too.
  *
- * Everything the old body did is kept: the two tabs (remembered, the same storage key), Summary / Detailed, newest first,
+ * The rules it follows: the two tabs (remembered, the same storage key), Summary / Detailed, newest first,
  * only the tab's changes per patch, a patch with none hidden. Data: `patchNotes.ts`, through `notesForTab`.
  *
  * PERFORMANCE: static paint. 300+ patches mount once; each section is `content-visibility: auto`, so the browser only lays

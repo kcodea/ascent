@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createRef } from 'react';
 import { HEROES, getHero, practiceHeroChoiceIds } from '@game/sim';
 import { mount, type Mounted } from '../renderedText.mount';
-import { setPartyHome } from '../partyHome/partyHomeFlag';
 import { rememberAncient } from '../HeroAncients';
 import { setHeroShowcase } from './heroShowcaseFlag';
 import { HeroBrowseWindow, type HeroBrowseWindowProps } from './HeroBrowseWindow';
@@ -39,8 +38,8 @@ const click = (el: Element | null | undefined): void => { act(() => { (el as HTM
 const keyOn = (el: EventTarget, key: string): void => { act(() => { el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); }); };
 const win = (el: HTMLElement): HTMLElement => el.querySelector<HTMLElement>('.hsb-win')!;
 
-beforeEach(() => { act(() => { setPartyHome(true); setHeroShowcase(true); }); rememberAncient('death'); });
-afterEach(() => { ui?.unmount(); ui = null; act(() => { setPartyHome(false); setHeroShowcase(false); }); });
+beforeEach(() => { act(() => { setHeroShowcase(true); }); rememberAncient('death'); });
+afterEach(() => { ui?.unmount(); ui = null; act(() => { setHeroShowcase(false); }); });
 
 describe('HeroBrowseWindow', () => {
   it('shows the hero at index, with Select Hero, an X, and no tiles', () => {

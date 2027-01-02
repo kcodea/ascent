@@ -6,21 +6,20 @@ import { describe, expect, it } from 'vitest';
 // game's board (Career Match History + Recent Games) grows with the window instead of a fixed 100px card, and the
 // lobby tiles' mini boards may grow past their old 40px cap.
 const css = readFileSync(join(__dirname, 'styles.css'), 'utf8');
+const games = readFileSync(join(__dirname, 'partyHome/pages/gamesPages.css'), 'utf8');
 
-const ruleBody = (selector: string): string => {
-  const at = css.indexOf(`${selector} {`);
+const ruleBody = (selector: string, from = css): string => {
+  const at = from.indexOf(`${selector} {`);
   expect(at, `missing rule ${selector}`).toBeGreaterThanOrEqual(0);
-  return css.slice(at, css.indexOf('}', at));
+  return from.slice(at, from.indexOf('}', at));
 };
 
 describe('match history minion size', () => {
-  it('derives the detail board card from the layout viewport (width and height), capped at 200px', () => {
-    const body = ruleBody('.gc.gc-detail .gc-board .cv2-team.cv2-team');
+  it('sizes the board card of the open game from its own plate, up to 168px', () => {
+    const body = ruleBody('.rgp-board .cv2-team.cv2-team', games);
     const tw = /--tw:\s*([^;]+);/.exec(body)?.[1] ?? '';
-    expect(tw).toContain('var(--lvw, 100vw)');
-    expect(tw).toContain('var(--lvh, 100vh)');
-    expect(tw).toContain('100cqw'); // the host's own width still bounds it (a phone)
-    expect(tw).toContain('200px');
+    expect(tw).toContain('100cqw'); // the host's own width bounds it (a phone)
+    expect(tw).toContain('168px');
     expect(tw).not.toMatch(/^min\(100px,/); // the old fixed 100px card
   });
 

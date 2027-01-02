@@ -14,11 +14,6 @@
    of replacing it) with a transform-origin toward the edge the control is anchored to, so the layout does not move.
    No looping animation and no per-frame work lives here. ══════════════════════════════════════════════════════════ */
 
-/* ── Settings: finger-sized controls ─────────────────────────────────────────────────────────────────────────── */
-html[data-touch-ui] .escvol input[type='range'] { height: calc(18px * var(--touch-k)); }
-html[data-touch-ui] .escvol input[type='range']::-webkit-slider-thumb { width: calc(40px * var(--touch-k)); height: calc(40px * var(--touch-k)); }
-html[data-touch-ui] .escvol input[type='range']::-moz-range-thumb { width: calc(40px * var(--touch-k)); height: calc(40px * var(--touch-k)); }
-
 /* ── Text entry: the lifted field (touchKeyboard.ts) ─────────────────────────────────────────────────────────── */
 html[data-touch-ui] .tkb-lifted {
   color: #f4eee2 !important;
@@ -42,8 +37,6 @@ html[data-touch-ui] .acctpanel-box { zoom: calc(var(--touch-p) * 1.3); width: mi
    `--ui-zoom` is the zoom of the panels drawn in raw px outside the --scale system: the title menu, the account card,
    Settings and the title foot (their safe-area offsets already divide by it). */
 html[data-touch-ui] { --ui-zoom: calc(clamp(0.34, calc(var(--scale) / 0.745), 1) * var(--touch-k)); }
-/* Settings is zoomed, so its viewport caps divide the zoom back out (else it runs off a phone screen). */
-html[data-touch-ui] .escpanel { --esc-k: 1; width: min(900px, calc(94 * var(--vw, 1vw) / var(--ui-zoom))); max-height: calc(94 * var(--vh, 1vh) / var(--ui-zoom)); }
 
 /* ── The corner buttons (? / book / settings): bigger squares, still edge-anchored, still in a row ────────────── */
 html[data-touch-ui] { --touch-cb: calc(40 * var(--u) * var(--touch-k) * 1.35); }
@@ -74,39 +67,16 @@ html[data-touch-ui] .hsback { scale: var(--touch-k); transform-origin: 0 0; }
    `--touch-p` zooms the page content (it reflows: a zoomed page lays out in a narrower box, like a tablet), the
    sidebar grows by `--touch-sb` (capped so its plaques still fit the height), and each zoomed box scrolls. */
 html[data-touch-ui] { --touch-sb: min(var(--touch-p), 1.4); }
-html[data-touch-ui] .lbpage, html[data-touch-ui] .modepick.sb-host, html[data-touch-ui] .gmenu { --sb-w: calc(240px * var(--touch-sb)); }
+html[data-touch-ui] .lbpage, html[data-touch-ui] .gmenu { --sb-w: calc(240px * var(--touch-sb)); }
 html[data-touch-ui] .msb {
   zoom: var(--touch-sb); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
   width: calc((var(--sb-w) + var(--safe-l)) / var(--touch-sb));
   padding: calc(20px + var(--safe-t) / var(--touch-sb)) 16px calc(22px + var(--pz-safe-b, var(--safe-b)) / var(--touch-sb)) calc(16px + var(--safe-l) / var(--touch-sb));
 }
-html[data-touch-ui] .lbpage > :not(.msb):not(.mbd) { zoom: var(--touch-p); }
+html[data-touch-ui] .lbpage > :not(.msb) { zoom: var(--touch-p); }
 html[data-touch-ui] .lbpage .lbscroll { overflow-y: auto; }
-/* THE SETTINGS PAGE (R-ESC-SIDEBAR-01): its panel sits in the page's already zoomed scroller, so it drops its own zoom
-   (a zoom inside a zoom grows it twice, and WebKit then paints its box shorter than its rows). */
-html[data-touch-ui] .lbpage.set-page .escpanel { zoom: 1; width: min(900px, 100%); box-sizing: border-box; min-width: 0; }
-/* The mode picker, Practice, Versus, Learn and hero select ride `--hs-zoom` (their boxes cap their width by it). */
+/* The Ancients prompt and hero select ride `--hs-zoom` (their boxes cap their width by it). */
 html[data-touch-ui] .modepick, html[data-touch-ui] .heroselect { --hs-zoom: calc(var(--scale, 0.745) / 0.745 * var(--touch-p)); }
-/* Their width caps are the whole viewport on desktop; beside the (now wider) sidebar they cap at the space left. */
-html[data-touch-ui] .modepick { --touch-mp-w: calc(96 * var(--vw, 1vw) - var(--safe-l) - var(--safe-r)); }
-html[data-touch-ui] .modepick.sb-host { --touch-mp-w: calc(100 * var(--vw, 1vw) - var(--sb-w) - var(--safe-l) - var(--safe-r) - 48px); }
-html[data-touch-ui] .modepick .mpbox { max-width: calc(var(--touch-mp-w) / var(--hs-zoom)); }
-html[data-touch-ui] .modepick .pomodes-box { min-width: min(1180px, calc(var(--touch-mp-w) / var(--hs-zoom))); }
-/* The mode picker's home is one composed spread (the ranked tile + the side tiles): it grows less, so it still fits. */
-html[data-touch-ui][data-touch-small] .mpview.mp-home { --hs-zoom: calc(var(--scale, 0.745) / 0.745 * min(var(--touch-p), 1.15)); }
-/* Desktop centres the home spread over the whole screen (the narrow sidebar never reaches it); beside the wider touch
-   sidebar it centres in the space right of it instead. */
-html[data-touch-ui] .mpview.mp-home { padding-left: calc(var(--sb-w) + var(--safe-l)); }
-/* The bigger corner buttons sit over the bottom-right of these pages: their content keeps clear of that strip. */
-html[data-touch-ui] .modepick.sb-host:not(.mp-shell), html[data-touch-ui] .mpview { padding-bottom: calc(var(--touch-cb) + 40px + var(--pz-safe-b, var(--safe-b))); }
-html[data-touch-ui]:not([data-touch-small]) .mpview.mp-home { --hs-zoom: calc(var(--scale, 0.745) / 0.745); }
-/* Recent Games' placement sparkline takes its own full-width row instead of a sliver beside the stats. */
-html[data-touch-ui] .rg-summary { grid-template-columns: auto minmax(0, 1fr); row-gap: 14px; }
-html[data-touch-ui] .rg-sum-chart { grid-column: 1 / -1; padding-left: 0; border-left: none; }
-/* Career's stat tiles wrap under the profile instead of squeezing their labels to one letter. */
-html[data-touch-ui] .cv2-panel.cv2-left { flex-wrap: wrap; }
-html[data-touch-ui] .cv2-left .cv2-tiles { flex: 1 1 100%; flex-wrap: wrap; }
-html[data-touch-ui] .cv2-left .cv2-tiles .cv2-stat { flex: 1 1 200px; }
 
 /* ── The card views on a phone (`data-touch-small`): Inspect, Discover, Choose One, the Runeforge ─────────────────
    Enlarged toward ~80% of the screen height so the card text reads; their buttons move to the bottom edge. */
@@ -170,8 +140,7 @@ html[data-touch-ui][data-touch-small] .disc-toggle.disc-peek:not(.inspect-act) {
   html[data-touch-ui] #stage:has(> #root > :is(.titlescreen, .lbpage, .modepick)) > #root > .pixifx,
   html[data-touch-ui] #stage:has(> #root > :is(.titlescreen, .lbpage, .modepick)) > canvas.pixifx-above,
   html[data-touch-ui] #stage:has(> #root > :is(.titlescreen, .lbpage, .modepick)) > div > canvas.pixi-screen { display: none !important; }
-  html[data-touch-ui] .titlescreen:has(> .modepick) > :is(.titlemenu, .titleaccount, .titlefoot) { visibility: hidden; }
-  html[data-touch-ui] .titlescreen > .modepick.mp-shell:has(~ .modepick) { visibility: hidden; }
+  html[data-touch-ui] .titlescreen:has(> .modepick) > .titlefoot { visibility: hidden; }
 }
 html[data-touch-ui] .msb { overflow-x: hidden; }
 
@@ -186,22 +155,20 @@ html[data-touch-ui] .msb { overflow-x: hidden; }
         started). No menu element keeps a `will-change`. The `menu-rise` entrances let go of their layer when done.
      3. The Phone diagnostics switches (Settings): `noanim` plays every menu animation and transition at zero length
         (each jumps to its end state), `litebd` paints the menu backdrop flat. */
-html[data-touch-ui][data-phone-gpu] :is(.titlescreen, .lbpage) :is(.titlelogo, .titlelogo .crest, .titleword, .mcswirl, .riftbtn-swirl) { animation: none !important; }
-html[data-touch-ui][data-phone-gpu] :is(.titlescreen, .lbpage) :is(.titlename-nudge, .guestsignin-glow) { animation: none !important; opacity: 0.7; }
+html[data-touch-ui][data-phone-gpu] :is(.titlescreen, .lbpage) .riftbtn-swirl { animation: none !important; }
 html[data-touch-ui][data-phone-gpu] :is(.titlescreen, .lbpage) *,
 html[data-touch-ui][data-phone-gpu] :is(.titlescreen, .lbpage) *::before,
 html[data-touch-ui][data-phone-gpu] :is(.titlescreen, .lbpage) *::after { animation-iteration-count: 1 !important; will-change: auto !important; }
 /* The menus' `menu-rise` entrances end on the element's own style (opacity 1, no transform) but were filled `both`: a
    finished, filling transform animation stays a composited layer for as long as the page is up (measured: the mode
    home's Play tile, 23 MB). Filled `backwards` they look the same and let go of the layer at the end. */
-html[data-touch-ui][data-phone-gpu] :is(.mp-home .pstrip, .mp-home .mpgrid .mc-hero, .mp-home .mpgrid .mc-party, .mp-home .mpgrid .mpside > *, .mp-home .mpgrid .mprow2 > *, .lb-table > .lb-trow-btn, .lb-rows > .lb-lazy, .cv2-list > .cv2-lazy) { animation-fill-mode: backwards !important; }
+html[data-touch-ui][data-phone-gpu] :is(.lb-rows > .lb-lazy) { animation-fill-mode: backwards !important; }
 html[data-touch-ui][data-pd-noanim] :is(.titlescreen, .lbpage) *,
 html[data-touch-ui][data-pd-noanim] :is(.titlescreen, .lbpage) *::before,
 html[data-touch-ui][data-pd-noanim] :is(.titlescreen, .lbpage) *::after {
   animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
   transition-duration: 0s !important; transition-delay: 0s !important;
 }
-html[data-touch-ui][data-pd-litebd] .mbd-lite { background: #0a1220; }
 
 /* ── Phone run start: fewer full-screen layers from hero select to the first shop (owner 2026-10-22, "I still can't
    even play it because of the crashing", R-TOUCH-RUN-MEMORY-01) ────────────────────────────────────────────────────
@@ -478,58 +445,24 @@ html[data-touch-ui][data-phone-zoom] body.tt-handpress:not(.dragging) .app .zone
    the composition did, so they carry over as they were. Desktop never has `data-touch-ui`. ── */
 /* ── Settings (Esc): stays inside the safe area; its notes read at ~9 pt and its labels at ~10 pt, Mute is a real
    button. ─────────────────────────────────────────────────────────────────────────────────────────────────── */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .escpanel { max-height: calc((var(--lvh, 100dvh) - 2 * max(var(--safe-t), var(--pz-safe-b, var(--safe-b)))) * 0.9 / var(--ui-zoom)); }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .escpanel .escnote { font-size: 21px; line-height: 1.3; }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .escpanel :is(.ebl, .evl, .escselect-value) { font-size: 23px; }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .escpanel .escmute { font-size: 18px; padding: 10px 22px; min-height: 64px; }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .escpanel button.pressable:not(.escmute) { min-height: 64px; }
 
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .rankend-details { scale: 1.7; }
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .hsback { scale: calc(var(--touch-k) * 1.35); }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .escvol input[type='range'] { height: calc(36px * var(--touch-k)); }
-/* ── The menus on a phone ─────────────────────────────────────────────────────────────────────────────────────
-   Practice's Start sits beside the page title instead of below the fold, and the corner squares are at least 32 pt. */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .mp-practice .pomodes-box { position: relative; }
 /* Practice's Start sits at the top right of the page, beside its title, so it is on screen without covering an option. */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .mp-practice .postart { position: absolute; top: -8px; right: 0; margin: 0; z-index: 5; }
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) { --touch-cb: calc(40 * var(--u) * var(--touch-k) * 1.6); }
 /* Scrolling pages stop above the home indicator: their scroller ends at the bottom inset (the backdrop and the sidebar
    are fixed, so they still reach the edge). */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .modepick.sb-host { bottom: var(--pz-safe-b, var(--safe-b)); }
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .lbpage { padding-bottom: var(--pz-safe-b, var(--safe-b)); }
-/* Collection's body scrolls when its filters and grid outgrow the screen (they ran under the home indicator). */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .colls-body { overflow-y: auto; }
-/* Its category tabs break between words only ("Attack Animations" was splitting mid-word), a size smaller to fit. */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .colls-tab-name { overflow-wrap: normal; font-size: 11.5px; letter-spacing: 0.02em; }
 /* On a sidebar page the help / Compendium squares sit in the top band, left of the profile strip's Career link (the
    bottom corner is page content, and the sidebar has no spare height on every phone). */
 html[data-touch-ui][data-touch-small]:not([data-phone-layout])[data-phone-sbpage] .bookbtn { bottom: auto; left: auto; top: calc(var(--safe-t) + 26px); }
 html[data-touch-ui][data-touch-small]:not([data-phone-layout])[data-phone-sbpage] .bookbtn { right: calc(var(--safe-r) + 420px); }
-/* The title's small links (Report a Problem) and build stamp: a finger-sized link and a readable stamp. */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .titlefoot .titlesecondary button { font-size: 20px; padding: 14px 10px; }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .titlefoot .titleversion { font-size: 18px; }
-/* The mode home: the spread a little larger (the sidebar is wider here) and its captions and small labels ~9 pt. */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .mpview.mp-home { --hs-zoom: calc(var(--scale, 0.745) / 0.745 * 1.18); }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .mp-home .mcdesc { font-size: 28px; }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .mp-home .mclast { font-size: 20px; }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .mp-home :is(.pstrip-rank-name, .pstrip-rank-mmr, .pstrip-go) { font-size: 24px; }
-/* The master hero title reads comfortably on a phone (owner ask 2026-10-28): the Collection album tile, its detail
-   nameplate and preview, the Career name header and the Mode screen's player strip each a size up. */
-html[data-touch-ui][data-touch-small] .colls-tile-name .titlebadge.colls-titleplate.tb-master { --tb-fs: 22px; }
-html[data-touch-ui][data-touch-small] .colls-plate-name .titlebadge.colls-titleplate-lg.tb-master { --tb-fs: 28px; }
-html[data-touch-ui][data-touch-small] .colls-preview-title .titlebadge.colls-titleplate.tb-master { --tb-fs: 19px; }
-html[data-touch-ui][data-touch-small] .titlebadge.cv2-titleplate.tb-master { --tb-fs: 22px; }
-html[data-touch-ui][data-touch-small] .titlebadge.pstrip-title.tb-master { --tb-fs: 17px; }
 /* The menu sidebar's buttons reach 32 pt (it scrolls if they outgrow the height). */
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) { --touch-sb: 1.6; }
 /* The menu pages zoom a step further on the phone layout so their body text reaches ~9 pt (they scroll). The touch UI
    writes the var inline on <html>, hence the !important. */
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) { --touch-p: 2.1 !important; }
 /* Practice's two mode cards grow to their text at the larger zoom (the art column narrower, the title a size down). */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .mp-practice .pomode-select { height: auto; min-height: 150px; grid-template-columns: 130px 1fr; }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .mp-practice .pomode-title { font-size: 21px; padding-right: 92px; }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .mp-practice .pomode-text { font-size: 13px; line-height: 1.3; }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .mp-practice .pomode-state { font-size: 13px; }
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .poseg-btn { padding-top: 13px; padding-bottom: 13px; }
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .msb .msb-gh { font-size: 17.5px; }
 /* Sidebar plaques: 32 pt tall, ~9 pt labels, tighter spacing so the whole rail still fits the height. */
@@ -558,28 +491,13 @@ html[data-touch-ui][data-touch-small] .lvend .vspanel-actions { align-self: end;
 html[data-touch-ui][data-touch-small] .lvend .endplace-num { font-size: 84px; }
 /* Phone menus, round 2 of the critic. The Leaderboard's top-three podium at a third of its zoomed size, so the table (and
    its pinned "you" row) has room below it. */
-/* Recent Games: the placement sparkline is dropped on a phone, so the games themselves fill the page. */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .rg-sum-chart { display: none; }
 /* The Compendium's minions-by-tier strip sits in the flow (not over the Gilded switch), and its caption is dropped. */
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .book-chart { position: static; transform: none; margin: 0 auto; }
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .book-chart-cap { display: none; }
 /* While a text field is lifted over the keyboard, the Compendium's painted frame steps aside so it never cuts the field. */
 html[data-touch-ui][data-touch-kb] .book::after { visibility: hidden; }
-/* The mode pages keep a right gutter clear of the notch, and Versus' box never runs past it. */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .modepick.sb-host .mpview:not(.mp-home) { padding-right: calc(var(--safe-r) + 16px * var(--touch-inv-s)); box-sizing: border-box; }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .mpview[data-view='versus'] .mpbox { min-width: 0; width: auto; max-width: calc((var(--touch-mp-w) - 16px * var(--touch-inv-s)) / var(--hs-zoom)); }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .mpview[data-view='versus'] .vstitle { max-width: calc((var(--touch-mp-w) - 16px * var(--touch-inv-s)) / var(--hs-zoom)); }
-/* Gauntlet's ten stage slots fit beside the sidebar (they ran under it at the menus' zoom). */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .mpview[data-view='gauntlet'] .gstages { zoom: 0.78; }
-/* The Leaderboard's pinned "you" row is opaque on a phone, so the row scrolling under it never shows through. */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .lb-mepin { background-color: #0d1528; }
-/* Recent Games' open game: Replay / Career take their own row under the placement and hero (the narrow card had them
-   over the hero's portrait and name). */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .gc.gc-detail .gc-body { grid-template-columns: 92px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: 'place hero' 'side side' 'board board' 'runes runes' 'meta meta'; }
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .gc.gc-detail .gc-side { justify-content: flex-start; }
 /* The Leaderboard's "you" row sits after the list on a phone (pinned, it covered the one row the short screen shows),
    and the podium is smaller still so rows show under it. */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) :is(.lb-mepin, .lb-table > .lb-trow-btn.me) { position: static; }
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .lb-podium { zoom: 0.48; }
 
 /* ── Phone menus, the real-WebKit pass (R-PHONE-MENUS-02, 2026-10-26). The menus were last checked in Chromium (#2287),
@@ -596,19 +514,6 @@ html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .msb .msb-nav { f
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .msb .msb-group { margin-top: 8px; }
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .msb .sbbtn { gap: 9px; }
 html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .msb .sbbtn .mblabel { letter-spacing: 0.03em; }
-/* 3. The title: the menu column (logo + plaques) is centred on the screen and the footer (Report a Problem, the build
-      stamp) sits under it, so SETTINGS ran into the footer, and with a saved run and Collection the column ran off
-      both edges. It centres a little above the middle and steps down a size as it gains plaques. */
-html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .titlemenu { top: calc(50% - 50px); }
-@media (hover: none) and (pointer: coarse) {
-  html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .titlemenu:has(.titlenav > :nth-child(5)) { zoom: calc(var(--ui-zoom) * 0.86); }
-  html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .titlemenu:has(.titlenav > :nth-child(6)) { zoom: calc(var(--ui-zoom) * 0.78); }
-}
-@media (hover: none) and (pointer: coarse) {
-  /* Practice is the one mode page that scrolls on a phone: its help / Compendium squares step away there rather than
-     float over its options (both stay on the Play page and in a game). */
-  html[data-touch-ui][data-touch-small]:not([data-phone-layout]):has(.mpview[data-view='practice']:not(.mpv-out)) .bookbtn { visibility: hidden; }
-}
 /* Zoomed phone: the rail's header ("Round N", the max-damage chip) and the round summary's odds captions a size up
    (they read at 4-6 px). */
 html[data-touch-ui][data-phone-zoom] .lobbyrailhead { --lby-font: 2.1; }
@@ -691,12 +596,6 @@ html[data-touch-ui][data-phone-gpu] .anc-plate { inset: 50% auto auto 50%; width
 /* PAINTED BACKDROPS ON TOUCH (2026-10-29): a phone or tablet draws the 1600x900 copy of a painted (cover) backdrop, not
    the 2560 one: ~5.5 MB of decoded image instead of ~14, which keeps the phone image budget. backdrop.ts writes both. */
 html[data-touch-ui][data-bd-fit='cover'] .boardbg-tex { --bd-img: var(--bd-img-sm); }
-
-/* The Settings page's two columns (R-SETTINGS-FIT-01) are a desktop layout: on touch the panel keeps its one 900px column. */
-html[data-touch-ui] #root .lbpage.set-page .escpanel { display: block; }
-
-/* A touch device has no hover, so the Settings backdrop preview (.escselect-thumb) stays hidden there. */
-html[data-touch-ui] .escselect-thumb { display: none; }
 
 /* The pack shop (PackShop.tsx): a finger needs larger Buy and Open buttons than a pointer. */
 html[data-touch-ui] :is(.pks-buy, .pks-open) { min-height: 56px; padding: 12px 26px; font-size: 18px; }

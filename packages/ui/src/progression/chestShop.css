@@ -16,7 +16,6 @@
      attach to `.cshop-chest` (its `.cshop-chest-fx` clip layer) and to `.cshop-cat` / `.cshop-toggle`. */
 
 .cshop { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; font-family: var(--font-ui); color: var(--colls-ink); }
-.cshop-page { box-sizing: border-box; display: flex; flex-direction: column; gap: 22px; max-width: 1560px; min-height: 100%; margin: 0 auto; padding: 22px 34px 30px; }
 
 /* ── The Gem plate (buttons, the wallet chip, the price pills) ───────────────────────────────────────────────────── */
 .cshop .cshop-gem {
@@ -28,20 +27,6 @@
 .cshop button.cshop-gem:hover:not(:disabled) { color: #fff; background: var(--ui-sheen) padding-box, var(--ui-hover-plate) padding-box, var(--ui-hover-edge) border-box; }
 .cshop button.cshop-gem:focus-visible { outline: 2px solid var(--ui-edge-hi); outline-offset: 2px; }
 .cshop button.cshop-gem:disabled { opacity: 0.55; }
-
-/* ── Top bar ─────────────────────────────────────────────────────────────────────────────────────────────────── */
-.cshop-top { display: flex; align-items: center; gap: 18px; }
-.cshop .cshop-back { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 18px; font-size: 16px; }
-.cshop-title { margin: 0; font-family: var(--font-ui); font-weight: 900; font-size: 34px; letter-spacing: 0.02em; color: var(--ui-title); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6); }
-.cshop-spacer { flex: 1; }
-.cshop .cshop-wallet { display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px 8px 12px; border-radius: 999px; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.cshop-wallet small { font-size: 14px; font-weight: 700; color: var(--ui-muted); }
-.cshop-wallet .aether-icon { width: 1.15em; height: 1.15em; }
-
-/* ── "PICK A CHEST" with the game's name divider under it ──────────────────────────────────────────────────── */
-.cshop-sec-h { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.cshop-sec-h span { font-weight: 900; font-size: 26px; letter-spacing: 0.14em; color: var(--colls-gold); }
-.cshop-sec-h img { width: 360px; height: auto; opacity: 0.9; }
 
 /* ── The five chest cards ────────────────────────────────────────────────────────────────────────────────────── */
 .cshop-chests { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
@@ -111,16 +96,6 @@
 .cshop-orows { display: flex; flex-direction: column; gap: 0.15em; }
 .cshop-orow { display: flex; justify-content: space-between; gap: 1em; font-size: 0.92em; font-variant-numeric: tabular-nums; }
 .cshop-chest .cshop-orow-name { font-weight: 800; color: var(--rc); }
-
-/* ── The lower half: the focus list | the checkout ───────────────────────────────────────────────────────────── */
-.cshop-lower { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 22px; align-items: stretch; }
-.cshop-panel {
-  display: flex; flex-direction: column; gap: 14px; padding: 18px 22px; border-radius: 16px; background: var(--colls-panel);
-  border: 2px solid rgba(196, 160, 92, 0.5); box-shadow: inset 0 0 0 1px rgba(196, 160, 92, 0.14), inset 0 0 40px rgba(0, 0, 0, 0.3), 0 12px 30px -14px rgba(0, 0, 0, 0.7);
-}
-.cshop-panel-h { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px; }
-.cshop-panel-h span { font-weight: 900; font-size: 15px; letter-spacing: 0.16em; color: var(--colls-gold); }
-.cshop-panel-h em { font-style: normal; font-family: var(--font-body); font-weight: 700; font-size: 13px; color: var(--colls-dim); }
 
 /* The focus rows: name | left to find (right-aligned, so every count sits in the same spot) | the toggle. */
 .cshop-cats { display: flex; flex-direction: column; }
@@ -246,7 +221,6 @@
 @keyframes cshop-sweep { 0% { opacity: 1; transform: translateX(-110%); } 100% { opacity: 0; transform: translateX(260%); } }
 
 /* ── The checkout: the receipt, the odds, the button ─────────────────────────────────────────────────────────── */
-.cshop-checkout { justify-content: space-between; }
 .cshop-receipt { display: grid; gap: 6px; font-family: var(--font-body); font-weight: 700; font-size: 16px; }
 .cshop-line, .cshop-sub { display: flex; align-items: baseline; gap: 10px; }
 .cshop-what { color: var(--colls-ink); }
@@ -293,12 +267,8 @@
 .cshop-seg .cshop-orow-name { color: var(--atip-muted); }
 
 /* The big button: "Open Chest" over the total, or why it cannot be bought. Held pressed while buying. */
-.cshop-buywrap { display: flex; flex-direction: column; align-items: stretch; gap: 8px; text-align: center; }
-.cshop .cshop-buy { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; min-height: 92px; padding: 12px 40px; border-radius: 14px; }
 .cshop-buy-main { font-size: 26px; font-weight: 800; }
 .cshop-buy-total { font-size: 21px; color: var(--ui-title); font-variant-numeric: tabular-nums; }
-.cshop .cshop-buy.pressed { opacity: 1; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 0 2px var(--ui-ring); }
-.cshop-err { margin: 0; font-family: var(--font-body); font-weight: 700; font-size: 14px; color: #ffb45a; }
 
 /* ── MOTION: every lift, press and transition, only where motion is allowed ─────────────────────────────────────
    Reduced motion (the OS setting, or the page's own `reducedMotion` -> `.cshop-still`) never matches this block, so
@@ -307,7 +277,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .cshop:not(.cshop-still) button.cshop-gem { transition: transform 0.12s ease; }
   .cshop:not(.cshop-still) button.cshop-gem:active:not(:disabled) { transform: translateY(1px); transition-duration: 0.05s; }
-  .cshop:not(.cshop-still) .cshop-buy.pressed { transform: translateY(1px); }
   .cshop:not(.cshop-still) .cshop-chest { transition: transform 0.14s ease; }
   .cshop:not(.cshop-still) .cshop-chest:hover, .cshop:not(.cshop-still) .cshop-chest.tt-on { transform: translateY(-3px); }
   .cshop:not(.cshop-still) .cshop-chest.on, .cshop:not(.cshop-still) .cshop-chest.on:hover { transform: translateY(-4px); }

@@ -866,7 +866,7 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
       {run && (
         <div className="pkop-run" data-testid="pkop-run">
           <span>{`Pack ${run.at} of ${run.of}`}</span>
-          <button type="button" className="crate-btn crate-btn-quiet pressable" onClick={() => { if (poppedRef.current) run.stop(); else requestClose(); }}>Stop here</button>
+          {run.at < run.of && <button type="button" className="crate-btn crate-btn-quiet pressable" onClick={() => { if (poppedRef.current) run.stop(); else requestClose(); }}>Stop here</button>}
         </div>
       )}
       {phase === 'waiting' && <div className="pkop-note" role="status">Still opening</div>}

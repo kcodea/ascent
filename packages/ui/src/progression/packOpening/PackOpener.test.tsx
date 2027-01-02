@@ -366,6 +366,11 @@ describe('PackOpener', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('the last pack of a stack has nothing left to stop', () => {
+    render({ run: { at: 3, of: 3, stop: vi.fn() } });
+    expect(document.querySelector('[data-testid="pkop-run"]')!.textContent).toBe('Pack 3 of 3');
+  });
+
   it('a pack opened on its own says nothing about a stack', () => {
     render();
     expect(document.querySelector('[data-testid="pkop-run"]')).toBeNull();

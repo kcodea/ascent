@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef } from 'react';
-import { useScreenSwapped, useSwapRef, useSwapState } from './screenSwap';
+import { useScreenSwapped, useSwapRef } from './screenSwap';
 import { getEndTurnConfig, rgba } from './endTurnConfig';
 import { playLook } from './moveFx/moveFx';
 import { playDef } from './fx/playDef';
@@ -11,6 +11,8 @@ import { publicArt } from './phoneArt';
 import { warmEndTurnArt } from './decodeAhead';
 import { CountdownTail } from './versus/countdownBeat';
 import { useDuosViewingClass } from './duosViewing';
+import { useGemFeel } from './gemFeel/useGemFeel';
+import type { GemLook } from './gemFeel/gemSpring';
 
 // Public-folder assets must carry the BASE_URL — itch serves the game from a CDN sub-path, where a
 // root-absolute '/frames/…' 404s and the button renders as a broken image (owner report 2026-07-27). Vite
@@ -20,36 +22,26 @@ import { useDuosViewingClass } from './duosViewing';
 
 /**
  * The standalone END TURN / START COMBAT diamond — the gem-in-bronze button pinned to the board's
- * middle-right (de-coupled from the shop tray, owner direction 2026-07-16). Art: frames/end_button.webp
- * (lit gem) until pressed; frames/end_button_pressed2.webp (dim gem) from the click through the WHOLE
- * combat screen — it relights when the next shop phase opens. The press effect is `end-turn` in
- * `moveFx/looks.ts` (R-FX-BOARD-LOOKS-01).
+ * middle-right (de-coupled from the shop tray, owner direction 2026-07-16).
  *
- * Layered so every effect follows the DIAMOND silhouette and stays cheap:
- *   - Hover glow — a stacked ice-blue drop-shadow applied DIRECTLY on `.etb-gem` (styles.css → `--etb-gemglow`),
- *     copied from the Freeze gem (owner ask 2026-08-19). Because the gem overlay sits above the base housing,
- *     the shadow radiates from behind the gem, over the housing — below the gem, above the base — the way
- *     Freeze does it. Hover-only, static filter with a cheap `filter` transition. (This replaced an earlier
- *     separate `.etb-glow` halo layer that floated above everything.)
- *   - `.etb-bolts` — a small canvas crackling lightning arcs along the diamond's four edges. The rAF loop
- *     reads `getEndTurnConfig()` live each frame (tuner slider moves apply instantly) and self-gates: it
- *     draws nothing (and skips clearing) while there are no live arcs and spawning is off/pressed.
+ * THE GEM IS A SOLID IN A SOCKET (owner 2027-01-02, R-GEM-TACTILE-01): it slides out under the pointer and a press drives it in
+ * with a knock. `gemFeel/` draws and moves it; the bronze picture's socket is empty. The End Turn burst is `end-turn` in
+ * `moveFx/looks.ts` (R-FX-BOARD-LOOKS-01). `.etb-bolts` is a small canvas for arcs along the edges, off by default.
  *
- * SKIP COMBAT (owner ask 2026-10-22, R-SKIP-DIAMOND-01): while the combat replay plays, the diamond is the Skip
- * button (the old Skip pill above it is gone). It fades into a bright YELLOW glow as the fight starts (a gold copy
- * of the gem over the spent one, opacity-faded, static filter), its hover pill reads "Skip Combat", and a click
- * runs the Skip fast-forward (R-SKIP-TURBO-01).
- *
- * THE COMBAT GEM'S THREE LOOKS (owner 2027-01-02, R-GEM-STATES-01): the gem says what a press does.
- *   - `.skip`   YELLOW glow: the fight can be fast forwarded.
- *   - `.locked` GREY and still: a press does nothing (Skip was pressed, the hero strike is playing, the turn is ending).
- *   - `.live`   vivid BLUE glow, with slow wisps turning round the gem and motes rising: press to go back to the Shop.
+ * WHAT IT SAYS (owner 2027-01-02, R-GEM-STATES-01): raised and lit can be pressed, sunk and grey cannot.
+ *   - End Turn: blue.
+ *   - `.skip`   YELLOW, arrows running across it: fast forward the fight (R-SKIP-DIAMOND-01, R-SKIP-TURBO-01).
+ *   - `.locked` GREY and sunk: a press does nothing (Skip was pressed, the hero strike is playing, the turn is ending).
+ *   - `.live`   vivid BLUE, with slow wisps turning round the gem and motes rising: back to the Shop.
+ *   - `.readyon` GREEN: a live Versus player is ready (R-VERSUS-READY-02).
  *
  * Position/scale come from `--etb-*` vars (stage-pinned like the hero power); the DEV tuner
  * (`EndTurnTuner.tsx`) dials everything live.
  */
 /** A press cue this soon after a strike is the same press (it lands before `pressed` flips on). */
 const STRIKE_DEDUPE_MS = 1500;
+/** The looks a fight brings, loaded while the Shop is open. */
+const NEXT = ['wait', 'fast', 'back'] as const;
 
 export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, pressed, urgent, combatReady, onEndCombat, skipReady, onSkip, note, label, readyOn = false, screen = '' }: {
   /** The run on screen (Recruit's `screenId`): a Duos teammate swap re-renders this gem in place (R-DUOS-VIEW-NOREMOUNT-01),
@@ -86,19 +78,21 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
   const swapped = useScreenSwapped(screen);
   const struckAtRef = useSwapRef(-1, swapped); // when this press last struck (-1: not yet this turn) — one strike per End Turn
   const wakeRef = useRef<() => void>(() => {}); // re-arms the (idling) bolt loop — see the arc effect
-  const [relighting, setRelighting] = useSwapState(false, swapped); // the one-shot END-COMBAT shine is playing
-  const [skipFlash, setSkipFlash] = useSwapState(false, swapped); // the one-shot gold pop on a Skip click
 
-  // The STRIKE (owner 2026-12-28, R-FX-BOARD-LOOKS-01): `end-turn` in moveFx/looks.ts. Only the gem dips; light opens in it, an aura
-  // leaves its rim and one clear ripple rolls out.
-  /** END COMBAT (replay done): no strike sfx/vfx, a clean one-shot SHINE covers the dim to lit relight while the shop
-   *  fades back in. Its pulse and the relight play on a click, and on a spectator's replay of one (`pressCue.ts`). */
+  /** End Combat can be pressed now (in Versus it stays `combatReady` but disabled once pressed). */
+  const live = !!combatReady && !skipReady && !disabled;
+  /** The gem is spent and a press does nothing. */
+  const locked = pressed && disabled && !skipReady && !readyOn;
+  const look: GemLook = skipReady ? 'fast' : live ? 'back' : readyOn && !combatReady ? 'ready' : pressed ? 'wait' : 'shop';
+  const gem = useGemFeel(wrapRef, { look, next: NEXT, enabled: !disabled });
+
+  /** END COMBAT (replay done): no strike sfx/vfx. The gem is pushed in, with the soft pulse, as the shop fades
+   *  back in; on a click, and on a spectator's replay of one (`pressCue.ts`). */
   const playRelight = (): void => {
     // A microtask, so the pulse starts AFTER End Combat's hard stop (R-COMBAT-HARDSTOP-01) has cut the fight's sounds,
     // whichever of the two runs first (the click below, or the press cue's listeners in any order).
     queueMicrotask(() => sfx.pulse());
-    setRelighting(true);
-    window.setTimeout(() => setRelighting(false), 700);
+    gem.tap();
   };
   /** The End Turn strike: on a click, and on a press cue (a spectator's replay of
    *  one, Versus's automatic End Turn). It also releases the crystal fuse's stored charge, so it plays ONCE per End
@@ -106,15 +100,12 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
   const playStrike = (): void => {
     if (struckAtRef.current >= 0 && (pressedRef.current || performance.now() - struckAtRef.current < STRIKE_DEDUPE_MS)) return;
     struckAtRef.current = performance.now();
+    gem.tap();
     const r = wrapRef.current?.getBoundingClientRect();
     if (r) playLook('end-turn', { to: [{ x: r.left + r.width / 2, y: r.top + r.height / 2 }] });
   };
   useEffect(() => onPressCue('endTurn', playStrike));
   useEffect(() => onPressCue('endCombat', playRelight));
-  /** End Combat can be pressed now (in Versus it stays `combatReady` but disabled once pressed). */
-  const live = !!combatReady && !skipReady && !disabled;
-  /** The gem is spent and a press does nothing. */
-  const locked = pressed && disabled && !skipReady && !readyOn;
   const click = (): void => {
     if (viewerPress(wrapRef.current)) return; // a viewer's press does nothing (R-SPECTATE-INERT-01)
     if (skipReady) {
@@ -125,8 +116,7 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
         const at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
         playDef('skip-sparks', { source: at, target: at }, { realTime: true });
       }
-      setSkipFlash(true);
-      window.setTimeout(() => setSkipFlash(false), 700);
+      gem.tap();
       onSkip?.();
       return;
     }
@@ -187,8 +177,7 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
     const loop = (now: number): void => {
       raf = 0;
       const cfg = getEndTurnConfig();
-      const previewPressed = document.body.classList.contains('etb-pressed-preview'); // dev tuner's pressed preview
-      const spawning = !pressedRef.current && !previewPressed && cfg.boltRate > 0 && cfg.boltAlpha > 0;
+      const spawning = !pressedRef.current && cfg.boltRate > 0 && cfg.boltAlpha > 0;
       arcs = arcs.filter((a) => now - a.born < cfg.boltLife);
       const spawnArc = (): void => {
         if (Math.random() < 0.5) {
@@ -293,52 +282,25 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
       aria-label={skipReady ? 'Skip combat' : combatReady ? 'End combat and go back to shop' : readyOn ? 'Ready. Press again to cancel' : label ?? 'End your turn and start combat'}
     >
       <canvas ref={canvasRef} className="etb-bolts" aria-hidden="true" />
-      {/* Hover glow is now a drop-shadow ON the gem itself (styles.css `.etb-gem` hover → `--etb-gemglow`),
-          copied from the Freeze gem so it sits below the gem and above the base — the old separate `.etb-glow`
-          halo layer was retired (owner ask 2026-08-19). */}
-      {/* All arts stay mounted; CSS flips them on `.pressed` (or the tuner's body-class preview) — no
-          src-swap flash, and the pressed art is already decoded when the click lands. The pressed gem
-          (pressed2 by default; pressed3 — the cracked gem — via the tuner's variant switch) holds through
-          the whole combat screen; the lit gem returns with the shop. */}
-      {/* Base housing (owner's new art, gem baked in) — always shown; the bronze never dims (board furniture). */}
-      <img decoding="sync" className="etb-base" src={publicArt(`frames/end_button_base.webp`)} alt="" draggable={false} />
-      {/* LIVE (R-GEM-STATES-01): the Summary gem's aura in blue, and two wisps of light turning opposite ways round the gem
-          (the Rift plaque's swirl). Over the housing, behind the gem; mounted only while live, so nothing loops in a fight. */}
-      {live && (
-        <span className="etb-gembox etb-livefx" aria-hidden="true">
-          <GemAura className="etb-aura" />
-          <span className="etb-wisp"><i /></span>
-          <span className="etb-wisp back"><i /></span>
-        </span>
-      )}
-      {/* The gem as its OWN layer, seated over the baked gem — the target for any gem effect. It dims to the
-          "spent" look on press (CSS), so no whole-art src swap is needed. `--etb-gem-*` seat it. */}
-      <span className="etb-gembox" aria-hidden="true">
-        <img decoding="sync" className="etb-gem lit" src={publicArt(`frames/end_button_gem.webp`)} alt="" draggable={false} />
-        <img decoding="sync" className="etb-gem cracked" src={publicArt(`frames/end_button_gem_cracked.webp`)} alt="" draggable={false} />
-      </span>
-      {/* SKIP GLOW: a gold copy of the gem over the spent one. Always mounted so it can FADE (opacity transition
-          on `.skip`), in and back out; no loop, the filter is static. */}
-      <span className="etb-gembox" aria-hidden="true">
-        <img decoding="sync" className="etb-skipglow" src={publicArt(`frames/end_button_gem.webp`)} alt="" draggable={false} />
-      </span>
-      {/* LIVE GLOW: a vivid blue copy of the gem over the grey one, the Skip glow's recipe. Always mounted so it fades. */}
-      <span className="etb-gembox" aria-hidden="true">
-        <img decoding="sync" className="etb-liveglow" src={publicArt(`frames/end_button_gem.webp`)} alt="" draggable={false} />
-      </span>
-      {/* LIVE READY GLOW (R-VERSUS-READY-02): a green copy of the gem over the lit one while I am ready. Always mounted so
-          it fades (opacity), and its slow breathing is an OPACITY loop over a static filter: nothing repaints per frame. */}
-      <span className="etb-gembox" aria-hidden="true">
-        <span className="etb-readyglow">
-          <img decoding="sync" className="etb-readyglow-art" src={publicArt(`frames/end_button_gem.webp`)} alt="" draggable={false} />
+      <span ref={gem.house} className="gemhouse" aria-hidden="true">
+        {/* THE LIGHT ROUND A GEM THAT WANTS A PRESS (R-GEM-STATES-01), behind the bronze so the frame keeps its own colour: yellow to fast
+            forward, blue to go back, green while ready. Always mounted so it fades; only the lit one breathes, on opacity. */}
+        <span className="gemlight fast"><i /></span>
+        <span className="gemlight back"><i /></span>
+        <span className="gemlight ready"><i /></span>
+        {live && <span className="etb-gembox etb-livefx"><span className="etb-wisp"><i /></span><span className="etb-wisp back"><i /></span></span>}
+        {/* The bronze, with an empty socket. It never dims (board furniture). */}
+        <img decoding="sync" className="etb-base" src={publicArt(`frames/end_button_base.webp`)} alt="" draggable={false} />
+        {live && <span className="etb-gembox etb-livefx"><GemAura className="etb-aura" glow={false} /></span>}
+        {/* The gem. Every look is its own picture, drawn on this canvas (`gemFeel/`). `--etb-gem-*` seat it in the socket. */}
+        <span className="etb-gembox etb-seat"><canvas ref={gem.canvas} className="etb-gem gemcanvas" data-look={look} /></span>
+        {/* What lies on the gem's face and moves with it: the slow glare, and the fast forward arrows. Each is a still, clipped box
+            whose bars move on transform / opacity only. */}
+        <span ref={gem.ride} className="gemride">
+          <span className="etb-sheen"><span className="etb-sheen-bar" /></span>
+          {skipReady && <span className="etb-arrows"><img src={publicArt(`frames/gem_chevron.webp`)} alt="" draggable={false} /><img src={publicArt(`frames/gem_chevron.webp`)} alt="" draggable={false} /></span>}
         </span>
       </span>
-      {/* Ambient SHEEN — a periodic glare sweeping the gem's face (lit AND pressed), clipped to the gem's
-          diamond. The bar animates TRANSFORM only inside a static clip-path (compositor-cheap loop). */}
-      <span className="etb-sheen" aria-hidden="true"><span className="etb-sheen-bar" /></span>
-      {/* The END-COMBAT relight — the LIT art shines through as the dim gem hands back to the shop. */}
-      {skipFlash && <img decoding="sync" className="etb-flash skipflash" src={publicArt(`frames/end_button_gem.webp`)} alt="" draggable={false} aria-hidden="true" />}
-      {relighting && <img decoding="sync" className="etb-flash relight" src={publicArt(`frames/end_button_base.webp`)} alt="" draggable={false} aria-hidden="true" />}
       <span className="etb-tip" aria-live={note ? 'polite' : undefined}>{note ?? (skipReady ? 'Skip Combat' : combatReady ? 'End combat and go back to shop' : label ?? 'End your turn and start combat')}{note ? <CountdownTail /> : null}</span>
     </button>
   );

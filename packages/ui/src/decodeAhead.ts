@@ -34,7 +34,7 @@ export function decodeAhead(urls: readonly string[]): void {
  *  memory as it is. (The gem is a 1196 x 1312 file drawn about 74 px wide: an 18 to 21 ms decode in the press frame
  *  whenever it had been dropped, measured 2026-11-18.) */
 const END_TURN_ART: readonly string[] = PHONE_GPU ? []
-  : ['frames/end_button_gem_cracked.webp', 'transition-gate.webp', 'transition-poster.webp', 'playingboard-combat.webp', 'playingboard-combat-shadow.webp']
+  : ['transition-gate.webp', 'transition-poster.webp', 'playingboard-combat.webp', 'playingboard-combat-shadow.webp']
     .map((f) => `${import.meta.env.BASE_URL}${f}`);
 
 /** Called as End Turn is hovered, pressed, and again as the gate falls: the combat board is decoded by the time the gate

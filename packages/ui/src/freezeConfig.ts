@@ -16,9 +16,9 @@ export interface FreezeConfig {
   y: number;
   /** Overall button scale (×). */
   scale: number;
-  /** Gem overlay — horizontal nudge onto the baked gem, design px (× --u). +x → right. */
+  /** Gem overlay — horizontal nudge onto the socket, design px (× --u). +x → right. */
   gemX: number;
-  /** Gem overlay — vertical nudge onto the baked gem, design px (× --u). +y → down. */
+  /** Gem overlay — vertical nudge onto the socket, design px (× --u). +y → down. */
   gemY: number;
   /** Gem overlay — fit (× the default ≈ 50% of the base width). */
   gemS: number;
@@ -28,12 +28,6 @@ export interface FreezeConfig {
   pillY: number;
   /** "Freeze" label pill — size (×). */
   pillS: number;
-  /** Gem hover glow — halo blur (px; scales with the button). */
-  gemGlowSize: number;
-  /** Gem hover glow — intensity: how many drop-shadow passes are stacked. 0 = no halo. */
-  gemGlowStrength: number;
-  /** Gem — brightness multiplier while the button is hovered (×). */
-  gemHoverBright: number;
   /** Shop ice ring (the art over each frozen shop card) — width, % of the card's frame box. */
   iceW: number;
   /** Shop ice ring — height, % of the card's frame box. */
@@ -88,14 +82,11 @@ const DEFAULTS: FreezeConfig = {
   y: 272,
   scale: 1.33,
   gemX: 0,
-  gemY: -4.5,
-  gemS: 1.02,
+  gemY: -3,
+  gemS: 1.036,
   pillX: 65.5,
   pillY: -26.5,
   pillS: 1.04,
-  gemGlowSize: 8,
-  gemGlowStrength: 4,
-  gemHoverBright: 1.2,
   // Shop ice — owner-tuned 2026-10-27.
   iceW: 116,
   iceH: 109.5,
@@ -130,13 +121,10 @@ export const FRZ_RANGES: Record<keyof FreezeConfig, [number, number, number]> = 
   scale: [0.4, 2.5, 0.01],
   gemX: [-120, 120, 0.5],
   gemY: [-120, 120, 0.5],
-  gemS: [0.3, 2, 0.01],
+  gemS: [0.3, 2, 0.002],
   pillX: [-200, 200, 0.5],
   pillY: [-200, 200, 0.5],
   pillS: [0.3, 2.5, 0.01],
-  gemGlowSize: [0, 40, 0.5],
-  gemGlowStrength: [0, 8, 1],
-  gemHoverBright: [1, 2.2, 0.01],
   iceW: [60, 160, 0.5],
   iceH: [60, 160, 0.5],
   iceSpellW: [60, 160, 0.5],
@@ -161,7 +149,7 @@ export const FRZ_RANGES: Record<keyof FreezeConfig, [number, number, number]> = 
   iceTauntY: [-30, 30, 0.25],
 };
 
-export const FRZ_NUM_KEYS = ['x', 'y', 'scale', 'gemX', 'gemY', 'gemS', 'pillX', 'pillY', 'pillS', 'gemGlowSize', 'gemGlowStrength', 'gemHoverBright',
+export const FRZ_NUM_KEYS = ['x', 'y', 'scale', 'gemX', 'gemY', 'gemS', 'pillX', 'pillY', 'pillS',
   'iceW', 'iceH', 'iceSpellW', 'iceSpellH', 'iceX', 'iceY', 'iceOpacity', 'iceGlowSize', 'iceGlowAlpha', 'iceDur', 'iceFeather',
   'iceSpellX', 'iceSpellY', 'iceSpellOpacity', 'iceSpellGlowSize', 'iceSpellGlowAlpha', 'iceSpellDur', 'iceSpellFeather',
   'iceTauntW', 'iceTauntH', 'iceTauntX', 'iceTauntY'] as const;
@@ -197,13 +185,6 @@ export function applyFreezeVars(): void {
   root.setProperty('--frz-pill-x', String(cfg.pillX));
   root.setProperty('--frz-pill-y', String(cfg.pillY));
   root.setProperty('--frz-pill-s', String(cfg.pillS));
-  // Gem hover glow — a stacked ice-blue drop-shadow (follows the gem's alpha → a halo AROUND the gem), plus a
-  // hover brightness. Composed here because CSS can't repeat a filter a variable number of times.
-  const frzGlowOne = `drop-shadow(0 0 ${cfg.gemGlowSize}px rgba(120, 200, 255, 0.95))`;
-  root.setProperty('--frz-gemglow', cfg.gemGlowStrength > 0
-    ? Array(Math.round(cfg.gemGlowStrength)).fill(frzGlowOne).join(' ')
-    : 'none');
-  root.setProperty('--frz-gem-hover', String(cfg.gemHoverBright));
   // Shop ice ring over each frozen shop card (styles.css "Frozen tavern"). The fallbacks there mirror DEFAULTS.
   root.setProperty('--frz-ice-w', String(cfg.iceW / 100)); // a scale factor on the box
   root.setProperty('--frz-ice-h', String(cfg.iceH / 100)); // a scale factor on the box

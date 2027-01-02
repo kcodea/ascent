@@ -24,11 +24,11 @@ const MOTES: readonly Mote[] = [
 /** The light behind a live gem: the Tier 6 medallion's breathing glow and its rising motes (`.tieraura`). The Summary gem
  *  wears it in yellow, the End Combat diamond in blue (R-GEM-STATES-01); the colours are CSS. Mount it only while the gem is
  *  live, so its loops (opacity + transform only) never run during the fight. */
-export function GemAura({ className }: { className: string }): JSX.Element {
+export function GemAura({ className, glow = true }: { className: string; /** False: the motes alone. */ glow?: boolean }): JSX.Element {
   return (
     <span className={`tieraura ${className}`} aria-hidden="true">
-      <i className="ta-glow" />
-      <i className="ta-boost" />
+      {glow && <i className="ta-glow" />}
+      {glow && <i className="ta-boost" />}
       {MOTES.map((m, i) => (
         <i key={i} className={`ta-mote${m.up ? ' up' : ''}`} style={{ '--x': `${m.x}%`, '--d': `${m.d}s`, '--t': `${m.t}s`, '--s': m.s, '--o': m.o } as React.CSSProperties} />
       ))}

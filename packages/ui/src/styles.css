@@ -1351,108 +1351,63 @@ body.wipe-up .bgrtoast { z-index: 3170; }
 }
 body.dragging .etbwrap { pointer-events: none; } /* a card dragged across it drops through */
 .etbwrap:disabled { cursor: var(--cursor-default), default; }
-/* Base housing (owner's new art, gem baked in) — always shown, never dims (board furniture like the Tavern
-   Up stone; a dimmed housing pops off the board). */
+/* ---- A GEM IN ITS SOCKET (gemFeel/, R-GEM-TACTILE-01), shared by the End Turn and the Freeze diamond. The bronze and the gem move
+   together in `.gemhouse` (it jolts as the gem lands); `.gemride` is what lies on the gem's face, so it rises and sinks with it.
+   Both transforms are written by the gem's own frame loop, which only runs while the gem moves. */
+.gemhouse, .gemride { position: absolute; inset: 0; pointer-events: none; }
+.gemhouse { z-index: 2; }
+.gemride { z-index: 2; transform-origin: calc(50% + var(--etb-gem-x, -1) * var(--u)) calc(50% + var(--etb-gem-y, -2.25) * var(--u)); }
+/* 2.3 gems across: room for its shadow, its light and the dust (GEM_CANVAS). */
+.gemcanvas { position: absolute; left: -65%; top: -65%; width: 230%; height: 230%; }
 .etbwrap .etb-base { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; z-index: 2; }
-/* The GEM as its own layer, seated over the baked gem — the effect target. Centre + fit are nudgeable via
-   `--etb-gem-x/y/s` so the overlay lands on the baked gem exactly. */
+/* Where the gem sits: centre + fit, `--etb-gem-x/y/s`. */
 .etbwrap .etb-gembox {
   position: absolute; z-index: 2; pointer-events: none;
   left: calc(50% + var(--etb-gem-x, -1) * var(--u));
-  top: calc(50% + var(--etb-gem-y, -3) * var(--u));
-  width: calc(58% * var(--etb-gem-s, 1.03)); aspect-ratio: 0.927; /* the gem art's 581×627 */
+  top: calc(50% + var(--etb-gem-y, -2.25) * var(--u));
+  width: calc(58% * var(--etb-gem-s, 0.986)); aspect-ratio: 0.939;
   transform: translate(-50%, -50%);
 }
-.etbwrap .etb-gem { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; }
-/* Pressed shows the CRACKED gem (the "spent" state through combat); both mounted, CSS flips — no swap flash. */
-.etbwrap .etb-gem.cracked { display: none; }
-.etbwrap.pressed .etb-gem.lit, body.etb-pressed-preview .etbwrap .etb-gem.lit { display: none; }
-.etbwrap.pressed .etb-gem.cracked, body.etb-pressed-preview .etbwrap .etb-gem.cracked { display: block; }
-/* Non-pressed disabled (quest/rune offer open) greys the gem; PRESSED dulls it slightly (the cracked art
-   already carries the spent read, so the dim is light). The housing stays lit either way. */
-.etbwrap:disabled:not(.pressed) .etb-gem { filter: grayscale(0.4) brightness(0.8); }
-.etbwrap.pressed .etb-gem, body.etb-pressed-preview .etbwrap .etb-gem { filter: brightness(0.85); }
-/* Hover glow — copied from the Freeze gem (owner ask 2026-08-19): a stacked ice-blue drop-shadow applied
-   DIRECTLY on the gem, exactly like `.frzwrap … .frz-gem`. Because the gem overlay (`.etb-gembox`, z2) sits
-   above the base housing (`.etb-base`, z2 but earlier in the DOM), the drop-shadow radiates from BEHIND the
-   gem's own pixels and OVER the housing — i.e. below the gem, above the base layer — instead of the old
-   separate `.etb-glow` halo that floated above everything. `--etb-gemglow` is composed in endTurnConfig from
-   the glow blur/strength/colour dials (same recipe as `--frz-gemglow`); the fallback here mirrors the Freeze
-   default (4× blur-8 rgba(120,200,255,0.95)). Static filter + the opacity-cheap `filter` transition below. */
+/* Not pressed but disabled (a Quest / Rune offer is open): the gem is dulled. */
 .etbwrap .etb-gem { transition: filter 0.16s ease; }
-.etbwrap:not(:disabled):not(.pressed):hover .etb-gem {
-  filter: var(--etb-gemglow, drop-shadow(0 0 8px rgba(120, 200, 255, 0.95)) drop-shadow(0 0 8px rgba(120, 200, 255, 0.95)) drop-shadow(0 0 8px rgba(120, 200, 255, 0.95)) drop-shadow(0 0 8px rgba(120, 200, 255, 0.95))) brightness(var(--etb-gem-hover, 1.53));
+.etbwrap:disabled:not(.pressed) .etb-gem { filter: grayscale(0.4) brightness(0.8); }
+/* THE LIGHT ROUND A GEM THAT WANTS A PRESS (R-GEM-STATES-01): yellow to fast forward, vivid blue to go back to the Shop, green while a
+   Versus player is ready. Behind the bronze. The box fades in and out; the light inside it breathes, on opacity. */
+.gemlight {
+  position: absolute; z-index: 1; pointer-events: none; aspect-ratio: 1; width: 150%; translate: -50% -50%;
+  left: calc(50% + var(--etb-gem-x, -1) * var(--u)); top: calc(50% + var(--etb-gem-y, -2.25) * var(--u));
+  opacity: 0; transition: opacity 0.35s ease;
 }
-/* END COMBAT state (owner ask 2026-08-29): once the replay finishes, the pressed diamond doubles as the
-   return-to-shop control — give it the SAME hover glow as the shop's End Turn gem. A separate rule because
-   the base hover excludes `.pressed` (which combat keeps); `.ready` marks the button live again. */
-.etbwrap.ready:not(:disabled):hover .etb-gem {
-  filter: var(--etb-gemglow, drop-shadow(0 0 8px rgba(120, 200, 255, 0.95)) drop-shadow(0 0 8px rgba(120, 200, 255, 0.95)) drop-shadow(0 0 8px rgba(120, 200, 255, 0.95)) drop-shadow(0 0 8px rgba(120, 200, 255, 0.95))) brightness(var(--etb-gem-hover, 1.53));
+.gemlight > i {
+  position: absolute; inset: 0; opacity: 0.82;
+  background: radial-gradient(closest-side, rgb(var(--gl-core)) 0%, rgb(var(--gl-core)) 40%, rgb(var(--gl) / 0.72) 50%, rgb(var(--gl) / 0.42) 60%, rgb(var(--gl) / 0.2) 72%, rgb(var(--gl) / 0.07) 85%, rgb(var(--gl) / 0) 100%);
 }
-/* Tuner's "glow always on" preview — pins the gem hover glow so its blur/strength/colour sliders can be
-   dialled without holding hover. The glow is now a drop-shadow on `.etb-gem` (copied from the Freeze gem —
-   see the hover rule above), so the preview just applies that same filter at rest. */
-body.etb-glow-preview .etbwrap:not(.pressed):not(:disabled) .etb-gem {
-  filter: var(--etb-gemglow, drop-shadow(0 0 8px rgba(120, 200, 255, 0.95)) drop-shadow(0 0 8px rgba(120, 200, 255, 0.95)) drop-shadow(0 0 8px rgba(120, 200, 255, 0.95)) drop-shadow(0 0 8px rgba(120, 200, 255, 0.95))) brightness(var(--etb-gem-hover, 1.53));
+.gemlight.fast { --gl: 255 190 20; --gl-core: 255 236 120; }
+.gemlight.back { --gl: 28 128 255; --gl-core: 110 200 255; }
+.gemlight.ready { --gl: 60 214 104; --gl-core: 150 246 170; }
+.etbwrap.skip .gemlight.fast, .etbwrap.live .gemlight.back, .etbwrap.readyon .gemlight.ready { opacity: 0.9; }
+.etbwrap.skip .gemlight.fast > i, .etbwrap.live .gemlight.back > i, .etbwrap.readyon .gemlight.ready > i { animation: gembreathe 3s ease-in-out infinite; }
+.etbwrap:is(.skip, .live, .readyon):not(:disabled):hover .gemlight > i { animation: none; opacity: 1; }
+@keyframes gembreathe { 0%, 100% { opacity: 0.74; } 50% { opacity: 1; } }
+/* FAST FORWARD: two soft arrowheads of light run across the face, one right behind the other, then a rest. Clipped to the gem. */
+.etbwrap .etb-arrows { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(49.3% 20.8%, 77.5% 48.4%, 49.3% 76%, 21% 48.4%); }
+.etbwrap .etb-arrows > img { position: absolute; left: calc(49.3% - 11%); top: calc(48.4% - 15%); width: 22%; height: 30%; opacity: 0; will-change: transform, opacity; animation: gemarrow 1.9s linear infinite; }
+.etbwrap .etb-arrows > img + img { animation-delay: 0.25s; }
+@keyframes gemarrow {
+  0% { transform: translateX(-110%); opacity: 0; }
+  10% { transform: translateX(-52%); opacity: 0.55; }
+  21% { transform: translateX(0); opacity: 0.8; }
+  32% { transform: translateX(52%); opacity: 0.55; }
+  42%, 100% { transform: translateX(110%); opacity: 0; }
 }
-/* The strike FLASH — a white-hot pop of the gem masking the lit→dim swap. Static bright filter; the
-   one-shot animation fades OPACITY only, then the layer
-   unmounts — never a loop. */
-.etbwrap .etb-flash {
-  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none;
-  filter: brightness(2.4) saturate(0.45) drop-shadow(0 0 18px rgba(210, 240, 255, 0.9));
-  animation: etbstrikeflash 450ms ease-out forwards;
-}
-@keyframes etbstrikeflash { 0% { opacity: 1; } 100% { opacity: 0; } }
-/* The END-COMBAT relight — gentler than the strike: the LIT art blooms through and eases away while the
-   real lit gem returns with the shop. One-shot on mount, opacity only. */
-.etbwrap .etb-flash.relight {
-  filter: brightness(1.7) drop-shadow(0 0 16px rgba(190, 230, 255, 0.85));
-  animation: etbrelight 0.65s ease-out forwards;
-}
-@keyframes etbrelight { 0% { opacity: 0; } 25% { opacity: 0.95; } 100% { opacity: 0; } }
-/* SKIP COMBAT (R-SKIP-DIAMOND-01, owner ask 2026-10-22): while the replay can be skipped the diamond fades into a
-   bright YELLOW glow. A gold copy of the gem (`.etb-skipglow`, always mounted over the spent gem) carries a STATIC
-   tint + yellow halo; only its OPACITY moves (0.6s in as the fight starts, back out when Skip is pressed or the fight
-   ends), so nothing repaints per frame. Hover brightens it with a one-shot filter transition. */
-.etbwrap .etb-skipglow {
-  position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; pointer-events: none;
-  opacity: 0;
-  filter: sepia(1) saturate(4.5) hue-rotate(8deg) brightness(1.45)
-    drop-shadow(0 0 calc(10 * var(--u)) rgba(255, 225, 80, 1)) drop-shadow(0 0 calc(30 * var(--u)) rgba(255, 200, 50, 0.9));
-  transition: opacity 0.6s ease, filter 0.16s ease;
-}
-.etbwrap.skip .etb-skipglow { opacity: 1; }
-.etbwrap.skip:not(:disabled):hover .etb-skipglow {
-  filter: sepia(1) saturate(4.5) hue-rotate(8deg) brightness(1.75)
-    drop-shadow(0 0 calc(12 * var(--u)) rgba(255, 236, 120, 1)) drop-shadow(0 0 calc(38 * var(--u)) rgba(255, 210, 70, 1));
-}
-/* THE COMBAT GEM'S OTHER TWO LOOKS (R-GEM-STATES-01, owner 2027-01-02: "the vivid blue when it's returned to shop ... some
-   like swirls of energy and motion", "when clicking it, let's have the gem almost gray out").
-   LOCKED: a press does nothing, so the spent gem is grey and its sheen stops. */
-.etbwrap:is(.locked, .live) .etb-gem { filter: grayscale(1) brightness(0.62); transition-duration: 0.35s; } /* still grey under the blue as it fades in */
-.etbwrap.locked .etb-sheen { opacity: 0; }
-.etbwrap.locked .etb-skipglow { transition-duration: 0.3s; }
-/* LIVE: back to the Shop. The glow is the Skip glow's recipe in blue: a lit copy of the gem, STATIC tint + halo, opacity only. */
-.etbwrap .etb-liveglow {
-  position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; pointer-events: none;
-  opacity: 0;
-  filter: saturate(1.35) brightness(1.3)
-    drop-shadow(0 0 calc(8 * var(--u)) rgba(130, 215, 255, 1)) drop-shadow(0 0 calc(26 * var(--u)) rgba(30, 130, 255, 0.95));
-  transition: opacity 0.45s ease, filter 0.16s ease;
-}
-.etbwrap.live .etb-liveglow { opacity: 1; }
-.etbwrap.live:hover .etb-liveglow {
-  filter: saturate(1.35) brightness(1.6)
-    drop-shadow(0 0 calc(10 * var(--u)) rgba(170, 230, 255, 1)) drop-shadow(0 0 calc(34 * var(--u)) rgba(60, 155, 255, 1));
-}
+/* BACK TO THE SHOP: wisps turn round the gem behind the bronze, motes rise in front of it. Mounted only while the gem is blue. */
 .etbwrap .etb-livefx { animation: sumgem-aura-in 0.6s ease both; }
-/* The Summary gem's aura, in blue. Its sizes are in --ccw: the width that makes the gem box the shield's 0.26 card widths. */
+.etbwrap .etb-gembox.etb-livefx:has(.etb-wisp) { z-index: 1; }
+/* The Summary gem's motes, in blue. Their sizes are in --ccw: the width that makes the gem box the shield's 0.26 card widths. */
 .etbwrap .etb-aura {
   position: absolute; inset: 0; pointer-events: none;
-  --ccw: calc(128 * var(--u) * 0.58 * var(--etb-gem-s, 1.03) / 0.26);
-  --ta-body: rgb(40 140 255); --ta-core: rgb(214 242 255); --ta-mote: rgb(130 215 255);
-  --ta-lo: 0.22; --ta-hi: 0.5; --ta-breath: 3s; --ta-reach: -62%; --ta-mo: 1;
+  --ccw: calc(128 * var(--u) * 0.58 * var(--etb-gem-s, 0.986) / 0.26);
+  --ta-mote: rgb(130 215 255); --ta-mo: 1;
 }
 /* The wisps: long soft arcs of light turning round the gem, two layers in opposite directions. The wrapper turns
    (transform only); the gradient and its mask sit still on the child (R-PERF-LOOP-STATIC-PAINT-01). */
@@ -1466,44 +1421,14 @@ body.etb-glow-preview .etbwrap:not(.pressed):not(:disabled) .etb-gem {
   mask-image: radial-gradient(closest-side, transparent 66%, rgb(0 0 0 / 0.35) 76%, #000 84%, rgb(0 0 0 / 0.3) 90%, transparent 99%);
 }
 .etbwrap .etb-wisp.back > i { scale: -1 1; opacity: 0.7; }
-@media (prefers-reduced-motion: reduce) { .etbwrap .etb-wisp { animation: none; } }
-/* LIVE READY (R-VERSUS-READY-02, owner 2026-10-27: "maybe we modify the end turn gem for 'live' games where it is a
-   'ready' status that the player can toggle on/off"). In a live Versus / Ranked Duos game End Turn is a READY toggle:
-   while I am ready and the round is open the gem stays LIT (not the spent crack, which now means "the round closed, the
-   fight is coming") under a green ready glow, and a press takes it back. The glow is a green copy of the gem with a
-   STATIC tint + halo; it fades in on opacity and breathes on opacity only (a compositor loop, never a paint loop). The opacity
-   is on a plain wrapper, the tint and halo on the still picture inside it (R-PERF-LOOP-STATIC-PAINT-01). */
-.etbwrap.pressed.readyon .etb-gem.lit { display: block; }
-.etbwrap.pressed.readyon .etb-gem.cracked { display: none; }
-.etbwrap.pressed.readyon .etb-gem { filter: none; }
-.etbwrap .etb-readyglow {
-  position: absolute; inset: 0; pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-.etbwrap .etb-readyglow-art {
-  position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none;
-  filter: sepia(1) saturate(3.2) hue-rotate(72deg) brightness(1.3)
-    drop-shadow(0 0 calc(9 * var(--u)) rgba(120, 240, 140, 1)) drop-shadow(0 0 calc(26 * var(--u)) rgba(70, 220, 110, 0.85));
-}
-.etbwrap.readyon .etb-readyglow { opacity: 1; animation: etbreadybreathe 2.4s ease-in-out 0.35s infinite; }
-@keyframes etbreadybreathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
-/* Pressable while ready (above 0:00): the same hover brightening as the lit gem, on the green copy. */
-.etbwrap.readyon:not(:disabled):hover .etb-readyglow { animation: none; opacity: 1; }
-.etbwrap.readyon:not(:disabled):hover .etb-gem.lit { filter: brightness(var(--etb-gem-hover, 1.53)); }
-@media (prefers-reduced-motion: reduce) { .etbwrap.readyon .etb-readyglow { animation: none; } }
-/* The Skip click: a one-shot gold pop over the gem, opacity only (same shape as the relight). */
-.etbwrap .etb-flash.skipflash {
-  filter: sepia(1) saturate(3) brightness(2) drop-shadow(0 0 calc(18 * var(--u)) rgba(255, 230, 120, 0.95));
-  animation: etbrelight 0.65s ease-out forwards;
-}
+@media (prefers-reduced-motion: reduce) { .etbwrap .etb-wisp, .etbwrap .etb-arrows > img, .gemlight > i { animation: none !important; } }
 /* Ambient SHEEN — a narrow glare bar sweeping the gem's face on a slow cycle (lit AND pressed). The
    container is clipped to the gem's diamond (a static clip-path over the art box — the gem spans
-   ~16–84% × 17–83% of the trimmed art); the bar animates TRANSFORM only (compositor-cheap loop). Sweep
+   ~21–78% × 21–76% of the art); the bar animates TRANSFORM only (compositor-cheap loop). Sweep
    occupies the first quarter of the cycle, then parks off-diamond. Cycle/strength are 💎-tuner dials. */
 .etbwrap .etb-sheen {
-  position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden;
-  clip-path: polygon(50% 17%, 83.7% 50%, 50% 83%, 16.4% 50%);
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+  clip-path: polygon(49.3% 20.8%, 77.5% 48.4%, 49.3% 76%, 21% 48.4%);
   opacity: var(--etb-sheen-alpha, 0.4);
 }
 .etbwrap .etb-sheen-bar {
@@ -1517,6 +1442,7 @@ body.etb-glow-preview .etbwrap:not(.pressed):not(:disabled) .etb-gem {
   26% { transform: translateX(440%) rotate(8deg); }
   100% { transform: translateX(440%) rotate(8deg); }
 }
+.etbwrap:is(.locked, .skip) .etb-sheen { opacity: 0; } /* grey is still; yellow has its arrows */
 /* Lightning canvas — arcs crackling along the diamond edges + across its face (drawn by EndTurnButton's
    rAF; the 24px-per-side margin gives jitter room). Sized in --u so it tracks the art at any resolution. */
 .etbwrap .etb-bolts { position: absolute; left: calc(-24 * var(--u)); top: calc(-24 * var(--u)); width: calc(176 * var(--u)); height: calc(188 * var(--u)); z-index: 5; pointer-events: none; }
@@ -3233,8 +3159,8 @@ html[data-msnum-edge] .badge:not([data-milestone='0']) > .value {
 /* x2 (owner 2026-12-02: "amplify the glow effects by 100% on tiers 5 6 7"): a second, ADDITIVE copy of the glow, so
    the light doubles even where the glow's opacity is already 1. */
 .tieraura .ta-boost { mix-blend-mode: plus-lighter; }
-/* THE SUMMARY GEM's copy breathes, and the End Combat diamond's (one element each, only on a finished fight). */
-:is(.sumgem-aura, .etb-aura) :is(.ta-glow, .ta-boost) {
+/* THE SUMMARY GEM's copy breathes (one element, only on a finished fight). */
+.sumgem-aura .ta-glow, .sumgem-aura .ta-boost {
   opacity: var(--ta-lo); will-change: opacity;
   animation: tieraura-breathe var(--ta-breath) ease-in-out infinite;
 }
@@ -9735,7 +9661,7 @@ body.dragging .row.hand .card.compact.showtext::after { pointer-events: none; }
   background: none; border: none; padding: 0;
   z-index: 39;   /* under the shop row (z 40), so the cards show over it (owner 2026-12-02) */
 }
-/* Layer stack — base art (z1) + the gem as its own overlay (z2) seated on the baked gem for effects. */
+/* Layer stack — the bronze (z1) + the gem in its socket (z2, `gemFeel/`). */
 .frzwrap .frz-base { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; z-index: 1;
   /* The cast shadow the board art used to paint under its own diamond here, cloned out 2026-12-02 (owner: "we will
      need a shadow under it"). STATIC: a drop-shadow on an image that never animates its filter (perf rule). */
@@ -9743,25 +9669,13 @@ body.dragging .row.hand .card.compact.showtext::after { pointer-events: none; }
 .frzwrap .frz-gembox {
   position: absolute; z-index: 2; pointer-events: none;
   left: calc(50% + var(--frz-gem-x, 0) * var(--u));
-  top: calc(50% + var(--frz-gem-y, -4.5) * var(--u));
-  width: calc(50% * var(--frz-gem-s, 1.02)); aspect-ratio: 0.929; /* the gem art's 432×465 */
+  top: calc(50% + var(--frz-gem-y, -3) * var(--u));
+  width: calc(50% * var(--frz-gem-s, 1.036)); aspect-ratio: 0.944;
   transform: translate(-50%, -50%);
 }
-.frzwrap .frz-gem { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; }
-/* Frozen shows the CRACKED gem; both stay mounted (CSS flips — no src-swap flash), like the Tavern stone. */
-.frzwrap .frz-gem.cracked { display: none; }
-.frzwrap.on .frz-gem.lit { display: none; }
-.frzwrap.on .frz-gem.cracked { display: block; }
-/* Disabled dims the gem only (the bronze housing is board furniture — never dim it). */
-.frzwrap:disabled:not(.combat) .frz-gem { filter: grayscale(0.4) brightness(0.55); }
-/* Frozen: a cold blue bloom on the gem (opacity-breathed via a static shadow would loop — this is a static
-   one, no animation, so it's compositor-safe). */
-.frzwrap.on .frz-gem { filter: drop-shadow(0 0 calc(6 * var(--u)) rgba(43, 143, 208, 0.85)) brightness(1.12); }
-/* Gem HOVER glow — a gem-only halo (the drop-shadow follows the gem's alpha, so it hugs the gem and spills
-   over the base below it) plus a brighter gem. Composed from the ❄️ tuner's glow knobs; hover-only, a static
-   filter (no loop). Wins over the `.on` frozen bloom on hover. */
+/* Disabled dims the gem only (the bronze housing is board furniture — never dim it). Frozen is the gem's own look: sunk, its light out. */
 .frzwrap .frz-gem { transition: filter 0.16s ease; }
-.frzwrap:not(:disabled):hover .frz-gem { filter: var(--frz-gemglow, drop-shadow(0 0 8px rgba(120, 200, 255, 0.95))) brightness(var(--frz-gem-hover, 1.2)); }
+.frzwrap:disabled:not(.combat) .frz-gem { filter: grayscale(0.4) brightness(0.55); }
 /* "Freeze" LABEL PILL — the same cream/gold plaque as the Tavern Up tier pill (`.tvb-tierpill`), seated near
    the gem. Position (design px × --u from the button centre) + size from the ❄️ tuner's `--frz-pill-*`. */
 .frzwrap .frz-pill {

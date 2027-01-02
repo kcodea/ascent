@@ -38,6 +38,7 @@ import { REBIRTH_BACK, REBIRTH_BURN } from './rebirthReturn/rebirthSound';
 import { BRAID_CLIPS, braidCues } from './gildBraid/braidSound';
 import { RISE_GIVEN_LATER, RISE_GIVEN_MIX, RISE_LEVEL, RISE_SLAM } from './riseReturn/riseSound';
 import { EXECUTE_GAIN_MIX, EXECUTE_KILL_MIX } from './executeFx/executeSound';
+import { hoverSoundsOn } from './audio/hoverSounds';
 import type { ClipIndex, PrewarmScene } from './audio/clipIndex';
 import { createClipLru, desktopLruCapBytes } from './audio/clipLru';
 import { createPackedClips, createPlainClips } from './audio/packedClips';
@@ -1768,6 +1769,8 @@ export function stopTurnCharge(ms = 300): void {
 interface ToneOpts {
   freq: number;
   dur: number;
+  /** How long the slide to `slideTo` takes (s); the whole note by default. */
+  slideDur?: number;
   type?: OscillatorType;
   vol?: number;
   slideTo?: number;
@@ -1777,7 +1780,7 @@ interface ToneOpts {
 
 // The synth `vol` is the oscillator's OWN level (unaffected by category gain — those scale the sourced clips);
 // only the ROUTING goes through the category's bus. The master-gain node applies the Settings-slider volume.
-function tone({ freq, dur, type = 'sine', vol = 0.18, slideTo, delay = 0, category = 'ui' }: ToneOpts): void {
+function tone({ freq, dur, type = 'sine', vol = 0.18, slideTo, slideDur, delay = 0, category = 'ui' }: ToneOpts): void {
   if (silentNow() || audioSuspended || heldBack(category)) return; // backgrounded, hard-muted by a Skip-combat fade, or held
   const a = audio();
   if (!a || muted) return;
@@ -1786,7 +1789,7 @@ function tone({ freq, dur, type = 'sine', vol = 0.18, slideTo, delay = 0, catego
   const gain = a.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, t0);
-  if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t0 + dur);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t0 + (slideDur ?? dur));
   gain.gain.setValueAtTime(0, t0);
   gain.gain.linearRampToValueAtTime(Math.max(0.0001, vol), t0 + 0.008);
   gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
@@ -1816,6 +1819,14 @@ function softWhoosh({ from, to, dur, vol, delay = 0, category = 'ui' }: { from: 
   src.connect(bp).connect(gain).connect(busInput(a, category));
   src.start(t0, 0.1);
   src.stop(t0 + dur + 0.03);
+}
+
+/** A board gem's clip at its level and pitch, faded out over `sec`. */
+function gemClip(src: AudioBufferSourceNode, gain: GainNode, vol: number, rate: number, sec: number): void {
+  const t = src.context.currentTime, v = gain.gain.value * vol;
+  src.playbackRate.value = rate;
+  gain.gain.setValueAtTime(v, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + sec);
 }
 
 const chord = (freqs: number[], opts: Omit<ToneOpts, 'freq' | 'delay'>, step = 0.06): void =>
@@ -2773,6 +2784,25 @@ export const sfx = {
     if (playSample('uihover', 'uihover')) return;
     tone({ freq: 1250, dur: 0.035, type: 'sine', vol: 0.05, slideTo: 1600, category: 'uihover' });
   },
+  /**
+   * THE BOARD GEMS (Freeze, End Turn / Skip / End Combat; R-GEM-TACTILE-01), the sounds Michael picked on the feel lab page
+   * (2027-01-02: glass knock, glass tick, pitch 70%). The `boardgem` fader moves the clips; the notes under them carry their own level.
+   */
+  gemHover: () => {
+    if (!hoverSoundsOn()) return;
+    playSample('fx/glass-tick', 'boardgem', 0, ({ src, gain }) => gemClip(src, gain, 0.24, 0.84, 0.3));
+  },
+  /** The gem lands on the floor of its socket. */
+  gemPress: () => {
+    tone({ freq: 212, slideTo: 112, slideDur: 0.03, dur: 0.09, type: 'sine', vol: 0.28, category: 'boardgem' });
+    playSample('fx/glass-knock', 'boardgem', 0, ({ src, gain }) => gemClip(src, gain, 0.64, 0.7, 0.4));
+  },
+  /** It lets go and comes back up. */
+  gemRelease: () => {
+    softWhoosh({ from: 1610, to: 1610, dur: 0.025, vol: 0.17, category: 'boardgem' });
+    tone({ freq: 182, dur: 0.04, type: 'sine', vol: 0.07, category: 'boardgem' });
+  },
+  warmGem: () => { loadSample('fx/glass-tick'); loadSample('fx/glass-knock'); },
   // A Divine Shield is DESTROYED in combat (the bubble cracks + shatters) — the sourced clip; synth crash
   // fallback. DEDUPED: a single beat can break several shields (Cleave / simultaneous), so a short throttle
   // collapses them into one play.
@@ -3144,7 +3174,7 @@ const SFX_PREVIEW: Record<string, () => void> = {
   buy: sfx.buy, sell: sfx.sell, smack: sfx.hit, crit: sfx.critHit, attack: sfx.attack, death: sfx.death, shield: sfx.shield, triple: sfx.triple, cast: sfx.cast, maxgold: sfx.maxGold, cardlanding: sfx.play, shopdeal: () => sfx.shopDealTick(), castspell: sfx.castSpell,
   discover: sfx.discover, discoverSelect: sfx.discoverSelect, taunt: sfx.taunt, reorder: sfx.reorder, deny: sfx.deny, freeze: sfx.freeze,
   unfreeze: sfx.unfreeze, pulse: sfx.pulse, triggerpulse: sfx.triggerPulse, triggerglow: sfx.triggerGlow, clickthock: sfx.clickThock, cardtouch: sfx.cardTouch, gemapply: sfx.gemApply, rubypower: sfx.rubyPower, divineshieldbreak: sfx.shieldBreak, rebornshatter: sfx.rebornShatter, rebornsummon: sfx.rebornSummon, skullburst: sfx.skullBurst, inspect: sfx.inspect, upgrade: sfx.upgrade, roll: sfx.roll,
-  uihover: sfx.uiHover, chatpop: sfx.chatPop, achievement: sfx.achievement,
+  uihover: sfx.uiHover, boardgem: sfx.gemPress, chatpop: sfx.chatPop, achievement: sfx.achievement,
   // Equipment — each preview plays the clip its fader actually governs.
   eqEquipClang: () => sfx.equipClang(),
   eqSelect: () => sfx.equipmentSelect(),

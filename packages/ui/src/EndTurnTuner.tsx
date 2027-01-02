@@ -6,18 +6,10 @@ import { TunerPanel } from './TunerPanel';
 import type { TunerControl, TunerSpec, TunerUnit } from './tunerSchema';
 
 /**
- * DEV-only tuner for the standalone END TURN diamond — placement, the diamond-silhouette glow, the sheen, the
- * edge-lightning arcs, and the strike burst when it is hit. Position / scale / glow apply live through
+ * DEV-only tuner for the standalone END TURN diamond — placement, the gem's seat, the sheen and the
+ * edge-lightning arcs. How the gem moves is locked in `gemFeel/gemSpring.ts`. Position / scale apply live through
  * `--etb-*` vars; the lightning values are read per-frame by the canvas loop. Shipping a look means pasting the
- * JSON into DEFAULTS *and* mirroring position / scale / glow into the styles.css fallbacks.
- *
- * THIS PANEL HAD THREE CHECKBOXES THAT WERE NOT THE SAME KIND OF THING, all wearing identical row markup:
- *   - "preview pressed" and "glow always on" are PREVIEW switches — panel-local, saving nothing, existing only
- *     so a transient state can be held still while its sliders are dragged.
- *   - "pressed art · cracked gem" is a REAL CONFIG VALUE. `pressedVariant` is stored as 2 or 3, picking which
- *     pressed art is used, and the panel rendered it as `checked ? 3 : 2` inline.
- * The schema now separates them: the first two are declared `toggles`, the third is a control of `kind:
- * 'toggle'` that declares both of its values, so the 2/3 mapping lives in the spec rather than in JSX.
+ * JSON into DEFAULTS *and* mirroring position / scale into the styles.css fallbacks.
  */
 type ColorKey = (typeof ETB_COLOR_KEYS)[number];
 type NumKey = Exclude<keyof EndTurnConfig, ColorKey>;
@@ -39,14 +31,9 @@ const SPECS: Record<keyof EndTurnConfig, [string, TunerUnit | undefined, string,
   tipPadY:          ['Padding top/bottom', 'px', 'Vertical padding inside the pill.', 'Hover tip'],
   tipRadius:        ['Corner radius', 'px', 'How rounded the pill’s corners are.', 'Hover tip'],
 
-  gemX:             ['Gem nudge X', 'px', 'Slide the gem overlay horizontally onto the baked gem.', 'Gem overlay'],
-  gemY:             ['Gem nudge Y', 'px', 'Slide the gem overlay vertically onto the baked gem.', 'Gem overlay'],
-  gemS:             ['Gem fit', '×', 'Size the gem overlay to sit exactly on the baked gem.', 'Gem overlay'],
-  gemHoverBright:   ['Hover brightness', '×', 'How much the gem brightens while hovered.', 'Gem overlay'],
-
-  glowBlur:         ['Softness', 'px', 'Blur radius of each glow pass (copied from the Freeze gem).', 'Glow'],
-  glowStrength:     ['Intensity', undefined, 'How many times the shadow is stacked. Higher reads as a hotter rim.', 'Glow'],
-  glowColor:        ['Colour', undefined, 'Colour of the glow.', 'Glow'],
+  gemX:             ['Gem nudge X', 'px', 'Slide the gem overlay horizontally in its socket.', 'Gem overlay'],
+  gemY:             ['Gem nudge Y', 'px', 'Slide the gem overlay vertically in its socket.', 'Gem overlay'],
+  gemS:             ['Gem fit', '×', 'Size the gem to fill its socket.', 'Gem overlay'],
 
   sheenCycle:       ['Sweep interval', 's', 'Seconds between one sheen sweep across the gem and the next.', 'Sheen'],
   sheenAlpha:       ['Sweep strength', 'opacity', 'How bright the sheen reads as it passes.', 'Sheen'],
@@ -58,9 +45,6 @@ const SPECS: Record<keyof EndTurnConfig, [string, TunerUnit | undefined, string,
   boltLife:         ['Arc lifetime', 'ms', 'How long one arc lasts before fading.', 'Edge lightning'],
   boltAlpha:        ['Opacity', 'opacity', 'Arc opacity.', 'Edge lightning'],
   boltColor:        ['Colour', undefined, 'Colour of the lightning arcs.', 'Edge lightning'],
-
-
-  pressedVariant:   ['Cracked gem art', undefined, 'Which pressed art the button uses once the turn is ended — the cracked gem, or the plainer dulled one.', 'Pressed art'],
 };
 
 /**
@@ -70,11 +54,9 @@ const SPECS: Record<keyof EndTurnConfig, [string, TunerUnit | undefined, string,
 const ORDER: (keyof EndTurnConfig)[] = [
   'x', 'y', 'scale',
   'tipW', 'tipX', 'tipY', 'tipSize', 'tipLine', 'tipPadX', 'tipPadY', 'tipRadius',
-  'gemX', 'gemY', 'gemS', 'gemHoverBright',
-  'glowBlur', 'glowStrength', 'glowColor',
+  'gemX', 'gemY', 'gemS',
   'sheenCycle', 'sheenAlpha',
   'boltRate', 'boltScale', 'boltMag', 'boltWidth', 'boltLife', 'boltAlpha', 'boltColor',
-  'pressedVariant',
 ];
 
 const controls: TunerControl<Extract<keyof EndTurnConfig, string>>[] = ORDER.map((key) => {
@@ -83,11 +65,6 @@ const controls: TunerControl<Extract<keyof EndTurnConfig, string>>[] = ORDER.map
     return { key, label, hint, group, kind: 'color' as const, min: 0, max: 0, step: 0 };
   }
   const [min, max, step] = ETB_RANGES[key as NumKey];
-  if (key === 'pressedVariant') {
-    // Stored as a number (2 or 3), not a boolean — the spec carries the mapping.
-    return { key, label, hint, group, kind: 'toggle' as const, min, max, step,
-      onValue: 3, offValue: 2, onOffLabels: ['cracked', 'dulled'] as [string, string] };
-  }
   return { key, label, unit, hint, group, min, max, step };
 });
 
@@ -101,22 +78,6 @@ export const SPEC: TunerSpec<EndTurnConfig> = {
   reset: resetEndTurnConfig,
   defaults: ETB_DEFAULTS,
   controls,
-  toggles: [
-    {
-      id: 'etbPressed',
-      label: 'Preview pressed',
-      hint: 'Shows the pressed art without ending the turn. Preview only; nothing is saved.',
-      bodyClass: 'etb-pressed-preview',
-      defaultOn: false,
-    },
-    {
-      id: 'etbGlow',
-      label: 'Glow always on',
-      hint: 'Pins the hover-only glow so its sliders can be dialled without holding hover. Preview only; nothing is saved.',
-      bodyClass: 'etb-glow-preview',
-      defaultOn: true,
-    },
-  ],
 };
 
 export function EndTurnTuner(): JSX.Element {

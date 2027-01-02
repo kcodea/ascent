@@ -25,8 +25,8 @@ export const LOOKS = {
   // animation", with motes that "last a bit longer and travel a bit more" than drawn; Mike, 2026-12-29). No clear ripple.
   refresh: look('refresh', [118, 36], [['dip', 0, { amt: 0.05, ms: 260 }], ['pillwash', 0, { over: 1 }], ['pillglow', 200, { al: 0.4, far: 10 }], ['pilldust', 270, { side: 1, n: 16, far: 50, ms: 760, over: 1 }]],
     { el: { find: '.rfbwrap', rx: 0.502, ry: 0.356, w: 236, light: '.rfb-art' } }, { pace: 1.45 }),
-  'end-turn': look('blue', [60, 64], [['dip', 0, { amt: 0.05 }], ['core', 40, { s: 1.3 }], ['aura', 120, { far: 0.65 }], ['ripple', 100, { far: 1.6, n: 1 }]],
-    { el: { find: '.etbwrap', rx: 0.43, ry: 0.42, w: 140, pose: '.etb-gembox' } }),
+  'end-turn': look('blue', [60, 64], [['core', 40, { s: 1.3 }], ['aura', 120, { far: 0.65 }], ['ripple', 100, { far: 1.6, n: 1 }]],
+    { el: { find: '.etbwrap', rx: 0.43, ry: 0.42, w: 140 } }),
   'freeze-blast': look('ice', [56, 60], [
     ['punch', 0], ['hot', 0, { amt: 0.9 }], ['ring', 0, { far: 24, w: 0.012, trail: 0.12, ms: 430 }], ['mistring', 30, { far: 21, from: 1, thick: 0.17, ms: 1150 }],
     ['fog', 20], ['fly', 40, { n: 170, far: 1900, s: 3.4, ms: 1250 }],

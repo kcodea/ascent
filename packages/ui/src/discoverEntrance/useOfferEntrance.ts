@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { lightSource } from './lightSource';
 import { prefersReducedMotion, runEntrance, type EntranceHandle } from './entrance';
 
 /**
@@ -8,8 +9,9 @@ import { prefersReducedMotion, runEntrance, type EntranceHandle } from './entran
  *  · An offer OPENS (a new `occasion`): the full entrance. Each Discover of a chain (Disco Dan's T6 → T4 → T2, a
  *    golden's queued pair, Prismatic Pick's follow-up) is its own occasion, so each plays its own entrance.
  *  · RESTORED from Minimize ("Return to Discover"): the overlay remounts with an occasion it has already shown, so
- *    nothing flies, puffs or sounds; the overlay's own 200 ms scrim fade (`.discover-ov`'s `fadein`) is all.
- *  · Any other remount or re-render: nothing. The occasion is remembered below, not in the component.
+ *    the options fade back in with the Discover, all at once, with no lights and one gentle whoosh (R-DISCOVER-ENTER-01; until 2027-01-02
+ *    they were simply there, which read as a pop).
+ *  · Any re-render: nothing. The occasion is remembered below, not in the component.
  * The overlays only ever mount once the combat wipe (and a pending shop death) has let go (`discoverHeld`), so the
  * entrance, and its open cue, never play behind a curtain.
  */
@@ -22,7 +24,8 @@ function remember(key: string, entry: { done: boolean; tornAt: number }): void {
   openings.set(key, entry);
   if (openings.size > 24) openings.delete(openings.keys().next().value as string);
 }
-function shouldPlay(key: string | null): boolean {
+/** A first showing (or its StrictMode re-run), as opposed to an offer coming back from Peek. */
+function isOpening(key: string | null): boolean {
   if (key === null) return true;
   const e = openings.get(key);
   if (!e) return true;
@@ -48,7 +51,7 @@ export interface OfferEntrance {
  * `openCue` plays the Discover open sound as part of it. `speed` compresses it (a replay).
  */
 export function useOfferEntrance(
-  rootRef: RefObject<HTMLElement>, occasion: string | null, opts: { openCue?: boolean; speed?: number } = {},
+  rootRef: RefObject<HTMLElement>, occasion: string | null, opts: { openCue?: boolean; speed?: number; lights?: boolean } = {},
 ): OfferEntrance {
   const handleRef = useRef<EntranceHandle | null>(null);
   const optsRef = useRef(opts);
@@ -58,20 +61,21 @@ export function useOfferEntrance(
   // for one frame and then jump away to fly in).
   useLayoutEffect(() => {
     const root = rootRef.current;
-    if (!root || !shouldPlay(occasion)) return;
+    if (!root) return;
     const key = occasion;
+    const opening = isOpening(key);
     const h = runEntrance(root, {
-      speed: optsRef.current.speed, openCue: optsRef.current.openCue, reduced: prefersReducedMotion(),
+      speed: optsRef.current.speed, back: !opening, lights: optsRef.current.lights, from: opening ? lightSource() : null, openCue: optsRef.current.openCue, reduced: prefersReducedMotion(),
       onDone: () => { if (key !== null) remember(key, { done: true, tornAt: 0 }); },
     });
-    if (key !== null) remember(key, { done: false, tornAt: Number.POSITIVE_INFINITY });
+    if (key !== null && opening) remember(key, { done: false, tornAt: Number.POSITIVE_INFINITY });
     handleRef.current = h;
     return () => {
       const unfinished = h.isRunning();
       h.cancel();
       // `cancel` settles, which marks it done. A teardown MID-play stamps its time instead, so only an immediate
       // StrictMode re-run replays it; anything later (Minimize during the flight, then Return) shows it settled.
-      if (unfinished && key !== null) remember(key, { done: false, tornAt: Date.now() });
+      if (unfinished && opening && key !== null) remember(key, { done: false, tornAt: Date.now() });
       if (handleRef.current === h) handleRef.current = null;
     };
   }, [occasion, rootRef]);

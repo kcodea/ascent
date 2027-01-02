@@ -60,6 +60,8 @@ export interface LookCall {
   colour?: Colour;
   /** All of it in front, whatever the look says. */
   front?: boolean;
+  /** Each next target starts this many ms after the one before, for every step (without it: the look's own gaps). */
+  gap?: number;
   /** It starts this many ms later (on the look's own clock). */
   wait?: number;
   /** It starts this far in (ms, on the look's own clock): asked for late, its hit is still on time. */
@@ -258,6 +260,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   const colour = c.colour ?? look.c, scale = c.scale ?? 1, bright = c.intensity ?? 1;
   let steps = bright === 1 ? look.steps : look.steps.map((s) => (s.p.al === undefined ? s : { ...s, p: { ...s.p, al: s.p.al * bright } }));
   if (look.lasts) steps = steps.map((s) => ({ ...s, p: { ...s.p } })); // its own copy, whose strength rises
+  if (c.gap !== undefined) { const gap = c.gap; steps = steps.map((s) => ({ ...s, gap })); }
   const strong = steps.map((s) => s.p.al ?? 1);
   const mine = steps.filter((s) => s.on === 'S'), theirs = steps.filter((s) => s.on !== 'S');
   const stage = idle.pop() ?? new LookStage();
@@ -514,23 +517,25 @@ export function warmLooks(): void {
   void import('../combatHardStop').then((m) => { m.onCombatHardStop(clearLooks); });
 }
 /** THE FIRST DRAW, once at boot, after the shaders are linked: a driver finishes a program only when something is drawn with it, which froze the
- *  first Refresh or Freeze of a session. One dot of each, too faint to see, on both canvases. Resolves when it has been drawn. */
+ *  first Refresh or Freeze of a session. One dot of each, too faint to see, on every canvas. Resolves when it has been drawn. */
 export async function drawLooksOnce(): Promise<void> {
   if (!warmed || PHONE_GPU || pixiFx.renderer === null) return;
   await pixiFx.ensureUnderSlot();
-  const stage = pool.pop() ?? new LookStage();
-  stage.mount(1);
-  stage.begin();
-  for (const { buf } of [stage.over, stage.under]) { buf.q(K.GLOW, 0, 0, 1, 1, 0, 0, 0.0031, 1); buf.q(MIST, 0, 0, 1, 1, 0, 0, 0.0031, 1); }
-  stage.commit();
+  // The canvas above a window too: a Discover's lights are the first thing drawn there.
+  const on = [pool, ...(pixiFx.rendererFor('above') ? [poolAbove] : [])].map((idle) => ({ idle, stage: idle.pop() ?? new LookStage() }));
+  for (const { idle, stage } of on) {
+    stage.mount(1, idle === poolAbove);
+    stage.begin();
+    for (const { buf } of [stage.over, stage.under]) { buf.q(K.GLOW, 0, 0, 1, 1, 0, 0, 0.0031, 1); buf.q(MIST, 0, 0, 1, 1, 0, 0, 0.0031, 1); }
+    stage.commit();
+  }
   await new Promise<void>((done) => {
     let frames = 0;
     const end = (): void => { clearTimeout(wall); stop(); done(); };
     const wall = setTimeout(end, 1000); // the frame clock may be stopped
     const stop = pixiFx.addUpdater(() => { if (++frames > 2) end(); });
   });
-  stage.unmount();
-  if (pool.length < POOL_MAX) pool.push(stage); else stage.destroy();
+  for (const { idle, stage } of on) { stage.unmount(); if (idle.length < POOL_MAX) idle.push(stage); else stage.destroy(); }
 }
 /** A button's light, painted when its picture loads rather than in the frame it is pressed. */
 export function warmLight(img: HTMLImageElement, colour: Colour): void { flatOf(img, '#ffffff'); flatOf(img, cssAt(colour, 0.62)); }

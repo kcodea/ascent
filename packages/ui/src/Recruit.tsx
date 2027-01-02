@@ -114,6 +114,7 @@ import { DiscoverDialog, EntranceOverlay, OfferSheen } from './discoverEntrance/
 import { OfferBanner } from './discoverEntrance/OfferBanner';
 import { DiscoverPeekToggle } from './discoverEntrance/DiscoverPeekToggle';
 import { chooseOneSourceName } from './discoverEntrance/offerSource';
+import { watchLightSource } from './discoverEntrance/lightSource';
 import { powerOccasion, powerOfferCards, powerOfferSource } from './discoverEntrance/powerOffer';
 import { discoverOccasion } from './discoverEntrance/useOfferEntrance';
 import { prefersReducedMotion } from './discoverEntrance/entrance';
@@ -272,7 +273,7 @@ import { holdChosen, holdSold, holdSpent, type LookEnd, playSold } from './moveF
 import { isHelpfulDeal, useHelpfulRefreshFx } from './helpfulRefreshFx';
 import { presentAction, setActionPresenter, type PresentedAction } from './actionPresenter';
 import { observeCombatBoard, observeCombatMoments, observeTurnClock } from './announcer';
-import { pixiFx, discoverFx, RUBY_AIM_DEF_ID } from './pixiFx';
+import { pixiFx, RUBY_AIM_DEF_ID } from './pixiFx';
 import { FxUnderSlot } from './PixiFxLayer';
 import { perfMonitor } from './perfMonitor';
 import { PerfProfiler } from './perfProfiler';
@@ -2877,7 +2878,7 @@ export function Recruit() {
   // Subset of eotProcUids whose effect OFFICIALLY fired this beat (cadence paid off / non-cadence EOT) —
   // these pulse the medallion (ring); progress-only ticks (in eotProcUids but not here) just glow.
   const [eotPulseUids, setEotPulseUids] = useSwapState<Set<string>>(new Set(), swapped);
-  const discoverBurstRef = useRef<HTMLDivElement>(null); // mount point for the discover burst FX layer
+  const discoverRef = useRef<HTMLDivElement | null>(null); // the open Discover, so a pick can leave from where its option stands
   // Tokens summoned by a battlecry this play — their card mount-pop is held ~0.2s so the trigger pulse
   // reads first, THEN the token appears (e.g. Alleycat's pulse → Stray pops in just after).
   const [summonDelayUids, setSummonDelayUids] = useSwapState<Set<string>>(new Set(), swapped);
@@ -8174,22 +8175,8 @@ export function Recruit() {
     if (eq.useSfxId && getEquipFxConfig().useSfxOn) sfx.equipmentUse(eq.useSfxId);
   }, [run.chooseOne?.equipmentId]);
 
-  // Discover opened → erupt the golden magic burst on the overlay's behind-the-cards FX layer. Fired once
-  // the burst app has initialised (attach resolves immediately if already created).
-  useEffect(() => {
-    if (!run.discover || discoverDeathHold) return; // held behind a shop death: the burst fires when the overlay does
-    const el = discoverBurstRef.current;
-    if (!el) return;
-    void discoverFx.attach(el).then(() => discoverFx.discoverBurst(window.innerWidth / 2, window.innerHeight / 2));
-  }, [run.discover, discoverDeathHold]);
-  // The hero-power Discover wears the same burst. Its offer can open behind the turn-start curtain (Mimicry), so
-  // this waits on `overlaysHeld`: the layer only mounts with the dialog. A Return from Peek does not re-fire it.
-  useEffect(() => {
-    if (!run.powerOffer || overlaysHeld) return;
-    const el = discoverBurstRef.current;
-    if (!el) return;
-    void discoverFx.attach(el).then(() => discoverFx.discoverBurst(window.innerWidth / 2, window.innerHeight / 2));
-  }, [run.powerOffer, overlaysHeld]);
+  // Where a Discover's lights leave from: what the player just did or saw land (R-DISCOVER-ENTER-01).
+  useEffect(() => watchLightSource(), []);
 
   // THE SHOUT-WATCHER FLASH (`run.karwindFlash`, the sim's name for the channel): Bane's purple Fodder haze (~0.5s).
   // Karwind stamps the same channel, but his Dragons play the Dragon tribe buff look now (R-TRIBE-BUFF-01, owner
@@ -11231,13 +11218,13 @@ export function Recruit() {
 
       <ChooseOneOverlay overlaysHeld={overlaysHeld} run={run} spellBonus={spellBonus} spellBonusH={spellBonusH} dispatch={dispatch} captureCoalesce={captureCoalesce} />
 
-      <DiscoverOverlay overlaysHeld={discoverHeld} run={run} discoverMin={discoverMin} setDiscoverMin={setDiscoverMin} cardBuffsLive={cardBuffsLive} dispatch={dispatch} discoverBurstRef={discoverBurstRef} onPicked={onDiscoverPicked} />
+      <DiscoverOverlay overlaysHeld={discoverHeld} run={run} discoverMin={discoverMin} setDiscoverMin={setDiscoverMin} cardBuffsLive={cardBuffsLive} dispatch={dispatch} discoverRef={discoverRef} onPicked={onDiscoverPicked} />
 
       <ScoutOverlay overlaysHeld={overlaysHeld} scouted={run.scoutedNextOpponent} dispatch={dispatch} />
 
       <QuestOverlay overlaysHeld={overlaysHeld} questOffer={run.questOffer} questMin={questMin} setQuestMin={setQuestMin} dispatch={dispatch} heroRun={run.story || run.nexus ? run : undefined} />
 
-      <PowerOverlay overlaysHeld={overlaysHeld} run={run} occasion={powerOccasion(run)} powerMin={powerMin} setPowerMin={setPowerMin} dispatch={dispatch} burstRef={discoverBurstRef} />
+      <PowerOverlay overlaysHeld={overlaysHeld} run={run} occasion={powerOccasion(run)} powerMin={powerMin} setPowerMin={setPowerMin} dispatch={dispatch} />
 
       {/* ANCIENTS: the awakening Discover. It waits for every other decision overlay, and for the curtain, so it never
           stacks on one. The exception (R-ANCIENT-ORDER-01): a Runeforge it leads waits for IT (`forgeHeld`). */}
@@ -12605,6 +12592,7 @@ const ChooseOneOverlay = memo(function ChooseOneOverlay({ overlaysHeld, run, spe
         // a Choose One never had one. `occasion` null: it plays on every opening (there is no minimize to restore).
         <EntranceOverlay
           occasion={null} speed={replaySpeed}
+          lights={!run.chooseOne.equipmentId} // an Equipment's own ribbons already run to the options
           // The Discover's spotlight backdrop too (owner 2026-09-25): a Choose One is the same kind of decision.
           className="disc-look"
           role="dialog" aria-label="Choose One" tabIndex={-1}
@@ -12738,11 +12726,11 @@ const ChooseOneOverlay = memo(function ChooseOneOverlay({ overlaysHeld, run, spe
 
 /** The Discover overlay + its minimize toggle. The three option views are built here, so they are rebuilt only
  *  when this component renders (a dispatch), not on every render of the shop. */
-const DiscoverOverlay = memo(function DiscoverOverlay({ overlaysHeld, run, discoverMin, setDiscoverMin, cardBuffsLive, dispatch, discoverBurstRef, onPicked }: {
+const DiscoverOverlay = memo(function DiscoverOverlay({ overlaysHeld, run, discoverMin, setDiscoverMin, cardBuffsLive, dispatch, discoverRef, onPicked }: {
   /** The option the player is about to take, as it stands on screen: if it finishes a triple, it leaves from there. */
   onPicked: (cardId: string | undefined, at: GildSource | null) => void;
   overlaysHeld: boolean; run: RunState; discoverMin: boolean; setDiscoverMin: React.Dispatch<React.SetStateAction<boolean>>;
-  cardBuffsLive: Record<string, { attack: number; health: number }>; dispatch: (a: Action) => void; discoverBurstRef: React.RefObject<HTMLDivElement>;
+  cardBuffsLive: Record<string, { attack: number; health: number }>; dispatch: (a: Action) => void; discoverRef: React.MutableRefObject<HTMLDivElement | null>;
 }) {
   // A replay plays its Discover entrance at the replay's speed (live play has no session: 1).
   const replaySpeed = useGame((st) => st.replaySession?.speed ?? 1);
@@ -12790,11 +12778,11 @@ const DiscoverOverlay = memo(function DiscoverOverlay({ overlaysHeld, run, disco
               chooseBothKey: chooseBothActive(run, undefined, c) ? `disc:${i}` : undefined };
           })}
           triples={discoverTriples(run)}
-          onPick={(i) => { onPicked(run.discover?.[i], gildCopyOf(discoverBurstRef.current?.parentElement?.querySelectorAll<HTMLElement>('.disc-slot')[i]?.querySelector<HTMLElement>('.card'))); dispatch({ type: 'discover', index: i }); }}
+          onPick={(i) => { onPicked(run.discover?.[i], gildCopyOf(discoverRef.current?.querySelectorAll<HTMLElement>('.disc-slot')[i]?.querySelector<HTMLElement>('.card'))); dispatch({ type: 'discover', index: i }); }}
           pingSet="disc"
           occasion={discoverOccasion(run)}
           speed={replaySpeed}
-          burstRef={discoverBurstRef}
+          rootRef={discoverRef}
           // THE PHONE LAYOUT (R-PHONE-LAYOUT-01): the options are full cards with their text, as Choose One's are. A
           // phone has no hover to read a compact tile's text, and the text is the decision.
           full={phoneLayoutOn()}
@@ -12917,9 +12905,9 @@ const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, ques
 });
 
 /** The hero-power Discover (Mimic / Void / Power Shifter) + its Peek toggle. */
-const PowerOverlay = memo(function PowerOverlay({ overlaysHeld, run, occasion, powerMin, setPowerMin, dispatch, burstRef }: {
+const PowerOverlay = memo(function PowerOverlay({ overlaysHeld, run, occasion, powerMin, setPowerMin, dispatch }: {
   overlaysHeld: boolean; run: RunState; occasion: string | null; powerMin: boolean;
-  setPowerMin: React.Dispatch<React.SetStateAction<boolean>>; dispatch: (a: Action) => void; burstRef: React.RefObject<HTMLDivElement>;
+  setPowerMin: React.Dispatch<React.SetStateAction<boolean>>; dispatch: (a: Action) => void;
 }) {
   // A replay plays the entrance at the replay's speed (live play has no session: 1).
   const replaySpeed = useGame((st) => st.replaySession?.speed ?? 1);
@@ -12945,7 +12933,6 @@ const PowerOverlay = memo(function PowerOverlay({ overlaysHeld, run, occasion, p
           pingSet="pow"
           occasion={occasion}
           speed={replaySpeed}
-          burstRef={burstRef}
           source={powerOfferSource(powerOffer.slot)}
           label="Discover a hero power"
           full

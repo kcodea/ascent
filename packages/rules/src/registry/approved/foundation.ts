@@ -24873,4 +24873,28 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Built 2027-01-02. Which tools, and what counts as a big moment or a long wait (over 2.4 s), are ours, not a separate owner ruling. Word for word by default is the owner\x27s ruling of 2026-08-19.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/replay/replayScrub.test.ts', 'packages/ui/src/replay/ReplayTheater.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
+  {
+    id: 'R-DISCOVER-ENTER-01',
+    title: 'Lights leave whatever gave a Discover and open into its options, which have room round them',
+    statement:
+      'When a Discover, a hero offer or a Choose One opens, one light for each option leaves the thing that gave it: the minion just played, the place a spell was let go of, the button that was pressed, or the option taken just before. '
+      + 'Each light arcs to its option\'s place and opens into it from the middle outward, the nearest first, and the option can be picked from that moment. It comes in hot, cools to its own colours and comes to rest with no bounce. The title lights up from its middle. '
+      + 'When nothing on the screen can be seen to have given it (the start of a turn, a rune, a Discover that waited in line), the lights leave the title instead: a source is never guessed. '
+      + 'Return to Discover plays no lights: the options fade back in together with the Discover, with one gentle whoosh and no other sound, and can be picked at once. The Discover keeps its sounds, and each light adds one tiny, muffled swoosh. The title stands clear of the options\' Tier gems, and the options have clear space between them.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on concept D, Lights from the source', quote: 'The lights from the source looks good' },
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on the sound', quote: 'Use today\u2019s sound and just add tiny swooshes for the 3 options' },
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on hearing it in the game clip', quote: 'the swooshes can get softer/muffled more, and there should be a gentle woosh on unpeeking where they come back up' },
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on Return to Discover', quote: 'can the un-peek not show the lights animation again though? just have them kinda like fade back in with the discover fading back in' },
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on the title and the space round the options', quote: 'You can move the discover text up a bit more and give a bit more horizontal padding too' },
+      { kind: 'code', ref: 'packages/ui/src/discoverEntrance/ (entrance.ts, lights.ts, lightSource.ts, discoverEntranceConfig.ts, discoverEntrance.css); packages/ui/src/moveFx/discoverLook.ts' },
+    ],
+    currentBehaviour:
+      'Built 2027-01-02. Before, each card faded in where it stood behind a gold and white burst, and after a Peek all of them were simply there. Starting from the title when the source is unknown is ours, not a separate owner ruling. '
+      + 'PARTIAL: the spacing is not pinned by a test, and phones keep their closer spacing. An Equipment\'s Choose One has no lights, because its own ribbons already run to the options. The Ancients, the Runeforge and the story scrolls keep their own entrances.',
+    example: 'Ann plays a minion that Discovers. Three lights leave it, arc up, and open into three options.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/discoverEntrance/DiscoverDialog.test.tsx', 'packages/ui/src/discoverEntrance/lightSource.test.ts', 'packages/ui/src/moveFx/discoverLook.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
 ];

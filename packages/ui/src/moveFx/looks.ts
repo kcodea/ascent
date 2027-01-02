@@ -6,6 +6,7 @@
 import { HAND_LOOKS } from './handLooks';
 import { COMBAT_LOOKS } from './combatLooks';
 import { FORGE_LOOKS } from './forgeLook';
+import { DISCOVER_LOOKS } from './discoverLook';
 import { type Look, look } from './look';
 import { GEAR_LOOKS } from './gearLooks';
 import { FLY, RIB } from './moveKit';
@@ -56,6 +57,7 @@ export const LOOKS = {
   ...HAND_LOOKS,
   ...COMBAT_LOOKS,
   ...FORGE_LOOKS,
+  ...DISCOVER_LOOKS,
 } satisfies Record<string, Look>;
 export type LookId = keyof typeof LOOKS;
 export const isLook = (id: string): id is LookId => Object.hasOwn(LOOKS, id);

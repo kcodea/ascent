@@ -266,7 +266,7 @@ export const CombatOpponent = memo(function CombatOpponent(): JSX.Element | null
         a child: the wrapper's transform would hijack this element's fixed positioning. */}
     {!gauntlet && foePowerArt && (
       <>
-      <div className="heropowerbtn opp-power passive" data-refs={`hero:${foePowerId}${foeAncient ? ` ancient:${foePowerId}:${foeAncient.id}` : ''}`}>
+      <div data-refs={`hero:${foePowerId}${foeAncient ? ` ancient:${foePowerId}:${foeAncient.id}` : ''}`} className="heropowerbtn opp-power passive">
         <span className="hpb-artwrap" aria-hidden="true"><img decoding="sync" className="hpb-art" src={foePowerArt} alt="" draggable={false} /></span>
         {/* The foe's picked ANCIENT cracks its power open exactly as the player's own button does once picked
             (R-COMBAT-FOE-ANCIENT-ICON-01): the same settled split face (`AncientSplitStatic`, what the live button

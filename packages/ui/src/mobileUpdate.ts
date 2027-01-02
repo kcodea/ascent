@@ -215,15 +215,17 @@ export function applyMobileUpdate(): void {
   void native('CapacitorUpdater', 'set', { id: readyId }).catch(() => {});
 }
 
-/** The notice's one line for a state, and whether tapping it does something. Pure, so it is testable. */
-export function mobileUpdateLine(s: MobileUpdate): { text: string; tap: 'download' | 'restart' | null } {
+/** What the notice says for a state: a headline, a smaller line under it, and the big button's word (null = nothing to tap). Pure. */
+export interface MobileUpdateLine { head: string; detail: string; button: string | null; tap: 'download' | 'restart' | null }
+export function mobileUpdateLine(s: MobileUpdate): MobileUpdateLine {
+  const v = `v${s.version}`;
   switch (s.state) {
-    case 'available': return { text: `Update v${s.version} is available (${formatPackSize(s.size)}). Tap here to download it.`, tap: 'download' };
-    case 'downloading': return { text: `Downloading update v${s.version}… ${Math.round(s.percent)}%`, tap: null };
-    case 'ready': return { text: `Update v${s.version} is ready. Tap here to restart and use it.`, tap: 'restart' };
-    case 'failed': return { text: `Update v${s.version} did not finish downloading. Tap here to try again.`, tap: 'download' };
-    case 'store': return { text: `A newer ASCENT (v${s.version}) is out. Update the app in the store to get it.`, tap: null };
-    default: return { text: '', tap: null };
+    case 'available': return { head: `Update ${v} is out`, detail: `${formatPackSize(s.size)} download`, button: 'Download', tap: 'download' };
+    case 'downloading': return { head: `Downloading update ${v}`, detail: `${Math.round(s.percent)}%`, button: null, tap: null };
+    case 'ready': return { head: `Update ${v} is ready`, detail: 'Restarts the game to use it', button: 'Update now', tap: 'restart' };
+    case 'failed': return { head: `Update ${v} did not finish`, detail: 'The download stopped', button: 'Try again', tap: 'download' };
+    case 'store': return { head: `A newer ASCENT (${v}) is out`, detail: 'First update the ASCENT app in the store or TestFlight', button: null, tap: null };
+    default: return { head: '', detail: '', button: null, tap: null };
   }
 }
 

@@ -131,13 +131,12 @@ function ShopDoorTrip({ ready, failed, onCovered, onDone, onBack }: { ready: boo
   if (waiting) waited.current = true;
   const cls = `wipevista shoptrip on ${step === 'in' ? 'in' : step === 'dive' ? 'dive' : 'in held'}${waiting ? ' waiting' : ''}${waited.current ? ' waited' : ''}${step === 'leave' ? ' leave' : ''}`;
   return createPortal(
-    <>
-    <div className={cls} aria-hidden="true" style={{ '--wipe-reveal-dur': `${DIVE_MS}ms`, '--shop-fade-ms': `${FADE_MS}ms`, '--shop-fade-at': `${FADE_AT_MS}ms` } as CSSProperties}>
+    <div className={cls} style={{ '--wipe-reveal-dur': `${DIVE_MS}ms`, '--shop-fade-ms': `${FADE_MS}ms`, '--shop-fade-at': `${FADE_AT_MS}ms` } as CSSProperties}>
       <svg className="wipevista-defs" width="0" height="0" aria-hidden="true" focusable="false">
         <clipPath id={VISTA_DOOR_CLIP_ID} clipPathUnits="objectBoundingBox"><path clipRule="evenodd" d={VISTA_DOOR_CLIP} /></clipPath>
       </svg>
       <div className="wipevista-dusk" />
-      <div className="wipevista-stage">
+      <div className="wipevista-stage" aria-hidden="true">
         <div className="wipevista-masked">
           {BEHIND.map((n) => <div key={n} className={`wipevista-dive wipevista-dive-${n}`}><div className={`wipevista-layer wipevista-${n}`} /></div>)}
           <div className="wipevista-dive wipevista-dive-title"><div className="wipevista-titlebox">
@@ -156,14 +155,14 @@ function ShopDoorTrip({ ready, failed, onCovered, onDone, onBack }: { ready: boo
         ))}
       </div>
       <div className="wipevista-flash" />
-    </div>
-    {waiting && slow && (
-      <div className="shoptrip-slow">
-        <p role="status">{SHOP_SLOW_NOTE}</p>
-        <button type="button" className="cv2-btn pressable" onClick={turnBack}>Back</button>
-      </div>
-    )}
-    </>,
+      {/* inside the land's own layer: nothing in the game sits above the curtain's (R-PRESENT-17) */}
+      {waiting && slow && (
+        <div className="shoptrip-slow">
+          <p role="status">{SHOP_SLOW_NOTE}</p>
+          <button type="button" className="cv2-btn pressable" onClick={turnBack}>Back</button>
+        </div>
+      )}
+    </div>,
     stageHost(),
   );
 }

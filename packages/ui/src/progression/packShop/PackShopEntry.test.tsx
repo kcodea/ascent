@@ -167,6 +167,7 @@ describe('the trip waits for the shop (R-PROG-PACK-47)', () => {
     await after(200);
     const back = document.querySelector<HTMLButtonElement>('.shoptrip-slow button')!;
     expect(back.textContent).toBe('Back');
+    expect(back.closest('[aria-hidden="true"]')).toBeNull();
     act(() => { back.click(); });
     await after(300);
     expect(vista()).toBe('gone');

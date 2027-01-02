@@ -3,18 +3,6 @@ import { isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01
 
 export type CardIndex = Record<string, CardDef>;
 
-/** Whether a card re-attacks on kill (Gnasher) — a constant per CardDef, memoized so `instantiate` (run
- *  for every minion in every one of the ~1001 sims per faceOmen) doesn't re-scan `effects` on each clone. */
-const reAttackCache = new Map<string, boolean>();
-function cardReAttacksOnKill(card: CardDef): boolean {
-  let v = reAttackCache.get(card.id);
-  if (v === undefined) {
-    v = card.effects.some((e) => e.do === 'reAttackOnKill');
-    reAttackCache.set(card.id, v);
-  }
-  return v;
-}
-
 /**
  * The ONE fold of an instance's extra tribes into the two tribe slots every combat check and every card face reads
  * (`tribe` / `tribe2`). Printed tribes keep their slots; extras (`addedTribes`: Anomaly Reactor's added type, Rune of
@@ -139,7 +127,6 @@ export function instantiate(
     // CELESTIAL: the alignment locked in at combat setup (recruit-phase centring). Carried onto the combat
     // instance so alignment-gated effects can read it; combat never recomputes it.
     align: board.align,
-    reAttackOnKill: cardReAttacksOnKill(card),
     // A body that only GAINED Critical Strike (Keshi × Ancient of War's random keyword) rolls the game's 50% convention.
     critChance: board.critChance ?? card.critChance ?? (keywords.includes('CR') ? 0.5 : undefined), // Commander Impala: per-swing double-damage chance (constant per CardDef); a spell (Executioner's Edge) can seed one onto the combat board for one fight
 

@@ -115,7 +115,6 @@ export const ENTRY_SITES: Readonly<Record<string, EntrySiteEntry>> = {
   'recruit.ts#rebirthReturn#board': { kind: 'token-summon', why: 'a shop-phase Rebirth brings the SAME body (buffs, keywords, counters) back to its slot' },
   'recruit.ts#giftGrandLarceny#hand': { kind: 'hand-mint', why: "the Grand Larceny Gift steals the shop's offers into hand" },
   'recruit.ts#rallySummonAndGetRally#board': { kind: 'token-summon', why: 'Recruiter: a shop Rally summons a body beside it' },
-  'recruit.ts#startOfTurnGetSpellImproveRubies#hand': { kind: 'hand-mint', why: 'a start-of-turn spell grant' },
   'recruit.ts#battlecryGainRandomMinion#hand': { kind: 'hand-mint', why: 'a Shout that hands out a random minion' },
   'recruit.ts#endOfTurnGrantSpellChoice#hand': { kind: 'hand-mint', why: 'an End of Turn spell grant' },
   'recruit.ts#battlecryGrantSpell#hand': { kind: 'hand-mint', why: 'a Shout that hands out a named spell' },

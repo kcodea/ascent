@@ -29,7 +29,7 @@ export function nextSpellIdsForCard(
         if (id !== 'seconddraft') ids.add(id); // never copied (core NO_COPY_SPELL_IDS)
         break;
       }
-      case 'rallyGrantFirstSpellCopy': case 'orbitCopyFirstSpell': ids.add(run.firstSpellThisTurnId); break;
+      case 'rallyGrantFirstSpellCopy': ids.add(run.firstSpellThisTurnId); break;
       default: break;
     }
   }

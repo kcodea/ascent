@@ -534,7 +534,7 @@ export const TARGETING_RULES: GameRule[] = [
       { kind: "owner-chat", ref: "Michael 2027-01-01", quote: "we actually don't show the card preview at all when targeting with non-hero power abilities, so like targeted spells and rubies. Can we see what it's like to actually make it so targeting with the hero power also doesn't show any card preview?" },
       { kind: "code", ref: "packages/ui/src/Card.tsx (showRefTip); packages/ui/src/styles.css (body.aimpower); packages/ui/src/Recruit.tsx (the power and Equipment aim sets the flag)" },
     ],
-    currentBehaviour: "Conforms from 2027-01-01. He asked to see it, so it is a trial until he settles on it. Equipment is included because it shares the gold pointer and the same aim. Minions still lift and glow under the aim.",
+    currentBehaviour: "Conforms from 2027-01-01. He tried it and kept it (\"looks amazing. lets merge\"). Equipment is included because it shares the gold pointer and the same aim. Minions still lift and glow under the aim.",
     enforcement: { kind: "scenario", refs: ["packages/ui/src/aimHover.test.ts"], lastVerifiedAt: "2027-01-01" },
   },
 ];

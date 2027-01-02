@@ -24694,4 +24694,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'Ann hides a Discover to read her board and then presses Refresh. Nothing is spent, and Return to Discover shakes and flares gold.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/discoverEntrance/DiscoverPeekToggle.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
+  {
+    id: 'R-SHOP-REFUSED-FX-01',
+    title: 'A Shop button the game refuses plays none of its press effect',
+    statement:
+      'While a choice is waiting (a Discover, a hero offer, a quest, the Ancients), a press on Freeze, Refresh, the Tier upgrade or End Turn that the game will refuse plays nothing of that button\'s own effect: '
+      + 'no ice, no sparkle, no burst, no strike. Only the waiting choice\'s Return button answers. An effect means the thing happened.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on Freeze pressed while a Discover waits', quote: 'The freeze effect shouldn\u2019t go out if pressed when it can\u2019t be pressed' },
+      { kind: 'code', ref: 'packages/ui/src/shopWaits.ts; FreezeButton.tsx; RefreshButton.tsx; TavernUpButton.tsx; EndTurnButton.tsx' },
+    ],
+    currentBehaviour:
+      'Built 2027-01-02. Before, all four played their effect on the click whatever the run answered. Kevin named Freeze; the other three had the same fault and follow the same rule.',
+    example: 'Ann hides a Discover and presses Freeze. Nothing freezes, no ice bursts out, and Return to Discover shakes.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopWaits.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
 ];

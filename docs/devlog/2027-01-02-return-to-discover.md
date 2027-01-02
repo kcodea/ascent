@@ -12,3 +12,4 @@
 - Phones draw the button smaller (`--pr` in `touchUi.css`), and where it wraps beside whole cards the socket grows with the words.
 - The Refresh socket is the board's redder, shaded end, so next to the rails it read as copper (Lemon). Its metal is toned to the top rail's own colors.
 - A hero offer or quest greys out Refresh, Freeze, the upgrade and End Turn, and those send no action. `onGreyedShopPress` listens for the press itself.
+- The four Shop buttons play their effect on the click, before the run answers, so a refused Freeze burst into ice. They now ask `shopWaits()` first (R-SHOP-REFUSED-FX-01).

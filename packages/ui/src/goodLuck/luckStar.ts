@@ -199,8 +199,8 @@ export class LuckStar {
     const w = innerWidth;
     const h = innerHeight;
     this.size();
-    this.canvas.className = 'gli-star';
-    stageHost().appendChild(this.canvas); // drawn in screen px; its box is the stage's, which is the window
+    this.canvas.className = 'gli-star pixi-screen';
+    stageHost().appendChild(this.canvas); // drawn in screen px; pixi-screen keeps its box the window when the stage is smaller (the spectate frame)
     const a = new Float32Array(N_A * 2);
     for (let i = 0; i < N_A; i++) { const p = luckPath(s, (s.times.burst * i) / (N_A - 1), h); a[i * 2] = p.x; a[i * 2 + 1] = p.y; }
     const b = new Float32Array(N_B * 2);

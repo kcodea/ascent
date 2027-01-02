@@ -1,3 +1,4 @@
+import { canCopy } from '../effects/arena';
 import type { BoardMinion, CardDef, Keyword } from '../types';
 
 /** Wick's id (Season 1 rune reward, set 6). */
@@ -12,7 +13,7 @@ type Banked = { index: number; keyword: Keyword; critChance?: number; spellId?: 
  * reserve's board when it steps in), so the copy is a real body for the whole fight and its own Start of Combat fires. Stats,
  * keywords, Gilded state and per-instance fields are the left minion's; the copy carries NO `sourceUid`, so nothing it
  * does carries back and the run keeps the 1/1. Left to right, so a Wick beside a Wick copies what that one became. With
- * nothing to its left it fights as itself. A next-combat keyword banked on the left minion (Last Stand) is copied too.
+ * nothing to its left (or the Shard Weaver's Core, R-CORE-NOCOPY-01) it fights as itself. A next-combat keyword banked on the left minion (Last Stand) is copied too.
  * Gilded: the copy has double stats. No RNG. Mutates neither input.
  */
 export function wickBoard(board: readonly BoardMinion[], banked: readonly Banked[] | undefined, cards: Readonly<Record<string, CardDef>>): { board: BoardMinion[]; banked: readonly Banked[] | undefined } {
@@ -22,7 +23,7 @@ export function wickBoard(board: readonly BoardMinion[], banked: readonly Banked
   for (let i = 1; i < out.length; i++) {
     const wick = out[i]!;
     const left = out[i - 1]!;
-    if (wick.cardId !== WICK_ID || left.cardId === WICK_ID || !cards[left.cardId]) continue;
+    if (wick.cardId !== WICK_ID || left.cardId === WICK_ID || !cards[left.cardId] || !canCopy(left.cardId)) continue;
     const copy = structuredClone(left) as BoardMinion;
     delete copy.sourceUid;
     if (wick.golden) { copy.attack *= 2; copy.health *= 2; }

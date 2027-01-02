@@ -411,10 +411,6 @@ export interface ReplaySession {
   speed: number;
   /** The run round (`wave`) currently shown — for the progress label + the round rail's highlight. */
   round: number;
-  /** REAL-clock timestamp when the currently-armed shop step lands (null while paused, in combat, or mid-
-   *  ghost). The transport bar glides its fill to the next frame over exactly this window, so a long literal
-   *  think reads as visible progress instead of a parked bar (owner report 2026-08-19). */
-  stepEndsAtReal?: number | null;
   /** WHOSE run this is — the spectated player's display name (StatusBar shows it in place of your own). */
   authorName?: string;
   /** Playback has reached the final frame — the transport bar reads "Final" and stops advancing. */
@@ -428,6 +424,10 @@ export interface ReplaySession {
   /** Viewer toggles (2026-09-19): shop-action sounds during playback, and the recorded cursor sprite. */
   sounds?: boolean;
   cursor?: boolean;
+  /** What plays (R-REPLAY-TOOLS-01): everything, only the fights or only the Shops. */
+  show?: 'all' | 'fights' | 'shops';
+  /** Long waits are jumped over (off by default: the recording plays word for word). */
+  skipWaits?: boolean;
   /** Whether this recording carries a cursor trail at all (the Cursor toggle hides itself otherwise). */
   hasCursorTrail?: boolean;
   /** Whether this recording plays its recorded spectator stream (R-REPLAY-PLAYBACK-01): the hand is the watch screen's

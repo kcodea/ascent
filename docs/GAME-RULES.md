@@ -2297,6 +2297,9 @@ only shows in the slot it was dropped on. A click or tap off target, a right-cli
 played, no counter or trigger moved and no random draw spent. The Shop clock keeps running during an aim (a Discover and
 the other overlay decisions still hold it); at 0:00 the aim closes like a cancel.
 
+**The Shard Weaver's Core can never be copied** (owner 2027-01-02, R-CORE-NOCOPY-01), awakened or not, in the Shop or in a fight, by either
+side. Aimed copies refuse it, random or highest picks take the next minion, and Rise, Rebirth, Reclaim and Crucible still return the one Core.
+
 **The shop draws from a shared, finite pool, weighted by copies left** (owner ruling 2026-09-10). Every
 minion of the run's tribes starts with a fixed number of copies per tier; buying takes one, selling or
 discarding returns one. Each roll picks a card with probability proportional to the copies it has left, so

@@ -65,7 +65,7 @@ body:has(.dce-preview) .tunerpanel { z-index: 910; }
 /* ROOM ROUND THE OPTIONS (R-DISCOVER-ENTER-01, Kevin 2027-01-02: "Add a bit of padding between the discover options too"):
    the gap between two options, and the title's gap above them (see `.disc-ornate`). The Ancients and the story scrolls
    are laid out by their own art and keep the old numbers; a phone has no room to spare (touchUi.css). */
-.discover-ov.disc-look { --disc-gap: 46; --title-lift: 8; }
+.discover-ov.disc-look { --disc-gap: 70; --title-lift: 26; }
 .discover-ov.disc-look:is(.anc-offer, .story-ov) { --disc-gap: 26; --title-lift: -14; }
 
 /* THE FULL DISCOVER (the hero-power Discover: `DiscoverDialog`'s `full`). Its options are PLATED cards with the text

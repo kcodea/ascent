@@ -1,26 +1,25 @@
 import { playFxSound, type FxSoundHandle } from '../sfx';
 
 /**
- * THE SUMMARY'S SOUNDS (R-SUMMARY-PANEL-01), the "Stone" mix Casey picked on the concept page (2027-01-02: "I like the stone
- * sounds"). Each file is one finished mix of clips already in the game (the heavy rock impact, the Ancients' ring grind, the
- * falling gate's thuds, the ranked gate's slam), so its moments sit inside it: in the two opening mixes the result lands at
- * 540 ms and the two sides of the bar meet at 1300 ms, which is what `RECAP_MS` is timed to. Change them together.
+ * THE SUMMARY'S TIMING AND SOUNDS (R-SUMMARY-PANEL-01). Casey, 2027-01-02, on the first build in the game: "a bit faster", and
+ * "less stone crashing and more just like ui sounds". So no sound of its own: it plays the game's interface clips, at the levels
+ * they already have elsewhere (audio/config.ts). `fightRecap.css` is timed to these numbers: change them together.
  */
-export const RECAP_MS = { stamp: 540, clash: 1300, firstGain: 1640, close: 1180 } as const;
+export const RECAP_MS = { stamp: 300, push: 400, clash: 740, firstGain: 900, close: 680 } as const;
 /** When gain `i` of `n` lands: one at a time, quicker when there are many. */
-export const gainLandMs = (i: number, n: number): number => RECAP_MS.firstGain + Math.min(i, 14) * (n > 6 ? 60 : 120);
+export const gainLandMs = (i: number, n: number): number => RECAP_MS.firstGain + Math.min(i, 14) * (n > 6 ? 35 : 70);
 
-/** The mixes are mastered loud for the concept page; this seats them with the game's other big moments. */
-const LEVEL = 0.5;
+const ui = (clip: string, gain: number, rate = 1, delayMs = 0): FxSoundHandle | null => playFxSound(clip, { gain, rate, delayMs, bus: 'ui' });
 
-/** The opening: the result's stone, the grind, the clash, then a thud per gain. Returns a stop for an early close. */
+/** The opening: the card-inspect swell, a small ting if you won, a click as the bar meets, a card touch per gain. Returns a stop for an early close. */
 export function playRecapOpen(result: 'win' | 'lose' | 'draw', gains: number): () => void {
-  const voices: (FxSoundHandle | null)[] = [playFxSound(result === 'lose' ? 'fx/summary-lose' : 'fx/summary-win', { gain: LEVEL, rate: 1, bus: 'ui' })];
+  const voices = [ui('inspect', 0.5), ui('clickthock', 0.3, 1.1, RECAP_MS.clash - 20)];
+  if (result === 'win') voices.push(ui('fx/quest-arrive', 0.16, 1, RECAP_MS.stamp));
   for (let i = 0; i < Math.min(gains, 15); i++) {
-    voices.push(playFxSound('fx/summary-card', { gain: LEVEL * (gains > 6 ? 0.5 : 0.75), rate: 0.94 + 0.05 * (i % 4), delayMs: gainLandMs(i, gains) - 20, bus: 'ui' }));
+    voices.push(ui('cardtouch', gains > 6 ? 0.35 : 0.5, 1 + 0.04 * Math.min(i, 6), Math.max(0, gainLandMs(i, gains) - 120)));
   }
   return () => { for (const v of voices) v?.stop(); };
 }
 
-/** The way back: the stone slides shut and the dark slams into the gem. */
-export const playRecapClose = (): void => { playFxSound('fx/summary-back', { gain: LEVEL, rate: 1, bus: 'ui' }); };
+/** The way back: the same swell, quicker and softer. */
+export const playRecapClose = (): void => { ui('inspect', 0.36, 1.25); };

@@ -24696,13 +24696,14 @@ export const FOUNDATION_RULES: GameRule[] = [
       'The Summary opens out of its gem as one small panel over a dimmed, blurred board, clear of the hand, and closing it plays the way back into the gem before the board returns. '
       + 'The result, the damage and the chance to win, draw and lose look and sit the same whether or not the fight left anything behind. What you keep goes under them: every lasting gain '
       + 'the fight carried back (your Shop, your Rubies, your spells, your tribes, cards on the board and in hand), each with its amount, and gains that last for the next Shop only are told apart by color. '
-      + 'The fight log is behind a button that looks like a button.',
+      + 'The fight log is behind a button that looks like a button. It opens and closes quickly and sounds like the rest of the interface: the game\x27s own soft interface clips at their usual levels, no impacts and no shaking.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Casey, Ascent project thread, 2027-01-02 (the ask)', quote: 'gives us the win rate stuff, any highlighted permanent effects like shop buffs or spell buffs, etc. I want it to also have loose animations when opening and closing as well that fit the vibe' },
       { kind: 'owner-chat', ref: 'Casey, same thread, 2027-01-02 (the layout and the sounds)', quote: 'I love how it looks with the kept nothing. I like the stone sounds. I don\x27t mind how it looks with the kept stuff but I\x27m wondering if we have it shown slightly differently so that the main look is the same' },
       { kind: 'owner-chat', ref: 'Casey, same thread, 2027-01-02, on the small panel with real buttons', quote: 'This looks good.' },
+      { kind: 'owner-chat', ref: 'Casey, same thread, 2027-01-02, on the first in-game clip (this replaces the stone sounds)', quote: 'Can you make it a bit faster and lower the clanging sounds a bit? It\u2019s a bit over the top. In fact I may wanna make it less stone crashing and more just like ui sounds' },
       { kind: 'code', ref: 'packages/ui/src/FightRecap.tsx; packages/ui/src/fightRecap/ (fightRecap.css, recapMix.ts); packages/ui/src/fightRecapData.ts combatGainItems' },
     ],
     example: 'You win and your Shop gained +2/+2: Victory, 14 damage dealt, 61% to win and 31% to lose, and under the bar Your Shop +2/+2. The next fight leaves nothing: the same panel with that space empty.',

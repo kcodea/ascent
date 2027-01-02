@@ -106,19 +106,19 @@ describe('the fight Summary', () => {
     click($('.fr-ov')); // a second press while it is leaving does nothing
     expect($('.fr-ov')!.classList.contains('closing')).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
-    act(() => { vi.advanceTimersByTime(1200); });
+    act(() => { vi.advanceTimersByTime(700); });
     expect(onClose).toHaveBeenCalledOnce();
-    expect(played.filter((c) => c === 'fx/summary-back')).toHaveLength(1);
+    expect(played).toEqual(['inspect', 'clickthock', 'inspect']); // the opening, then the way back once
   });
 
-  it('plays the Stone sounds: the result once per opening, and a thud per gain', () => {
+  it('plays interface sounds: the opening once, a touch per gain, and a ting only for a win', () => {
     const win: CombatResult = { ...empty, result: 'win', playerFreeRolls: 2, playerMaxGoldGain: 1 };
     ui = mount(<FightRecap {...props({ result: 'win', lastCombat: win })} />);
     ui.render(<FightRecap {...props({ result: 'win', lastCombat: win, combatOdds: odds })} />); // the odds arrive late
-    expect(played).toEqual(['fx/summary-win', 'fx/summary-card', 'fx/summary-card']);
+    expect(played).toEqual(['inspect', 'clickthock', 'fx/quest-arrive', 'cardtouch', 'cardtouch']);
     ui.unmount(); played.length = 0;
     ui = mount(<FightRecap {...props()} />);
-    expect(played).toEqual(['fx/summary-lose']);
+    expect(played).toEqual(['inspect', 'clickthock']);
   });
 
   it('nothing in its stylesheet loops, and reduced motion drops every animation', () => {

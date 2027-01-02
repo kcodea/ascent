@@ -46,9 +46,9 @@ const ms = (v: number): string => `${Math.round(v)}ms`;
 const reducedMotion = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** The sparks thrown where the two sides of the bar meet: fixed angles, so the burst never changes. */
-const SPARKS = Array.from({ length: 18 }, (_, i) => {
+const SPARKS = Array.from({ length: 10 }, (_, i) => {
   const a = i * 2.399, d = 46 + ((i * 37) % 60);
-  return { x: Math.round(Math.cos(a) * d * 1.5), y: Math.round(Math.sin(a) * d * 0.6), r: Math.round((a * 180) / Math.PI) % 360, t: 340 + ((i * 53) % 320) };
+  return { x: Math.round(Math.cos(a) * d * 1.5), y: Math.round(Math.sin(a) * d * 0.6), r: Math.round((a * 180) / Math.PI) % 360, t: 200 + ((i * 53) % 160) };
 });
 
 /** A percentage that counts up with its side of the bar. The DOM holds the true number from the first paint; the count only
@@ -59,7 +59,7 @@ function Count({ to, still }: { to: number; still: boolean }) {
     const el = ref.current;
     if (!el || still || to <= 0 || reducedMotion() || typeof el.animate !== 'function') return;
     let raf = 0;
-    const t0 = performance.now(), from = 700;
+    const t0 = performance.now(), from = RECAP_MS.push;
     let shown = -1;
     const tick = (now: number): void => {
       const u = Math.min(1, Math.max(0, (now - t0 - from) / (RECAP_MS.clash - from)));
@@ -242,7 +242,7 @@ export const FightRecap = memo(function FightRecap({ result, combatOdds, lastCom
                 {gains.map((g, i) => (
                   <Gain
                     key={g.key} art={g.cardId ? (ownSkinArt.get(g.cardId) ?? artFor(g.cardId)) : undefined} icon={g.icon} label={g.label} chip={g.chip} next={g.next}
-                    land={gainLandMs(i, gains.length)} out={100 + Math.min(i, 14) * (many ? 22 : 65)}
+                    land={gainLandMs(i, gains.length)} out={60 + Math.min(i, 14) * (many ? 12 : 36)}
                   />
                 ))}
               </section>

@@ -20,10 +20,10 @@ vi.mock('../felFire/fireMesh', async (real) => {
   const m = await real<typeof import('../felFire/fireMesh')>();
   let n = 0;
   class FireLayer {
-    buf = new m.FireBuf(); mesh = {}; private under = n++ % 2 === 1; // a stage builds its front layer, then the one behind
-    constructor() { fx.built += 0.5; }
+    buf = new m.FireBuf(); mesh = {}; private under = n++ % 2 === 1; // a stage builds front, behind, front mist, behind mist
+    constructor() { fx.built += 0.25; }
     commit(): void { if (this.under) fx.underMost = Math.max(fx.underMost, this.buf.n); }
-    clear(): void { this.buf.reset(); } link(): void {} destroy(): void { fx.destroyed += 0.5; }
+    clear(): void { this.buf.reset(); } link(): void {} destroy(): void { fx.destroyed += 0.25; }
   }
   return { ...m, FireLayer };
 });

@@ -1598,4 +1598,22 @@ export const PERSISTENCE_RULES: GameRule[] = [
       + 'the "any new table" clause is not machine-checked.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/accountErasureReports.db.test.ts'], lastVerifiedAt: '2026-12-14' },
   },
+  {
+    id: 'R-PERSIST-02',
+    title: 'Continue never repeats a choice or a visit the start of the game already gave',
+    statement:
+      'What a hero is given at the start of the game (a choice to make, a Runeforge visit booked for a later turn) happens once. '
+      + 'After it is used, closing the game and pressing Continue never brings it back, on any device. One that is still open or still ahead is kept as it was.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Player report relayed by Kevin, project thread, 2027-01-01', quote: 'Mobile: storyteller initial quest selection screen pops up on every game resume for that match' },
+      { kind: 'code', ref: 'packages/sim/src/state.ts deserialize (questOffer, epicForgeWave)' },
+    ],
+    example: 'You pick an adventure as The Storyteller, close the game and press Continue: you are back in your Shop, on the same Quest with the same progress.',
+    currentBehaviour:
+      'Conforms from 2027-01-01. Before, every Continue offered The Storyteller his adventures again (a second pick swapped the Quest and kept the count), '
+      + 'and every Continue after turn 8 gave Guardian another Epic Runeforge the next turn. Guardian was found while checking every hero; no player reported him.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/resumeRunStart.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
 ];

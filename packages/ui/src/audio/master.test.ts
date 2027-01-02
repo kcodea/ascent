@@ -197,7 +197,7 @@ describe('every channel runs through the master (Web Audio path)', () => {
     ann.setAnnouncerVolume(1); // channel gain 1 at 100
     const event = Object.keys(ann.ANNOUNCER_LINES)[0] as Parameters<typeof ann.previewAnnouncerEvent>[0];
     ann.previewAnnouncerEvent(event);
-    await vi.waitFor(() => expect(ctx.created.some((n) => n.kind === 'buffersrc')).toBe(true));
+    await vi.waitFor(() => expect(ctx.created.some((n) => n.kind === 'buffersrc')).toBe(true), 30_000);
     const src = ctx.created.find((n) => n.kind === 'buffersrc')!;
     const master = masterOutput(asCtx(ctx)) as unknown as FakeNode;
     expect(ctx.created.filter((n) => n !== master && n.outs.includes(ctx.destination))).toEqual([]);
@@ -246,7 +246,7 @@ describe('the no-Web-Audio fallbacks follow the master', () => {
     const event = Object.keys(ann.ANNOUNCER_LINES)[0] as Parameters<typeof ann.previewAnnouncerEvent>[0];
     setMasterVolume(0.5);
     ann.previewAnnouncerEvent(event);
-    await vi.waitFor(() => expect(made.length).toBe(1));
+    await vi.waitFor(() => expect(made.length).toBe(1), 30_000);
     const atHalf = made[0]!.volume;
     expect(atHalf).toBeGreaterThan(0);
     setMasterVolume(1);

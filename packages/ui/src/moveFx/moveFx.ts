@@ -8,19 +8,21 @@ import { cardCentre, frameBox } from '../shardStream/cardCut';
 import { CardFollow } from '../cardFollow';
 import { unitSelector } from '../fx/combatAnchors';
 import { combatHeld } from '../combatHold';
-import { moveCard, FireStage } from '../felFire/fireStage';
+import { moveCard } from '../felFire/fireStage';
 import { lensFilter, openLens } from '../glassLens';
 import { LITE_ART } from '../phoneArt';
+import { PHONE_GPU } from '../phoneDiag';
 import { pixiFx } from '../pixiFx';
 import { stageHost, xToStage, yToStage } from '../stage';
 import { K, Pen } from '../tribeBuff/tribeMesh';
 import { type Faces, facesIn } from './faces';
 import { flatOf, type LightOn, lightCard, lightPicture, lightPictures } from './lights';
 import { type Look, type LookId, LOOKS, type Step } from './looks';
+import { LookStage } from './lookStage';
 import { SPENT } from './spellLooks';
 import { type Ctx, type Light, type Move, MOVES, type Place, type Pose, type Spot } from './moves';
 import { LIVE_DRAG } from '../liveDrag';
-import { type Colour, colourAt, cssAt, MOVE_FUEL } from './moveMesh';
+import { type Colour, colourAt, cssAt, MIST } from './moveMesh';
 
 /** Above this playback speed (a Skip) nothing is drawn. */
 export const MAX_SPEED = 8;
@@ -234,9 +236,9 @@ export const drawsBehind = (steps: readonly Step[], front = false): boolean => !
   return !s.p.over && (m.kind === 'run' || (m.kind === 'draw' && !m.over));
 });
 
-const pool: FireStage[] = [];
+const pool: LookStage[] = [];
 /** The same for the canvas above a window. Its own: a surface stays with the canvas it was first drawn on. */
-const poolAbove: FireStage[] = [];
+const poolAbove: LookStage[] = [];
 interface Play { id: LookId; key: unknown; end: () => void }
 const live = new Set<Play>();
 export const looksLive = (): number => live.size;
@@ -256,7 +258,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   if (look.lasts) steps = steps.map((s) => ({ ...s, p: { ...s.p } })); // its own copy, whose strength rises
   const strong = steps.map((s) => s.p.al ?? 1);
   const mine = steps.filter((s) => s.on === 'S'), theirs = steps.filter((s) => s.on !== 'S');
-  const stage = idle.pop() ?? new FireStage(MOVE_FUEL);
+  const stage = idle.pop() ?? new LookStage();
   const front = look.front || look.above === true || c.front, wait = Math.max(0, c.wait ?? 0);
   stage.mount(1, !!look.above, drawsBehind(steps, front));
   const addSprite: Parameters<typeof lightCard>[2] = (s) => { stage.overBox.addChildAt(s, stage.overBox.children.length - 1); };
@@ -350,10 +352,10 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
     frame += 1;
     // A slow page starts a card's own move a few frames late: a card must not still be hidden when its light is on it.
     if (frame === 4) for (const m of moves) { const now = t / (speed * look.pace); if (m.playState === 'running' && Math.abs(Number(m.currentTime ?? 0) - now) > 25) m.currentTime = now; }
-    stage.over.buf.reset(); stage.under.buf.reset();
+    stage.begin();
     if (S?.follow) { const f = S.follow.update(); if (!f.gone) { S.spot.x = f.now.x; S.spot.y = f.now.y; S.spot.k = (f.w / SKETCH_CARD) * f.now.s; } } // a giver that lunges or slides
     if (look.lasts) {
-      if (c.hidden?.()) { if (!away) { away = true; stage.over.commit(); stage.under.commit(); trails!.forEach((r) => r.forget()); } return; }
+      if (c.hidden?.()) { if (!away) { away = true; stage.commit(); trails!.forEach((r) => r.forget()); } return; }
       away = false;
       // A dragged card is held above the usual canvas: its effect goes up with it, so it stays in front.
       const up = !look.above && T.some((g) => g.follow?.card.classList.contains('dragsrc')) && pixiFx.rendererFor('above') !== null;
@@ -400,7 +402,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
     }
     if (S) { ti = -1; draw(S, mine, 'S', 0); }
     for (const l of lenses.values()) if (l && l.seen !== frame) l.el.style.opacity = '0';
-    stage.over.commit(); stage.under.commit();
+    stage.commit();
     if (lost) play.end(); // the page has taken it away
   });
   live.add(play);
@@ -498,18 +500,37 @@ let warmed = false;
 export function warmLooks(): void {
   if (warmed || typeof document === 'undefined') return;
   warmed = true;
-  const stage = (of = pool): FireStage => { if (of.length === 0) of.push(new FireStage(MOVE_FUEL)); return of[0]!; };
+  const stage = (of = pool): LookStage => { if (of.length === 0) of.push(new LookStage()); return of[0]!; };
   setTimeout(stage, 0);
   if (!LITE_ART) setTimeout(() => { lensFilter(RING); lensFilter(DOME); }, 0);
   pixiFx.onRendererReady((renderer, slot) => {
-    setTimeout(() => { if (slot === 'above') { stage(poolAbove).over.link(renderer); return; } (slot === 'under' ? stage().under : stage().over).link(renderer); }, 0);
+    setTimeout(() => { if (slot === 'above') stage(poolAbove).link(renderer, 'over'); else stage().link(renderer, slot); }, 0);
   });
   void import('../combatHardStop').then((m) => { m.onCombatHardStop(clearLooks); });
+}
+/** THE FIRST DRAW, once at boot, after the shaders are linked: a driver finishes a program only when something is drawn with it, which froze the
+ *  first Refresh or Freeze of a session. One dot of each, too faint to see, on both canvases. Resolves when it has been drawn. */
+export async function drawLooksOnce(): Promise<void> {
+  if (!warmed || PHONE_GPU || pixiFx.renderer === null) return;
+  await pixiFx.ensureUnderSlot();
+  const stage = pool.pop() ?? new LookStage();
+  stage.mount(1);
+  stage.begin();
+  for (const { buf } of [stage.over, stage.under]) { buf.q(K.GLOW, 0, 0, 1, 1, 0, 0, 0.0031, 1); buf.q(MIST, 0, 0, 1, 1, 0, 0, 0.0031, 1); }
+  stage.commit();
+  await new Promise<void>((done) => {
+    let frames = 0;
+    const end = (): void => { clearTimeout(wall); stop(); done(); };
+    const wall = setTimeout(end, 1000); // the frame clock may be stopped
+    const stop = pixiFx.addUpdater(() => { if (++frames > 2) end(); });
+  });
+  stage.unmount();
+  if (pool.length < POOL_MAX) pool.push(stage); else stage.destroy();
 }
 /** A button's light, painted when its picture loads rather than in the frame it is pressed. */
 export function warmLight(img: HTMLImageElement, colour: Colour): void { flatOf(img, '#ffffff'); flatOf(img, cssAt(colour, 0.62)); }
 
 // DEV / perf bench: how many are on screen, a way to set one off, and the lists, so one can be tried before it is written. Stripped from player builds.
 if ((import.meta.env.DEV || import.meta.env.VITE_PERF_BENCH === '1') && typeof window !== 'undefined') {
-  Object.assign(window as unknown as Record<string, unknown>, { __looksLive: looksLive, __playLook: playLook, __looks: LOOKS, __moves: MOVES });
+  Object.assign(window as unknown as Record<string, unknown>, { __looksLive: looksLive, __playLook: playLook, __looks: LOOKS, __moves: MOVES, __mistScale: (v: number) => { while (pool.length < POOL_MAX) pool.push(new LookStage()); for (const s of pool) s.mistScale = v; } });
 }

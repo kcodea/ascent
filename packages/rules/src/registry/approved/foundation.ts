@@ -24743,4 +24743,75 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'You open the game. It loads your cards and boards, not the art of ten locations you are not in.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/artPlanCoverage.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
+  {
+    id: 'R-MOBILE-UPDATE-BIG-01',
+    title: 'In the phone app, an update is a full-width bar with one big button, and it never covers anything',
+    statement:
+      'When the phone app has a newer game to download or to restart into, the Play screen shows a full-width bar along its foot with one large gold button, readable and tappable at phone size; the whole bar is the button. '
+      + 'The bar takes its own room in the layout, so it never covers START, a drawer or a dialog. '
+      + 'A state with nothing to tap (downloading, or a newer app is needed first) shows no button.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code project thread "Fix mobile update button", 2027-01-01', quote: 'Can we adjust the update now button on mobile to be much larger and easier to see when a new update is installed?' },
+      { kind: 'code', ref: 'packages/ui/src/MobileUpdateNotice.tsx, mobileUpdateNotice.css, mobileUpdate.ts (mobileUpdateLine), partyHome/PartyHome.tsx, partyHome/shell/sideNav.css (--ph-updrow)' },
+    ],
+    currentBehaviour:
+      'Since 2027-01-01. Before, the phone reused the desktop notice, whose text was about 7 px tall on an iPhone. The full-width place, the wording and the soft glow are implementer choices. PARTIAL: the test pins the words, the buttons and the layout rules in the source; the look was checked in Chromium phone pictures, not on a real phone.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/mobileUpdate.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-CI-FLAKE-01',
+    title: 'A red test run means something broke',
+    statement:
+      'The same code always gives the same test result. A test never fails because the machine was busy, because of a random roll it did not fix in '
+      + 'advance, or because something left over from loading the game ran in the middle of it. A test that fails at random is fixed at its '
+      + 'cause: it is not run again until it passes, skipped, or ignored.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, choosing from a list of under-the-hood work ("Fix the flaky tests")', quote: 'lets defi nnitely start with the flaky tests' },
+      { kind: 'code', ref: 'vitest.config.ts (testTimeout, hookTimeout); packages/ui/src/store.ts (installSettingsSyncTriggers is not started in tests)' },
+    ],
+    example: 'The guide reports test checks that nothing is saved on the device. It failed on main on 2026-12-30 because the settings sync, started by loading the game, saved its own note two seconds later, just as that check ran.',
+    currentBehaviour:
+      'PARTIAL from 2027-01-01. A test has 60 seconds before it counts as hung (it was 5), failed tests are never retried, and loading the store in a test '
+      + 'leaves no timer that writes to storage. Random rolls are fixed in advance test by test (the Versus test bot pins its database seed): nothing yet fails a new test that forgets to.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciTestGroups.test.ts', 'packages/ui/src/testQuietStore.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-PERF-FX-MIST-01',
+    title: 'Mist is drawn small and laid over the board once',
+    statement:
+      'Mist in a board effect (Freeze, a thaw, coins, a smart Refresh) is drawn on a layer of its own at a third of each side, then laid over the board once. '
+      + 'What has an edge (shards, sparks, lines, thin rings) is drawn at full size. It looks the same as mist drawn at full size. On desktop each of these effects\' programs is drawn once behind the loading screen, so the first press does not wait for it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2027-01-01, a player report sent on without comment', quote: 'when I reroll or hit the freeze button it lags the game a lot. I\'m on my laptop that never had issues running it before' },
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md, memory fps-bar-160)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/lookStage.ts; packages/ui/src/moveFx/moveFx.ts (drawLooksOnce); packages/ui/src/fx/playDef.ts (whenFxPrewarmed)' },
+    ],
+    example: 'A Freeze used to cover the whole screen more than three times over with full-size mist, every frame.',
+    currentBehaviour: 'Built 2027-01-01. Cloud, software graphics: a Freeze frame about 520 ms before, 110 ms after. Not timed on a real graphics chip. The boot drawing has no test of its own.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/mist.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-PERF-FX-BLUR-01',
+    title: 'A wide blur on particles is drawn small',
+    statement:
+      'A particle layer whose only filter is a blur is drawn at half size once the blur reaches 3 px, and at a third from 6 px, with three passes each way. It looks the same. '
+      + 'A narrower blur, or one beside another filter, is drawn at full size.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2027-01-01, a player report sent on without comment', quote: 'when I reroll or hit the freeze button it lags the game a lot. I\'m on my laptop that never had issues running it before' },
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2027-01-01, on whether it is every reroll or the first', quote: 'seems like every roll' },
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md, memory fps-bar-160)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/ui/src/fx/filterStack.ts (blurResolution, BLUR_PASSES)' },
+    ],
+    example: 'The dust under each card a Refresh deals is three blurred layers. It was nearly all of what a Refresh draws.',
+    currentBehaviour: 'Built 2027-01-01. Cloud, software graphics: one Refresh about 3,350 ms of drawing before, 1,040 after. The same frame differs by at most about 2 steps in 255. Not timed on a real graphics chip.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/softBlur.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
 ];

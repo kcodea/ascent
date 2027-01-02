@@ -19,6 +19,8 @@ import { quietFrames } from './launchQuiet';
 import { REVEAL_FLIGHT_WHOOSH, REVEAL_LOCK_SHIMMER } from '../lobbyReveal/lobbyRevealConfig';
 import { playTailedClip } from '../sfx';
 import { lobbyReveal } from '../lobbyReveal/lobbyRevealStore';
+import { gameArtHold, gameArtReady, whenGameArtReady } from '../gameArt';
+import { GameArtPanel } from '../GameArtCover';
 
 /**
  * HERO SELECT CEREMONY — the launch curtain (hero-select-ceremony-blueprint.md §7).
@@ -70,6 +72,7 @@ export function HeroLaunchCurtain() {
   const elRef = useRef<HTMLDivElement | null>(null);
   const resolveRef = useRef<(() => void) | null>(null);
   const [versusWait, setVersusWait] = useState(false);
+  const [artWait, setArtWait] = useState(false);
   const awaitingFoe = useVersusAwaitingPick();
   // The party home look (DEV switch, off by default): the cover is the shell's navy, not the board's dark brown.
 
@@ -100,6 +103,8 @@ export function HeroLaunchCurtain() {
       charge?.destroy();
       if (place) releaseRipple(place);
       lobbyReveal.release();
+      gameArtHold.release();
+      setArtWait(false);
       resolveRef.current?.();
       resolveRef.current = null;
       setVersusWait(false);
@@ -163,6 +168,7 @@ export function HeroLaunchCurtain() {
       // VERSUS (owner 2026-10-14: the game start of a lobby game, 1:1): the run is the match's, built once both
       // heroes are locked; the cover holds until it is on screen, then the Good Luck intro plays as below.
       const versusStart = useGame.getState().pendingMode === 'versus';
+      gameArtHold.hold(); // the board does not mount until this game's pictures are here and the reveal has begun (below)
       if (versusStart) {
         setVersusWait(true);
         await launchVersusHero(req.heroId);
@@ -174,6 +180,14 @@ export function HeroLaunchCurtain() {
       try {
         if (!versusStart) useGame.getState().pickHero(req.heroId);
         crumbLight('run built');
+        // NO POP-IN (R-PERF-GAME-ART-HOLD-01): the table is known now, so are all eight players' skins. Usually they are
+        // all here and nothing waits; otherwise the cover stays until they are.
+        if (!useGame.getState().showTitle && !gameArtReady(useGame.getState().run)) {
+          setArtWait(true);
+          await whenGameArtReady(useGame.getState().run);
+          if (dead) return;
+          setArtWait(false);
+        }
         // THE "GOOD LUCK" INTRO (owner ask 2026-09-24): a real lobby / Practice start comes up on a DIMMED
         // board with the words over it, and the shop clock holds until they fade. Begun here, while the cover
         // is still opaque, so the overlay is already dimming the board by the time the reveal below lifts.
@@ -191,6 +205,7 @@ export function HeroLaunchCurtain() {
         // Retry/Return panel is a later phase.)
         console.error('[heroLaunch] run construction failed', err);
       }
+      gameArtHold.release();
       await twoFrames();
       if (dead) return;
       crumbLight('launch reveal');
@@ -213,7 +228,7 @@ export function HeroLaunchCurtain() {
       // Not cancelled with this effect (finish() unmounts it at once): a few store-only timers, phones only.
       crumbTrail('first shop', undefined, true);
     })();
-    return () => { dead = true; setLaunchCovered(false); lobbyPoolGate.cancel(); charge?.destroy(); if (place) releaseRipple(place); lobbyReveal.release(); };
+    return () => { dead = true; setLaunchCovered(false); lobbyPoolGate.cancel(); charge?.destroy(); if (place) releaseRipple(place); lobbyReveal.release(); gameArtHold.release(); };
   }, [req]);
 
   if (!req) return null;
@@ -228,6 +243,7 @@ export function HeroLaunchCurtain() {
         aria-hidden="true"
       />
       <PoolWaitPanel gate={lobbyPoolGate} />
+      {artWait && <GameArtPanel />}
       {versusWait && awaitingFoe && (
         <div className="pool-wait" role="status" aria-live="polite">
           <div className="vspanel pool-wait-delay">

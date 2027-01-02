@@ -356,7 +356,7 @@ class PackSceneImpl implements PackScene {
   private auraFace: Aura | null = null;
   private faceAmbient = 0;
   /** A whole stack's lit card (`lightCard`): its place, and its light's way back down with it (frames; -1 = not on its way). */
-  private readonly lit = { x: 0, y: 0, h: 0, to: 1, t: -1 };
+  private readonly cardLit = { x: 0, y: 0, h: 0, to: 1, t: -1 };
   private pileAmbient = 0; // the second aura's level on the summary (it lights the second-best pull)
   private summaryOn = false;
   /** The guaranteed seal's stamp, 0..1 (1 = down on the card). */
@@ -1130,8 +1130,8 @@ class PackSceneImpl implements PackScene {
   lightCard(spot: SummarySpot | null, settle = 1): void {
     const v = this.v, app = this.app, a = this.auraFace;
     if (!v || !app || this.destroyed) return;
-    if (!spot) { this.faceAmbient = 0; if (settle < 1 && a && this.lit.h > 0) { this.lit.to = settle; this.lit.t = 0; } return; }
-    this.lit.h = 0;
+    if (!spot) { this.faceAmbient = 0; if (settle < 1 && a && this.cardLit.h > 0) { this.cardLit.to = settle; this.cardLit.t = 0; } return; }
+    this.cardLit.h = 0;
     this.cacheRect();
     if (!this.rect.valid) return;
     const sx = app.screen.width / this.rect.w, sy = app.screen.height / this.rect.h, k = v.root.scale.x;
@@ -1139,8 +1139,8 @@ class PackSceneImpl implements PackScene {
     if (a) {
       a.setRarity(spot.rarity);
       a.tier = Math.max(0, COSMETIC_RARITIES.indexOf(spot.rarity));
-      Object.assign(this.lit, { x, y, h: (spot.h * sy) / k, to: 1, t: -1 });
-      a.place(x, y, this.lit.h);
+      Object.assign(this.cardLit, { x, y, h: (spot.h * sy) / k, to: 1, t: -1 });
+      a.place(x, y, this.cardLit.h);
       a.level = FLIP_CHARGE[spot.rarity]; // it gathered behind the card as it turned
       this.faceAmbient = FACE_AMBIENT[spot.rarity];
       a.fireBurst(AURA_BURST[spot.rarity]);
@@ -1204,7 +1204,7 @@ class PackSceneImpl implements PackScene {
     if (this.spill) this.spill.mesh.visible = false;
     if (this.sheen) this.sheen.mesh.visible = false;
     v.backLogo.visible = false;
-    this.lit.h = 0; this.lit.t = -1;
+    this.cardLit.h = 0; this.cardLit.t = -1;
     this.faceAmbient = 0; this.land.active = false;
     this.pilePressed = false;
     const pl = this.pile; pl.lift = 0; pl.press = 0; pl.lx = 0; pl.ly = 0; pl.beat = 0;
@@ -1530,8 +1530,8 @@ class PackSceneImpl implements PackScene {
     }
 
     if (this.rise.active) this.riseStep(dt);
-    if (this.lit.t >= 0 && this.auraFace) { // the card steps back: its light comes down to its size with it, never a box round it
-      const l = this.lit;
+    if (this.cardLit.t >= 0 && this.auraFace) { // the card steps back: its light comes down to its size with it, never a box round it
+      const l = this.cardLit;
       l.t = Math.min(LIT_BACK_FRAMES, l.t + dt);
       const e = l.t / LIT_BACK_FRAMES, k = e * e * (3 - 2 * e);
       this.auraFace.place(l.x, l.y, l.h * (1 + (l.to - 1) * k));

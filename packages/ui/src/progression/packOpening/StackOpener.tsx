@@ -1,3 +1,4 @@
+import { REWARD_ART_WAIT_MS, whenArtReadyWithin } from '../../artPreload';
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import type { PackCard, PackLook, PackOpenResult } from '@game/progression';
@@ -14,6 +15,7 @@ import { getPackFeel } from './packFxConfig';
 import { createPackScene, type PackScene } from './packScene';
 import { createPackSounds, type PackSounds } from './packSounds';
 import { cardText, type PackOpenOutcome } from './PackOpener';
+import { rewardPreview } from '../rewardPreview';
 import { runPlan, STACK_RUN, type RunPace } from './stackRun';
 import './packOpening.css';
 import './stackOpener.css';
@@ -348,10 +350,14 @@ export function StackOpener(props: StackOpenerProps) {
       p.current.onOpened(id, out.result);
       if (!run.live || run.closing) { p.current.onLanded(out.result); return; }
       run.waiting.push(out.result);
-      run.result = out.result;
       artRef.current = [...artRef.current.slice(-24), ...warmFaceArt(out.result.cards)];
-      if (stillRef.current) run.sleeveOff = true;
-      fan();
+      // the cards fan out once their pictures are here: a found skin may be one launch did not wait for (R-PERF-GAME-ART-HOLD-01)
+      void whenArtReadyWithin(out.result.cards.flatMap((c) => rewardPreview(c.rewardId).art?.url ?? []), REWARD_ART_WAIT_MS).then(() => {
+        if (!run.live || run.closing) return; // (it has joined the deck already)
+        run.result = out.result;
+        if (stillRef.current) run.sleeveOff = true;
+        fan();
+      });
     }, fail);
   }, [close, fan, later, run]);
   const requestRef = useRef(request); requestRef.current = request;

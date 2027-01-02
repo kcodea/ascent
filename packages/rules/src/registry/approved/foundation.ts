@@ -24750,6 +24750,24 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/packShopCss.test.ts', 'packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
   {
+    id: 'R-PERF-GAME-ART-HOLD-01',
+    title: 'No game starts until its own pictures are ready',
+    statement:
+      'Launch waits for everything any player needs, plus the skins this player owns and the table backdrop they use. Other players\' minion skins and unused backdrops load in the background. '
+      + 'A game never shows its board, and its clock never starts, until every picture of that game\'s own seats has loaded, whichever way the game was entered. The wait ends after 30 seconds so a dead connection cannot lock a player out. '
+      + 'Anything else that shows such pictures (a stored board, the Collection, an opened pack) waits for its own and appears whole. A phone streams its art and does not wait.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02, on launch not waiting for every skin', quote: 'we need to ensure theres never any pop in before someones first game' },
+      { kind: 'owner-chat', ref: 'Michael, project thread 2027-01-02, the option picked on "Build the faster launch with a no pop-in check before every game?"', quote: 'Yes, build it' },
+      { kind: 'code', ref: 'packages/ui/src/gameArt.ts; packages/ui/src/GameArtCover.tsx; packages/ui/src/useArtHeld.ts; packages/ui/src/preloadPlan.ts (splitSkinArt, splitBackdrops)' },
+    ],
+    example: 'You press Play the moment the menu opens, and seat 5 wears a rare Blackbelt skin. The launch cover stays until that picture is here, then the lobby reveal plays.',
+    currentBehaviour: 'Built 2027-01-02. PARTIAL: small faces in the menus (friends, party, leaderboards) fade in if another player uses a minion skin as their portrait and it is still loading. Replaces the 2026-09-30 choice to load every skin at launch.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/gameArt.test.tsx', 'packages/ui/src/preloadPlan.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
     id: 'R-RAIL-DOCKED-HITBOX-01',
     title: 'The Docked lobby rail reacts only from the Health column to the portraits\x27 right edge; the overhang and the placement boxes are visual only',
     statement:
@@ -24769,6 +24787,48 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Crossing the open seat\x27s own overhang to its card is ours (the runes on the card must stay reachable), not a separate owner ruling.',
     example: 'Ann moves the pointer from the End Turn gem across the navy end of Soren\x27s slice: nothing opens. She reaches his Health number: his card opens.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailDockedClickThrough.test.ts', 'packages/ui/src/lobbyRailDockedModes.test.tsx'], lastVerifiedAt: '2026-12-31' },
+  },
+  {
+    id: 'R-DISCOVER-RETURN-01',
+    title: 'The button that brings a hidden offer back glows while the offer waits, and shakes when the Shop refuses a press because of it',
+    statement:
+      'While a peeked offer waits (a Discover, a hero offer, the Ancients), its Return button stands in the board\'s own socket, in the same gold as the board\'s rails, with the navy and lettering of the other pills, '
+      + 'and warm light breathes behind it, each breath sending one soft pulse out from its edge. It shows no count of the options. The breathing is silent. '
+      + 'A Shop action the game refuses because the offer is still waiting makes the button shake and flare once, with a sound, and so does a press on a Shop button the offer has greyed out. Peek at board, the same button while the offer is open, wears the same look and is still. '
+      + 'The loops move opacity and transform only.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Lemon, a player, 2027-01-02, passed on by Kevin with a picture of the button', quote: 'this button can be improved / made more obvious with like glow and pulses' },
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on the first concepts', quote: 'You can remove the \u201c3 options\u201d text cause it\u2019s redundant' },
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on the black and gold pill', quote: 'Can you make the ui of it match the rest of our ui better though?' },
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, picking from the five concepts', quote: 'Breathing gold looks good. Build it' },
+      { kind: 'owner-chat', ref: 'Lemon, a player, 2027-01-02, on the built button, passed on by Kevin', quote: 'discover looks great! could the bronze match the gold/bronze of the play board instead?' },
+      { kind: 'owner-chat', ref: 'Lemon, a player, 2027-01-02, passed on by Kevin', quote: 'maybe we have th ebutton shake when th eplayer attempts anything that cant be done until they finish the discover/w/e' },
+      { kind: 'code', ref: 'packages/ui/src/discoverEntrance/DiscoverPeekToggle.tsx; discoverEntrance.css (.disc-ret); offerNudge.ts; packages/ui/src/store.ts (noteRefusedAction)' },
+    ],
+    currentBehaviour:
+      'Built 2027-01-02. Before, a small still black and gold pill with a "3 options" chip, and a refused press did nothing at all. The flare was part of the concept Kevin picked; the shake and the rail gold came from Lemon\'s notes. '
+      + 'With reduced motion it flares without shaking. The Runeforge keeps its own button.',
+    example: 'Ann hides a Discover to read her board and then presses Refresh. Nothing is spent, and Return to Discover shakes and flares gold.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/discoverEntrance/DiscoverPeekToggle.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-SHOP-REFUSED-FX-01',
+    title: 'A Shop button the game refuses plays none of its press effect',
+    statement:
+      'While a choice is waiting (a Discover, a hero offer, a quest, the Ancients), a press on Freeze, Refresh, the Tier upgrade or End Turn that the game will refuse plays nothing of that button\'s own effect: '
+      + 'no ice, no sparkle, no burst, no strike. Only the waiting choice\'s Return button answers. An effect means the thing happened.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on Freeze pressed while a Discover waits', quote: 'The freeze effect shouldn\u2019t go out if pressed when it can\u2019t be pressed' },
+      { kind: 'code', ref: 'packages/ui/src/shopWaits.ts; FreezeButton.tsx; RefreshButton.tsx; TavernUpButton.tsx; EndTurnButton.tsx' },
+    ],
+    currentBehaviour:
+      'Built 2027-01-02. Before, all four played their effect on the click whatever the run answered. Kevin named Freeze; the other three had the same fault and follow the same rule.',
+    example: 'Ann hides a Discover and presses Freeze. Nothing freezes, no ice bursts out, and Return to Discover shakes.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopWaits.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-REPLAY-THEATER-01',

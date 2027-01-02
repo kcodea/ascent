@@ -9,9 +9,13 @@ float fbm(vec3 p){return n3(p)*.55+n3(p*2.1+3.7)*.3+n3(p*4.3+9.1)*.15;}
 uniform vec3 uR[5];vec3 ramp(float h){h=clamp(h,0.,1.)*4.;
 return h<1.?mix(uR[0],uR[1],h):h<2.?mix(uR[1],uR[2],h-1.):h<3.?mix(uR[2],uR[3],h-2.):mix(uR[3],uR[4],h-3.);}`;
 
+/** The line is sent once, as its top sheet; the sheets beneath are the same one sunk along its own normal, one per instance
+ *  (`uStack` of them over `uThick`). A ring carries its own stack (`uStack` 0). */
 export const SHEET_V = `#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aU;layout(location=3)in vec2 aS;layout(location=4)in vec4 aE;
-${PROJ}out vec3 vN;out vec2 vU;out vec2 vS;out vec4 vE;void main(){vN=aN;vU=aU;vS=aS;vE=aE;gl_Position=proj(aP);}`;
+uniform float uStack,uThick;
+${PROJ}out vec3 vN;out vec2 vU;out vec2 vS;out vec4 vE;void main(){float z=uStack>.5?float(gl_InstanceID)/(uStack-1.):aE.w;
+vN=aN;vU=aU;vS=aS;vE=vec4(aE.xyz,z);gl_Position=proj(aP+aN*(z-1.)*uThick);}`;
 /** Hardened light: the outline carries the brightness, the face is a thin see-through sheet of the same light. The outline is
  *  worked out per pixel, so it is always razor clean. vU across; vS how formed, distance along; vE 1 = a ring, half width,
  *  edge slope or band, depth in the stack. uWipe: clear what is beneath instead, as hard as four coats. */

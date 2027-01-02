@@ -16,6 +16,7 @@ const COLOURS: Record<string, Ramp> = {
   shard_surge: ['#020c34', '#0b45c8', '#219bff', '#a5e2ff', '#ffffff'], shard_mirror: ['#0a1a20', '#4a7f86', '#b9e6df', '#eefff6', '#ffffff'],
   shard_frothing: ['#2a1200', '#a85a04', '#f8a81c', '#ffe6a0', '#ffffff'], shard_spellbound: ['#04083a', '#1a35c0', '#3f7bff', '#b0d0ff', '#ffffff'],
   shard_hungry: ['#16002c', '#5a12a8', '#a03cf0', '#dcb0ff', '#fbf4ff'],
+  shard_boundless: ['#2c0418', '#b01a66', '#ff5fa8', '#ffc4e0', '#fff8fc'],
   shard_tampered: ['#2a0404', '#b8180c', '#ff4a24', '#ffc08a', '#fff8ee'], shard_giant: ['#031c06', '#0a6a1c', '#2fc944', '#a4ff9c', '#f8fff5'],
   shard_twin: ['#0a2002', '#3a8a0c', '#86e83a', '#dcffa8', '#fdfff4'], shard_resonant: ['#02201f', '#0a7f80', '#22d2cc', '#a8fbf4', '#fafffe'],
 };
@@ -201,7 +202,7 @@ function touch(c: CoreAt, b: number, id: string): void {
     spray(O, b, x, y, red ? 34 : 26, 17, red ? 520 : 430, 520, 1.15);
     if (red) for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU + 0.3, q = seg(b, 0, 460), d = eOut(q); if (q < 1) O.q(K.STAR, x + Math.cos(a) * (50 + 62 * d) * z, y + Math.sin(a) * (58 + 58 * d) * z, 30 * (1 - q), 30 * (1 - q), 0.4, 1, 1 - q, 0.3, k); }
   } else if (id === 'shard_resonant') { for (const k of [0, 1, 2]) ring(k * 95, 34 + 12 * k); // a struck tuning fork
-  } else { ring(0, 44); if (id === 'shard_giant' || id === 'shard_twin') ring(130, 54); }
+  } else { ring(0, 44); if (id === 'shard_giant' || id === 'shard_twin' || id === 'shard_boundless') ring(130, 54); }
 }
 
 /** The Shard's own socket, and the sockets that feed the Core with it, from the Core's middle. */

@@ -30,9 +30,10 @@ import type { TribeArt } from './tribeArt';
 import { TRIBE_ART } from './tribeDraw';
 import { buffLookOf } from './buffLook';
 import { clearCoreGlass, playCoreGlass } from './coreGlass';
+import { clearCoreShells, playCoreShell } from './coreShell';
 import { halo, type Node, pulse, type Row, RY } from './tribeKit';
 import { CardLightMesh, MOST_NUMBERS, noLight, OVER_FUEL, Pen, TRIBE_FUEL } from './tribeMesh';
-import { JOIN_MS, setOf, TRIBE_CARD_W, tribeEndAt, tribeHitAt, type TribeLook } from './tribeTiming';
+import { JOIN_MS, ROSE_SET, setOf, TRIBE_CARD_W, tribeEndAt, tribeHitAt, type TribeLook } from './tribeTiming';
 
 /** Above this playback speed (a Skip) nothing is drawn; the numbers still land on time. */
 const MAX_SPEED = 8;
@@ -46,13 +47,13 @@ export const FULL = 2, MOST = 6;
 /** One end of a buff. `x`, `y`: the centre of `el`'s box where it RESTS (screen px), so a card mid-lunge or mid-slide is still met at
  *  its slot. `el` null: a minion that has left the board (a fallen Echo); the effect leaves from its last place. */
 export interface TribeEnd { uid: string | null; el: Element | null; x: number; y: number }
-export interface TribeAsk { look: TribeLook; from: TribeEnd; to: TribeEnd; enemy?: boolean; speed?: number; shop?: boolean; /** Nobody gives it: nothing is drawn where it starts. */ quiet?: boolean; /** The giver's own gain, beside its gifts (`lightGiver`): `to` is `from`. */ own?: boolean }
+export interface TribeAsk { look: TribeLook; from: TribeEnd; to: TribeEnd; enemy?: boolean; speed?: number; shop?: boolean; /** Nobody gives it: nothing is drawn where it starts. */ quiet?: boolean; /** The giver is the Boundless Core: all of it is pink. */ rose?: boolean; /** The giver's own gain, beside its gifts (`lightGiver`): `to` is `from`. */ own?: boolean }
 
 /** `follow`: where its card is right now (null: it has left the board, and its light stays where it stood). */
-interface Member { node: Node; el: Element | null; follow: CardFollow | null; mesh: CardLightMesh | null; painted: boolean; pictured: boolean; moved: boolean }
+interface Member { node: Node; el: Element | null; follow: CardFollow | null; mesh: CardLightMesh | null; painted: boolean; pictured: boolean; moved: boolean; shelled?: boolean }
 /** An Attack or a Health on a card: where it is from the card's middle, at the card's own size. Light that crosses over cards leaves it out. */
 export interface Num { follow: CardFollow; x: number; y: number; r: number }
-interface Run { look: TribeLook; key: string; from: number; asked: number; end: number; first: number; row: Row; giver: Member; allies: Map<string, Member>; /** The giver raised itself too, and is lit like the rest at its `hit`. */ shares: boolean; gone: boolean; begun: boolean; sound: SfxHandle | null }
+interface Run { look: TribeLook; tint: number | null; key: string; from: number; asked: number; end: number; first: number; row: Row; giver: Member; allies: Map<string, Member>; /** The giver raised itself too, and is lit like the rest at its `hit`. */ shares: boolean; gone: boolean; begun: boolean; sound: SfxHandle | null }
 interface Play { shop: boolean; stage: TribeStage; t: number; scale: number; speed: number; runs: Run[]; rows: Set<Element>; numbers: Num[]; pictures: Map<Element, HTMLCanvasElement | null>; arm: () => void; end: () => void }
 
 /** One row's drawing surface: the light under the cards, the light on them, and what crosses over them. Pooled. */
@@ -135,6 +136,7 @@ function open(scale: number, speed: number, shop: boolean): Play {
       follow(play, r);
       beats(play, r, t);
       pen.set = art.set;
+      pen.tint = r.tint;
       pen.buf = under.buf;
       pen.on(r.row.S);
       if (r.gone) { halo(pen, r.row.S, 1.6, 0.4, 0.6 * Math.exp(-t * 0.008)); pulse(pen, t, r.row.S, 1.5, 300, 0.6); }
@@ -163,7 +165,7 @@ function open(scale: number, speed: number, shop: boolean): Play {
         const b = t - node.hit, p: Pose = self ? { s: art.src.at(t), y: 0 } : b < art.pose.from || b > art.pose.to ? HOME : art.pose.at(b);
         const { off } = node;
         mesh.mesh.rotation = at.now.tilt + (p.lean ?? 0) * node.d;
-        mesh.draw(node.x + off!.dx, node.y + off!.dy + p.y, node.k * off!.s * p.s, self ? art.set : node.set, l, node.i);
+        mesh.draw(node.x + off!.dx, node.y + off!.dy + p.y, node.k * off!.s * p.s, self ? r.tint ?? art.set : node.set, l, node.i);
       }
     }
     under.commit();
@@ -221,6 +223,7 @@ function beats(play: Play, r: Run, t: number): void {
     if (el && TRIBE_ART[r.look].src.to > 0) { const m = moveOf(r.look, true, play.scale, isSliding(el)); r.giver.follow?.own(moveCard(el, m.frames, m.ms, play.speed)); }
   }
   for (const m of r.shares ? [r.giver, ...r.allies.values()] : r.allies.values()) {
+    if (TRIBE_ART[r.look].shell && !m.shelled) { m.shelled = true; if (m.el) playCoreShell(m.el, m.node.hit - t, play.speed); }
     if (m.moved || t < m.node.hit + TRIBE_ART[r.look].pose.from) continue;
     m.moved = true;
     if (!m.el) continue;
@@ -285,7 +288,7 @@ function start(o: TribeAsk, a: Spot, b: Spot, scale: number, speed: number, now:
   if (!(b.w > 0)) return null;
   const play = [...live].find((p) => p.speed === speed && p.shop === (o.shop === true) && Math.abs(p.scale - scale) / p.scale < 0.04) ?? open(scale, speed, o.shop === true);
   if (play.runs.length >= MOST) return null;
-  const k = play.scale, art = TRIBE_ART[o.look];
+  const k = play.scale, art = TRIBE_ART[o.look], tint = o.rose ? ROSE_SET : null;
   const member = (e: TribeEnd, s: Spot, i: number, hit: number, d: number, set: number): Member => {
     const f = CardFollow.of(e.el), w = f?.w ?? s.w;
     return {
@@ -296,7 +299,7 @@ function start(o: TribeAsk, a: Spot, b: Spot, scale: number, speed: number, now:
   const giver = member(o.from, a, 9, 0, 1, art.set);
   if (giver.follow && art.giver) giver.mesh = play.stage.take();
   const run: Run = {
-    look: o.look, key: '', from: play.t, asked: now, end: 0, first: Infinity, giver, allies: new Map(), shares: false, gone: o.from.el === null && o.quiet !== true, begun: false, sound: null,
+    look: o.look, tint, key: '', from: play.t, asked: now, end: 0, first: Infinity, giver, allies: new Map(), shares: false, gone: o.from.el === null && o.quiet !== true && !art.shell, begun: false, sound: null,
     row: { S: giver.node, T: [], ln: o.enemy ? 1 : -1, lite: play.runs.length >= FULL, key: 0 },
   };
   play.runs.push(run);
@@ -314,7 +317,7 @@ function start(o: TribeAsk, a: Spot, b: Spot, scale: number, speed: number, now:
     }
     const uid = t.to.uid ?? `${Math.round(spot.x)}`;
     if (run.allies.has(uid) || !play.runs.includes(run)) return;
-    const m = member(t.to, spot, 0, hit, spot.x >= a.x ? 1 : -1, o.look === 'paragon' ? setOf(TRIBE_ATTR(t.to.el)) : art.side?.(spot.x >= a.x ? 1 : -1) ?? art.set);
+    const m = member(t.to, spot, 0, hit, spot.x >= a.x ? 1 : -1, tint !== null ? tint : o.look === 'paragon' ? setOf(TRIBE_ATTR(t.to.el)) : art.side?.(spot.x >= a.x ? 1 : -1) ?? art.set);
     if (m.follow) m.mesh = play.stage.take();
     cross(t.to.el);
     // the soonest reached are painted first, and every ally keeps its number from left to right
@@ -336,11 +339,14 @@ function boardEnd(uid: string | null | undefined, el: Element | null, at: { x: n
   const drawn = slid !== 0 && getComputedStyle(el!).transform === 'none';
   return { uid: uid ?? null, el, x: at.x - (drawn ? slid : 0), y: at.y };
 }
+/** The Boundless Core, as its card says it (`data-awake`, Card.tsx). */
+const ROSE_CORE = '[data-awake~="boundless"]';
 /** A Shop gain (any Shop phase): the ends are looked up on your board. Null when the ally is not on it. */
 export function askTribeShop(look: TribeLook, source: { x: number; y: number }, target: { x: number; y: number }, uids: { source?: string | null; target?: string | null }): number | null {
   const to = typeof document === 'undefined' ? null : boardUnit(uids.target);
   if (!to) return null;
-  return askTribe({ look, from: boardEnd(uids.source, boardUnit(uids.source), source), to: boardEnd(uids.target, to, target), shop: true });
+  const giver = boardUnit(uids.source), rose = giver !== null && (giver.matches(ROSE_CORE) || giver.querySelector(ROSE_CORE) !== null);
+  return askTribe({ look, from: boardEnd(uids.source, giver, source), to: boardEnd(uids.target, to, target), shop: true, rose });
 }
 /** Start and End of Turn hand each number over themselves: play the giver's effect for this ally and withhold the gain until it is
  *  reached. False when the giver has no tribe effect, or the two are not on your board (the caller plays its own). */
@@ -379,6 +385,7 @@ export function clearTribeBuffs(): void {
   for (const p of [...live]) { for (const r of p.runs) r.sound?.stop(); p.end(); }
   asked.length = 0;
   clearCoreGlass();
+  clearCoreShells();
 }
 
 let warmed = false;

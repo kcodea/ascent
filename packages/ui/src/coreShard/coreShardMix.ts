@@ -12,6 +12,7 @@ const OWN: Record<string, readonly [string, number, number]> = {
   shard_mirror: ['fx/reveal-shimmer', 0.4, 1.35], shard_frothing: ['fx/multicast-shimmer', 0.35, 0.8],
   shard_spellbound: ['fx/multicast-shimmer', 0.4, 1.35], shard_hungry: ['fx/gen-ignite', 0.45, 0.8], shard_tampered: ['fx/reveal-shimmer', 0.4, 0.85],
   shard_twin: ['fx/reveal-shimmer', 0.4, 1.2], shard_resonant: ['fx/reaping-orb', 0.45, 1.1],
+  shard_boundless: ['fx/multicast-shimmer', 0.4, 1],
 };
 export function shardMix(id: string): CutCue[] {
   const own = OWN[id];

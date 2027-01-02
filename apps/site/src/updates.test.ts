@@ -92,7 +92,7 @@ describe('Shards & Stories says what the game says', () => {
       const num = list ? list[1].split(', ').map(Number) : [late![1], late![1], late![1], ...late!.slice(2)].map(Number);
       expect(it.num, it.id).toEqual(num);
     }
-    expect(src).toContain('export const SURGE_PER = 2;');
+    expect(src).toContain('export const SURGE_PER = 4;');
     expect(src).toContain('const late = (n: number, four: number, five: number, six: number): readonly number[] => [n, n, n, four, five, six];');
   });
 

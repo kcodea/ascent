@@ -309,7 +309,9 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // (packages/sim/src/orchestral.test.ts).
 // 366 -> 367 (owner 2026-12-31, R-CORE-SPELLS-01): the Shard Weaver's own Shop spells, whose Shards the grammar does not know
 // (packages/sim/src/coreSpells.test.ts).
-const UNRESOLVED_CAP = 367;
+// 367 -> 368 (owner 2027-01-02, R-CORE-BOUNDLESS-01): the Boundless Shard, which gives the Core a quoted ability like Ember and Battle do
+// (packages/sim/src/nexusCore.test.ts).
+const UNRESOLVED_CAP = 368;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

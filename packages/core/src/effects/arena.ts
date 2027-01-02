@@ -539,11 +539,13 @@ export const ARENA_EFFECTS = {
 
   /** Deathrattle: buff ALL friends +atk/+hp (golden doubles). `friends()` already encodes each phase's own
    *  membership rule (combat: the living — a dead self is naturally absent; shop: the whole board, self
-   *  included), so the body states the sentence once and the adapters keep their legacy semantics exactly. */
+   *  included), so the body states the sentence once and the adapters keep their legacy semantics exactly.
+   *  `reach` (the Boundless Core): minions summoned later in the fight get it too, like R-AURA-03. */
   deathrattleBuffAll(arena: EffectArena, params: Record<string, unknown>): void {
     const g = arena.self.golden ? 2 : 1;
     const a = (typeof params.attack === 'number' ? params.attack : 1) * g;
     const h = (typeof params.health === 'number' ? params.health : 1) * g;
+    if (params.reach === true) { arena.buffAllOfTribe([...arena.friends()], ['any'], a, h); return; }
     for (const f of arena.friends()) arena.buff(f, a, h);
   },
 

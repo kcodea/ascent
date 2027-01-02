@@ -24,7 +24,7 @@ const buy = (s: RunState, id: string): RunState => reduce({ ...s, shop: [{ uid: 
 describe('the Core', () => {
   it('starts on the board as a 0/3, with a Shard in the first Shop', () => {
     const s = createRun(7, 'nexus') as RunState;
-    expect(s.board[0]).toMatchObject({ cardId: 'nexuscore', attack: 0, health: 3, core: { pulse: 2 } });
+    expect(s.board[0]).toMatchObject({ cardId: 'nexuscore', attack: 0, health: 3, core: { pulse: 1 } });
     for (let seed = 1; seed < 40; seed++) expect((createRun(seed, 'nexus') as RunState).shop.filter((o) => o.cardId.startsWith('shard_')), String(seed)).toHaveLength(1);
   });
   it('End of Turn: Attack left, Health right; only Shards raise it, never turns', () => {
@@ -155,19 +155,21 @@ describe('Shards', () => {
     n = buy({ ...n, tier: 6 } as RunState, 'shard_ember');
     expect(at(n, 'core').core).toMatchObject({ shards: { shard_ember: 2 }, given: { shard_ember: 11 } });
     expect(at(n, 'core').grantedEffects!.filter((e) => e.on === 'onDeath').map((e) => e.params!.attack)).toEqual([11]);
-    expect(shardNumber('shard_stone', 7)).toBe(14);
+    expect(shardNumber('shard_stone', 7)).toBe(20);
   });
-  it('Surge: +2/+2 for each Shard bought, itself included', () => {
+  it('Surge: +4/+4 for each Shard bought, itself included', () => {
     let n = { ...run([], core(), []), tier: 4 } as RunState;
     for (const id of ['shard_ember', 'shard_battle', 'shard_surge']) n = buy(n, id);
-    expect(stats(n, 'core')).toEqual([6, 12]);
+    expect(stats(n, 'core')).toEqual([12, 18]);
   });
   it('Pulse, Battle and the eight Awakenings\' own', () => {
     const go = (id: string, tier = 4): RunState => { const s = { ...run([bag('a')], core(), [bag('b')]), tier } as RunState; const prev = stampVaultkeeper(s); try { addShard(s, id); } finally { restoreVaultkeeper(prev); } return s; };
-    expect(at(go('shard_pulse'), 'core').core!.pulse).toBe(5);
+    expect(at(go('shard_pulse'), 'core').core!.pulse).toBe(6);
     expect(at(go('shard_battle'), 'core').keywords).toContain('RL');
     expect([stats(go('shard_mirror'), 'a'), stats(go('shard_mirror'), 'b')]).toEqual([[5, 5], [5, 5]]);
-    expect(stats(go('shard_giant'), 'core')).toEqual([15, 21]);
+    expect(stats(go('shard_giant'), 'core')).toEqual([20, 26]);
+    for (const t of [4, 5, 6]) expect(shardNumber('shard_giant', t), `Giant costs two Stones, Tier ${t}`).toBe(2 * shardNumber('shard_stone', t));
+    expect([1, 2, 3, 4, 5, 6].map((t) => shardNumber('shard_pulse', t))).toEqual([1, 2, 3, 5, 7, 9]);
     expect(ALE_IDS).toContain(go('shard_frothing').hand[0]!.cardId);
     expect(CARD_INDEX[go('shard_spellbound').hand[0]!.cardId]!.spell).toBe(true);
     const shopped = go('shard_hungry'), rubied = go('shard_tampered');
@@ -207,14 +209,40 @@ describe('Shards', () => {
 
 describe('Awakenings', () => {
   const woke = (id: string, left: BoardCard[], right: BoardCard[], over: Partial<RunState> = {}, pulse = 3): RunState => run(left, core({ pulse, awake: [id] }), right, over);
-  it('the 6th Shard offers 3 of the 8, once', () => {
+  it('the 6th Shard offers 3 of the 9, once', () => {
     const five = run([], core({ shards: { shard_pulse: 5 } }), []);
     const n = buy(five, 'shard_stone');
     expect(n.questOffer).toHaveLength(3);
     const p = reduce(n, { type: 'buyQuest', index: 0 });
     expect(at(p, 'core').core!.awake).toEqual([n.questOffer![0]!.slice(5)]);
     expect(buy(p, 'shard_stone').questOffer).toBeUndefined();
-    expect(CORE_AWAKENINGS).toHaveLength(8);
+    expect(CORE_AWAKENINGS).toHaveLength(9);
+  });
+  it('Boundless Shard: both an Echo and a Rally, +2/+2 until Tier 4, then +3, +4 and +5 (R-CORE-BOUNDLESS-01)', () => {
+    expect([1, 2, 3, 4, 5, 6].map((t) => shardNumber('shard_boundless', t))).toEqual([2, 2, 2, 3, 4, 5]);
+    let s = woke('boundless', [bag('a')], []);
+    for (const id of ['shard_ember', 'shard_boundless']) s = buy({ ...s, tier: 5 } as RunState, id);
+    const c = at(s, 'core'), by = (on: string): unknown => c.grantedEffects!.find((e) => e.on === on)?.params;
+    expect(by('onDeath')).toMatchObject({ attack: 12, health: 12, reach: true });
+    expect(by('onAttack')).toMatchObject({ attack: 4, health: 4, reach: true });
+    expect(c.keywords).toContain('RL');
+  });
+  it('Boundless: a minion summoned later gets the Echo and every Rally so far; without the Awakening it gets nothing (R-CORE-BOUNDLESS-01)', () => {
+    const late = (awake: string[], health: number): { rallies: number; echoes: number; got: number[] } => {
+      const s = run([], core({ awake, shards: { shard_boundless: 1 }, given: { shard_boundless: 4 } }, { attack: 2, health, keywords: ['T'] }), [body('p', 'pack', { attack: 1, health: health * 5 }), bag('z', { health: 2000 })]);
+      const { events } = fight(s, foes(1, 15, 5000)).s.lastCombat!;
+      const died = events.findIndex((e) => e.type === 'death' && e.target === 'm0'), first = events.findIndex((e) => e.type === 'summon' && e.side === 'player');
+      expect(first).toBeGreaterThan(died);
+      const pups = events.flatMap((e) => (e.type === 'summon' && e.side === 'player' ? [e.minion.uid] : []));
+      const mine = (e: (typeof events)[number]): boolean => e.type === 'buff' && e.source === 'm0' && e.attack === 4 && e.health === 4;
+      const wall = events.filter((e, i) => i <= first && mine(e) && (e as { target: string }).target === 'm2').length;
+      return { rallies: wall - 1, echoes: 1, got: pups.map((u) => events.filter((e) => mine(e) && (e as { target: string }).target === u).length) };
+    };
+    const one = late(['boundless'], 9), more = late(['boundless'], 60), none = late([], 9);
+    expect(one.got).toEqual([one.rallies + one.echoes, one.rallies + one.echoes]);
+    expect(more.rallies, 'Rallies add up').toBeGreaterThan(one.rallies);
+    expect(more.got).toEqual([more.rallies + 1, more.rallies + 1]);
+    expect(none.got).toEqual([0, 0]);
   });
   it('Tampered: left buffs your minions, right gets a Ruby', () => {
     const s = woke('tampered', [bag('a')], [body('b', 'pup')], { hand: [bag('h')] }); // two of a kind: three would combine

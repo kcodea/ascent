@@ -24,6 +24,9 @@ describe('what the Core says', () => {
   it('a socket says what all the Shards of its kind give, and an empty one how far off the Awakening is', () => {
     const c = core({ shards: { shard_ember: 2, shard_stone: 1 }, given: { shard_ember: 12, shard_stone: 3 } });
     expect(socketTip('shard_ember', c)).toEqual({ title: '2 Ember Shards', text: '**Echo:** give your minions **+12/+12**.' });
+    const far = core({ shards: { shard_ember: 1, shard_boundless: 2 }, given: { shard_ember: 8, shard_boundless: 7 }, awake: ['boundless'] });
+    expect(socketTip('shard_ember', far)!.text).toBe('**Echo:** give friendly and summoned minions **+8/+8**.');
+    expect(socketTip('shard_boundless', far)!.text).toBe('**Echo and Rally:** give friendly and summoned minions **+7/+7**.');
     expect(socketTip('shard_stone', c)!.title).toBe('Stone Shard');
     expect(socketTip('', c)!.text).toBe('**3** more Shards and the Core awakens.');
     for (const d of CORE_SHARDS) {
@@ -50,7 +53,7 @@ describe('what the Core says', () => {
 it('a Shard prints the number your Shop Tier gives it, and Surge the Shards bought', () => {
   const at = (id: string, tier: number, shardsBought = 0): string => liveCardText(id, { shardsBought, tier, golden: false } as never).text;
   expect(at('shard_ember', 1)).toContain('**+1/+1**'); expect(at('shard_ember', 6)).toContain('**+10/+10**');
-  expect(at('shard_surge', 4, 7)).toContain('**+16/+16**');
+  expect(at('shard_surge', 4, 7)).toContain('**+32/+32**');
   for (const x of CORE_SHARDS) for (const t of [1, 3, 6, 7]) expect(at(x.id, t)).not.toMatch(/\{|undefined/);
 });
 

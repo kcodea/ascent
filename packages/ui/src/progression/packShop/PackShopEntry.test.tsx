@@ -30,6 +30,7 @@ vi.mock('../progressionRemote', async (orig) => ({
 }));
 
 import PackShopEntry, { ServerPackShop } from './PackShopEntry';
+import { resetPackShopWarmForTests } from './warmPackShop';
 import { shopTabTarget } from './shopTabTarget';
 import { resetProgressionForTests, useProgression } from '../progressionStore';
 import { openPackShopDoor, usePhShell } from '../../partyHome/shell/shellStore';
@@ -49,7 +50,8 @@ const asGuest = (anonymous: boolean): void => {
   useGame.setState((s) => ({ account: { ...s.account, userId: 'u-1', email: anonymous ? null : 'k@example.com', anonymous } }));
 };
 beforeEach(() => {
-  resetProgressionForTests();
+  resetProgressionForTests(); resetPackShopWarmForTests();
+  usePhShell.setState({ packShopDoor: 0 });
   shopProps = null; buyPackRemote.mockReset(); fetchPackShop.mockReset(); openPackRemote.mockReset(); claimPackRewardRemote.mockReset();
   useProgression.setState({ capability: 'on', cratesCapability: 'on', aetherCapability: 'on', packsCapability: 'on' });
   asGuest(false);
@@ -113,6 +115,127 @@ describe('behind the door', () => {
     expect(fetchPackShop).not.toHaveBeenCalled();
     expect(shopProps).not.toBeNull();
     expect(shopProps!.offers).not.toEqual(shopJson.offers);
+  });
+});
+
+describe('the trip waits for the shop (R-PROG-PACK-47)', () => {
+  const vista = (): string => document.querySelector('.shoptrip')?.className ?? 'gone';
+  // in small steps: a state change's own timers start when its `act` ends
+  const after = async (ms: number): Promise<void> => { for (let t = 0; t < ms; t += 50) await act(async () => { await vi.advanceTimersByTimeAsync(Math.min(50, ms - t)); }); };
+  const press = (): void => { ui = mount(<PackShopEntry />); act(() => { openPackShopDoor(); }); };
+  let answer: (v: unknown) => void = () => {};
+  const lateAnswer = (): void => { fetchPackShop.mockImplementation(() => new Promise((r) => { answer = r; })); };
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); });
+  // a read left out is shared by the next one: every test answers its own
+  afterEach(async () => { ui?.unmount(); ui = null; await act(async () => { answer({ status: 'error', reason: 'test over' }); }); vi.useRealTimers(); });
+
+  it('a shop ready in time is dived into at the end of the usual hold, with no wait and no motes', async () => {
+    fetchPackShop.mockResolvedValue({ status: 'ok', shop: shopJson });
+    press();
+    await after(1000);
+    act(() => { shopProps!.onReady!(); });
+    await after(700); // 1700 of 1745
+    expect(vista()).toContain('held');
+    expect(vista()).not.toContain('waiting');
+    await after(100);
+    expect(vista()).toContain('dive');
+    await after(1700);
+    expect(vista()).toBe('gone');
+    expect(document.querySelector('[data-testid="fake-shop"]')).not.toBeNull();
+  });
+
+  it('with the packs not here, and then with the shop not drawn, it holds outside; it dives once the shop says it is ready', async () => {
+    lateAnswer();
+    press();
+    await after(4000);
+    expect(vista()).toContain('held waiting');
+    expect(shopProps).toBeNull();
+    await act(async () => { answer({ status: 'ok', shop: shopJson }); });
+    await after(700);
+    expect(shopProps).not.toBeNull();
+    expect(vista()).toContain('held waiting'); // the packs are known, the pictures are not in
+    act(() => { shopProps!.onReady!(); });
+    await after(600);
+    expect(vista()).toContain('dive');
+  });
+
+  it('a long wait says so, and Back returns to the menu with the door shut', async () => {
+    lateAnswer();
+    press();
+    await after(4900);
+    expect(document.querySelector('.shoptrip-slow')).toBeNull();
+    await after(200);
+    const back = document.querySelector<HTMLButtonElement>('.shoptrip-slow button')!;
+    expect(back.textContent).toBe('Back');
+    expect(back.closest('[aria-hidden="true"]')).toBeNull();
+    act(() => { back.click(); });
+    await after(300);
+    expect(vista()).toBe('gone');
+    expect(usePhShell.getState().packShopDoor).toBe(0);
+    await act(async () => { answer({ status: 'ok', shop: shopJson }); });
+    await after(3000);
+    expect(shopProps).toBeNull();
+  });
+
+  it('Esc outside the shop turns back, and no one else hears it', async () => {
+    lateAnswer();
+    press();
+    await after(2500);
+    const other = vi.fn();
+    window.addEventListener('keydown', other);
+    act(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
+    window.removeEventListener('keydown', other);
+    await after(300);
+    expect(other).not.toHaveBeenCalled();
+    expect(vista()).toBe('gone');
+    expect(usePhShell.getState().packShopDoor).toBe(0);
+  });
+
+  it('a read that fails turns back onto the message; Try again plays the trip again', async () => {
+    fetchPackShop.mockResolvedValue({ status: 'error', reason: 'timeout' });
+    press();
+    await after(3000);
+    expect(vista()).toBe('gone');
+    expect(document.querySelector('.pks-failed')).not.toBeNull();
+    fetchPackShop.mockResolvedValue({ status: 'ok', shop: shopJson });
+    act(() => { [...document.querySelectorAll<HTMLButtonElement>('.pks-failed button')].find((b) => b.textContent === 'Try again')!.click(); });
+    await after(1000);
+    expect(vista()).toContain('held');
+    act(() => { shopProps!.onReady!(); });
+    await after(2600);
+    expect(vista()).toBe('gone');
+    expect(document.querySelector('[data-testid="fake-shop"]')).not.toBeNull();
+  });
+
+  it('a kept answer opens the shop while the new one is read, unless its window is over', async () => {
+    const kept = (nextRefreshAt: number): void => useProgression.setState({ packShop: { userId: 'u-1', status: 'ready', shop: { ...shopJson, nextRefreshAt } as never } });
+    lateAnswer();
+    kept(Date.now() + 3_600_000);
+    press();
+    await after(1000);
+    act(() => { shopProps!.onReady!(); });
+    await after(800);
+    expect(vista()).toContain('dive');
+    ui!.unmount(); ui = null; usePhShell.setState({ packShopDoor: 0 }); shopProps = null;
+    await act(async () => { answer({ status: 'ok', shop: shopJson }); });
+    kept(Date.now() - 1000);
+    press();
+    await after(1000);
+    act(() => { shopProps!.onReady!(); });
+    await after(2000);
+    expect(vista()).toContain('held waiting');
+    await act(async () => { answer({ status: 'ok', shop: shopJson }); });
+    await after(700);
+    expect(vista()).toContain('dive');
+  });
+
+  it('the packs are asked for on the menu, before Shop is pressed, once', async () => {
+    fetchPackShop.mockResolvedValue({ status: 'ok', shop: shopJson });
+    ui = mount(<PackShopEntry />);
+    await after(6000);
+    expect(fetchPackShop).toHaveBeenCalledTimes(1);
+    expect(useProgression.getState().packShop?.status).toBe('ready');
+    expect(vista()).toBe('gone');
   });
 });
 

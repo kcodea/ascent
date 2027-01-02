@@ -24662,6 +24662,30 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciTestGroups.test.ts', 'packages/ui/src/testQuietStore.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
   {
+    id: 'R-PROG-PACK-47',
+    title: 'The trip into the Pack Shop lands only in a shop that is ready',
+    statement:
+      'Pressing Shop on the menu plays the trip to the cottage, and the trip goes through the door only once the shop behind it is whole: '
+      + 'the packs on offer are known and still good, the room is drawn, and its pictures are in. The player never lands on the '
+      + 'menu, an empty screen or a half-drawn shop. A shop that is ready in time is entered at the end of the usual hold. Otherwise the trip waits outside '
+      + 'with gentle movement, after five seconds it says so and offers Back, and Esc turns back too. If the shop cannot be reached the trip turns back onto the message. '
+      + 'One stalled picture never keeps the player outside for good. The packs and the pictures are loaded early, while the player is on the menu.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01', quote: 'there are moments where the animation occurs, but the shop does not load in time. Is there a way we can make sure that the animation doesn\x27t start until everything is loaded so that that is seamless?' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2027-01-01 (which shop)', quote: 'I mean the shop where you spend your ether on card packs.' },
+      { kind: 'owner-chat', ref: 'Mike, same thread 2027-01-01 (choosing between waiting, waiting and loading early, and leaving it)', quote: 'Wait, and load early' },
+      { kind: 'code', ref: 'packages/ui/src/progression/packShop/PackShopEntry.tsx (ShopDoorTrip, ServerPackShop, PackShopEntry), PackShop.tsx (onReady), shopScene.ts (readyStep), warmPackShop.ts' },
+    ],
+    example: 'With a server answer 4 seconds late, the trip used to dive back onto the menu, then a blank screen, then the shop. Now it waits at the cottage and dives into the finished shop.',
+    currentBehaviour:
+      'Conforms from 2027-01-02. The tests pin when the trip waits, dives and turns back, what counts as ready on the page, and that the packs are asked for before Shop is pressed. '
+      + 'The scene counting its own pictures was checked by eye on filmed frames (no renderer in the tests). A picture still out 8 seconds after the shop opens is no longer waited for. '
+      + 'The trip\x27s own land is loaded early but never waited for.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShopEntry.test.tsx', 'packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
     id: 'R-PERF-FX-MIST-01',
     title: 'Mist is drawn small and laid over the board once',
     statement:

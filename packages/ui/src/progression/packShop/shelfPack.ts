@@ -76,10 +76,10 @@ export function liftPoseInto(out: PackPose, p: PackPose, lift: number): PackPose
 const images = new Map<string, HTMLImageElement>();
 const ready = (img: HTMLImageElement): boolean => img.complete && img.naturalWidth > 0;
 
-function withImage(src: string, onLoad: (img: HTMLImageElement) => void): void {
+function withImage(src: string, onLoad: (img: HTMLImageElement) => void, onFail: () => void): void {
   let img = images.get(src);
   if (!img) {
-    if (typeof Image === 'undefined') return;
+    if (typeof Image === 'undefined') { onFail(); return; }
     img = new Image();
     img.src = src;
     images.set(src, img);
@@ -87,6 +87,8 @@ function withImage(src: string, onLoad: (img: HTMLImageElement) => void): void {
   if (ready(img)) { onLoad(img); return; }
   const el = img;
   el.addEventListener('load', () => { onLoad(el); }, { once: true });
+  // a picture that will not come: the next look that wants it asks again
+  el.addEventListener('error', () => { if (images.get(src) === el) images.delete(src); onFail(); }, { once: true });
 }
 
 /**
@@ -189,6 +191,9 @@ export class ShelfPack {
   /** The pack's painted texture (shared with the rest of its stack, `StackRest`). */
   get texture(): Texture { return this.tex; }
 
+  /** The wrapper's picture is painted, or is not coming (false only while it loads). */
+  artSettled = true;
+
   /** Show `look`: its art when it has some (the placeholder until the image loads), else the placeholder. */
   setLook(look: PackLook): void {
     if (this.destroyed) return;
@@ -199,10 +204,13 @@ export class ShelfPack {
     if (this.gloss) bindRelief(this.gloss, look, () => token === this.loadToken && !this.destroyed);
     const src = packArtFor(look);
     const cached = src ? images.get(src) : undefined;
+    this.artSettled = true;
     if (cached && ready(cached)) { this.paintArt(cached); return; }
     this.paintPlaceholder(look);
     if (!src) return;
-    withImage(src, (img) => { if (token === this.loadToken && !this.destroyed) this.paintArt(img); });
+    this.artSettled = false;
+    withImage(src, (img) => { if (token === this.loadToken && !this.destroyed) { this.paintArt(img); this.artSettled = true; } },
+      () => { if (token === this.loadToken) this.artSettled = true; });
   }
 
   /**

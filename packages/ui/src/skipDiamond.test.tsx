@@ -70,3 +70,33 @@ describe('R-SKIP-DIAMOND-01: the diamond is the Skip button during the replay', 
     expect(css).toMatch(/\.etbwrap\.skip \.etb-skipglow \{ opacity: 1; \}/);
   });
 });
+
+describe('R-GEM-STATES-01: yellow fast forwards, grey does nothing, blue goes back to the Shop', () => {
+  const show = (p: Partial<Parameters<typeof EndTurnButton>[0]>): string[] => {
+    ui?.unmount();
+    ui = mount(<EndTurnButton onEndTurn={vi.fn()} onEndCombat={vi.fn()} onSkip={vi.fn()} pressed disabled={false} urgent={false} {...p} />);
+    return ['skip', 'locked', 'live'].filter((c) => btn().classList.contains(c));
+  };
+  it('shows exactly one look at each point of a fight', () => {
+    expect(show({ skipReady: true })).toEqual(['skip']);
+    expect(btn().querySelector('.etb-livefx')).toBeNull();
+    expect(show({ disabled: true }), 'Skip pressed, or the hero strike playing').toEqual(['locked']);
+    expect(btn().querySelector('.etb-livefx')).toBeNull();
+    expect(show({ combatReady: true })).toEqual(['live']);
+    expect(btn().querySelectorAll('.etb-wisp')).toHaveLength(2);
+    expect(btn().querySelectorAll('.etb-aura .ta-mote').length).toBeGreaterThan(0);
+    expect(show({ combatReady: true, disabled: true }), 'Versus: End Combat already pressed').toEqual(['locked']);
+  });
+  it('the Shop gem wears none of them, and a Versus Ready gem stays green', () => {
+    expect(show({ pressed: false })).toEqual([]);
+    expect(show({ pressed: false, disabled: true }), 'an offer is open over the Shop').toEqual([]);
+    expect(show({ readyOn: true, disabled: true })).toEqual([]);
+  });
+  it('locked is grey and still; live stops moving for reduced motion', () => {
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8');
+    expect(css).toMatch(/\.etbwrap:is\(\.locked, \.live\) \.etb-gem \{ filter: grayscale\(1\)/);
+    expect(css).toMatch(/\.etbwrap\.locked \.etb-sheen \{ opacity: 0; \}/);
+    expect(css).toMatch(/\.etbwrap\.live \.etb-liveglow \{ opacity: 1; \}/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.etbwrap \.etb-wisp \{ animation: none; \}/);
+  });
+});

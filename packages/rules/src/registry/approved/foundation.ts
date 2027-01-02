@@ -9306,7 +9306,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-SKIP-DIAMOND-01',
     title: 'Skip lives on the End Turn diamond, which glows yellow while the fight can be skipped',
     statement:
-      'During a combat replay the End Turn diamond is the Skip button; there is no separate Skip pill. From the moment the fight starts until Skip is pressed or the replay ends, the diamond fades into a bright yellow glow, its hover label reads "Skip Combat", and a click bursts the skip-sparks effect off the gem (on the real clock, not raced by the Skip it starts) and runs Skip (R-SKIP-TURBO-01). Pressing Skip fades the glow back to the spent gem; once the replay is done the diamond is End Combat exactly as before. End Combat belongs to THIS fight\x27s finished replay only: the diamond never offers it (not even for one frame) while the fight on screen has not played out, including the first frame of a new fight, so the diamond goes Skip then End Combat and never End Combat, Skip, End Combat. The glow is an opacity fade over a static tint and halo, never a looping paint animation.',
+      'During a combat replay the End Turn diamond is the Skip button; there is no separate Skip pill. From the moment the fight starts until Skip is pressed or the replay ends, the diamond fades into a bright yellow glow, its hover label reads "Skip Combat", and a click bursts the skip-sparks effect off the gem (on the real clock, not raced by the Skip it starts) and runs Skip (R-SKIP-TURBO-01). Pressing Skip fades the glow to the grey locked gem (R-GEM-STATES-01); once the fight is over the diamond is End Combat. End Combat belongs to THIS fight\x27s finished replay only: the diamond never offers it (not even for one frame) while the fight on screen has not played out, including the first frame of a new fight, so the diamond goes Skip then End Combat and never End Combat, Skip, End Combat. The glow is an opacity fade over a static tint and halo, never a looping paint animation.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -13172,8 +13172,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Mike, 2026-10-30 (End Combat gem)', quote: 'there are certain sounds and whatnot that still occur once the end combat / return to shop gem is hit. for example, when a hero\'s attack animation starts, you can hear it in the background while the return to shop animation happens. how can we ensure that absolutely everything stops the moment that gem is clicked?' },
       { kind: 'code', ref: 'packages/ui/src/combatHardStop.ts (hardStopCombat, releaseCombatHold); combatHold.ts; sfx.ts (epoch gains, hardStopSfx, heldBack); fx/fxBudget.ts retireTransientPlays; fx/playDef.ts hold; Recruit.tsx stopFightNow / endCombat; EndTurnButton.tsx playRelight' },
     ],
-    currentBehaviour: 'Since 2026-10-30. Before, a WIN\'s gem was ready while the winner\'s hero strike was still playing, and the strike, its sounds and any late combat timer kept going until the return transition fully covered the screen.',
-    example: 'You win round 5 and press the gem as your hero winds up its Inferno attack: the fireball\'s roar stops at the click, the return transition plays with only its own sound, and the opponent still takes the damage.',
+    currentBehaviour: 'Since 2026-10-30. Before, a WIN\'s gem was ready while the winner\'s hero strike was still playing, and the strike, its sounds and any late combat timer kept going until the return transition fully covered the screen. Since 2027-01-02 the gem itself waits for the strike (R-STRIKE-NOSKIP-01), so only an exit the player did not press can still cut one.',
+    example: 'A Versus table opens the next shop while your hero winds up its Inferno attack: the fireball\'s roar stops at once, the return transition plays with only its own sound, and the opponent still takes the damage.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatHardStop.test.ts'], lastVerifiedAt: '2026-10-30' },
   },
   {
@@ -19850,7 +19850,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'In combat the fight\x27s Summary opens from the gem painted on the combat board\x27s top rail; there is no separate '
       + 'Summary pill. While the fight plays the gem is plain board art: no glow, no label, and a press does nothing. Once '
-      + 'the replay is over it fades into the same bright yellow glow as the Skip diamond, a standing "Summary" label in the '
+      + 'the replay is over and the winner\x27s hero strike has played out (R-STRIKE-NOSKIP-01) it fades into the same bright yellow glow as the Skip diamond, a standing "Summary" label in the '
       + 'End Combat label\x27s look appears with it, and a press opens the Summary. The glow is an opacity fade over a static '
       + 'tint and halo, never a looping paint animation, and the button stays on the painted gem at any window size.',
     domain: 'foundation',
@@ -19865,6 +19865,45 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'summaryGem.test.tsx pins the inert/ready states, the click, the shared Skip glow filter and the pill\x27s removal; the '
       + 'on-screen fit over the painting is computed from the board art size and was not measured in a browser.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/summaryGem.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-STRIKE-NOSKIP-01',
+    title: 'The blow between the two players at the end of a fight can never be skipped, whoever wins',
+    statement:
+      'When a fight has a winner, the winner\x27s hero strikes the loser, and that animation always plays from start to end: '
+      + 'the player can skip or speed up the minions\x27 fight, never this. Until it has finished, End Combat and the fight Summary (which would '
+      + 'cover it) are not offered, and the moment they become available is the same on a win and on a loss, with or without Skip Combat. '
+      + 'With no blow to show (a draw, or a fight reopened after its damage had already landed) they are offered as soon as the fight has played.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: 'depending on if you win or lose, you can skip combat at different points in time. We want to make it so no matter what happens, you cannot skip the player dealing damage to the other player animation.' },
+      { kind: 'code', ref: 'packages/ui/src/endCombatGate.ts endCombatReady; packages/ui/src/Recruit.tsx ShopControls (EndTurnButton combatReady, SummaryGem ready)' },
+    ],
+    currentBehaviour:
+      'PARTIAL since 2027-01-02. Before, a loss waited for the strike and a win did not, so a win could be left before your hero had swung, and the Summary '
+      + 'opened over the strike on both. One exit still cuts a strike: in Versus, when the table\x27s clock opens the next shop while the '
+      + 'strike is playing, everyone leaves together (owner 2026-10-14). That is the server\x27s clock, not a press, and has not been ruled on here.',
+    example: 'You win round 5 and press Skip Combat: the minions race to the end, your hero swings and the damage lands on your opponent, and only then does the diamond offer End Combat.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/endCombatGate.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-GEM-STATES-01',
+    title: 'The combat diamond shows what a press does: yellow fast forwards, grey does nothing, vivid blue goes back to the Shop',
+    statement:
+      'The End Turn diamond always shows whether it can be pressed. It glows yellow while the fight can be fast forwarded. Whenever it is spent and a press would do '
+      + 'nothing (Skip has been pressed, the hero strike is playing, the turn is ending, or a Versus player has already pressed it) it is grey and still. The moment '
+      + 'End Combat opens it turns vivid blue, with a blue glow, wisps of light turning round it and motes rising. The three looks never mix. '
+      + 'Every loop moves only opacity or transform and runs only while the gem is blue; with reduced motion the blue glow stays and nothing moves.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: "can we have it glow like the vivid blue when it's returned to shop, and maybe we add some like swirls of energy and motion? ... let's have it glow yellow when it's fast forwardable. But when clicking it, let's have the gem almost gray out, so we know it's not interactable until the return to shop moment happens." },
+      { kind: 'code', ref: 'packages/ui/src/EndTurnButton.tsx (live, locked); packages/ui/src/SummaryGem.tsx GemAura; packages/ui/src/styles.css .etbwrap.locked / .live, .etb-wisp' },
+    ],
+    currentBehaviour: 'Since 2027-01-02. Before, the gem was the same cracked blue while locked and when End Combat was ready. Grey on the End Turn press itself is our reading of the same ask. The frame cost on a real graphics card has not been measured.',
+    example: 'The fight starts and the gem is yellow. You press it: it greys while the fight races and your hero swings. The hit ends and the gem turns bright blue with light circling it: press it to go back to the Shop.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/skipDiamond.test.tsx', 'packages/ui/src/loopStaticPaint.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-CURSOR-URL-01',

@@ -4,7 +4,7 @@
  * once the end combat / return to shop gem is hit ... how can we ensure that absolutely everything stops the moment
  * that gem is clicked?").
  *
- * The repro: a WIN's gem is ready the moment the replay ends, while the winner's hero strike is still playing, and the
+ * The repro (until R-STRIKE-NOSKIP-01, 2027-01-02, made the gem wait for the strike): a WIN's gem was ready the moment the replay ends, while the winner's hero strike is still playing, and the
  * strike was only cancelled once the return wipe had fully covered the screen, so its sounds played on behind the
  * wipe. These tests pin the central stop the gem now calls:
  * - every voice already playing or scheduled on the audio clock is faded out at the click (the epoch cut);

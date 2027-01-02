@@ -805,7 +805,7 @@ export const KEYWORDS_RULES: GameRule[] = [
       { kind: "code", ref: "packages/ui/src/questFx/questFxConfig.ts questEvolveSource (every card behind a form); packages/ui/src/Unit.tsx (the held face); packages/sim/src/reducer.ts settleCombat (`shown`: no Shop stamp for a fight's evolve)" },
     ],
     currentBehaviour: "Conforms from 2026-12-31. Before, only one card per evolved form was known, so Season 1's Silverback, Sparky and Smolder showed their new art at the start of the animation; and a fight left before its result was settled made the next Shop put the old card back.",
-    example: "Season 1's Silverback fills its count in a fight: it shakes and lifts as Silverback, and turns over as Kong. You press End Combat during the hero strike: the Shop opens with Kong on your board.",
+    example: "Season 1's Silverback fills its count in a fight: it shakes and lifts as Silverback, and turns over as Kong. The next Shop opens before the hero strike has landed (Versus): it opens with Kong on your board.",
     contentIds: ["s6_b2_silverback", "s6_dm_sparky", "s6_d2_flashover"],
     enforcement: { kind: "scenario", refs: ["packages/ui/src/questFx/evolveKeywords.test.tsx", "packages/sim/src/minionQuest.test.ts"], lastVerifiedAt: "2026-12-31" },
   },

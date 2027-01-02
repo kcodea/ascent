@@ -2058,7 +2058,7 @@ export const ORDERING_RULES: GameRule[] = [
     title: 'Every card that appears or goes plays one effect, in the look the owner built for that moment, and a card that forms always ends visible',
     statement:
       'A card that appears from nowhere forms, and a card that is used up burns away, with one effect: a soft lit edge runs over the card itself and uncovers it or takes it, with a glow that builds with it, '
-      + 'motes, sparks, dust and a little smoke. Each moment has its own build of it: a card arriving in a hand, a Triple Reward, the plate a minion leaves as it drops, a spell with no target, a spell cast on a target (its card, in the hand), '
+      + 'motes, sparks, dust and a little smoke. Each moment has its own build of it: a card arriving in a hand, a Triple Reward, the plate a minion leaves as it drops, a spell with no target (one aimed at a target goes into its arrow, R-FX-ARROW-DISSOLVE-01), '
       + 'an unused Whisper, what Start of Turn gives, and a Duos pass (out and in). A card in hand is all there 295 ms after it arrives. It is gold for a Gilded card and a Triple Reward, violet for a Whisper, blue otherwise. '
       + 'It never lights a shape before the card is there, never leaves a hard edge where it ends, and stays off the minion that drops out of its plate. Whatever waits for an arrival waits for this length. '
       + 'However it ends (it finishes, the card is touched, sold, played or picked up, the screen closes, the tab is hidden, frames stop), a card that forms is left visible and a card that burns is gone; with reduced motion a card simply appears or goes. '
@@ -2074,9 +2074,9 @@ export const ORDERING_RULES: GameRule[] = [
     ],
     currentBehaviour:
       'From 2026-12-30 (PR 3449). PARTIAL. The tests pin the builds, which way each runs, that every end leaves the card visible or the copy gone, which moment plays which build, and that a card picked up or a minion grabbed leaves its light to finish (from 2026-12-31); the picture was checked on film. '
-      + 'Before, four effects did this: the coalesce (hand arrivals), the drift coalesce (a drop), the plate dissolve (Whispers, passes) and a light on a spell; a spell cast on a target had no ending for its card. '
-      + 'Buying, selling, Refresh, summons, deaths, Rise and Rebirth keep their own. Rubies play none. A place nobody has a copy of (a drop with no fall, someone leaving a Versus seat) shows the light alone, and a browser that cannot mask past a card\'s own box fades the card instead.',
-    example: 'Discover a minion: it is uncovered from its middle outward and readable 295 ms later. Cast a spell on a minion: its card burns from the edges inward in its place in your hand.',
+      + 'Before, four effects did this: the coalesce (hand arrivals), the drift coalesce (a drop), the plate dissolve (Whispers, passes) and a light on a spell. Until 2027-01-02 a spell cast on a target burned in its place in the hand, after the cast. '
+      + 'Buying, selling, Refresh, summons, deaths, Rise and Rebirth keep their own. A place nobody has a copy of (a drop with no fall, someone leaving a Versus seat) shows the light alone, and a browser that cannot mask past a card\'s own box fades the card instead.',
+    example: 'Discover a minion: it is uncovered from its middle outward and readable 295 ms later. An unused Whisper burns from the edges inward in its place in your hand.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardForm/cardForm.test.ts'], lastVerifiedAt: '2026-12-31' },
   },
   {
@@ -2582,5 +2582,25 @@ export const ORDERING_RULES: GameRule[] = [
       + 'watcher rings), and at End of Turn the Dwarf effect ran to him from the minion that had raised the other Dwarf. Not drawn on a Skip. With reduced motion he does '
       + 'not swell. Kneel, who works the same way, keeps the stock effect: the owner asked for Tankerchief only.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/tankerForge/forge.test.ts', 'packages/ui/src/choreographer/consequencePresenters.test.ts', 'packages/ui/src/choreo/channels/watcherPulse.test.ts', 'packages/ui/src/choreo/score.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-FX-ARROW-DISSOLVE-01',
+    title: 'A card you aim dissolves into the point its arrow grows from, and comes back out of it when you change your mind',
+    statement:
+      'The moment an aimed spell, Whisper or Ruby crosses its cast line, its card burns from every outside edge inward and its smoke winds into the exact point the arrow starts from, in the arrow\'s own colour: blue, or red for a Ruby. '
+      + 'It takes 120 ms. The arrow starts at once and grows out to the pointer in 40 ms. A cast made before that is over changes nothing: the card still burns to its end, and the motes and ripple left at the point always finish. '
+      + 'A card that was not cast (taken back below the line, let go over nothing, called off) runs backwards out of the point onto the real card, which is always left visible. It plays once per aim, and nothing burns in the hand afterwards.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-02, asking for it', quote: 'there\'s no animation that dissolves the card into the pointer. Can we utilize the various effects that we just put into the game [...] having the card dissolve outside in, so everything coalesces into the origin point of the arrow.' },
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-02, with the full list of settings for "Smoke drawn in" from the page "Spell into arrow"', quote: 'these are perfect' },
+      { kind: 'code', ref: 'packages/ui/src/cardForm/arrowDraw.ts (the numbers and the light), arrowMask.ts (the burn), arrowFx.ts (playing it); Recruit.tsx (publish, endSession, DragOverlay); hardAim/engine.ts (the arrow\'s reach)' },
+    ],
+    currentBehaviour:
+      'Built 2027-01-02. PARTIAL. The tests pin the numbers, outside in, that the copy always goes and the real card always shows, and where it starts and comes back; the picture was checked frame by frame in the real game beside the page. '
+      + 'A spectator or replay viewer sees the watched player\'s arrow but not this. With reduced motion or no effects canvas the card is simply gone, as before. Where the hard light pointer cannot be drawn (phones), the plain arrow is at the pointer at once.',
+    example: 'Drag Lantern Light up past the line: its edges burn away, its smoke winds into the spot where you pressed, and the blue arrow springs out of it. Drag back down and the card comes out of that spot into your fingers.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardForm/arrowFx.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
 ];

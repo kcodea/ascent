@@ -6,7 +6,7 @@ import { type Build, BUILDS, type Moment, type Part, tuneBuild } from './formCon
 
 export type Flat = Record<string, number>;
 export const MOMENTS: readonly [Moment, string][] = [
-  ['drop', 'Drop a minion'], ['hand', 'Arrives in hand'], ['reward', 'Triple Reward'], ['cast', 'Spell, no target'], ['aimed', 'Spell, aimed'], ['whisper', 'Unused Whispers'], ['turn', 'Start of Turn arrival'], ['pass', 'Duos pass, out then in'],
+  ['drop', 'Drop a minion'], ['hand', 'Arrives in hand'], ['reward', 'Triple Reward'], ['cast', 'Spell, no target'], ['whisper', 'Unused Whispers'], ['turn', 'Start of Turn arrival'], ['pass', 'Duos pass, out then in'],
 ];
 /** `[Part's key, the page's key of its own, label, lowest, highest, unit]`. */
 type Dial = readonly [keyof Part, string, number, number, '%' | 'ms' | '°'];

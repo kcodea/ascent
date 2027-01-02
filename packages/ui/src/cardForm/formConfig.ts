@@ -21,6 +21,7 @@ const DUST: Part = { amt: 1.2, size: 0.7, reach: 1.35, fade: 235 }, MOTES: Part 
 const SMOKE: Part = { amt: 0.45, reach: 1.15, end: 730 };
 const BASE = { way: 'out', edge: 1.25, detail: 1.95, art: 100, artMs: 195, speed: 1, light: { amt: 0.2 }, glow: GLOW, settle: SETTLE } as const;
 
+/** What an unused Whisper is built from. (A spell aimed at a target goes into its arrow instead: `arrowDraw.ts`.) */
 const aimed: Build = {
   ...BASE, way: 'in', edge: 2, art: 0, artMs: 150, light: { amt: 0.35, spd: 1.1 }, pulse: { amt: 0.1, size: 2.2 }, sparks: SPARKS, dust: DUST, motes: MOTES, smoke: { ...SMOKE, amt: 0.1 },
 };
@@ -38,8 +39,6 @@ export const BUILDS = {
   },
   /** A spell cast with no target. */
   cast: { ...BASE, art: 0, artMs: 205, light: { amt: 0.4, spd: 1.15 }, line: { ...LINE, amt: 0.05 }, pulse: { amt: 0.1, size: 2.2 }, sparks: SPARKS, dust: DUST, motes: MOTES, smoke: { ...SMOKE, amt: 0.1 } },
-  /** A spell cast on a target: its card, in the hand. */
-  aimed,
   /** A Whisper left unused at End of Turn. */
   whisper: { ...aimed, art: 100, artMs: 195 },
   /** What Start of Turn gives. */

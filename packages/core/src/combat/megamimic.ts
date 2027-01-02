@@ -1,3 +1,4 @@
+import { canCopy } from '../effects/arena';
 import type { Rng } from '../rng';
 import type { BoardMinion, CardDef } from '../types';
 
@@ -18,7 +19,7 @@ export const MEGAMIMIC_ID = 'duo_megamimic';
  */
 export function megamimicBoard(board: readonly BoardMinion[], mate: readonly BoardMinion[] | undefined, rng: Rng, cards: Readonly<Record<string, CardDef>>): BoardMinion[] {
   if (!board.some((m) => m.cardId === MEGAMIMIC_ID)) return board as BoardMinion[];
-  const candidates = (mate ?? []).filter((m) => m.cardId !== MEGAMIMIC_ID && !!cards[m.cardId] && !cards[m.cardId]!.spell);
+  const candidates = (mate ?? []).filter((m) => m.cardId !== MEGAMIMIC_ID && canCopy(m.cardId) && !!cards[m.cardId] && !cards[m.cardId]!.spell);
   if (candidates.length === 0) return board as BoardMinion[];
   return board.map((m) => {
     if (m.cardId !== MEGAMIMIC_ID) return m;

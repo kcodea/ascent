@@ -107,4 +107,24 @@ export const COPYING_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-06. Before, Recaller skipped Second Draft (2026-08-07 loop fix).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ownerFixes0807b.test.ts'], lastVerifiedAt: '2026-12-06' },
   },
+  {
+    id: 'R-CORE-NOCOPY-01',
+    title: "The Shard Weaver's Core can never be copied",
+    statement:
+      'There is only ever one Core. No spell, hero power, Ancient, rune or minion makes a second one, whatever it has awakened into, in the Shop or '
+      + 'in a fight, on either side. An aimed copy (Mirror Image, Copycat, Copy Machine) can\'t be aimed at it and is not spent. A copy of a random, '
+      + 'highest or first minion passes over it and takes the next one; a copy of a fixed minion (your left-most, the one to the left) does nothing. '
+      + 'Nobody gets a Core from an opponent\'s board either. Coming back is not a copy: with Rise, Rebirth, Reclaim or Crucible the same one Core returns, once.',
+    domain: 'copying',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2027-01-02', quote: 'Shardweaver\u2019s core shouldn\u2019t be copyable from spells or hero powers. The minion should not be able to be duplicated' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts canCopy (spellRefusesTarget; simulate.ts grantToHand and every combat copy; recruit.ts conjureToHand, grantMinionToHandOrBoard, makeContext.summon; reducer.ts copyMachine, memory, Muster; ancients.ts)' },
+    ],
+    example: 'Xerox\'s Ancient of War with a 20/60 Core and a 5/30 minion: the fight starts with a copy of the 5/30.',
+    currentBehaviour:
+      'Conforms as of 2027-01-02. Before, a fight could copy the Core, and a copy made in the Shop vanished after the spell was spent. That random picks '
+      + 'take the next minion, and that Reclaim and Crucible still bring the one Core back, are our reading, not yet confirmed by the owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/coreNoCopy.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
 ];

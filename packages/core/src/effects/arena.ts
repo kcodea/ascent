@@ -439,6 +439,12 @@ const CORE_ID = 'nexuscore';
 const TAKES_TARGET_AWAY: ReadonlySet<string> = new Set([
   'spellReturnToHand', 'spellTransformTierUp',
 ]);
+/** THERE IS ONLY EVER ONE CORE (R-CORE-NOCOPY-01): nothing makes a second one, in the Shop or in a fight, on either side. Every copy asks this: a
+ *  choice or a random pick passes over it, and a copy of a fixed minion (your left-most, the one beside) does nothing. Coming back (Rise, Rebirth,
+ *  Reclaim, Crucible) is the same body, not a copy. */
+export const canCopy = (cardId: string): boolean => cardId !== CORE_ID;
+/** Every aimed effect that copies its target. */
+const COPIES_TARGET: ReadonlySet<string> = new Set(['spellCopyTargetExact', 'spellCopyTargetPlain']);
 export const takesTargetAway = (def: Pick<CardDef, 'effects'>): boolean => def.effects.some((e) => TAKES_TARGET_AWAY.has(e.do));
 
 /** The ONE per-card aim refusal every cast path shares: a Gilded body for a `targetNoGolden` spell, a card the
@@ -446,7 +452,7 @@ export const takesTargetAway = (def: Pick<CardDef, 'effects'>): boolean => def.e
  *  Quest minion whose Quest is still in progress (armed for this body, Reward not yet paid). Tribe / tier caps stay with their own checks. */
 export function spellRefusesTarget(def: Pick<CardDef, 'targetNoGolden' | 'targetNotCards' | 'targetNotOpenQuest' | 'effects'>, t: { golden?: boolean; cardId: string; uid?: string; minionQuestOwner?: string; minionQuestDone?: boolean }): boolean {
   if (def.targetNotOpenQuest && t.minionQuestOwner !== undefined && t.minionQuestOwner === t.uid && !t.minionQuestDone) return true;
-  if (t.cardId === CORE_ID && takesTargetAway(def)) return true;
+  if (!canCopy(t.cardId) && (takesTargetAway(def) || def.effects.some((e) => COPIES_TARGET.has(e.do)))) return true;
   return (!!def.targetNoGolden && !!t.golden) || (!!def.targetNotCards && def.targetNotCards.includes(t.cardId));
 }
 

@@ -40,7 +40,7 @@ import { draftToEngine } from './beatLab/labSchedule';
 import type { BeatPolicyOverrides, BeatTimingOverrides } from './beatLab/beatTiming';
 import type { CompiledBeat } from './choreographer/timelineTypes';
 import type { ConsequenceEvent, Keyword, MinionQuestDef, PresentationBatch, Tribe } from '@game/core';
-import { ALE_IDS, enchantMul, gildEnchantGain, minionQuestDefOf, spellRefusesTarget } from '@game/core';
+import { ALE_IDS, canCopy, enchantMul, gildEnchantGain, minionQuestDefOf, spellRefusesTarget } from '@game/core';
 import { DRAKKO_ID, isEchoEffect, SYLUS_ID } from '@game/core'; // R-ECHO-WATCHER-01
 import { ALE_WATCHER_ID, aleWatcherUids } from './choreo/aleWatcher';
 
@@ -1898,7 +1898,9 @@ export function Recruit() {
   // Darah's Swap CAN take a Gilded minion (owner 2026-12-18, R-SWAP-GILDED-01); no hero power refuses one today.
   const heroTargetsNoGolden = false;
   // Priestess's Passaria (R-DUOS-PRIESTESS-01): the engine's own answer, so a Gilded minion or a spell offer never lights.
-  const heroAimLegal = useCallback((uid: string): boolean => heroPowerKind !== 'passaria' || !!passariaTarget(useGame.getState().run, uid), [heroPowerKind]);
+  // Copy Machine never takes the Shard Weaver's Core (R-CORE-NOCOPY-01).
+  const heroAimLegal = useCallback((uid: string): boolean => heroPowerKind === 'copyMachine' ? canCopy(useGame.getState().run.board.find((c) => c.uid === uid)?.cardId ?? '')
+    : heroPowerKind !== 'passaria' || !!passariaTarget(useGame.getState().run, uid), [heroPowerKind]);
   // The active +X/+X bonus to stat-granting spells (Spellbinder, etc.) — so spell cards show their
   // real value. One source of truth shared with the reducer's cast math.
   // …Live: the combat replay's display-only spell-power preview folds in, so every spell surface prints the
@@ -11056,7 +11058,7 @@ export function Recruit() {
       <WarbandRow
         replay={combatUnitsShown ? replay : null}
         displayBoard={displayBoard} boardOrder={boardOrder} boardAligns={boardAligns} boardViews={boardViews} refViewsByUid={refViewsByUid}
-        heroArmed={heroArmed} isPendingTarget={isPendingTarget}
+        heroArmed={heroArmed} heroAimLegal={heroAimLegal} isPendingTarget={isPendingTarget}
         soulboundUids={soulboundUids} battlecryUids={battlecryUids} eotProcUids={eotProcUids} eotPulseUids={eotPulseUids}
         summonDelayUids={boardPopDelayUids} electrifyUids={electrifyUids} karwindFlameUids={karwindFlameUids}
         returningFromCombat={returningFromCombat} hasPendingTarget={!!pendingTarget} onCardPointerDown={onCardPointerDown}
@@ -11701,7 +11703,7 @@ const TavernRow = memo(function TavernRow({
 
 /** The warband zone: your board (or, in combat, your units). Memoized the same way as `TavernRow`. */
 const WarbandRow = memo(function WarbandRow({
-  replay, displayBoard, boardOrder, boardAligns, boardViews, refViewsByUid, heroArmed,
+  replay, displayBoard, boardOrder, boardAligns, boardViews, refViewsByUid, heroArmed, heroAimLegal,
   isPendingTarget, soulboundUids, battlecryUids, eotProcUids,
   summonDelayUids, electrifyUids, karwindFlameUids,
   returningFromCombat, hasPendingTarget, onCardPointerDown, destroyPopMs,
@@ -11713,7 +11715,7 @@ const WarbandRow = memo(function WarbandRow({
   boardOrder: readonly string[];
   boardAligns: ReturnType<typeof alignmentsOf> | undefined;
   boardViews: ReadonlyMap<string, CardView>; refViewsByUid: ReadonlyMap<string, CardView[]>;
-  heroArmed: boolean; isPendingTarget: (uid: string) => boolean;
+  heroArmed: boolean; heroAimLegal: (uid: string) => boolean; isPendingTarget: (uid: string) => boolean;
   soulboundUids: ReadonlySet<string>; battlecryUids: ReadonlySet<string>;
   eotProcUids: ReadonlySet<string>; eotPulseUids: ReadonlySet<string>; summonDelayUids: ReadonlySet<string>;
   electrifyUids: ReadonlySet<string>; karwindFlameUids: ReadonlySet<string>;
@@ -11767,7 +11769,7 @@ const WarbandRow = memo(function WarbandRow({
                     card={boardViews.get(m.uid)!}
                     refCards={refViewsByUid.get(m.uid)}
                     dragging={viewerDrag}
-                    highlight={heroArmed || (castingSpell && !castRefused(m)) || isPendingTarget(m.uid)}
+                    highlight={(heroArmed && heroAimLegal(m.uid)) || (castingSpell && !castRefused(m)) || isPendingTarget(m.uid)}
                     targeted={((heroArmed || isPendingTarget(m.uid)) && aimTargetUid === m.uid) || castTargetUid === m.uid || aimHeldUid === m.uid}
                     soulbound={soulboundUids.has(m.uid)}
                     battlecry={battlecryUids.has(m.uid) || eotProcUids.has(m.uid)}

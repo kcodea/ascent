@@ -16,10 +16,10 @@ const box = (): Uint8Array => {
 const reader = (px: Uint8ClampedArray, w: number) => (x: number, y: number): [number, number] => [px[(y * w + x) * 4]!, px[(y * w + x) * 4 + 1]!];
 
 describe('the Simple Glass plate', () => {
-  it('is on for players, over the same frost as the plain plate', () => {
-    expect(GLASS_PLATE_DEFAULTS.on).toBe(true);
-    expect(GLASS_PLATE_DEFAULTS.dispersion).toBe(0); // the colour fringe triples the cost: not shipped
-    expect(GLASS_PLATE_DEFAULTS.blur).toBe(7); // the shipped frost
+  it('ships on, with the owner\'s values: clear glass, no frost over the bend (R-PLATE-02)', () => {
+    // owner 2026-12-15, off the Glass Edge tuner. The frost hid the bend; the colour fringe would triple the cost.
+    expect(GLASS_PLATE_DEFAULTS).toEqual({ on: true, refraction: 0.245, reach: 0.67, curve: 2.5, dispersion: 0, blur: 0 });
+    expect(glassPlateRule('url(#glass-plate)', GLASS_PLATE_DEFAULTS.blur)).not.toContain('blur(');
   });
 
   it('bends first and frosts second, on the frosted interior only, and never on the touch layout', () => {

@@ -15,8 +15,9 @@ const REACH_PRIMITIVES: ReadonlySet<string> = new Set(['beam', 'lightning']);
  *   else `at + life`, else the rest of the composition, the same window `layerTravelProgress` flies.
  * 0 for a def with nothing that travels: it plays in place, so nothing waits on it.
  */
-export function defArrivalMs(def: Pick<StoredFxDef, 'duration' | 'layers'> | undefined): number {
+export function defArrivalMs(def: Pick<StoredFxDef, 'duration' | 'layers' | 'marks'> | undefined): number {
   if (!def) return 0;
+  if (def.marks) return def.marks.arriveMs ?? 0;
   let out = 0;
   for (const l of def.layers) {
     if (l.anchor !== 'travel') continue;

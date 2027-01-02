@@ -1,11 +1,11 @@
 {
   "version": 1,
   "id": "ward-break-burst",
-  "duration": 565,
+  "duration": 1160,
   "layers": [
     {
       "primitive": "wardSnap",
-      "name": "shell bursting",
+      "name": "glass blown to mist",
       "anchor": "target",
       "at": 0,
       "params": {

@@ -7,14 +7,15 @@
  * MELT: the minion was sold. The glass is eaten away into light; a Ward still forming lets its streams open out again and fade.
  * SHOTS: what carries a Ward one minion gives another. Two white hot motes swing wide of each other and meet in the chest,
  * shedding magic that is joined to nothing: it drifts, thins, tears into holes and dies where it was let go.
- * BREAK: the shell holds white for a blink where the blow landed, then its plates burst away from that point.
+ * BREAK: the glass swells white hot round the blow, then melts away while its light is blown off the far side as mist and motes. The glass goes
+ * with its card; what it lets go of stays where it came off.
  *
  * Everything is a function of the effect's own clock and holds no state, so it slows, races and scrubs with combat speed.
  * No Pixi and no DOM here, so it is unit-tested directly. Timing is `wardSnapClock.ts`.
  */
 import {
-  WARD_BREAK_END_MS, WARD_BREAK_HOLD_MS, WARD_DROP_MS, WARD_GAIN_END_MS, WARD_GATHER_MS, WARD_GROWN_MS,
-  WARD_MELT_MS, WARD_SCATTER_MS, WARD_SEAT_MS, WARD_SHOTS_END_MS, WARD_TRAVEL_MS, type WardSnapMode,
+  WARD_BREAK_END_MS, WARD_BREAK_HOLD_MS, WARD_BURST_MS, WARD_DROP_MS, WARD_GAIN_END_MS, WARD_GATHER_MS, WARD_GROWN_MS,
+  WARD_MELT_MS, WARD_MIST_MS, WARD_SCATTER_MS, WARD_SEAT_MS, WARD_SHOTS_END_MS, WARD_TRAVEL_MS, type WardSnapMode,
 } from './wardSnapClock';
 
 /** The shell in the frame the look was drawn in; everything scales by the real shell's width over this. */
@@ -32,7 +33,6 @@ export const SPARK = 1;
 export const RING = 2;
 export const PICTURE = 4;
 export const STRAND = 5;
-export const PLATE = 6;
 export const WISP = 7;
 export const GLASS = 8;
 export const MIST = 9;
@@ -63,42 +63,6 @@ function roll(a: number, b: number): number {
   return (x >>> 0) / 4294967296;
 }
 
-/** One hexagon plate. Corners and centre are in the shell picture's own 0..1 space. */
-export interface Plate {
-  v: ReadonlyArray<readonly [number, number]>;
-  cx: number;
-  cy: number;
-  /** 0 in the middle, 1 at the rim; which way it lies; and how far from the middle in art px. */
-  rr: number;
-  an: number;
-  dx: number;
-  dy: number;
-}
-
-const PER_ROW = 7;
-export const PLATES: readonly Plate[] = (() => {
-  const r = 1 / (PER_ROW * Math.sqrt(3));
-  const ry = (r * SNAP_SHELL_W) / SNAP_SHELL_H;
-  const out: Plate[] = [];
-  for (let j = -12; j <= 12; j++) {
-    for (let i = -12; i <= 12; i++) {
-      const cx = 0.5 + (i + (j & 1 ? 0.5 : 0)) * r * Math.sqrt(3);
-      const cy = 0.5 + j * ry * 1.5;
-      const rr = Math.hypot((cx - 0.5) / 0.4459, (cy - 0.5) / 0.4553);
-      if (rr > 1 + (0.62 * r) / 0.4459) continue;
-      const v: Array<[number, number]> = [];
-      for (let k = 0; k < 6; k++) {
-        const a = (k * Math.PI) / 3 + Math.PI / 6;
-        v.push([cx + Math.cos(a) * r, cy + Math.sin(a) * ry]);
-      }
-      out.push({ v, cx, cy, rr: Math.min(1, rr), an: Math.atan2((cy - 0.5) * 1.28, cx - 0.5), dx: (cx - 0.5) * PIC_W, dy: (cy - 0.5) * PIC_H });
-    }
-  }
-  return out;
-})();
-
-export interface PlatePose { x: number; y: number; rot: number; scale: number; alpha: number; light: number }
-
 /** How big the forming glass is against the seated Ward: it grows out past its size, hangs, and drops to exactly 1 as it seats. */
 const TOO_BIG = 1.204;
 export function shellSize(t: number): number {
@@ -108,32 +72,6 @@ export function shellSize(t: number): number {
 }
 /** How far up the rim the two lights, and the glass behind them, are (0 at the foot, 1 at the top). The streams set out first. */
 export const rimReach = (t: number): number => easeInOut(seg(t, WARD_SEAT_MS * 0.2, WARD_SEAT_MS * 0.8));
-
-/** Where a plate is while the shell breaks from a blow on its `aim` side. Null once it has gone. */
-export function platePoseOut(t: number, p: Plate, i: number, aim: number): PlatePose | null {
-  const d = Math.hypot(p.dx - Math.cos(aim) * SNAP_SHELL_W * 0.42, p.dy - Math.sin(aim) * SNAP_SHELL_H * 0.42) / 215;
-  const q = t - WARD_BREAK_HOLD_MS;
-  if (q < 0) {
-    const j = 1.6 * Math.sin(t * 0.9 + i);
-    return { x: j, y: -j * 0.6, rot: 0, scale: 1, alpha: 1, light: 0.35 + 0.5 * Math.exp(-d * 2.2) };
-  }
-  const l = q - d * 46;
-  if (l < 0) return { x: 0, y: 0, rot: 0, scale: 1, alpha: 1, light: 0.6 };
-  const u = l / (310 + 130 * roll(i, 8));
-  if (u >= 1) return null;
-  const big = roll(i, 6) > 0.72;
-  const v = easeOut(u);
-  const n = Math.atan2(p.dy / 118 - Math.sin(aim) * 0.28, p.dx / 92 - Math.cos(aim) * 0.28);
-  const r = (72 + 122 * roll(i, 4)) * v;
-  return {
-    x: Math.cos(n) * r,
-    y: Math.sin(n) * r,
-    rot: (roll(i, 2) - 0.5) * 3.6 * v,
-    scale: (1 + (big ? 0.62 : 0.2) * Math.sin(Math.PI * Math.min(1, u * 1.15))) * (1 - 0.45 * u),
-    alpha: 1 - smooth(0.5, 1, u),
-    light: 0.75 * (1 - u),
-  };
-}
 
 /** The flash as it lands, over the card's own Ward: `t` ms into the arrival. It eases out, with no step in it. */
 export function landFlash(t: number): number {
@@ -164,13 +102,13 @@ export interface WardSnapShot {
   sx: number;
   sy: number;
   lead: boolean;
-  /** GAIN: how far the card leans (radians), when it was sold (ms into the effect, -1 = it was not), and where the shell was `ms` in. */
+  /** How far the card leans (radians), GAIN: when it was sold (ms into the effect, -1 = it was not), and where the shell was `ms` in. */
   tilt: number;
   sold: number;
   trail: WardTrail | null;
 }
 
-/** Where a forming Ward has been, a sample a frame: what it lets go of stays there. */
+/** Where a Ward has been, a sample a frame: what it lets go of stays there. */
 export class WardTrail {
   private readonly data: number[] = [];
   readonly at = { x: 0, y: 0, k: 1 };
@@ -257,16 +195,7 @@ export class SnapBuffer {
 
   glow(x: number, y: number, r: number, heat: number, alpha: number, add = 0.6): void { this.shape(GLOW, x, y, r, r, 0, heat, alpha, add); }
 
-  /** Light under the card, `r` times its size. */
-  halo(r: number, heat: number, alpha: number, add = 0.6): void { this.shape(GLOW, 0, CARD_Y, 112.5 * r, 135 * r, 0, heat, alpha, add); }
-
-  /** A true oval at `r` times the shell's own edge, softer inside than out. */
-  ring(r: number, alpha: number, inner: number, outer: number): void {
-    const reach = Math.min(1.5, 1 + outer * 2.6); // as far as its light goes
-    this.shape(RING, 0, 0, (SNAP_SHELL_W / 2) * r * reach, (SNAP_SHELL_H / 2) * r * reach, 0, 0, clamp(alpha), 0, inner, outer, reach);
-  }
-
-  /** The whole shell's picture. `white`: how white hot it is. */
+    /** The whole shell's picture. `white`: how white hot it is. */
   shell(alpha: number, white: number, scale = 1): void {
     if (alpha <= 0.003 || this.quads >= SNAP_MAX_QUADS) return;
     for (let i = 0; i < 4; i++) {
@@ -288,6 +217,17 @@ export class SnapBuffer {
     this.quads++;
   }
 
+  /** The same glass breaking up into mist. `gone`: how far along it is, 0 to 1. */
+  broken(gone: number, white: number, scale: number): void {
+    if (this.quads >= SNAP_MAX_QUADS) return;
+    for (let i = 0; i < 4; i++) {
+      const u = ((i & 1) - 0.5) * 1.12;
+      const v = ((i >> 1) - 0.5) * 1.12;
+      this.vertex(i, u * PIC_W * scale, v * PIC_H * scale, u + 0.5, v + 0.5, GLASS, gone, 1, white, 0, 1);
+    }
+    this.quads++;
+  }
+
   /** One stretch of a ribbon of mist. */
   mist(a: Puff, b: Puff, seed: number, wide = 1, alpha = 1, ageing = 1, older = 0, along = 1, shift = 0): void {
     if (this.quads >= SNAP_MAX_QUADS || (a.alpha <= 0.003 && b.alpha <= 0.003)) return;
@@ -297,27 +237,6 @@ export class SnapBuffer {
       this.vertex(j, p.x + p.nx * p.w * wide * side, p.y + p.ny * p.w * wide * side, p.v * along + shift, side, MIST, 0, p.alpha * alpha, 0, p.age * ageing + older, 0, seed);
     }
     this.quads++;
-  }
-
-  plate(p: Plate, at: PlatePose, alpha: number, scale = 1): void {
-    const al = at.alpha * alpha;
-    if (al <= 0.004) return;
-    const c = Math.cos(at.rot) * at.scale * scale;
-    const s = Math.sin(at.rot) * at.scale * scale;
-    const x = p.dx * scale + at.x;
-    const y = p.dy * scale + at.y;
-    // Corners 0, 1, 2, 3 = rim, centre, rim, rim: the index order draws two of the hexagon's six triangles from them.
-    for (let i = 0; i < 6 && this.quads < SNAP_MAX_QUADS; i += 2) {
-      for (let j = 0; j < 4; j++) {
-        const q = j === 1 ? null : p.v[(i + (j === 0 ? 0 : j - 1)) % 6]!;
-        const u = q ? q[0] : p.cx;
-        const v = q ? q[1] : p.cy;
-        const lx = (u - p.cx) * PIC_W;
-        const ly = (v - p.cy) * PIC_H;
-        this.vertex(j, x + lx * c - ly * s, y + lx * s + ly * c, u, v, PLATE, at.light, al, 0, q ? 0 : 40, 0);
-      }
-      this.quads++;
-    }
   }
 
   /** One stretch of a hair of light between two points of it, each with its own width, heat and strength. */
@@ -538,37 +457,109 @@ function drawMotes(b: SnapBuffer, t: number, s: WardSnapShot): void {
   }
 }
 
+/** How much bigger the glass is as it bursts. */
+const BREAK_SWELL = 0.11;
+/** How hard the blow carries what comes off the glass. */
+const BREAK_PUSH = 1.7;
+const BREAK_MOTES = 39;
+const CURLS = 9;
+const CURL_STEPS = 18;
+const OFF = { x: 0, y: 0 };
+/** A point `far` out from the rim on side `a`, after a blow on side `aim`: the far side is carried further, and leans the way the blow went. */
+function blown(a: number, far: number, aim: number): void {
+  const away = -Math.cos(a - aim);
+  const r = 1 + far * Math.max(0.42, 1 + 0.6 * BREAK_PUSH * away);
+  const lean = Math.min(far, 1) * 26 * BREAK_PUSH * (0.4 + 0.6 * Math.max(0, away));
+  OFF.x = Math.cos(a) * RIM_X * r - Math.cos(aim) * lean;
+  OFF.y = Math.sin(a) * RIM_Y * r - Math.sin(aim) * lean;
+}
+
 function drawBreak(b: SnapBuffer, half: 'over' | 'under', t: number, s: WardSnapShot): void {
-  const q = t - WARD_BREAK_HOLD_MS;
+  const H = WARD_BREAK_HOLD_MS;
+  const L = WARD_BURST_MS;
+  const q = t - H;
   if (half === 'under') {
-    if (q < 0) return;
-    b.halo(2.15, 0.6, 0.95 * Math.exp(-q * 0.009));
-    b.halo(1.65, 0.45, 0.7 * Math.exp(-q * 0.009));
-    if (q < 380) b.ring(lerp(0.98, 1.72, easeOut(q / 380)), 0.95 * (1 - smooth(0.3, 1, q / 380)), 0.12, 0.03);
+    const glow = 1.3 * (q < 0 ? 0.45 * smooth(0, H, t) : 0.75 * Math.pow(1 - clamp(q / (L * 0.7)), 2));
+    b.shape(GLOW, 0, 0, 173, 208, 0, 0.55, Math.min(1, glow), 0.7);
+    // The faintest ripple on the table.
+    const o = s.trail?.find(0) ?? s;
+    b.onto(o.x, o.y, o.k);
+    for (let z = 0; z < 2; z++) {
+      const v = (q - z * L * 0.13) / (L * 0.75);
+      if (v <= 0 || v >= 1) continue;
+      const w = (1 + 0.5225 * easeOut(v)) * 1.5;
+      b.shape(RING, 0, 0, (SNAP_SHELL_W / 2) * w, (SNAP_SHELL_H / 2) * w, 0, 0, (z ? 0.04 : 0.08) * smooth(0, 0.12, v) * Math.pow(1 - v, 1.5), 0.45, 0.25, 0.13, 1.5);
+    }
     return;
   }
-  for (let i = 0; i < PLATES.length; i++) { const at = platePoseOut(t, PLATES[i]!, i, s.aim); if (at) b.plate(PLATES[i]!, at, 1); }
-  const hx = Math.cos(s.aim) * SNAP_SHELL_W * 0.42;
-  const hy = Math.sin(s.aim) * SNAP_SHELL_H * 0.42;
-  if (q < 0) {
-    const u = t / WARD_BREAK_HOLD_MS;
-    b.glow(hx, hy, lerp(46, 92, u), 0.95, 0.95, 0.5);
-    b.shell(1, 0.55 + 0.4 * u);
-    return;
-  }
-  b.shell(Math.exp(-q * 0.022), 1);
-  b.glow(hx, hy, 78, 0.8, 0.8 * Math.exp(-q * 0.015));
-  for (let z = 0; z < 28; z++) {
-    const u = q / ((260 + 300 * roll(z, 5)) * Math.sqrt(1.15));
-    if (u >= 1) continue;
-    const d = s.aim + Math.PI + (roll(z, 1) - 0.5) * 3.6;
-    const r = (50 + 210 * roll(z, 2)) * 1.15 * easeOut(u);
-    // Everything is gone by the effect's end, so the last sparks never blink off.
-    const al = (1 - u * u) * (1 - smooth(WARD_BREAK_END_MS - 120, WARD_BREAK_END_MS, t));
-    b.shape(SPARK, Math.cos(d) * (SNAP_SHELL_W * 0.34 + r), Math.sin(d) * (SNAP_SHELL_H * 0.34 + r),
-      (24 * (1 - u) + 4) * (0.5 + roll(z, 3)), 2.2 + 2.2 * roll(z, 4), d, 0.95 - 0.4 * u, al, 0.5);
+  const size = 1 + BREAK_SWELL * easeOut(clamp(t / H));
+  const gone = clamp(q / WARD_MIST_MS);
+  if (gone < 1) b.broken(gone, clamp(1.1625 * (q < 0 ? smooth(-50, 0, q) : Math.pow(1 - clamp(q / 200), 2))), size + 0.07 * easeOut(gone));
+  if (q >= 0) { b.onto(0, 0, 1); drawCurls(b, q, s); drawBlownMotes(b, q, s); }
+  // The light where the blow landed.
+  const hot = 1.3 * (q < 0 ? smooth(-20, H * 0.7, t) : Math.exp(-q * 0.016));
+  b.onto(s.x, s.y, s.k);
+  const x = Math.cos(s.aim) * RIM_X * size * 0.97;
+  const y = Math.sin(s.aim) * RIM_Y * size * 0.97;
+  b.glow(x, y, 115, 0.72, Math.min(1, 0.6 * hot), 0.55);
+  b.glow(x, y, 50, 0.98, Math.min(1, 0.85 * hot), 0.45);
+}
+
+/** Where the glass was as a piece came off it, `born` ms into the burst: the hit knocks the minion back, and the piece stays. */
+const leftAt = (s: WardSnapShot, born: number): { x: number; y: number; k: number } => s.trail?.find(WARD_BREAK_HOLD_MS + born) ?? s;
+
+/** Short wide curls of mist come off the rim and tear apart. */
+function drawCurls(b: SnapBuffer, q: number, s: WardSnapShot): void {
+  const { aim } = s;
+  const L = WARD_BURST_MS;
+  for (let z = 0; z < CURLS; z++) {
+    const born = L * 0.18 * roll(z, 80);
+    const age = (q - born) / (L * (0.6 + 0.25 * roll(z, 81)) * 0.3);
+    if (age <= 0 || age >= 1) continue;
+    const o = leftAt(s, born);
+    const a0 = (z / CURLS) * TAU + 0.5 * roll(z, 82);
+    const arc = (1 + 0.7 * roll(z, 83)) * (z & 1 ? 1 : -1);
+    const e = easeOut(age);
+    for (let i = 0; i <= CURL_STEPS; i++) {
+      const f = i / CURL_STEPS;
+      const p = RIBBON[i]!;
+      blown(a0 + arc * f + arc * 0.5 * e, e * (0.04 + 0.115 * f) * (0.6 + 0.5 * roll(z, 84)) + 0.05 * Math.sin(f * 8 + z * 2 + age * 3) * (0.3 + age), aim);
+      p.x = o.x + OFF.x * o.k;
+      p.y = o.y + OFF.y * o.k;
+      p.w = (11 + 27 * age) * 1.7 * o.k * (0.35 + 0.65 * Math.sin(Math.PI * f));
+      p.v = f * 1.5;
+      p.age = 0.1 + 0.8 * age;
+      p.alpha = 0.95 * smooth(0, 0.22, f) * (1 - smooth(0.7, 1, f)) * smooth(0, 0.08, age);
+    }
+    square(RIBBON, CURL_STEPS + 1);
+    for (let i = 0; i < CURL_STEPS; i++) b.mist(RIBBON[i]!, RIBBON[i + 1]!, z * 3.7 + 9);
+    for (let i = 0; i < CURL_STEPS; i++) b.mist(RIBBON[i]!, RIBBON[i + 1]!, z * 2.9 + 4, 0.4, 0.7, 0.8, 0, 1, 2);
   }
 }
+
+/** Fine motes thrown well out from the glass, slowing as they go. */
+function drawBlownMotes(b: SnapBuffer, q: number, s: WardSnapShot): void {
+  const { aim } = s;
+  for (let z = 0; z < BREAK_MOTES; z++) {
+    const born = WARD_MIST_MS * 0.7 * roll(z, 1);
+    const w = (q - born) / (WARD_BURST_MS * (0.45 + 0.5 * roll(z, 2)));
+    if (w <= 0 || w >= 1) continue;
+    const e = 1 - Math.pow(1 - w, 2.4);
+    const o = leftAt(s, born);
+    blown(roll(z, 3) * TAU + e * 0.7, (0.3 + 1.15 * roll(z, 4)) * 0.7 * e, aim);
+    const r = (3 + 5.5 * roll(z, 5)) * 0.55 * (1 - 0.4 * w) * o.k;
+    const al = smooth(0, 0.06, w) * Math.pow(1 - w, 0.9);
+    const x = o.x + OFF.x * o.k;
+    const y = o.y + OFF.y * o.k;
+    b.shape(GLOW, x, y, r * 2.2, r * 2.2, 0, 0.6, 0.35 * al, 0.5);
+    b.shape(GLOW, x, y, r, r, 0, 0.95, 0.9 * al, 0.4);
+  }
+}
+
+/** How far the card that lost its Ward gives, away from the blow (art px). */
+export const breakGive = (t: number): number => 18 * Math.sin(Math.min(Math.PI, t * 0.03)) * Math.exp(-t * 0.006);
+/** Its give is over by here. */
+export const BREAK_GIVE_MS = 105;
 
 function drawShots(b: SnapBuffer, half: 'over' | 'under', at: number, s: WardSnapShot): void {
   const t = at - WARD_GATHER_MS; // from the moment they leave
@@ -706,7 +697,7 @@ export const wardGainEndMs = (sold: number): number => (sold < 0 ? WARD_GAIN_END
 
 /** Write one frame of `s` at `t` ms into `b`: the half drawn over the cards, or the light that lies under them. */
 export function writeWardSnap(b: SnapBuffer, half: 'over' | 'under', t: number, s: WardSnapShot): void {
-  b.begin(s.x, s.y, s.k, s.resilient, (s.mode === 'gain' || s.mode === 'melt') && half === 'over', s.tilt);
+  b.begin(s.x, s.y, s.k, s.resilient, s.mode !== 'shots' && half === 'over', s.tilt);
   if (t < 0) return;
   if (s.mode === 'gain') { if (t < wardGainEndMs(s.sold)) drawGain(b, half, t, s); }
   else if (s.mode === 'melt') { if (half === 'over') drawMelt(b, t, 1, 1); }

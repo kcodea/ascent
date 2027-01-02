@@ -1,6 +1,6 @@
 /**
- * WARD APPLIED AND WARD BROKEN: the timing (R-FX-WARD-SNAP-01), ms at 1x. The shots and the break are the concept page "Twin Shot"
- * ("that ward animation looks great"); the arrival is Mike's own build of the "Ward deploy" page. Shared by the launch code, the sounds, the beat clock and the drawing, so they can never drift.
+ * WARD APPLIED AND WARD BROKEN: the timing (R-FX-WARD-SNAP-01), ms at 1x. The shots are the concept page "Twin Shot"
+ * ("that ward animation looks great"); the arrival and the break are Mike's own builds of the "Ward deploy" and "Ward break" pages. Shared by the launch code, the sounds, the beat clock and the drawing, so they can never drift.
  */
 export type WardSnapMode = 'gain' | 'break' | 'shots' | 'melt';
 
@@ -35,10 +35,15 @@ export const WARD_SHOTS_END_MS = WARD_GATHER_MS + 1020;
 /** Several minions warded at once start one after another by this much. */
 export const WARD_STAGGER_MS = 85;
 
-// ── a Ward breaking ─────────────────────────────────────────────────────────────────────────────────────────────────
-/** The shell holds, white hot where the blow landed, before it bursts. */
-export const WARD_BREAK_HOLD_MS = 45;
-export const WARD_BREAK_END_MS = WARD_BREAK_HOLD_MS + 520;
+// ── a Ward breaking (Mike's build of 2027-01-01, "Blown to mist") ─────────────────────────────────────────────────────────────────────────────────────────────────
+/** The glass swells, white hot where the blow landed, before it bursts... */
+export const WARD_BREAK_HOLD_MS = 50;
+/** ...melts away over this long... */
+export const WARD_MIST_MS = 220;
+/** ...and this is the length its mist and motes are timed on. */
+export const WARD_BURST_MS = 1000;
+/** The last mote is out: they set out over the first 0.7 of the melting, and the longest lives 0.95 of the burst. */
+export const WARD_BREAK_END_MS = WARD_BREAK_HOLD_MS + 1110;
 
 /** A Ward gained on one beat and broken on the next is given this long to form first (R-FX-WARD-GAIN-THEN-BREAK-01). */
 export const WARD_FORM_READ_MS = WARD_SEAT_MS + 60;

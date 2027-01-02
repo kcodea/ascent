@@ -3,7 +3,7 @@ import type { FxParamSpecs, ParamsOf } from '../params';
 import type { FxContext, FxInstance, FxPrimitive } from '../primitive';
 import { registerPrimitive } from '../registry';
 import { linkShader } from '../shaderPool';
-import { BADGE_X, BADGE_Y, PLATES, SNAP_FLOATS, SNAP_MAX_QUADS, SNAP_SHELL_W, SnapBuffer, WardTrail, cardSwell, wardGainEndMs, writeWardSnap, type WardSnapShot } from '../wardSnapDraw';
+import { BADGE_X, BADGE_Y, BREAK_GIVE_MS, SNAP_FLOATS, SNAP_MAX_QUADS, SNAP_SHELL_W, SnapBuffer, WardTrail, breakGive, cardSwell, wardGainEndMs, writeWardSnap, type WardSnapShot } from '../wardSnapDraw';
 import { WARD_GAIN_END_MS, WARD_GATHER_MS, WARD_MEET_MS, WARD_SEAT_MS, wardSnapEndMs, type WardSnapMode } from '../wardSnapClock';
 import { claimWard, meltSeat, releaseWard } from '../wardSnapLive';
 import { unitElement } from '../reactTargets';
@@ -39,7 +39,6 @@ out vec2 cell;
 flat out float kind;
 flat out float pal;
 flat out float seed;
-flat out vec2 sheet;
 out vec3 look;
 out vec2 more;
 uniform mat3 uProjectionMatrix;
@@ -50,7 +49,6 @@ void main() {
   uv = aUV; from = aFrom;
   kind = aLook.x; look = aLook.yzw;
   more = aMore.xy; pal = aMore.z; seed = aMore.w;
-  sheet = vec2(pal, abs(kind - 6.0) < 0.5 ? 1.0 : 0.0); // the picture's quarter: Ward / Resilient, shell / plates
   cell = aUV;
 }
 `;
@@ -64,7 +62,6 @@ in vec2 from;
 flat in float kind;
 flat in float pal;
 flat in float seed;
-flat in vec2 sheet;
 in vec3 look;
 in vec2 more;
 uniform sampler2D uShell;
@@ -106,17 +103,25 @@ vec3 tile(vec2 u) {
   return vec3((p - g).yx * R / vec2(1.0, 1.2826), 0.8660254 - max(dot(q, vec2(0.8660254, 0.5)), q.y));
 }
 // The forming glass: the card's own finished Ward, uncovered tile by tile from the foot of the rim to its top, its honeycomb lit where it is new.
-vec4 glass(vec4 tex, vec2 c, float front, float alpha, float white, float gone) {
-  const float SOFT = 0.28, WIDE = 0.235;
+// 'breaks': it goes instead, all over at once in torn patches, and 'front' is how far gone it is.
+vec4 glass(vec4 tex, vec2 c, float front, float alpha, float white, float gone, bool breaks) {
   vec2 p = (c - 0.5) / vec2(0.4459, 0.4553);
   float r = length(p), n = fbm(p * 2.6 + 4.0);
   vec3 t = tile(c);
   vec2 m = t.xy / vec2(0.4459, 0.4553);
   float at = clamp(abs(atan(m.x, m.y + 0.0001)) / 3.14159265 * 0.84 + (1.0 - min(length(m), 1.0)) * 0.1 + hash2(floor(m * 40.0)) * 0.05, 0.0, 1.0);
-  float f = front * (1.0 + SOFT * 2.0) - SOFT, on = 1.0 - smoothstep(f - SOFT, f + SOFT * 0.35, at);
-  float d = (at - f + SOFT * 0.55) / WIDE, late = 1.0 - smoothstep(0.75, 1.0, front), edge = exp(-d * d) * smoothstep(0.0, 0.05, on) * (1.0 - smoothstep(0.9, 1.0, front));
+  float SOFT = breaks ? 0.228 : 0.28, WIDE = breaks ? 0.195 : 0.235;
+  float f = front * (1.0 + SOFT * 2.0) - SOFT, on, d, late = 0.0, edge, comb = 0.95;
+  if (breaks) {
+    at = clamp((fbm(p * 1.9 + 9.0) - 0.2) * 1.5, 0.0, 1.0); comb = 1.4;
+    on = smoothstep(f - SOFT * 0.35, f + SOFT, at); d = (at - f - SOFT * 0.35) / WIDE;
+    edge = exp(-d * d) * smoothstep(0.0, 0.06, front) * (1.0 - smoothstep(0.85, 1.0, front));
+  } else {
+    on = 1.0 - smoothstep(f - SOFT, f + SOFT * 0.35, at); d = (at - f + SOFT * 0.55) / WIDE; late = 1.0 - smoothstep(0.75, 1.0, front);
+    edge = exp(-d * d) * smoothstep(0.0, 0.05, on) * (1.0 - smoothstep(0.9, 1.0, front));
+  }
   float line = exp(-t.z * t.z * 420.0) + 0.35 * exp(-t.z * t.z * 40.0);
-  float lit = (line * 0.95 * (edge * 0.72 + 0.12 * on * late) + edge * 0.53) * (1.0 - smoothstep(0.985, 1.005, r)) * (1.0 - 0.6 * white);
+  float lit = (line * comb * (edge * 0.72 + 0.12 * on * late) + edge * 0.53) * (1.0 - smoothstep(0.985, 1.005, r)) * (1.0 - 0.6 * white);
   vec4 q = tex * on;
   q.rgb = mix(q.rgb, vec3(q.a), white);
   q = mix(q, vec4(pal > 0.5 ? vec3(1.0, 0.96, 0.9) : vec3(0.93, 0.98, 1.0), 1.0) * tex.a * on, white * 0.45);
@@ -140,20 +145,13 @@ vec4 mist(vec2 p, float age, float alpha) {
 void main() {
   int k = int(kind + 0.5);
   vec2 inside = k == 8 ? clamp(cell, 0.003, 0.997) : cell; // the glass is drawn a little past its picture
-  vec4 tex = texture(uShell, (inside + sheet) * 0.5); // read outside the branch: its mip level needs the neighbours
+  vec4 tex = texture(uShell, vec2((inside.x + pal) * 0.5, inside.y)); // Ward on the left, Resilient on the right; read outside the branch: its mip level needs the neighbours
   float heat = look.x, alpha = look.y, add = look.z;
   alpha *= smoothstep(20.0, 27.0, length(vec2(abs(from.x) - ${BADGE_X}.0, from.y - ${BADGE_Y}.0))); // round the stat badges
-  if (k == 8) { finalColor = glass(tex, inside, heat, alpha, clamp(add, 0.0, 1.0), more.x); return; }
+  if (k == 8) { finalColor = glass(tex, inside, heat, alpha, clamp(add, 0.0, 1.0), more.x, more.y > 0.5); return; }
   if (k == 9) { finalColor = mist(uv, more.x, alpha); return; }
   if (k == 4) { // the whole shell's picture, white hot by 'heat'
     finalColor = vec4(mix(tex.rgb, vec3(tex.a), clamp(heat, 0.0, 1.0)), tex.a) * alpha;
-    return;
-  }
-  if (k == 6) { // one plate of it, with a lit edge
-    float edge = 1.0 - smoothstep(0.0, 2.6, more.x);
-    vec3 c = mix(tex.rgb, ramp(0.97) * tex.a, clamp(heat, 0.0, 1.0));
-    c = mix(c, ramp(0.62) * tex.a, edge * 0.6);
-    finalColor = vec4(c, tex.a) * alpha;
     return;
   }
   float d = length(uv), a = 0.0;
@@ -191,63 +189,23 @@ void main() {
 }
 `;
 
-// ── the picture: the card Ward's own look, whole and in plates ──────────────────────────────────────────────────────
+// ── the picture: the card Ward's own look ───────────────────────────────────────────────────────────────────────────
 // `ward-shells.webp` is the game's own `.wardglass` (blue, and orange for a Resilient Ward) captured from its CSS, so the
-// shell this builds is the shell the card then wears. The plates are painted here, in the same outline.
+// shell this builds is the shell the card then wears.
 const CELL_W = 400;
 const CELL_H = 503;
 const SHELLS_URL = `${import.meta.env.BASE_URL}fx/ward-shells.webp`;
 let sheet: HTMLCanvasElement | null = null;
 let ready: Promise<void> | null = null;
 
-function paintPlates(g: CanvasRenderingContext2D, x: number, hi: string, mid: string, lo: string): void {
-  g.save();
-  g.translate(x, CELL_H);
-  g.save();
-  g.beginPath();
-  g.ellipse(CELL_W / 2, CELL_H / 2, CELL_W * 0.4446, CELL_H * 0.4545, 0, 0, Math.PI * 2);
-  g.clip();
-  PLATES.forEach((p, i) => {
-    const cx = p.cx * CELL_W;
-    const cy = p.cy * CELL_H;
-    const r = Math.abs(p.v[0]![0] * CELL_W - cx) * 1.16;
-    const v = 0.9 + 0.2 * ((i * 0.618) % 1);
-    const outline = (s: number): void => {
-      g.beginPath();
-      p.v.forEach(([a, b], q) => { const px = cx + (a * CELL_W - cx) * s; const py = cy + (b * CELL_H - cy) * s; if (q) g.lineTo(px, py); else g.moveTo(px, py); });
-      g.closePath();
-    };
-    const fill = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-    fill.addColorStop(0, `rgba(${hi},${0.62 * v})`);
-    fill.addColorStop(0.45, `rgba(${mid},${0.42 * v})`);
-    fill.addColorStop(1, `rgba(${lo},${0.56 * v})`);
-    outline(1);
-    g.fillStyle = fill;
-    g.fill();
-    outline(0.95);
-    g.lineWidth = 1.9;
-    g.strokeStyle = `rgba(${hi},.75)`;
-    g.stroke();
-  });
-  g.restore();
-  g.beginPath();
-  g.ellipse(CELL_W / 2, CELL_H / 2, CELL_W * 0.441, CELL_H * 0.4517, 0, 0, Math.PI * 2);
-  g.lineWidth = 3.6;
-  g.strokeStyle = `rgba(${hi},.95)`;
-  g.stroke();
-  g.restore();
-}
-
 function shellSheet(): HTMLCanvasElement {
   if (sheet) return sheet;
   const made = document.createElement('canvas');
   made.width = CELL_W * 2;
-  made.height = CELL_H * 2;
+  made.height = CELL_H;
   sheet = made;
   const g = made.getContext('2d');
   if (!g) return made;
-  paintPlates(g, 0, '205,232,255', '70,155,255', '14,74,196');
-  paintPlates(g, CELL_W, '255,224,170', '255,122,40', '186,42,6');
   ready = new Promise((done) => {
     const img = new Image();
     img.onload = () => { g.drawImage(img, 0, 0, CELL_W * 2, CELL_H); materials.get('over')?.picture.update(); done(); };
@@ -319,7 +277,7 @@ export function resetWardSnapPools(): void {
 const SPECS = {
   mode: {
     kind: 'enum', label: 'Moment', group: 'Shape', options: ['gain', 'shots', 'break', 'melt'] as const, default: 'gain', essential: true,
-    help: 'Gain: light spirals in from all around, the glass fills tile by tile behind two lights, grows a little too big and snaps down into place. Shots: the light that carries a Ward from its giver. Break: the shell bursts. Melt: the Ward of a sold minion turns to light.',
+    help: 'Gain: light spirals in from all around, the glass fills tile by tile behind two lights, grows a little too big and snaps down into place. Shots: the light that carries a Ward from its giver. Break: the glass swells white hot, melts away, and its light is blown off as mist and motes. Melt: the Ward of a sold minion turns to light.',
   },
   resilient: {
     kind: 'toggle', label: 'Resilient', group: 'Shape', default: false,
@@ -373,6 +331,14 @@ export function swellFrames(): Keyframe[] {
   });
 }
 
+/** PURE: how the card that lost its Ward gives, away from the blow on its `aim` side, at `k` stage px to an art px. It ends exactly at rest. */
+export function giveFrames(aim: number, k: number): Keyframe[] {
+  return Array.from({ length: 13 }, (_, i) => {
+    const d = i === 12 ? 0 : breakGive((i / 12) * BREAK_GIVE_MS) * k;
+    return { offset: i / 12, transform: `translate(${(-Math.cos(aim) * d).toFixed(2)}px, ${(-Math.sin(aim) * d).toFixed(2)}px)` };
+  });
+}
+
 /** Where the card's shell sits: its width, and its centre against the unit's own centre (stage px). The numbers are the
  *  `.wardglass` rule's (styles.css), which a Taunt minion and a Resilient Ward share. */
 export function shellSeat(unit: DOMRect, card: DOMRect, k: number): { w: number; dx: number; dy: number } {
@@ -409,7 +375,9 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
   private below: Container | null = null;
   private unmountBelow: (() => void) | null = null;
   private swell: Nudge | null = null;
-  /** The card a forming Ward goes with, and where the shell sits from the middle of its frame (CSS px on the level card). */
+  /** BREAK: the card that gives once the blow's side is known. */
+  private struck: HTMLElement | null = null;
+  /** The card a forming or breaking Ward goes with, and where the shell sits from the middle of its frame (CSS px on the level card). */
   private follow: CardFollow | null = null;
   private fx = 0;
   private fy = 0;
@@ -439,7 +407,8 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
       tilt: melts?.tilt ?? 0, sold: -1, trail: null,
     };
     if (melts) { this.seat = { w: toStage(melts.w), dx: 0, dy: 0 }; this.shot.k = this.seat.w / SNAP_SHELL_W; }
-    if (this.arrives) this.hold(unit);
+    if (this.arrives || this.mode === 'break') this.hold(unit);
+    if (this.mode === 'break') this.struck = unit;
     this.top = new HalfMesh('over', ctx.container);
     if (pixiFx.rendererFor('under')) { // without that canvas (a phone early in a run) it simply lights no board
       this.below = new Container();
@@ -472,7 +441,7 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
     this.shot.sy = (sy - this.shot.y) / this.shot.k;
   }
 
-  /** Take hold of the card the forming Ward goes with. */
+  /** Take hold of the card the Ward goes with. */
   private hold(unit: HTMLElement | null): boolean {
     const f = CardFollow.of(unit);
     if (!f) return false;
@@ -493,7 +462,7 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
     if (!f) return true;
     if (shot.sold < 0) {
       f.update();
-      if (f.gone && !(this.uid && this.hold(unitElement(this.uid)))) { // a row that is built again hands its card over
+      if (f.gone && this.arrives && !(this.uid && this.hold(unitElement(this.uid)))) { // a row that is built again hands its card over
         if (!soldSpotOf(this.uid)) return false;
         this.letGo();
       }
@@ -558,6 +527,7 @@ class WardSnapInstance implements FxInstance<WardSnapParams> {
       this.shot.seated = true;
       if (this.uid) releaseWard(this.uid, this.owner);
     }
+    if (this.struck) { this.swell = new Nudge(this.struck, giveFrames(this.shot.aim, this.shot.k), BREAK_GIVE_MS, 0, true); this.struck = null; }
     this.swell?.at(this.t);
     if (!this.ride()) { this.finish(); return; }
     this.top.draw(this.t, this.shot);

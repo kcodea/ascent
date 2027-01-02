@@ -443,13 +443,14 @@ export const ORDERING_RULES: GameRule[] = [
   },
   {
     id: 'R-FX-WARD-SNAP-01',
-    title: 'A Ward gathers out of swirling light, fills tile by tile, and snaps down into place; a broken Ward bursts away from the blow',
+    title: 'A Ward gathers out of swirling light, fills tile by tile, and snaps down into place; a broken Ward melts into mist, blown away from the hit',
     statement:
       'Gaining Ward is one move, whoever gives it: streams of light swirl in from all around, two lights climb the rim, and the glass fills in '
       + 'tile by tile behind them, clear enough that the art is never covered. It grows a little too big, then snaps down into place 400 ms after it began, with a '
       + 'flash that fades out softly. When something else gives the Ward, two white hot motes leave the '
       + 'giver first, swing wide and meet in the receiver. Breaking a Ward: the '
-      + 'shield holds white for a blink where the blow landed, then its plates burst away from that point. A Resilient Ward does '
+      + 'glass swells white hot for a blink with a light where the blow landed, then melts away in torn patches while curls of mist and glowing motes are blown off '
+      + 'the far side. The glass stays on its minion; the mist and motes stay where they came off it and always play to their end, apart from a skipped fight. The minion gives a little, away from the blow. A Resilient Ward does '
       + 'the same in orange, and drops to a plain blue Ward on its first hit (R-RWARD-01). It is the same in the Shop, at '
       + 'End of Turn and in combat, on both sides of the table. The card may swell a little; gaining Ward never pushes a minion, moves the target or '
       + 'shakes the table. The minion wears its own standing Ward from the moment the shield snaps down. If the Ward '
@@ -458,13 +459,14 @@ export const ORDERING_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Michael, 2027-01-01, Ward project thread (his build from the concept page)', quote: 'Ward look, started from E. Swirl and tiles' },
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01 10:17 PM ET, Ward project thread (his build of the break, then "build this into the game")', quote: 'Ward break, started from D. Blown to mist' },
       { kind: 'owner-chat', ref: 'Michael, 2027-01-01, Ward project thread', quote: 'I like gathered light the most so far, but can we try to emulate what happens today and also have like this like big swirling light gathering effect?' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-21, Ward concept page', quote: 'i dont want minions being pushed around from application, dial that down and dial up the loss of ward slightly' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-21, Ward concept page', quote: 'the glare on the minion needs an eased fade though cause its jarring when it goes away' },
       { kind: 'code', ref: 'packages/ui/src/fx/wardSnapClock.ts; packages/ui/src/fx/wardSnapDraw.ts; packages/ui/src/fx/primitives/wardSnap.ts; packages/ui/src/fx/wardSnapLive.ts; packages/ui/src/fx/wardMix.ts' },
     ],
     contentIds: ['n2_lastlight'],
-    currentBehaviour: 'Conforms from 2027-01-01; the big Ward of 2026-12-22 is replaced. A minion that already has Ward and gets a Resilient one only turns orange, and a minion summoned with Ward on it arrives wearing it: neither plays the forming effect.',
+    currentBehaviour: 'Conforms from 2027-01-01; the big Ward of 2026-12-22 and its break into plates are replaced. A minion that already has Ward and gets a Resilient one only turns orange, and a minion summoned with Ward on it arrives wearing it: neither plays the forming effect.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
   {

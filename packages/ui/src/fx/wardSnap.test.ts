@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PLATES, SNAP_FLOATS, SNAP_MAX_QUADS, SnapBuffer, WardTrail, cardSwell, landFlash, rimReach, shellSize, wardGainEndMs, writeWardSnap, type WardSnapShot } from './wardSnapDraw';
-import { WARD_BREAK_END_MS, WARD_BREAK_HOLD_MS, WARD_DROP_MS, WARD_FORM_READ_MS, WARD_GAIN_END_MS, WARD_GROWN_MS, WARD_HIT_MS, WARD_MELT_MS, WARD_SCATTER_MS, WARD_SEAT_MS, WARD_SHOTS_END_MS, wardSnapEndMs } from './wardSnapClock';
+import { SNAP_FLOATS, SNAP_MAX_QUADS, SnapBuffer, WardTrail, cardSwell, landFlash, rimReach, shellSize, wardGainEndMs, writeWardSnap, type WardSnapShot } from './wardSnapDraw';
+import { WARD_BREAK_END_MS, WARD_BREAK_HOLD_MS, WARD_DROP_MS, WARD_FORM_READ_MS, WARD_GAIN_END_MS, WARD_GROWN_MS, WARD_HIT_MS, WARD_MELT_MS, WARD_MIST_MS, WARD_SCATTER_MS, WARD_SEAT_MS, WARD_SHOTS_END_MS, wardSnapEndMs } from './wardSnapClock';
 import { claimWard, clearWardSnaps, noteMelt, releaseWard, wardInFlight, wardLands, wardLeaves, wardLost, wardSounding } from './wardSnapLive';
 import { WARD_MIX, WARD_MIXES, wardGroupLevel } from './wardMix';
 import { isWardHeld } from './wardHold';
-import { swellFrames, wardSnapPrimitive } from './primitives/wardSnap';
+import { giveFrames, swellFrames, wardSnapPrimitive } from './primitives/wardSnap';
 import { Container } from 'pixi.js';
 import type { CombatEvent } from '@game/core';
 import { bindingFor } from '../choreo/bindings';
@@ -73,7 +73,29 @@ describe('the drawing', () => {
     for (const k of f) expect(k.transform).toMatch(/^scale\([\d.]+\)$/);
     for (let t = 0; t < WARD_GAIN_END_MS; t += 5) expect(Math.abs(cardSwell(t) - 1)).toBeLessThan(0.12);
   });
-  it('has plates', () => { expect(PLATES.length).toBeGreaterThan(6); });
+  it('a break lets go of its light well before it ends, so nothing blinks off', () => {
+    const b = new SnapBuffer();
+    writeWardSnap(b, 'over', WARD_BREAK_END_MS - 2, shot({ mode: 'break' })); expect(b.quads).toBe(0);
+    writeWardSnap(b, 'over', WARD_BREAK_HOLD_MS + WARD_MIST_MS, shot({ mode: 'break' })); expect(b.quads, 'the glass is gone and its mist and motes are out').toBeGreaterThan(60);
+  });
+  it('what comes off a broken Ward is blown away from the hit, and stays where it broke', () => {
+    /** The middle of everything drawn `t` ms in, glass aside. */
+    const mid = (aim: number, trail: WardTrail | null, x = 500): { x: number; y: number } => {
+      const b = new SnapBuffer(); writeWardSnap(b, 'over', 600, shot({ mode: 'break', aim, trail, x }));
+      let sx = 0; let sy = 0; const n = b.quads * 4;
+      for (let i = 0; i < n; i++) { sx += b.data[i * SNAP_FLOATS]!; sy += b.data[i * SNAP_FLOATS + 1]!; }
+      return { x: sx / n, y: sy / n };
+    };
+    expect(mid(-Math.PI / 2, null).y, 'hit from above').toBeGreaterThan(304);
+    expect(mid(Math.PI / 2, null).y, 'hit from below').toBeLessThan(296);
+    const trail = new WardTrail(); trail.add(0, 500, 300, 1); trail.add(WARD_BREAK_HOLD_MS, 500, 300, 1); trail.add(300, 500, 300, 1); trail.add(600, 900, 300, 1);
+    expect(Math.abs(mid(-Math.PI / 2, trail, 900).x - 500), 'the card went home, its light did not').toBeLessThan(60);
+  });
+  it('the card that lost its Ward gives away from the blow and ends at rest', () => {
+    const f = giveFrames(-Math.PI / 2, 1).map((k) => Number(/, (-?[\d.]+)px/.exec(String(k.transform))![1]));
+    expect(f[0]).toBeCloseTo(0); expect(f[f.length - 1]).toBeCloseTo(0);
+    expect(Math.max(...f)).toBeGreaterThan(8); expect(Math.max(...f)).toBeLessThan(18); expect(Math.min(...f)).toBeGreaterThanOrEqual(-0.5);
+  });
 });
 
 describe('who has the Ward', () => {
@@ -192,5 +214,5 @@ describe('where it plays', () => {
     expect(gains.map((g) => g.own === true)).toEqual([false, true]);
     expect(getDef('ward-melt')).toBeTruthy();
   });
-  it('a Ward about to break is seated first', () => { expect(WARD_FORM_READ_MS).toBeGreaterThan(WARD_SEAT_MS); expect(WARD_BREAK_END_MS).toBeLessThan(700); expect(WARD_SHOTS_END_MS).toBeGreaterThan(0); });
+  it('a Ward about to break is seated first', () => { expect(WARD_FORM_READ_MS).toBeGreaterThan(WARD_SEAT_MS); expect(WARD_SHOTS_END_MS).toBeGreaterThan(0); });
 });

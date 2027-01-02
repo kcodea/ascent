@@ -98,8 +98,8 @@ const Cell = memo(function Cell({ card, state, i, n, from, back, seal, still }: 
          data-turned={state.turned || undefined} data-pace={state.pace}>
       <div className={`so-move${state.up ? ' so-up' : ''}`}>
         <div className={`so-back${state.turned ? ' so-away' : ''}`}>
-          {back !== '' && <img src={back} alt="" draggable={false} />}
-          {card.guaranteed && seal !== '' && <img src={seal} alt="" draggable={false} className="so-seal" />}
+          {back !== '' && <img decoding="sync" src={back} alt="" draggable={false} />}
+          {card.guaranteed && seal !== '' && <img decoding="sync" src={seal} alt="" draggable={false} className="so-seal" />}
         </div>
         {/* the face mounts as its turn starts: it is edge-on for the first half, so its art has that long to be ready */}
         {state.turned && (
@@ -454,7 +454,7 @@ export function StackOpener(props: StackOpenerProps) {
       {left > 0 && !stopping && art && (
         <div className="so-waiting" aria-hidden>
           <span className="so-waiting-n">{`${left} to go`}</span>
-          {Array.from({ length: Math.min(left, 7) }, (_, i) => <img key={i} src={art} alt="" draggable={false} style={{ '--so-i': Math.min(left, 7) - 1 - i } as CSSProperties} />)}
+          {Array.from({ length: Math.min(left, 7) }, (_, i) => <img decoding="sync" key={i} src={art} alt="" draggable={false} style={{ '--so-i': Math.min(left, 7) - 1 - i } as CSSProperties} />)}
         </div>
       )}
       <div className="pkop-run" data-testid="pkop-run">

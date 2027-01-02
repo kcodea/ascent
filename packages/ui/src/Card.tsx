@@ -624,6 +624,7 @@ export const Card = memo(function Card({
   onBoard,
   shopWarband,
   sellSignal,
+  copyOf,
   inFight,
   autoRoll = true,
   own = true,
@@ -736,6 +737,8 @@ export const Card = memo(function Card({
   shopWarband?: boolean;
   /** The held copy of a minion from your row: carries the gold "letting go sells" layer (R-SELL-SIGNAL-01). */
   sellSignal?: boolean;
+  /** The uid of the card this is the held copy of. Its Ward is still forming, or still on its way, for as long as that one's is (R-FX-WARD-HELD-01). */
+  copyOf?: string;
   /** A body in a fight (`Unit`): the Core draws no Shard sockets under it there (R-CORE-SHEET-01, owner 2026-12-31). */
   inFight?: boolean;
   /** Off switch for the intrinsic roll below (default on, so every existing `<Card>` is unaffected). Combat
@@ -754,7 +757,7 @@ export const Card = memo(function Card({
   // A hand card getting stronger plays the owner-authored `hand-buff` def ON the card (`handBuffFx.ts`, 2026-09-15)
   // — a `react` layer pops this element through `unitSelector`, so the card itself carries no cue state.
   // A Ward given by an "On Ward given" effect waits for that effect to arrive (fx/wardHold).
-  const wardHeld = useSyncExternalStore(subscribeWardHolds, () => (uid ? isWardHeld(uid) : false), () => false);
+  const wardHeld = useSyncExternalStore(subscribeWardHolds, () => { const id = uid ?? copyOf; return id ? isWardHeld(id) : false; }, () => false);
   const orangeHeld = useSyncExternalStore(subscribeWardHolds, () => (uid ? isResilientHeld(uid) : false), () => false); // R-RUNE-KEYWORD-GIVEN-01
   // …and an Execute given by an "On Execute given" effect waits the same way (fx/executeHold).
   const executeHeld = useSyncExternalStore(subscribeExecuteHolds, () => (uid ? isExecuteHeld(uid) : false), () => false);

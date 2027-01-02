@@ -45,7 +45,7 @@ const RISE_MS = 300;
 const STEP = 16, PLACES = 96;
 
 /** One end of a play. A card (`card`), or a place on the screen (px), or a button found under that place. */
-export interface LookEnd { x: number; y: number; card?: Element | null; /** A copy of a card that nothing else moves: no following. */ still?: { k: number; el: HTMLElement; /** Half its size in the sketch, when it is not a card on the board. */ half?: [number, number]; /** The pictures of it that light up (without: its frame's outline). */ light?: string; /** `tuck` draws it in this much further: it starts bigger than a held card. */ less?: number; /** It shrinks toward this place, and what is drawn on it goes with it. */ pivot?: { x: number; y: number } }; /** How big the thing at a place is next to the sketch's card. */ k?: number }
+export interface LookEnd { x: number; y: number; card?: Element | null; /** A copy of a card that nothing else moves: no following. */ /** The Ward a sold card had on, where it was let go. */ ward?: { x: number; y: number; w: number; tilt: number; resilient: boolean } | null; still?: { k: number; el: HTMLElement; /** Half its size in the sketch, when it is not a card on the board. */ half?: [number, number]; /** The pictures of it that light up (without: its frame's outline). */ light?: string; /** `tuck` draws it in this much further: it starts bigger than a held card. */ less?: number; /** It shrinks toward this place, and what is drawn on it goes with it. */ pivot?: { x: number; y: number } }; /** How big the thing at a place is next to the sketch's card. */ k?: number }
 export interface LookCall {
   to: readonly LookEnd[];
   /** Who sends it, for a look that travels. */
@@ -421,7 +421,10 @@ function copyHeld(drag: HTMLElement): HTMLElement {
 export function holdSold(): LookEnd | null {
   const drag = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>(LIVE_DRAG), card = drag?.querySelector('.card');
   const f = card ? frameBox(card) : null;
-  return drag && f ? { ...cardCentre(f), still: { k: f.w / SKETCH_CARD, el: copyHeld(drag) } } : null;
+  if (!drag || !f) return null;
+  const glass = card!.querySelector('.wardglass'), g = glass?.getBoundingClientRect();
+  const ward = g && g.width > 0 ? { x: g.left + g.width / 2, y: g.top + g.height / 2, w: g.width, tilt: 0, resilient: glass!.classList.contains('resil') } : null;
+  return { ...cardCentre(f), ward, still: { k: f.w / SKETCH_CARD, el: copyHeld(drag) } };
 }
 /** The spell card let go at `at` with no target, plate and all, to burn away (`playSpent`). Taken before the cast. */
 export function holdSpent(at: { x: number; y: number }): LookEnd | null {

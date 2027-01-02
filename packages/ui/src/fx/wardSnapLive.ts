@@ -52,5 +52,11 @@ export function wardLost(uid: string): void {
   sounds.delete(uid);
 }
 
+/** A Ward about to melt: where it stood as its minion was sold (screen px). */
+export interface MeltSeat { x: number; y: number; w: number; tilt: number; resilient: boolean }
+const melts = new Map<string, MeltSeat>();
+export const noteMelt = (key: string, at: MeltSeat): void => { melts.clear(); melts.set(key, at); };
+export const meltSeat = (key: string | null): MeltSeat | null => (key ? melts.get(key) ?? null : null);
+
 /** The board these belong to has gone (`dropBoardFx`). */
 export function clearWardSnaps(): void { flying.clear(); sounds.clear(); }

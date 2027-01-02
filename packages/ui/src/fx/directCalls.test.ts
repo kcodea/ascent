@@ -257,7 +257,9 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'test-ascent-frame-attack', 'test-ascent-frame-health',
       // 'undead-aura-buff' joined on 2026-09-16: the owner-authored Undead Aura surge, fired on every rise of the run-wide
       // Undead Aura from `Recruit.tsx` (shop) and `useCombatReplay.ts` (combat).
-      'undead-aura-buff', 'ward-break-burst', 'watcher-pulse',
+      'undead-aura-buff', 'ward-break-burst',
+      // 'ward-melt' joined on 2027-01-01: the Ward of a sold minion turning to light (`fx/wardGivenLaunch.ts`).
+      'ward-melt', 'watcher-pulse',
     ]);
   });
 

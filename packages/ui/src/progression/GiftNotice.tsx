@@ -1,3 +1,4 @@
+import { FadeImg } from '../FadeImg';
 import { useEffect, useRef } from 'react';
 import { CARD_INDEX } from '@game/content';
 import { COSMETIC_INDEX, RARITY_LABELS, type CosmeticDef } from '@game/progression';
@@ -62,7 +63,7 @@ export function GiftNotice(): JSX.Element | null {
             const art = def.category === 'minion_skin' || def.category === 'hero_skin' ? skinArt(def.assets.art) : undefined;
             return (
               <li key={def.id} className={`gift-item r-${def.rarity}`}>
-                {art && <img className="gift-art" src={art} alt="" decoding="sync" draggable={false} />}
+                {art && <FadeImg className="gift-art" src={art} alt="" decoding="sync" draggable={false} />}
                 <div className="gift-text">
                   {hasTitlePlate(def.id) ? <span className="gift-name"><TitleBadge item id={def.id} size="md" /></span> : <span className={`gift-name r-${def.rarity}`}>{def.name}</span>}
                   <span className="nrw-note">{describe(def)}</span>

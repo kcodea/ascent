@@ -5,6 +5,7 @@ import { playLook } from './moveFx/moveFx';
 import { playDef } from './fx/playDef';
 import { sfx } from './sfx';
 import { viewerPress } from './viewerGuard';
+import { shopWaits } from './shopWaits';
 import { onPressCue } from './pressCue';
 import { GemAura } from './SummaryGem';
 import { publicArt } from './phoneArt';
@@ -142,7 +143,7 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
       onEndTurn();
       return;
     }
-    playStrike();
+    if (!shopWaits('endTurn')) playStrike(); // refused while a choice waits: no strike (R-SHOP-REFUSED-FX-01)
     onEndTurn();
   };
 

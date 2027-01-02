@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { viewerPress } from './viewerGuard';
+import { shopWaits } from './shopWaits';
 import { onPressCue } from './pressCue';
 import { Icon } from './Icon';
 import { playLook, warmLight } from './moveFx/moveFx';
@@ -71,6 +72,7 @@ export const RefreshButton = memo(function RefreshButton({
   useEffect(() => onPressCue('refresh', playPress));
   const click = (): void => {
     if (viewerPress(wrapRef.current)) return; // a viewer's press does nothing (R-SPECTATE-INERT-01)
+    if (shopWaits()) { onRefresh(); return; } // refused while a choice waits: no effect, no cooldown (R-SHOP-REFUSED-FX-01)
     // At most one roll per cooldown (R-REFRESH-COOLDOWN-01): an early press is dropped whole, effect included.
     const now = performance.now();
     if (!refreshReady(lastRollRef.current, now)) return;

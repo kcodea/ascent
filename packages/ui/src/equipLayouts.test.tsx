@@ -54,11 +54,12 @@ afterEach(() => { document.querySelectorAll('[data-zone]').forEach((z) => z.remo
 describe.each(['sockets', 'belt', 'minion', 'pickup', 'drawers'] as const)('%s', (layout) => {
   beforeEach(() => { act(() => { setEquipLayout(layout); }); });
 
-  it('keeps one anchor, and one press on an aimed Equipment picks and arms it for free', () => {
+  it('keeps one anchor, and using an aimed Equipment once picks and arms it for free', () => {
     show(holding(['bloodpot', 'titan_hammer']));
     expect(anchors()).toHaveLength(1);
     const id = layout === 'pickup' ? 'bloodpot' : 'titan_hammer';
-    fire(item(id)!, 'pointerdown');
+    if (layout === 'drawers') act(() => { item(id)!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); });
+    else fire(item(id)!, 'pointerdown');
     expect(st().run.equipment!.selectedEquipmentId).toBe(id);
     expect(st().equipArmed).toBe(true);
     expect(st().run.embers).toBe(20);
@@ -295,6 +296,16 @@ describe('who sits in the four drawers', () => {
     expect(s.gone).toEqual([]);
     expect(seatDrawers(s, items, 1, 'newest')).toEqual(s);
   });
+});
+
+it('a drawer goes off on the whole click, not on the press', () => {
+  act(() => { setEquipLayout('drawers'); });
+  show(holding(['bloodpot', 'titan_hammer']));
+  fire(item('titan_hammer')!, 'pointerdown');
+  expect(st().equipArmed).toBe(false);
+  act(() => { item('titan_hammer')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); });
+  expect(st().equipArmed).toBe(true);
+  expect(st().run.equipment!.selectedEquipmentId).toBe('titan_hammer');
 });
 
 it('a used drawer closes, a new Equipment opens the next one', () => {

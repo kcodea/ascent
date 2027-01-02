@@ -2,7 +2,8 @@
  * THE DRAWERS (Casey 2026-12-30, with a drawing: tabs that slide out from under the board's left frame, the cost on the outer edge,
  * "kinda like this but only 4 slots maybe"). Out means you can use it. Too dear, it stays out and
  * turns grey. Used up, it goes grey and slides halfway in; an empty one is only its
- * edge. Who gets a drawer is `drawerSeats.ts`.
+ * edge. Slim at rest, bigger under the pointer, and used on a whole click, not the press (Casey 2027-01-02: "slightly smaller? they dont
+ * have to be so chunky"). Who gets a drawer is `drawerSeats.ts`.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { EMPTY_SEATING, seatDrawers, useEvictOrder, type Seating } from './drawerSeats';
@@ -29,7 +30,7 @@ function Drawer({ i, it, armed, live, onHover }: { i: number; it: EquipItem | un
     <div className={`eqd ${state}${armed ? ' armed' : ''}`} data-drawer={i} style={{ '--i': i } as CSSProperties}>
       <div className="eqd-box">
         {show
-          ? <Token it={show} anchor={false} armed={armed} live={live && show === it} onHover={onHover} />
+          ? <Token it={show} anchor={false} armed={armed} live={live && show === it} on="click" onHover={onHover} />
           : <span className="eqd-blank" aria-hidden="true" />}
       </div>
     </div>
@@ -66,4 +67,4 @@ export function EquipDrawers({ items, selectedId, armed, live, children }: Props
 }
 
 /** Centre of drawer `i` (u from the slot's seat): four, evenly down the open stretch of the frame. */
-export const drawerY = (i: number): number => -72 + (i - 1.5) * 90;
+export const drawerY = (i: number): number => -72 + (i - 1.5) * 70;

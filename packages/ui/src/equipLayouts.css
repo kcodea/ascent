@@ -51,8 +51,8 @@ body.dragging .statusbar .eqnew .eqt { pointer-events: none; }
 .eqsockets .eqt.ready:active { transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))) scale(calc(var(--g, 1) * 0.94)); }
 
 /* The ring and the ready light are the board frame's own warm gold, not the lighter pill gold. */
-:is(.eqsockets, .wornEmblem) .eqt-pic { border-width: calc(3.5 * var(--u)); background: linear-gradient(var(--pill-navy-bot), var(--pill-navy-bot)) padding-box, linear-gradient(180deg, #ffdca0 0%, #dd9a50 32%, #8f5a2a 58%, #cf8d48 82%, #f0bd78 100%) border-box; }
-:is(.eqsockets, .wornEmblem) .eqt:not(.amp) .eqt-light { box-shadow: 0 0 calc(12 * var(--u)) calc(4 * var(--u)) #ffae42; }
+:is(.eqsockets, .wornEmblem, .eqdrawers) .eqt-pic { border-width: calc(3.5 * var(--u)); background: linear-gradient(var(--pill-navy-bot), var(--pill-navy-bot)) padding-box, linear-gradient(180deg, #ffdca0 0%, #dd9a50 32%, #8f5a2a 58%, #cf8d48 82%, #f0bd78 100%) border-box; }
+:is(.eqsockets, .wornEmblem, .eqdrawers) .eqt:not(.amp) .eqt-light { box-shadow: 0 0 calc(12 * var(--u)) calc(4 * var(--u)) #ffae42; }
 
 /* The description: beside a socket, over everything else. */
 .eqnew .eq-at { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 60; transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))); }
@@ -144,22 +144,25 @@ body.dragging .statusbar .eqnew .eqt { pointer-events: none; }
 /* ── DRAWERS (EquipDrawers.tsx) ── four tabs that slide out from under the frame's left rail. The box is cut off at the rail, so a
    drawer comes out from beneath it; only transform moves. */
 .eqd-rail { position: absolute; left: calc(50% + 184 * var(--u)); top: 50%; width: 0; height: 0; }
-.eqd { position: absolute; right: 0; top: calc((var(--i) * 90 - 249) * var(--u)); width: calc(96 * var(--u)); height: calc(84 * var(--u)); clip-path: inset(calc(-14 * var(--u)) 0 calc(-14 * var(--u)) calc(-40 * var(--u))); }
-.eqd-box { position: absolute; inset: 0; transform: translateX(calc(74 * var(--u))); transition: transform 210ms cubic-bezier(0.2, 0.9, 0.3, 1.08); }
+.eqd { position: absolute; right: 0; top: calc((var(--i) * 70 - 208) * var(--u)); width: calc(74 * var(--u)); height: calc(62 * var(--u)); clip-path: inset(calc(-24 * var(--u)) 0 calc(-24 * var(--u)) calc(-60 * var(--u))); }
+.eqd:is(:hover, .armed, :has(.tt-on)) { z-index: 3; }
+.eqd-box { position: absolute; inset: 0; transform-origin: 100% 50%; transform: translateX(calc(62 * var(--u))); transition: transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1.08); }
 .eqd.shut .eqd-box { transition: transform 150ms ease-in; }
-.eqd.out .eqd-box { transform: translateX(calc(12 * var(--u))); }
-.eqd.out:hover .eqd-box, .eqd.armed .eqd-box, .eqd.out:has(.tt-on) .eqd-box { transform: none; }
+.eqd.out .eqd-box { transform: translateX(calc(8 * var(--u))); }
 /* Used up: halfway in, still readable. */
-.eqd.used .eqd-box { transform: translateX(calc(46 * var(--u))); }
-.eqd.used:hover .eqd-box, .eqd.used:has(.tt-on) .eqd-box { transform: translateX(calc(12 * var(--u))); }
-:root:root .statusbar .equipslot.eqdrawers .eqw-anchor { transform: translate(calc(140 * var(--u)), calc(var(--ay) * var(--u))); }
+.eqd.used .eqd-box { transform: translateX(calc(36 * var(--u))); }
+/* Slim at rest; the one under the pointer (or being aimed) comes all the way out and grows from the rail. */
+.eqd:is(.out, .used):hover .eqd-box, .eqd.armed .eqd-box, .eqd:is(.out, .used):has(.tt-on) .eqd-box { transform: scale(1.38); }
+:root:root .statusbar .equipslot.eqdrawers .eqw-anchor { transform: translate(calc(147 * var(--u)), calc(var(--ay) * var(--u))); }
 /* The tab reaches past the rail, so its square end never shows. */
-.eqd .eqt, .eqd-blank { position: absolute; left: 0; top: 0; margin: 0; width: calc(110 * var(--u)); height: 100%; transform: none; border-radius: calc(16 * var(--u)) 0 0 calc(16 * var(--u)); }
+.eqd .eqt, .eqd-blank { position: absolute; left: 0; top: 0; margin: 0; width: calc(86 * var(--u)); height: 100%; transform: none; border-radius: calc(12 * var(--u)) 0 0 calc(12 * var(--u)); }
 .eqd .eqt.ready:hover, .eqd .eqt.ready:active, .eqd .eqt.armed, .eqd .eqt.ready.tt-on { transform: none; }
-.eqd .eqt-pic > img { width: calc(92 * var(--u)); }
-.eqd-blank { box-sizing: border-box; border: calc(3.5 * var(--u)) solid var(--ui-edge-deep); background: var(--pill-navy-bot); box-shadow: 0 0 0 calc(1.5 * var(--u)) rgba(0, 0, 0, 0.5), inset 0 0 calc(12 * var(--u)) rgba(0, 0, 0, 0.8); opacity: 0.75; }
-.eqd .eqt .eqt-cost { --coin-d: 34; left: calc(-17 * var(--u)); top: 50%; margin-top: calc(-17 * var(--u)); }
-.eqd .eqt-uses { right: auto; left: calc(10 * var(--u)); bottom: calc(-5 * var(--u)); }
+.eqd .eqt .eqt-pic { border-width: calc(2.5 * var(--u)); }
+.eqd .eqt-pic > img { width: calc(72 * var(--u)); }
+.eqd-blank { box-sizing: border-box; border: calc(2 * var(--u)) solid var(--ui-edge-deep); background: var(--pill-navy-bot); box-shadow: 0 0 0 calc(1 * var(--u)) rgba(0, 0, 0, 0.5), inset 0 0 calc(9 * var(--u)) rgba(0, 0, 0, 0.8); opacity: 0.6; }
+.eqd .eqt .eqt-cost { --coin-d: 26; left: calc(-13 * var(--u)); top: 50%; margin-top: calc(-13 * var(--u)); border-width: calc(2 * var(--u)); }
+.eqd .eqt .eqt-cost .costn { font-size: calc(var(--coin-d) * 0.62 * var(--u)); }
+.eqd .eqt-uses { right: auto; left: calc(8 * var(--u)); bottom: calc(-5 * var(--u)); height: calc(17 * var(--u)); padding: 0 calc(5 * var(--u)); font-size: calc(11.5 * var(--u)); }
 .eqd-wait { position: absolute; left: calc(50% + 62 * var(--u)); top: calc(50% + 50 * var(--u)); transform: translateX(-100%); padding: calc(5 * var(--u)) calc(10 * var(--u)); border-radius: 999px; white-space: nowrap; background: var(--pill-plate); border: 1px solid var(--pill-hair); color: var(--ui-muted); font: 700 calc(13 * var(--u))/1 var(--pill-font), sans-serif; }
 @media (prefers-reduced-motion: reduce) { .eqd-box { transition: none; } }
 

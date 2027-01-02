@@ -341,7 +341,6 @@ const store = configStore<HeroGlassConfig>({
 export const heroGlassStore = store;
 export const getHeroGlassConfig = store.get;
 export const clampHeroGlassValue = store.clamp;
-export const sanitizeHeroGlassConfig = store.sanitize;
 export const heroGlassConfigJson = store.json;
 /** The preview speed hook (Recruit + the Collection read one per style). Always 1. */
 export function heroGlassPreviewSpeed(): number { return 1; }

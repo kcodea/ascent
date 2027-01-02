@@ -106,7 +106,6 @@ export const coreRally: TribeArt = {
 
 // ───────────── Echo ─────────────
 const NEAR = 260, FAR_GO = 160, green = fans(0.9);
-export const ECHO_HIT = 560;
 export const coreEcho: TribeArt = {
   set: SET.beast,
   draw(e, t, X) { for (const c of X.T) { e.on(c); calm(e, t - c.hit, c, 0.9, 1.34); } },
@@ -169,8 +168,6 @@ export const coreMirror: TribeArt = {
 
 // ───────────── Giant, at the Start of Combat ─────────────
 const near = fans(0.8), POUR = 150;
-/** Inside a Start of Combat beat: the next one shows every number. */
-export const GIANT_HIT = 380;
 export const coreGiant: TribeArt = {
   set: SET.beast,
   draw(e, t, X) {

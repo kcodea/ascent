@@ -5528,11 +5528,6 @@ export function ancientClearanceRefresh(state: RunState, refresh: () => void): v
   try { refresh(); } finally { a.rollTribe = undefined; }
 }
 
-/** GENESIS: the type the roll in progress is narrowed to (read by `rollShopRow`), else undefined. */
-export function ancientRollTribe(state: RunState): Tribe | undefined {
-  return live(state)?.rollTribe;
-}
-
 /** A Clearance offer was just stamped at 2 Gold: mark it as a Clearance offer (Ancients runs only, so every other run's
  *  state is byte-identical). DEATH: the whole set starts at 0 Gold, "the first one you buy is free". */
 export function ancientMarkClearanceOffer(state: RunState, offer: ShopCard): void {
@@ -8143,7 +8138,6 @@ export function ancientShopSocWardFlurry(state: RunState): boolean {
   if (hit) procAncient(state);
   return hit;
 }
-export const ancientShopSocWardFlurryLive = (state: RunState): boolean => !!effectOf(state, 'socWardFlurry');
 
 export function ancientUnitedFrontShape(state: RunState): { reps: number; all: boolean } {
   if (!live(state)) return { reps: 1, all: false };

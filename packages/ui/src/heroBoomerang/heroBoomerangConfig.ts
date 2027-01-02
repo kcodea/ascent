@@ -190,7 +190,6 @@ const store = configStore<HeroBoomerangConfig>({
 export const heroBoomerangStore = store;
 export const getHeroBoomerangConfig = store.get;
 export const clampHeroBoomerangValue = store.clamp;
-export const sanitizeHeroBoomerangConfig = store.sanitize;
 export const heroBoomerangConfigJson = store.json;
 /** The preview speed hook (Recruit + the Collection read one per style). Always 1: the Rare tuners have none. */
 export function heroBoomerangPreviewSpeed(): number { return 1; }

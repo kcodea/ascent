@@ -140,23 +140,6 @@ export function anonRestInsert(table: string): ((row: object) => Promise<{ error
   };
 }
 
-/**
- * A PostgREST RPC sent as a KEEPALIVE fetch, signed as the player (`token`): it finishes even when the page is being
- * closed, which a supabase-js call does not promise. Fire and forget; false when it could not be sent at all. Used by
- * the Friends presence's "I left" beat on `pagehide` (R-FRIENDS-PRESENCE-GAP-01).
- */
-export function keepaliveRpc(fn: string, args: Record<string, unknown>, token: string): boolean {
-  if (!SUPABASE_URL || !SUPABASE_KEY || !token || typeof fetch !== 'function') return false;
-  try {
-    const url = `${String(SUPABASE_URL).replace(/\/+$/, '')}/rest/v1/rpc/${fn}`;
-    void fetch(url, {
-      method: 'POST', keepalive: true, body: JSON.stringify(args),
-      headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${token}`, 'content-type': 'application/json', prefer: 'return=minimal' },
-    }).catch(() => undefined);
-    return true;
-  } catch { return false; }
-}
-
 /** A Supabase auth user → our provider-agnostic `Identity`. `is_anonymous` flips false once an email is
  *  confirmed on the account, so it is the single source of truth for "real account vs device-bound session".
  *  `displayName` is left to the caller (it comes from local storage / the profile, never from auth). */
@@ -818,25 +801,6 @@ export async function fetchAndRegisterPool(patchPrefix?: string): Promise<number
 // final winning warband (shown on hover). Separate from `boards` (which feeds the opponent pool). Same
 // no-op-when-unconfigured, fire-and-forget, never-throws contract.
 
-/** One leaderboard entry (a victory run), shaped for the UI. */
-export interface VictoryRow {
-  /** 'lobby' for rows logged since the 2026-07-31 rework (read from board.mode); undefined = pre-rework. */
-  mode?: string;
-  heroId: string;
-  author?: string;
-  wave: number;
-  date: string; // YYYY-MM-DD
-  board: BoardSnapshot | null; // the final winning warband, for the end-screen-style hover reveal
-  /** Per-round result spread — one char per round: 'W' | 'L' | 'D' (e.g. "LLWLWWW…"). The leaderboard renders
-   *  it as the round-by-round W/L badges. Undefined for rows logged before the `history` column existed. */
-  history?: string;
-  /** ISO timestamp the row was created — the "most recent" sort key. */
-  createdAt?: string;
-  /** The final board's fight-ledger id (`board_id`) — the leaderboard looks up this slot's round-17 win record
-   *  by it. Undefined for rows logged before win-tracking shipped (they just show no record). */
-  boardId?: string;
-}
-
 /** Log a completed victory run for the leaderboard. Fire-and-forget; never throws / blocks. */
 export async function uploadVictory(v: {
   heroId: string; author?: string; wave: number; wins: number; seed: number;
@@ -899,38 +863,6 @@ export async function fetchPlayerRating(_author: string): Promise<number | null 
     return typeof rating === 'number' && Number.isFinite(rating) ? rating : null;
   } catch {
     return undefined;
-  }
-}
-
-/** Fetch the latest `limit` victory runs (newest first) for the leaderboard. Best-effort + time-boxed; [] on
- *  any failure / no backend. */
-export async function fetchVictories(limit = 20): Promise<VictoryRow[]> {
-  const c = await sessionClient();
-  if (!c) return [];
-  try {
-    const request = Promise.resolve(
-      // `*` (not an explicit column list) keeps the query resilient if `history` hasn't been added to the table
-      // yet (a pre-migration project) — a missing column is then simply absent, not a whole-query error.
-      c.from('runs').select('*')
-        .eq('result', 'victory').order('created_at', { ascending: false }).limit(limit),
-    );
-    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), FETCH_TIMEOUT_MS));
-    const result = await Promise.race([request, timeout]);
-    if (!result || result.error || !result.data) return [];
-    return (result.data as Array<{ hero_id: string; author: string | null; wave: number; board: (BoardSnapshot & { mode?: string }) | null; history?: string | null; captured_at: string | null; created_at: string | null }>)
-      .map((r) => ({
-        mode: r.board?.mode ?? undefined, // 'lobby' since the 2026-07-31 rework; pre-rework rows have none
-        heroId: r.hero_id,
-        author: r.author ?? undefined,
-        wave: r.wave,
-        date: (r.captured_at ?? r.created_at ?? '').slice(0, 10),
-        board: r.board ?? null,
-        history: r.history ?? undefined,
-        createdAt: r.created_at ?? undefined,
-        boardId: r.board?.id ?? undefined, // the fight-ledger id lives inside the board jsonb
-      }));
-  } catch {
-    return [];
   }
 }
 

@@ -105,9 +105,6 @@ export function waveBuffIndices(moment: Pick<Moment, 'start' | 'end'>, events: r
   return out;
 }
 
-/** Is `e` a buff the Solar Wave delivers? */
-export const isWaveBuff = (e: CombatEvent | undefined): boolean => e?.type === 'buff' && !!e.rallySpread;
-
 export interface Pt { x: number; y: number }
 /** When the ring reaches an arc at `apex`, from the wave's start (the concept's `WC.hit`). */
 export function hitAt(src: Pt, apex: Pt): number {

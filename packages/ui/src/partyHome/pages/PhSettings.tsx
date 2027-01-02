@@ -76,7 +76,6 @@ export const SETTINGS_TABS: readonly { id: SettingsTab; label: string }[] = [
   { id: 'keys', label: 'Keybindings' },
   { id: 'account', label: 'Account' },
 ];
-export const SETTINGS_TAB_KEY = 'ascent.settings.tab';
 /** Every open starts on Game, the leftmost tab (R-PH-TAB-DEFAULT-01); a pick lasts for this visit only. */
 function readTab(): SettingsTab {
   return SETTINGS_TABS[0]!.id;

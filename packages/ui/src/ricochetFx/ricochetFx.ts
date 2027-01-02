@@ -43,8 +43,6 @@ function release(scene: RicochetScene): void {
   scene.reset();
   if (pool.length < 3) pool.push(scene); else scene.destroy();
 }
-/** How many scenes wait in the pool (tests). */
-export const ricochetScenesPooled = (): number => pool.length;
 
 const live = new Set<() => void>();
 const prefersReducedMotion = (): boolean =>

@@ -318,8 +318,6 @@ function release(scene: HandSummonScene): void {
   scene.reset();
   if (pool.length < 3) pool.push(scene); else scene.destroy();
 }
-/** How many scenes wait in the pool (tests). */
-export const handSummonScenesPooled = (): number => pool.length;
 
 const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

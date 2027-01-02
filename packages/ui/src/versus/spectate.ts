@@ -40,7 +40,6 @@ import { endWatchedGame, startSpectatorBeat, stopSpectatorBeat } from '../live/s
 import { isDuosFight, roundResultFor } from './versusGroupView';
 import { playArrival, playEntryFlight, playWatchedDragPass } from './passLob';
 import { isDragPass, watchedPasses } from './spectatorPasses';
-import { sfx } from '../sfx';
 import { noteMateFrame, resetDuosMateSignals } from './duosMateSignals';
 
 /** The broadcast event a spectator sends when it needs a fresh keyframe (a gap it could not repair from the table). */
@@ -751,8 +750,6 @@ function clearQueue(): void {
 
 // ── the watched player's cursor ────────────────────────────────────────────────────────────────────────────
 
-/** A cursor sample landed on THIS screen (screen px, `cursorSpace.decodePoint`). Kept for the older wire's tests. */
-export interface CursorPoint { t: number; x: number; y: number }
 /** The player's live aim line, landed on this screen (screen px). */
 export interface CursorAim { x: number; y: number; on: boolean; def?: string; end?: { x: number; y: number } | null }
 /** The card in the player's hand, and (R-SPECTATE-DRAGGAP-01) the drop gap their rows open for it right now. */
@@ -1486,7 +1483,5 @@ export function useWatchedName(): string | null {
   return active ? named ?? label ?? '' : null;
 }
 
-/** For the tests: the beat the fight on this screen is on (null outside a fight). */
-export const spectatorFightBeat = (): number | null => fightBeat?.beat ?? null;
 /** For the tests: a seat's cached view. */
 export const spectatorViewOf = (seat: VersusGroupSeat): VersusSpectatorView | null => rx[seat].view;

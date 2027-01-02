@@ -318,7 +318,6 @@ const store = configStore<HeroSoccerConfig>({
 export const heroSoccerStore = store;
 export const getHeroSoccerConfig = store.get;
 export const clampHeroSoccerValue = store.clamp;
-export const sanitizeHeroSoccerConfig = store.sanitize;
 export const heroSoccerConfigJson = store.json;
 /** The preview speed hook (Recruit + the Collection read one per style). Always 1: the tuner has no speed buttons. */
 export function heroSoccerPreviewSpeed(): number { return 1; }
@@ -330,7 +329,6 @@ export function soccerTierDials(tier: TierNum, c: HeroSoccerConfig = store.get()
 // ─── the variation roll (pure) ──────────────────────────────────────────────────────────────────────────────────────
 
 export type SoccerVariant = 1 | 2 | 3;
-export const SOCCER_VARIANTS: readonly SoccerVariant[] = [1, 2, 3];
 /** Tier 2's corners and Tier 3's skills, by variant. */
 export const CORNER_KINDS: Record<SoccerVariant, string> = { 1: 'the Olimpico (an inswinger straight in)', 2: 'an outswinger and a header', 3: 'a short corner one-two' };
 export const BREAKAWAY_SKILLS: Record<SoccerVariant, string> = { 1: 'stepovers', 2: 'a nutmeg', 3: 'a rainbow flick' };

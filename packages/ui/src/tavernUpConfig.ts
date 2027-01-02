@@ -187,51 +187,6 @@ export const TVB_RANGES: Record<Exclude<keyof TavernUpConfig, 'glowColor'>, [num
   artDim: [0.3, 1, 0.01],
 };
 
-/** One-line definitions, shown as a hover tooltip on each slider's name in the DEV tuner. */
-export const TVB_DESC: Record<keyof TavernUpConfig, string> = {
-  x: 'Horizontal offset (px × scale) from the stage-pinned base point on the board’s left.',
-  y: 'Vertical offset (px × scale) from the base point. Positive = down.',
-  scale: 'Overall button size (×).',
-  gemX: 'Gem seat — nudge the gem horizontally (design px) in the stone’s gold ring.',
-  gemY: 'Gem seat — nudge the gem vertically (design px).',
-  gemS: 'Gem size (× the measured hole fit).',
-  pipX: 'Tier pips — nudge the whole pip arc horizontally (design px) onto the stone’s slots.',
-  pipY: 'Tier pips — nudge the pip arc vertically (design px).',
-  pipS: 'Tier pips — size of the pip arc (× the art-true fit).',
-  pipGlowBlur: 'Lit pips glow — how far the halo spreads around each lit pip (px). 0 = no glow.',
-  pipGlowAlpha: 'Lit pips glow — how strong the halo is.',
-  pipFlicker: 'Lit pips glow — flicker depth. Each pip flickers on its own clock; 0 = steady.',
-  pip1X: 'Tier 1 pip — nudge x.', pip1Y: 'Tier 1 pip — nudge y.', pip1S: 'Tier 1 pip — size (×).',
-  pip2X: 'Tier 2 pip — nudge x.', pip2Y: 'Tier 2 pip — nudge y.', pip2S: 'Tier 2 pip — size (×).',
-  pip3X: 'Tier 3 pip — nudge x.', pip3Y: 'Tier 3 pip — nudge y.', pip3S: 'Tier 3 pip — size (×).',
-  pip4X: 'Tier 4 pip — nudge x.', pip4Y: 'Tier 4 pip — nudge y.', pip4S: 'Tier 4 pip — size (×).',
-  pip5X: 'Tier 5 pip — nudge x.', pip5Y: 'Tier 5 pip — nudge y.', pip5S: 'Tier 5 pip — size (×).',
-  pip6X: 'Tier 6 pip — nudge x.', pip6Y: 'Tier 6 pip — nudge y.', pip6S: 'Tier 6 pip — size (×).',
-  costX: 'Cost coin — nudge horizontally (design px) from the button centre.',
-  costY: 'Cost coin — nudge vertically (design px).',
-  costS: 'Cost coin size (×).',
-  glowBlur: 'Gem glow softness — blur radius (px) of each drop-shadow pass.',
-  glowAlpha: 'Gem glow peak opacity. 0 turns the hover glow off.',
-  glowStrength: 'Glow intensity — how many times the shadow is stacked. Higher = hotter rim.',
-  glowPulse: 'Breathing speed — seconds per pulse cycle. 0 = steady glow.',
-  glowPulseDepth: 'Breathing depth — how far the glow dips each cycle.',
-  glowX: 'Glow alignment — nudge the halo horizontally (design px) so it sits square on the gem.',
-  glowY: 'Glow alignment — nudge the halo vertically (design px).',
-  glowW: 'Glow fit — halo width (× the gem). Small corrections only; use blur/strength for size.',
-  glowH: 'Glow fit — halo height (× the gem).',
-  glowColor: 'Gem glow colour.',
-  sheenCycle: 'Sheen — seconds per glare sweep cycle (one sweep, then a rest). Lower = livelier.',
-  sheenAlpha: 'Sheen — glare strength. 0 = no sweep.',
-  flashMs: 'Press flash duration (ms) — the warm pop masking the tier-pip advance. 0 = no flash.',
-  dustCount: 'Press — dirt/smoke billow amount (× the combat impact dust). 0 = no dust.',
-  dustSize: 'Press — dirt/smoke puff size (×).',
-  dustLife: 'Press — dirt/smoke lifetime (×).',
-  rings: 'Press — shockwave ring count (0–2). 0 = no ripple.',
-  ringRadius: 'Press — shockwave radius (×).',
-  ringLife: 'Press — shockwave lifetime (×).',
-  artDim: 'Disabled (can’t afford / locked) — the GEM’s brightness while dimmed (the stone never dims).',
-};
-
 export const TVB_COLOR_KEYS = ['glowColor'] as const;
 /** The shipped values, exported so the tuner can mark which controls you have moved away from them. */
 export { DEFAULTS as TVB_DEFAULTS };

@@ -4,7 +4,6 @@ import { getHero, playerLossDamage, playerOpponent, roundLossCap, seatsAliveOf, 
 import { artFor } from './art';
 import { heroPortrait, opponentSkins, seatCosmetics, useMinionSkinMap } from './skins/skins';
 import { PortraitFrame, frameIdOf, pfClass, usePortraitFrame } from './portraitFrame/PortraitFrame';
-import { useGame } from './store';
 import { Icon } from './Icon';
 import { ReplayEye } from './menuIcons';
 import { combatGainItems, oddsRecap, type GainItem } from './fightRecapData';

@@ -157,7 +157,6 @@ export const TITLE_DESC: Record<keyof TitleConfig, string> = {
   textFloatSpeed: 'Seconds per bob cycle for the text. Only used when the bob is NOT synced.',
 };
 
-export const TITLE_NUM_KEYS = ['markSize', 'gap', 'x', 'y', 'fontWeight', 'textGlowSize', 'textGlowStrength', 'logoGlowSize', 'logoGlowStrength', 'floatSync', 'floatAmp', 'floatSpeed', 'textFloatAmp', 'textFloatSpeed'] as const;
 export const TITLE_COLOR_KEYS = ['logoColor', 'textColor', 'textGlowColor', 'logoGlowColor'] as const;
 /** The shipped values, exported so the tuner can mark which controls you have moved away from them. */
 export { DEFAULTS as TITLE_DEFAULTS };

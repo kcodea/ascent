@@ -26,8 +26,8 @@ npm run desktop      # build + run the game in an Electron window (fast desktop 
 npm run package:desktop # build + produce apps/desktop/release/ASCENT-win32-x64/ASCENT.exe
 npm run desktop:icon # regenerate apps/desktop/icon.ico from icon.png (only when the logo changes)
 npm run package:itch:win # build + zip ascent-itch-win64.zip for itch.io (Windows download)
-npm run release:desktop  # THE way to ship the exe: clean worktree at origin/main → npm ci → build → smoke-test the exe → zip
-npm run release:web      # THE way to ship the BROWSER build (Netlify): clean worktree at origin/main → npm ci → build → verify → ascent-web-<sha>.zip
+npm run ship             # ships the desktop app (owners only, on "Ship Ascent"; see CLAUDE.md)
+npm run release:web      # the older Netlify browser build; being retired, not how the game ships
 ```
 
 New contributor? See **[ONBOARDING.md](ONBOARDING.md)** (clone → install → verify → the collaboration rules).
@@ -38,8 +38,8 @@ New contributor? See **[ONBOARDING.md](ONBOARDING.md)** (clone → install → v
   upgrade the tavern, cast spells) with an **auto-resolved combat** against the seat you're paired with.
 - **Last seat standing.** Armor absorbs before Health, a seat at zero is eliminated, and your **placement**
   is what moves your Rating. No round target — the 60-round cap is only a stalemate backstop.
-- **Set 2's five tribes** (Kobolds, Dragons, Beasts, Demons, Dwarves, + neutral glue) with triples → Gilded,
-  Discover, and runes (Basic Runeforge turn 6, Epic turn 9). Universal quests are currently off; quest-native
+- **Five tribes per run**, set by the place the run is in, with triples → Gilded, Discover,
+  and runes (Basic Runeforge turn 6, Epic turn 9). Universal quests are currently off; quest-native
   heroes keep theirs. See [`docs/GAME-RULES.md`](docs/GAME-RULES.md).
 - **Deterministic engine:** combat is a pure function returning an event log the UI replays; one seeded RNG
   threads everything (replays, shareable seeds, cheap balance sims).

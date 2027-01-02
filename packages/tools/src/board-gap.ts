@@ -1,6 +1,6 @@
 /** What do human boards HAVE at each wave that expert-bot boards lack? Name the gap, then build toward it. */
 import { readFileSync } from 'node:fs';
-import { createRun, reduce, registerOpponents, OPPONENT_POOL, createController, decide, type RunState, type BoardSnapshot } from '@game/sim';
+import { createRun, reduce, registerOpponents, createController, decide, type RunState, type BoardSnapshot } from '@game/sim';
 import { CARD_INDEX } from '@game/content';
 
 const human = JSON.parse(readFileSync('packages/tools/.cache/player-boards.json', 'utf8')) as BoardSnapshot[];

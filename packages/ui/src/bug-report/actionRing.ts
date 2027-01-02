@@ -105,13 +105,6 @@ export function snapshotActionWindow(runId: string): RecordedActionWindow[] {
   return out;
 }
 
-/** DEV panels: the batches riding the same tail (null entries in prod). Parallel to `snapshotActionWindow`. */
-export function snapshotActionBatches(runId: string): (PresentationBatch | null)[] {
-  const out: (PresentationBatch | null)[] = [];
-  for (let i = ring.length - 1; i >= 0 && ring[i]!.runId === runId; i--) out.unshift(ring[i]!.batch);
-  return out;
-}
-
 /** Test hook / hard reset. The ring otherwise self-cleans: capacity + the runId tail filter. */
 export function resetActionRing(): void {
   ring = [];

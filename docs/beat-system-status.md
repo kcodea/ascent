@@ -1,5 +1,7 @@
 # Beat System — Status & Definition of Done
 
+> **Historical (August 2026).** The End of Turn cutover listed below as TODO has since shipped and is the default.
+
 **The finish line for the beat-system migration is [Codex's 12-item Definition of Done](../../Documents/Codex/2026-06-29/files-mentioned-by-the-user-codex/beat-system-remaining-work-handoff.md)** (owner ruling 2026-08-13). This file tracks each item's real state so classification-vs-live-presentation gaps can't hide behind a green audit.
 
 > The trap this project exists to close (Codex): *a new automatic effect can be **correct in gameplay**, **green in the policy audit**, and still have **no readable moment on screen**.* Done means the live game plays one authoritative, source-attributed, tunable batch — without changing gameplay order or Mike's FX.

@@ -185,8 +185,6 @@ export interface StormOpts {
 
 /** When each Rachel last raised her horns (performance.now at 1x of their start). */
 const hornsAt = new Map<string, number>();
-/** Uids of the Rachels on screen that are raising (or have just raised) their horns: a test hook. */
-export const hornsRaisedAt = (uid: string): number | undefined => hornsAt.get(uid);
 
 /**
  * Send one run of lightning down a row. Returns, for each member's uid, when it is struck (ms at 1x from now). The answer does not

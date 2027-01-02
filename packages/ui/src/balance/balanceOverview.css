@@ -29,7 +29,6 @@
 .bov-more { margin-left: auto; font-family: var(--font-ui), sans-serif; font-weight: 800; font-size: 12px; color: var(--bov-gold-hi); background: transparent; border: 1px solid var(--bov-hair); border-radius: 7px; padding: 4px 10px; }
 .bov h4 { margin: 12px 0 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
 .bov h4 small { font-size: 11px; opacity: 0.7; letter-spacing: 0; }
-.bov-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(600px, 1fr)); gap: 14px; }
 .bov-thinwrap { margin-top: 10px; opacity: 0.85; }
 
 /* The table: a grid of rows; the header sticks to the top of the panel's scroller. */
@@ -43,16 +42,15 @@
 .bov-row:first-of-type { border-top: 0; }
 .bov-rowbtn { width: 100%; min-height: 44px; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; padding-top: 4px; padding-bottom: 4px; }
 .bov-rowbtn:hover, .bov-row.open .bov-rowbtn { background: rgba(255, 233, 176, 0.06); }
-.bov-row.thin .bov-c-name, .bov-row.thin .bov-c-gain { opacity: 0.62; }
+.bov-row.thin .bov-c-name { opacity: 0.62; }
 .bov-c-name { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .bov-nm { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
 .bov-nm b { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bov-nm small { font-size: 11px; color: var(--bov-muted); font-weight: 700; }
-.bov-c-gain { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; text-align: right; }
 .bov-c-n { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--bov-muted); text-align: right; }
 .bov-c-n i { opacity: 0.5; font-style: normal; margin: 0 2px; }
 .bov-c-ev { text-align: right; }
-.bov-head .bov-c-gain, .bov-head .bov-c-n, .bov-head .bov-c-ev { text-align: right; }
+.bov-head .bov-c-n, .bov-head .bov-c-ev { text-align: right; }
 .bov-head > span, .bov-head > .bov-sort { font-size: 10.5px; font-weight: 800; color: var(--bov-muted); line-height: 1.1; letter-spacing: 0.08em; text-transform: uppercase; }
 .bov-sort { background: transparent; border: 0; padding: 0; font-family: var(--font-ui), sans-serif; text-align: inherit; }
 .bov-sort.on { color: var(--bov-gold-hi) !important; }

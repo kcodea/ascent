@@ -2466,7 +2466,7 @@ in; the shop never rolls it. Engine: `packages/sim/src/starform.ts`; every rule 
    leaves the Shop and nothing else happens — no consume, no collapse, no watcher, no gain, not a buy, no
    pull animation, no Zenith re-creation.
 
-**The Starform roster's card-level readings** (owner spec 2026-09-12; `packages/content/src/cards/set3/celestials.ts`,
+**The Starform roster's card-level readings** (owner spec 2026-09-12; `packages/content/src/cards/set4/celestials.ts`,
 pinned in `packages/sim/src/set3CelestialRoster.test.ts`):
 
 - **"This shop" +X/+X** (Rocket Power, The Great Attractor's Shout, the Stellar Lens) buffs the **offers standing

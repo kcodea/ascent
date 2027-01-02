@@ -20,7 +20,6 @@ import type { PreparedCombatSide } from '../state';
 import { versusOddsInput, versusSideOrEmpty } from './combat';
 import { mirrorForEnemySeat } from './mirror';
 import { hitVitals, rankedDuosRoundCap, stampVersusDamage, vitalsTotal, type VersusVitals } from './vitals';
-import type { RankedDuosTeam } from './rankedDuos';
 import { tiedKnockoutPlacement } from '../lobby/placement';
 
 /** The lobby's no-repeat window (`NO_REPEAT_ROUNDS` in lobby/runLobby.ts). */
@@ -296,5 +295,3 @@ export function resolveRankedDuosRound(input: RankedDuosRoundInput): RankedDuosR
   return { round: input.round, pairing, fights, vitals: Object.fromEntries(after), placed, liveFirst, refused };
 }
 
-/** Which teams a round's teams map to, by letter (helper for callers that index by `RankedDuosTeam`). */
-export const isRankedDuosTeam = (t: string): t is RankedDuosTeam => t === 'a' || t === 'b' || t === 'c' || t === 'd';

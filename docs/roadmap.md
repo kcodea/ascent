@@ -497,19 +497,6 @@ offsets in `styles.css`).
   `defIsTribe` too would be consistent, but it also means Paragon / Standard Bearer become possible results of
   every tribal grant in the game, diluting each tribe's pool. Bug fix vs balance change — owner's call.
 
-- **The itch WEB zip now exceeds itch.io's 1000-file cap — DEPRIORITISED by the owner 2026-08-20** ("not an
-  important factor as we will likely use the exe repack from now on"). Recorded so nobody re-discovers it as a
-  mystery; revisit only if the browser build becomes a distribution target again.
-  A real `build:web` dist ships **1168 files** and `package-itch.ps1` zips the whole thing. The last packaged
-  `ascent-itch.zip` held **929** entries (built before the recent art waves); the next package would hold
-  ~1168. Art is 992 of those, but frames (86) + fx (23) + cursors/js/css/manifest make up the rest, so
-  trimming art alone will not fix it for long. Options, cheapest first: **(a)** pack card art into sprite
-  ATLASES (one file per tribe/set instead of one per card — also fewer HTTP requests); **(b)** host art
-  off-zip on a CDN and load by URL (itch allows external fetches, but it breaks offline/desktop parity);
-  **(c)** ship art only for the active set and lazy-load the rest. The desktop/Electron package is unaffected
-  (no file cap). The art file-count tripwire in `artNoRedundantMasters.test.ts` was REMOVED 2026-10-21 (owner:
-  "we dont care about this"); that test now only blocks redundant PNG masters.
-
 - **Minion mechanic-icon (medallion `mechIcon` glyph) fixes — PR-1 SHIPPED 2026-08-19.** The resolver is
   rewritten: a shared `packages/ui/src/mechanics.ts` registry (structured detection over effect data +
   keywords + `chooseOne`, one entry per mechanic) drives both the medallion (`resolveMechIcon`, first-mentioned

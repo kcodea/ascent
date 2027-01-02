@@ -14328,7 +14328,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'the same height. The Refresh pill, the End Turn gem and the Gold coin cut clean shapes out of the slices beside '
       + 'them. Each slice shows the hero art fading out to the right, the player’s name and a Health bar (red Health, a '
       + 'steel-blue Armor chunk, both out of the seat’s max Health); your slice is edged in gold and your next opponent’s '
-      + 'in red with a breathing glow and a gold VS badge. A knocked-out seat keeps its slice, greyed with a skull, so a '
+      + 'in red with a breathing glow and a white VS badge. A knocked-out seat keeps its slice, greyed with a skull, so a '
       + 'knockout never moves the stack (the rail order is still the standing). Hovering a slice opens the compact scout card: '
       + 'name, Health and Armor, shop tier, Gilded made, top tribe, runes, last three fights. Where the rail cannot dock (the '
       + 'Guides view, a Duos team rail, the Versus 1v1 block) it is the Gem rail as before. Presentation only.',

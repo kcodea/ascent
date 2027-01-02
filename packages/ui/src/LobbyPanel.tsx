@@ -57,8 +57,8 @@ if (import.meta.env.DEV) void import('./lobbyRailTuner2Config');
 
 /** The fallen seat's mark on the rail: the painted Echo medallion (owner 2026-11-03), in place of the flat skull glyph. */
 const RAIL_FALLEN_MEDAL = `${import.meta.env.BASE_URL}medallions/echo.webp`;
-/** The next foe's mark: the Versus mode's gold VS (owner 2027-01-01). */
-const RAIL_VS_MARK = `${import.meta.env.BASE_URL}medallions/mode-versus.webp`;
+/** The next foe's mark: the Versus mode's VS, in white (owner 2027-01-01: "white instead of gold"). */
+const RAIL_VS_MARK = `${import.meta.env.BASE_URL}medallions/mode-versus-white.webp`;
 
 /** DOCKED (owner review 2026-10-31): a slice's outline as a `clip-path`. */
 function outlineClip(pts: readonly Pt[]): string {
@@ -865,7 +865,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
                       table draws one per TEAM instead, across the pair (below, R-DUOS-RAIL-TEAM-02). */}
                   {!dock?.teams && <span className="lrv-rank" data-place={rankOf.get(seat.id)} aria-label={`Place ${rankOf.get(seat.id)}`}>{rankOf.get(seat.id)}</span>}
                   {dp && !dp.dead && isFoe && <SliceEdge p={dp} ring />}
-                  {/* The target (owner 2026-10-31: "the current target needs to be way more obvious"): the gold VS
+                  {/* The target (owner 2026-10-31: "the current target needs to be way more obvious"): the white VS
                       (owner 2027-01-01; the crossed swords before) on a red chip, on the slice's top-right corner. */}
                   {isFoe && row.alive && <span className={`lrv-vs${isGhost ? ' ghost' : ''}`} aria-label="Your next opponent"><img src={RAIL_VS_MARK} alt="" draggable={false} decoding="sync" /></span>}
                   {/* No standing medal or crown (owner 2026-10-31: the order says it); the player's NAME sits over the faded

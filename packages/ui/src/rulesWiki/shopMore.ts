@@ -12,10 +12,10 @@ export const ENTRIES: readonly WikiEntry[] = [
     id: 'shop-size-by-tier',
     topic: 'shop',
     q: 'How many minions does the shop show?',
-    a: "It depends on your tavern tier: **3** at Tier 1, **4** at Tiers 2 and 3, **5** at Tiers 4 and 5, and **6** at Tier 6. On top of that there's one **spell** slot on the right.",
+    a: "It depends on your tavern tier: **3** at Tier 1, **4** at Tiers 2 and 3, **5** at Tiers 4 and 5, and **6** at Tier 6. On top of that there's one **spell** slot on the right. For The Shard Weaver, a Shard sits beside your minions, and takes a minion's place if the row already has 6 cards.",
     aliases: ['shop slots', 'how many cards', 'offers', 'tavern size', 'more slots'],
     seeAlso: ['tavern-tier-cost', 'shop-spell-slot', 'upgrade-does-not-refresh'],
-    covers: [{ rule: 'R-SHOP-01', fp: '04e90306' }],
+    covers: [{ rule: 'R-SHOP-01', fp: 'dc7608c4' }],
   },
   {
     id: 'shop-tiers-offered',

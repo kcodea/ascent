@@ -415,7 +415,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
   const zoneRef = useRef<{ id: string; boxes: ScoutBox[] } | null>(null);
   const zoneFor = (id: string): ScoutBox[] => {
     if (zoneRef.current?.id === id) return zoneRef.current.boxes;
-    const seats = [...(railRef.current?.querySelectorAll('.lobbyseat') ?? [])].map(boxOf).filter((b): b is ScoutBox => !!b);
+    const seats = [...(railRef.current?.querySelectorAll('.lobbyseat') ?? [])].map(hitBoxOf).filter((b): b is ScoutBox => !!b);
     if (!seats.length) return [];
     const rail = { l: Math.min(...seats.map((b) => b.l)), t: Math.min(...seats.map((b) => b.t)), r: Math.max(...seats.map((b) => b.r)), b: Math.max(...seats.map((b) => b.b)) };
     const seatEl = railRef.current?.querySelector(`.lobbyseat[data-seat="${id}"]`);
@@ -861,6 +861,8 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
                     <FadeImg className="lobbyface" src={railSliceFace(heroPortrait(seat.heroId, isYou ? runSkins : opponentSkins(showOppSkins, seat.cosmetics)), dp)} alt="" />
                   </span>
                   {dp && <SliceEdge p={dp} />}
+                  {/* The only part of the slice that takes the pointer (R-RAIL-DOCKED-HITBOX-01, lobbyRailDocked.css). */}
+                  <span className="lrv-hit" aria-hidden="true" />
                   {/* The placement, its own small navy box floating just right of the slice (owner 2026-10-31). A Duos
                       table draws one per TEAM instead, across the pair (below, R-DUOS-RAIL-TEAM-02). */}
                   {!dock?.teams && <span className="lrv-rank" data-place={rankOf.get(seat.id)} aria-label={`Place ${rankOf.get(seat.id)}`}>{rankOf.get(seat.id)}</span>}
@@ -1127,6 +1129,8 @@ const boxOf = (el: Element): ScoutBox | null => {
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0 ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null;
 };
+/** The part of a seat that takes the pointer: a docked slice's hit layer (R-RAIL-DOCKED-HITBOX-01), else the whole row. */
+const hitBoxOf = (seat: Element): ScoutBox | null => boxOf(seat.querySelector('.lrv-hit') ?? seat);
 const inBoxes = (x: number, y: number, boxes: readonly ScoutBox[]): boolean => boxes.some((b) => x >= b.l && x <= b.r && y >= b.t && y <= b.b);
 /** Over a rail seat or a scout card (the hover card stays up). */
 const isScoutTarget = (t: EventTarget | null): boolean => t instanceof Element && !!t.closest('.lobbyseat, .lobbyscout');

@@ -55,4 +55,13 @@ describe('watcherPulseUids', () => {
     ];
     expect(watcherPulseUids({ start: 0, end: 2 }, events, 'ATK')).toEqual([]);
   });
+
+  it('a watcher whose own effect tells the beat (Tankerchief, R-TANKERCHIEF-FORGE-01) gets no stock pulse', () => {
+    const events = [
+      { type: 'attack', attacker: 'ATK', defender: 'DEF' },
+      { type: 'buff', target: 'TNK', source: 'TNK', attack: 1, health: 4 },
+      { type: 'buff', target: 'WCH', source: 'WCH', attack: 1, health: 0 },
+    ] as unknown as CombatEvent[];
+    expect(watcherPulseUids({ start: 0, end: 3 }, events, 'ATK', new Set(['TNK']))).toEqual(['WCH']);
+  });
 });

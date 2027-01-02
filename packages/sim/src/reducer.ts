@@ -6,7 +6,7 @@ import { ROYAL_TREASURY_PER } from '@game/core'; // Set 2 Epic tribal runes (202
 import { rubyOnSelfExtraCasts } from '@game/core'; // Danny: his extra casts are counted too (R-RUBY-EXTRA-CAST-COUNTS-01)
 import { UNDEAD_AURA_ROW } from './recruit';
 import { canBeGilded, enchantMul } from '@game/core'; // the one Gild guard (`noGild`)
-import { spellRefusesTarget } from '@game/core'; // Second Draft never takes Recaller (owner 2026-12-06)
+import { canCopy, spellRefusesTarget } from '@game/core'; // Second Draft never takes Recaller (owner 2026-12-06)
 import { helpfulRefresh, helpfulRefreshApplies } from './helpfulRefresh';
 import { pocketCharges, pocketDeaths, spendPocketCharge } from './pocketCharge'; // Merrin's charges (2026-12-29)
 import { grevlinIncOnAcquire, tradeInOnSale } from './season1Runes'; // Season 1 runes (2026-12-21)
@@ -230,7 +230,7 @@ function tiffBuyDiscount(s: RunState, card: CardDef): void {
  *  but receive any independently applicable Aura" (R-AURA-01, R-IMP-AURA-01). Spells have no stats to aura. */
 function conjurePlainCopy(s: RunState, cardId: string): BoardCard | undefined {
   const def = CARD_INDEX[cardId];
-  if (!def || s.hand.length >= handCap(s)) return undefined;
+  if (!def || !canCopy(cardId) || s.hand.length >= handCap(s)) return undefined;
   const stats = def.spell || def.ruby ? { attack: def.attack, health: def.health } : conjuredStats(s, def);
   const card: BoardCard = { uid: `b${s.uidSeq++}`, cardId: def.id, tribe: def.tribe, ...stats, keywords: [...def.keywords], golden: false };
   s.hand.push(card);
@@ -745,7 +745,7 @@ function guaranteeTopShelf(s: RunState, want: number): void {
  */
 function diedLastCombat(s: RunState): string[] {
   // The log walk lives in `lastCombatDeaths` (ancients.ts), shared with the Ancients that read the same deaths.
-  return lastCombatDeaths(s, { includeRise: true }).map((d) => d.cardId);
+  return lastCombatDeaths(s, { includeRise: true }).map((d) => d.cardId).filter(canCopy);
 }
 
 /** Rune of the Bargain Bin's draw pool (owner 2026-09-25: "the refresh should only include SHOUT minions"): the
@@ -2943,6 +2943,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         if (def.rewardSpell) {
           const rewardTarget = def.target ? s.board.find((c) => c.uid === action.targetUid) : undefined;
           if (def.target && !rewardTarget) return state; // aimed reward with no valid friendly target → fizzle, kept
+          if (rewardTarget && spellRefusesTarget(def, rewardTarget)) return state; // Copycat never takes the Shard Weaver's Core
           // THE SPELL LEAVES THE HAND BEFORE IT RESOLVES (player report 2026-12-15, R-SPELL-FREES-SLOT-01): a spell cast as
           // the 10th card frees its own slot, so the card it gives has room. It used to leave after the effect and block it.
           s.hand.splice(i, 1);
@@ -4363,7 +4364,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // Xerox: SUMMON a plain copy of a friendly board minion directly beside it (owner ruling 2026-08-14 —
         // a board summon, not a hand grant, so it needs a free board slot). No-op (no charge) on a missing
         // target or a full board. Once per game (the shared block sets heroPowerSpent).
-        if (!card || s.board.length >= CONFIG.boardMax) return state;
+        if (!card || !canCopy(card.cardId) || s.board.length >= CONFIG.boardMax) return state;
         // An EXACT copy (owner ruling 2026-08-15): every per-instance field rides along — current stats, the
         // buff breakdown, granted keywords, golden, accrued counters (summonBonus / attachments / copiedEcho).
         // A full instance spread is the only faithful way to say "exact"; rebuilding from the CardDef would
@@ -4542,7 +4543,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // Membrance: restock the Shop with PLAIN copies of the last opponent's board — the Rune of the Muster
         // shape, pointed at `lastCombat.initial.enemy` instead of your own board. Plain: no buffs, never
         // golden, so you buy the shell of what beat you rather than the statted body.
-        const foe = s.lastCombat?.initial.enemy ?? [];
+        const foe = (s.lastCombat?.initial.enemy ?? []).filter((m) => canCopy(m.cardId));
         const ids = foe.map((m) => m.cardId).filter((id) => { const d = CARD_INDEX[id]; return d && !d.spell && !d.ruby; });
         if (ids.length === 0) return state; // no fight yet (turn 1) → no charge spent
         withStarformPinned(s, () => { // the Starform keeps its slot through a Membrance restock (rule 3)
@@ -7769,7 +7770,7 @@ function recurringGrantSource(s: RunState, cardId: string): SotBeatSource {
 }
 
 function copyRandomBoardMinion(s: RunState): void {
-  const pool = s.board.map((c) => CARD_INDEX[c.cardId]).filter((d): d is CardDef => !!d);
+  const pool = s.board.map((c) => CARD_INDEX[c.cardId]).filter((d): d is CardDef => !!d && canCopy(d.id));
   conjureToHand(s, pool, 1);
 }
 
@@ -9635,14 +9636,14 @@ function rollTavern(s: RunState, hold: boolean): void {
   if (!hold) ancientsRefreshTick(s);
   // Rune of the Muster: the armed free refresh is stocked with PLAIN copies of your board instead of a draw.
   // Spent on use, and only when there is a board to copy (an empty board would produce an empty shop).
-  if (s.runeMuster && s.board.length > 0) {
+  if (s.runeMuster && s.board.some((c) => canCopy(c.cardId))) {
     procRuneId(s, 'rune_muster');
     // Spend ONE armed muster per refresh (a duplicate armed a second — owner one-shot ruling 2026-08-27).
     const armed = gateUses(s.runeMuster);
     s.runeMuster = armed > 1 ? armed - 1 : undefined;
     withStarformPinned(s, () => { // the Starform keeps its slot through a Muster (rule 3)
       for (const offer of s.shop) returnToPool(s, offer.cardId);
-      s.shop = s.board.map((c) => ({ uid: `s${s.uidSeq++}`, cardId: c.cardId })); // plain: no board buffs, never golden
+      s.shop = s.board.filter((c) => canCopy(c.cardId)).map((c) => ({ uid: `s${s.uidSeq++}`, cardId: c.cardId })); // plain: no board buffs, never golden
       stampNewShopOffers(s, s.shop, { onRefresh: true, cia: true }); // …but the shop's own buffs, like any new offer
     });
     injectPendingTavern(s, hold);

@@ -4,7 +4,7 @@
  * the same factories every granted effect does, in both phases, on both sides.
  *
  * There is only ever one: it can't be Gilded, returned or swapped away. It CAN be sold and destroyed (owner 2026-12-28), and then no Shard is ever offered
- * again. A copy made in a fight is a combat copy.
+ * again. Nothing copies it, in the Shop or in a fight (`canCopy`, core/effects/arena.ts, R-CORE-NOCOPY-01).
  */
 import { ALE_IDS, isEchoEffect, makeRng, type CardDef, type CoreState, type EffectDef } from '@game/core';
 import { CARD_INDEX, CORE_AWAKENINGS, CORE_AWAKENING_INDEX, CORE_AWAKEN_AT, CORE_SHARDS, CORE_SHARD_INDEX, CORE_SPELL_IDS, GENESIS_SHARD_PCT, shardNumber, SPELLBOUND_EVERY, surgeNumber } from '@game/content';
@@ -245,7 +245,7 @@ export function devCoreAwaken(state: RunState, awakening?: string): boolean {
   return pickAwakening(state, awakening);
 }
 
-/** THE BACKSTOP: never a second Core (a copy made in the Shop is dropped: copies are for a fight only), and one turned into something else turns
+/** THE BACKSTOP: never a second Core (every copy already refuses it, `canCopy`), and one turned into something else turns
  *  back in place. One that was sold or destroyed stays gone. */
 function keepCore(state: RunState, before: RunState): void {
   const had = coreOf(before);

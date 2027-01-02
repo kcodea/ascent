@@ -39,7 +39,7 @@ import { rollableWhisperIds } from '../whisperTier'; // R-WHISPER-TIER-01
 import { combatTierCeiling, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { FACTORIES, woundThenBuffCombat, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoMark, drakkoRepeats, fireShout, livingNeighbours, logEchoAgain, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
 import { SEASON1_RUNES } from '../season1Runes'; // Season 1 runes (set 6)
-import { pickAutoTarget, randomClaimOrder, woundActive } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick; R-ONE-PER-TRIBE-RANDOM-01
+import { canCopy, pickAutoTarget, randomClaimOrder, woundActive } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick; R-ONE-PER-TRIBE-RANDOM-01
 import { grantedEchoSummonOf, isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01, R-TEXT-GRANTED-ECHO-01
 import { HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
 import { ATTACK_TO_HEALTH_EFFECT, WARD_TAUNT_EFFECT, attackToHealthLanding, attackToHealthRate, withAttackToHealth } from '../effects/season1Undead'; // Season 1 Undead (Waster, Black Ice)
@@ -1420,6 +1420,7 @@ export function simulate(
   /** A body of the victim's side died: the OTHER side put it down. */
   const noteKill = (victim: Minion): void => {
     const { cardId, uid } = victim;
+    if (!canCopy(cardId)) return; // everything below hands out a copy of the body
     const killer: Side = victim.side === 'player' ? 'enemy' : 'player';
     const k = kills[killer];
     k.first ??= cardId;
@@ -2232,6 +2233,7 @@ export function simulate(
     echoExtras: (minion) => playerEchoExtras(minion),
     echoRepeatSources: (minion) => sylusRepeats(minion),
     grantToHand: (cardId, side, sourceUid) => {
+      if (!canCopy(cardId)) return; // the one hand chokepoint: a second Core is never handed out (R-CORE-NOCOPY-01)
       // Combat can't touch the recruit hand directly; record player-side grants so the
       // run loop can add them after the replay (Arcane Weaver → a Spirit Fire copy), and log a
       // `toHand` event so the replay shows the card flying to your hand as it happens.
@@ -2256,7 +2258,7 @@ export function simulate(
       const h = pool.find((x) => x.uid === uid);
       if (!h || h.locked || handSummonedUids.has(handKey(side, uid)) || handCopiedUids.has(handKey(side, uid))) return undefined; // a locked card never reaches the board
       const def = cards[h.cardId];
-      if (!def || def.spell) return undefined;
+      if (!def || def.spell || !canCopy(def.id)) return undefined;
       const kws = [...h.keywords, ...(ward && !h.keywords.includes('DS') ? (['DS'] as Keyword[]) : [])];
       pendingHandSummon[side] = true; // Rune of Dreamed Graves reads this at placement
       // Spent BEFORE it lands: a rune that reacts to the landing (Kindred Rally firing a Seedling Spirit) can summon from
@@ -2952,7 +2954,7 @@ export function simulate(
   /** XEROX × Ancients: the side's highest-`stat` living minion (ties: the left-most). */
   function xeroxTop(side: Side, stat: 'attack' | 'health'): Minion | undefined {
     let best: Minion | undefined;
-    for (const m of boards[side]) if (!m.dead && m.health > 0 && (!best || m[stat] > best[stat])) best = m;
+    for (const m of boards[side]) if (!m.dead && m.health > 0 && canCopy(m.cardId) && (!best || m[stat] > best[stat])) best = m;
     return best;
   }
   /** XEROX × Ancients: an exact copy of `src` (current combat stats, its keywords, Ward / Rise), beside it. */
@@ -3406,7 +3408,7 @@ export function simulate(
    * guard). Called from BOTH halves of `placeSummon` (landed or overflowed).
    */
   function summonGenesisExtras(side: Side, card: CardDef, nearUid: string | undefined, grantKeywords: Keyword[] | undefined, golden: boolean, attackNow: boolean, copyStats: Parameters<typeof summonMinion>[6], doubled: boolean, attackFloor?: number): void {
-    const n = doubled ? 0 : summonExtraFor(side);
+    const n = doubled || !canCopy(card.id) ? 0 : summonExtraFor(side);
     for (let k = 0; k < n; k++) summonMinion(side, card, nearUid, grantKeywords, golden, attackNow, copyStats, true, attackFloor);
   }
 
@@ -3436,7 +3438,7 @@ export function simulate(
    *  the return itself overflowed (`overflow`), the copy is attempted too, so it overflows as well. */
   function summonReturnExtras(minion: Minion, overflow = false): void {
     const def = cards[minion.cardId];
-    if (!def) return;
+    if (!def || !canCopy(def.id)) return;
     const n = summonExtraFor(minion.side);
     if (n <= 0) return;
     const hp = Math.max(1, overflow ? 1 : minion.health);
@@ -3594,7 +3596,7 @@ export function simulate(
     if (modsFor(side).runeSecondLitter && !secondLitterUsed[side] && !minion.dead
         && (minion.tribe === 'beast' || minion.tribe2 === 'beast' || (!!minion.universalTribe || !!cards[minion.cardId]?.universalTribe))) {
       const def = cards[minion.cardId];
-      if (def) {
+      if (def && canCopy(def.id)) {
         secondLitterUsed[side] = true;
         fireTrigger('runeSecondLitter', side);
         // One extra copy per rune copy held (boolean-flag family, owner 2026-08-27). `doubled: true` still
@@ -4385,7 +4387,7 @@ export function simulate(
       const draw = grantRngFor(side);
       for (let i = 0; i < crossed; i++) {
         if (pc.max !== undefined && ancientPummelPays[side] >= pc.max) break;
-        const band = boards[side].filter((m) => !m.dead && m.health > 0);
+        const band = boards[side].filter((m) => !m.dead && m.health > 0 && canCopy(m.cardId));
         if (band.length === 0) break;
         ancientPummelPays[side] += 1;
         ancientProc(side); // GORR × WAR fires (R-FX-ANCIENT-PROC-01)
@@ -4420,8 +4422,8 @@ export function simulate(
       // the threshold was crossed, the same body Flash's own Last claim copies. Only with nothing to copy at all is no
       // payout spent (a payout is counted only when a copy is given). Mid-fight picks are unchanged (same pool, same draw).
       for (let i = 0; i < crossed && ancientPummelPays[side] < Math.max(1, pf.max ?? 1); i++) {
-        const band = boards[foe].filter((m) => !m.dead && m.health > 0);
-        const pick = band.length > 0 ? band[grantRngFor(side).int(band.length)]! : struck && struck.side === foe ? struck : undefined;
+        const band = boards[foe].filter((m) => !m.dead && m.health > 0 && canCopy(m.cardId));
+        const pick = band.length > 0 ? band[grantRngFor(side).int(band.length)]! : struck && struck.side === foe && canCopy(struck.cardId) ? struck : undefined;
         if (!pick) break;
         ancientPummelPays[side] += 1;
         ancientProc(side); // FLASH × WAR fires (R-FX-ANCIENT-PROC-01)
@@ -4913,7 +4915,7 @@ export function simulate(
         ancientGraveLog.push({ cardId: minion.cardId, side: minion.side, attack: minion.attack, health: Math.max(1, minion.maxHealth), keywords: [...minion.keywords] });
       }
       const foe = OTHER[minion.side];
-      if (modsFor(foe).ancientFirstFoeDeathCopy && !firstFoeDeath[foe]) firstFoeDeath[foe] = { cardId: minion.cardId, uid: minion.uid };
+      if (modsFor(foe).ancientFirstFoeDeathCopy && !firstFoeDeath[foe] && canCopy(minion.cardId)) firstFoeDeath[foe] = { cardId: minion.cardId, uid: minion.uid };
     }
     // ROSSLER × ANCIENT OF DEATH (owner 2026-12-03): "When an enemy minion dies, a random friendly minion gains its Attack
     // for this combat. (twice per combat)". The OTHER side's pairing hears this death (a Rise death is a real death).
@@ -5600,7 +5602,8 @@ export function simulate(
         const win = wardWindow[target.side];
         win.push(target.cardId);
         if (win.length >= wardCopy.every) {
-          const pickId = win[Math.floor(grantRngFor(target.side).next() * win.length)]!;
+          const from = win.filter(canCopy);
+          const pickId = from[Math.floor(grantRngFor(target.side).next() * from.length)] ?? '';
           wardWindow[target.side] = [];
           const def = cards[pickId];
           ancientProc(target.side); // the Nth break: Warden × Genesis fires (R-FX-ANCIENT-PROC-01)
@@ -6402,7 +6405,7 @@ export function simulate(
               // a plain copy of the VICTIM (was: of the killer) is conjured to hand at settle ("get a plain copy
               // of the first minion you kill each combat"). Either side.
               // Conjured fresh from the card def at settle, so the copy is plain — none of the victim's buffs.
-              if (kmods.runeTrophy && slaughterCopyId[killer.side] === undefined) {
+              if (kmods.runeTrophy && slaughterCopyId[killer.side] === undefined && canCopy(m.cardId)) {
                 slaughterCopyId[killer.side] = m.cardId;
                 fireTrigger('runeTrophy', killer.side); // the first kill claims the copy — pulse the badge on it
                 // Fly the copy to hand as a live VISUAL only, on the kill beat — the real plain copy is still
@@ -6605,8 +6608,8 @@ export function simulate(
       spaceQueue.push({ side: rside, land: () => { landResummon(anchor, copyBoard, rside, reclaim, copyBody.live); } });
       // TIME: "Reclaim summons twice". The extra copy is the same body again, but WITHOUT the run card's `sourceUid`, so
       // its carry-backs (an Engraved gain, a tally) never reach the run card twice; the first copy keeps that link.
-      if ((rc?.copies ?? 1) > 1) ancientProc(rside); // SOREN × TIME fires: one per Reclaim (R-FX-ANCIENT-PROC-01)
-      for (let k = 1; k < (rc?.copies ?? 1); k++) {
+      if ((rc?.copies ?? 1) > 1 && canCopy(minion.cardId)) ancientProc(rside); // SOREN × TIME fires: one per Reclaim (R-FX-ANCIENT-PROC-01)
+      for (let k = 1; k < (canCopy(minion.cardId) ? rc?.copies ?? 1 : 1); k++) {
         const extra: BoardMinion = { ...copyBoard, keywords: [...(copyBoard.keywords ?? [])], sourceUid: undefined };
         spaceQueue.push({ side: rside, land: () => { landResummon(anchor, extra, rside, reclaim, copyBody.live); } });
       }
@@ -7082,7 +7085,7 @@ export function simulate(
       // enemy body, to hand right now (a live `toHand`; Bonds makes it exact).
       if (smods.ancientFlash?.soc) {
         const foe: Side = scSide === 'player' ? 'enemy' : 'player';
-        const band = boards[foe].filter((m) => !m.dead && m.health > 0);
+        const band = boards[foe].filter((m) => !m.dead && m.health > 0 && canCopy(m.cardId));
         if (band.length > 0) {
           const pick = band[grantRngFor(scSide).int(band.length)]!;
           nextStep();
@@ -7307,7 +7310,7 @@ export function simulate(
         queueSpaceSummon(rside, () => {
           const lead = boards[rside].find((m) => !m.dead && m.health > 0);
           const leadDef = lead ? cards[lead.cardId] : undefined;
-          if (!lead || !leadDef) return;
+          if (!lead || !leadDef || !canCopy(lead.cardId)) return;
           nextStep();
           twilightPulse(rside, pass);
           fireTrigger('runeMirrorMarch', rside);
@@ -7328,7 +7331,7 @@ export function simulate(
       for (let k = 0; k < flagCopiesOf(rside, 'runeWakingReserve'); k++) {
         queueSpaceSummon(rside, () => {
           const rawHand = handPool(rside);
-          const pool = ctx.handMinionsFor(rside).filter((h) => !h.locked && !cards[h.cardId]?.spell);
+          const pool = ctx.handMinionsFor(rside).filter((h) => !h.locked && canCopy(h.cardId) && !cards[h.cardId]?.spell);
           if (pool.length === 0) return;
           const top = pool.reduce((a, b) => (b.attack + b.health > a.attack + a.health ? b : a));
           const raw = rawHand.find((h) => h.uid === top.uid);
@@ -8695,7 +8698,7 @@ export function simulate(
   const lastFriendlyDeath: Record<Side, { cardId: string; uid: string } | undefined> = sideReset(() => ({ player: undefined, enemy: undefined }));
   bus.on('avenge', (payload) => {
     const { side, victim } = payload as { side: Side; victim?: Minion };
-    if (victim && modsFor(side).ancientLastDeathCopy) lastFriendlyDeath[side] = { cardId: victim.cardId, uid: victim.uid };
+    if (victim && modsFor(side).ancientLastDeathCopy && canCopy(victim.cardId)) lastFriendlyDeath[side] = { cardId: victim.cardId, uid: victim.uid };
   });
   // Combat avenge runes — PER SIDE (a served enemy runs its own): Broodpit + Spearline summon to their own side.
   runeAvenge(BROODPIT_AVENGE, 'runeBroodpit', (m) => !!m.runeBroodpit, (side) => { // Avenge (5): summon 2 Imps with Taunt (owner 2026-12-03, was 4)

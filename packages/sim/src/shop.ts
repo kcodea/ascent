@@ -8,7 +8,7 @@ import type { RunState, ShopCard } from './state';
 import { addOfferBuff, defIsTribe, rightmostShopMinion, stampVeinstormRubies } from './recruit';
 import { buffStarform, starformOf, starformRefreshLand, withStarformPinned } from './starform';
 import { mixSeed } from './runTribes';
-import { rollCoreSpell, rollShardOffer, shopShards } from './nexusOffer';
+import { FULL_ROW, rollCoreSpell, rollShardOffer, shopShards } from './nexusOffer';
 
 /** END OF QUARTER (Set 2 Basic rune, owner design 2026-11-13): every card in the Shop has a 30% chance to cost 1 less. */
 export const END_OF_QUARTER_CHANCE = 0.3;
@@ -431,7 +431,7 @@ function rollShopRow(state: RunState, slots: number): void {
     if (extra) stampNewShopOffers(state, [extra], { onRefresh: true });
   }
   state.rngCursor = rng.state();
-  rollShardOffer(state, (id) => returnToPool(state, id)); // NEXUS (nothing for any other hero)
+  rollShardOffer(state, (id) => returnToPool(state, id), false, FULL_ROW - (tierSlots(state.tier) - slots)); // NEXUS (nothing for any other hero)
   rollCoreSpell(state); // and her own Shop spells
 }
 
@@ -580,11 +580,13 @@ export function elevateShop(state: RunState, opts: {
  */
 export function topUpTavern(state: RunState, opts: { slotGain?: { attack: number; health: number }; /** places other Shards still hold (Matching Cut adds two) */ held?: number } = {}): void {
   const rng = makeRng(state.rngCursor);
-  const held = opts.held ?? 0, slots = tierSlots(state.tier) - held;
+  const held = opts.held ?? 0, shards = shopShards(state);
+  // THE SHARD WEAVER: a Shard sits beside the minions only while the whole row is six cards or fewer (R-SHOP-01).
+  const slots = Math.min(tierSlots(state.tier) - held, FULL_ROW - shards);
   const added: ShopCard[] = [];
   const spellsOwed = rowSpellsOwed(state, state.shop); // SCROLL DRAKE: a frozen row tops up its spell too
   const madness = shopMadness(state); // SHOP MADNESS: a frozen row tops up to 6 minions, whatever the Tier
-  while (madness ? shopMinionCount(state) < SHOP_MADNESS_MINIONS - held : state.shop.length - shopShards(state) < slots - spellsOwed) {
+  while (madness ? shopMinionCount(state) < SHOP_MADNESS_MINIONS - held : state.shop.length - shards < slots - spellsOwed) {
     const id = drawOfferId(rng, availableOffers(state), state.pool);
     if (!id) break;
     state.pool[id] -= 1;
@@ -597,7 +599,7 @@ export function topUpTavern(state: RunState, opts: { slotGain?: { attack: number
     if (spellId) { state.spell = { uid: `s${state.uidSeq++}`, cardId: spellId }; rollEndOfQuarter(state, [state.spell]); }
   }
   if (spellsOwed > 0) {
-    const extra = pushRowSpell(state, rng, madness ? state.shop.length + 1 : slots);
+    const extra = pushRowSpell(state, rng, madness ? state.shop.length + 1 : slots + shards);
     if (extra) added.push(extra);
   }
   state.rngCursor = rng.state();

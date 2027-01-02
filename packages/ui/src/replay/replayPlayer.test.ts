@@ -11,7 +11,8 @@ import {
   createRun, deltaShopFrameOf, expandFrames, reduce, shopFrameOf,
   SHOP_VIEW_EXCLUDED_KEYS, type DragPath, type InspectEvent, type ReplayFrame, type ReplayV2, type RunState,
 } from '@game/sim';
-import { clampStepMs, paceStepMs, endReplay, frameIndexAt, inspectEventsBetween, latestInspectAt, pauseReplay, playableDragPath, seekReplay, startReplay , effectiveTimesOf, setReplaySpeed, resumeReplay, replayRoundSpan} from './replayPlayer';
+import { clampStepMs, paceStepMs, endReplay, frameIndexAt, inspectEventsBetween, latestInspectAt, pauseReplay, playableDragPath, seekReplay, startReplay, setReplaySpeed, resumeReplay } from './replayPlayer';
+import { buildReplayTimeline, type ReplayFrameFull } from './replayTimeline';
 import { synthRunFromShopView } from './synthRun';
 import { useGame } from '../store';
 
@@ -184,6 +185,10 @@ describe('startReplay / endReplay snapshot-restore (the store contract)', () => 
     expect(useGame.getState().replaySession?.index).toBe(0);
   });
 });
+
+/** Where each frame of a Shop recorded at these times starts on the replay's timeline. */
+const effectiveTimesOf = (times: number[]): number[] =>
+  buildReplayTimeline(times.map((tMs) => ({ kind: 'shop', wave: 1, tMs, cause: 'roll', view: { tier: 1 } }) as unknown as ReplayFrameFull), [], paceStepMs).segs.map((x) => x.start);
 
 describe('the clamped transport timeline (found live 2026-08-19)', () => {
   it('an idle gap in the capture cannot dominate the bar — deltas clamp to MAX_STEP', () => {
@@ -460,44 +465,3 @@ describe('the step-progress ledger (owner report 2026-08-19: "the speed mod defi
  * a run never returns to an earlier wave, so a round's frames are contiguous — which is exactly the property
  * these tests hold down, because the linear walk outward depends on it.
  */
-describe('replayRoundSpan — the frame range of the round you are in', () => {
-  afterEach(() => { endReplay(); });
-
-  /** A replay whose frames carry the given waves, in order. */
-  const withWaves = (waves: number[]): ReplayV2 => {
-    const source = createRun(7, 'brackus');
-    const frames: ReplayFrame[] = waves.map((wave, i) => ({
-      ...shopFrameOf({ ...source, wave } as RunState, i === 0 ? 'turnStart' : 'roll', i * 100),
-    }));
-    return {
-      version: 2, seed: source.seed, heroId: source.heroId, mode: 'lobby',
-      author: 'brackus', patch: 'test', frames,
-      result: { placement: 1, record: { wins: 0, losses: 0, draws: 0 }, finalBoard: null },
-    } as ReplayV2;
-  };
-
-  it('spans exactly the contiguous run of frames sharing a wave', () => {
-    startReplay(withWaves([1, 1, 1, 2, 2, 3]));
-    expect(replayRoundSpan(0)).toEqual({ from: 0, to: 2 });
-    expect(replayRoundSpan(2)).toEqual({ from: 0, to: 2 }); // from the last frame of the round
-    expect(replayRoundSpan(3)).toEqual({ from: 3, to: 4 });
-    expect(replayRoundSpan(5)).toEqual({ from: 5, to: 5 }); // a one-frame round
-  });
-
-  it('clamps an out-of-range index instead of returning nonsense', () => {
-    startReplay(withWaves([1, 1, 2]));
-    expect(replayRoundSpan(-5)).toEqual({ from: 0, to: 1 });
-    expect(replayRoundSpan(99)).toEqual({ from: 2, to: 2 });
-  });
-
-  it('handles a single-round replay as one span', () => {
-    startReplay(withWaves([4, 4, 4, 4]));
-    expect(replayRoundSpan(2)).toEqual({ from: 0, to: 3 });
-  });
-
-  it('is total when no replay is loaded', () => {
-    // The transport reads this on every render; an idle player must not make it throw.
-    endReplay();
-    expect(replayRoundSpan(0)).toEqual({ from: 0, to: 0 });
-  });
-});

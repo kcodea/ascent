@@ -30,7 +30,6 @@ import './lobbyPanelConfig';
 import './lobbyRailLookConfig';
 import './medallionConfig';
 import './milestoneFrameConfig';
-import './replayRailConfig';
 import './runeforgeLookConfig';
 import './scoutCardConfig';
 import './secondPowerConfig';

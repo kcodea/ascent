@@ -125,7 +125,7 @@ export const SOFT_SWISH_CLIP = 'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-3
 
 /** The same swish, short and with its top taken off (Kevin 2027-01-02: "just add tiny swooshes for the 3 options", then "softer/muffled more"). */
 export const TINY_SWOOSH_CLIP = 'fx/tiny-swoosh';
-/** The same swish, slow and muffled, fullest as the lights land ("a gentle woosh on unpeeking"). */
+/** The same swish, slow and muffled, fullest as the options are back ("a gentle woosh on unpeeking"). */
 export const PEEK_RETURN_CLIP = 'fx/peek-return-whoosh';
 
 /**
@@ -320,6 +320,8 @@ export const TITLE_AT_MS = 280;
 export const TITLE_MS = 360;
 /** The reduced-motion fade. */
 export const REDUCED_FADE_MS = 180;
+/** Back from Peek: the options fade in together with the Discover (Kevin 2027-01-02: "just have them kinda like fade back in"). */
+export const BACK_FADE_MS = 280;
 
 /** One option's beats, in ms from the overlay appearing. */
 export interface CardBeats {
@@ -349,16 +351,16 @@ function num(v: number, fallback = 0): number {
  * (prefers-reduced-motion) collapses the flight into one plain fade: every card is clickable from the first frame.
  */
 export function entranceTimeline(
-  c: DiscoverEntranceConfig, count: number, opts: { reduced?: boolean; speed?: number } = {},
+  c: DiscoverEntranceConfig, count: number, opts: { reduced?: boolean; back?: boolean; speed?: number } = {},
 ): EntranceTimeline {
   const k = 1 / (opts.speed && Number.isFinite(opts.speed) && opts.speed > 0 ? opts.speed : 1);
   const n = Math.max(0, Math.floor(count));
   const openAt = Math.round(Math.max(0, num(c.openDelayMs)) * k);
-  if (opts.reduced) {
+  if (opts.reduced || opts.back) {
     return {
       openAt,
       cards: Array.from({ length: n }, () => ({ startAt: openAt, arriveAt: openAt, settledAt: openAt })),
-      endAt: openAt + Math.round(REDUCED_FADE_MS * k),
+      endAt: openAt + Math.round((opts.back ? BACK_FADE_MS : REDUCED_FADE_MS) * k),
     };
   }
   const fly = Math.max(1, num(c.flyMs, 390) - OPEN_EARLY_MS) * k, grow = Math.max(1, num(c.growMs, 520)) * k;

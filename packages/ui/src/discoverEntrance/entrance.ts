@@ -47,7 +47,7 @@ export interface EntranceOptions {
   from?: LightSource | null;
   /** False: no lights (something else already reaches the options). They still open from their middles. */
   lights?: boolean;
-  /** The offer coming back from Peek: the same motion in a softer light, with one gentle whoosh in place of the opening's sounds. */
+  /** The offer coming back from Peek: every option fades in at once, with no lights, and one gentle whoosh in place of the opening's sounds. */
   back?: boolean;
   /** Override the config (tests). Defaults to the live tuner values. */
   config?: DiscoverEntranceConfig;
@@ -94,8 +94,9 @@ const LOG_CUES = import.meta.env.MODE === 'test';
 export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): EntranceHandle {
   const c = opts.config ?? getDiscoverEntranceConfig();
   const slots = Array.from(root.querySelectorAll<HTMLElement>('.disc-slot'));
-  const reduced = !!opts.reduced;
-  const t = entranceTimeline(c, slots.length, { reduced, speed: opts.speed });
+  /** One plain fade: reduced motion, and the offer coming back from Peek. */
+  const plain = !!opts.reduced || !!opts.back;
+  const t = entranceTimeline(c, slots.length, { reduced: opts.reduced, back: opts.back, speed: opts.speed });
   const k = 1 / (opts.speed && opts.speed > 0 ? opts.speed : 1);
   const animations: Animation[] = [];
   const timers: number[] = [];
@@ -110,7 +111,7 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
   const banner = root.querySelector<HTMLElement>('.disc-ornate'), title = banner?.getBoundingClientRect();
   const from: LightSource | null = opts.from ?? (title && title.width > 0 ? { x: title.left + title.width / 2, y: title.top + title.height / 2 } : null);
   // `order[r]`: which option the r-th light goes to.
-  const order = reduced ? slots.map((_, i) => i) : arrivalOrder(rects.map((r) => r?.cx ?? 0), from?.x ?? 0);
+  const order = plain ? slots.map((_, i) => i) : arrivalOrder(rects.map((r) => r?.cx ?? 0), from?.x ?? 0);
 
   const beats: [number, () => void][] = [];
   const at = (ms: number, fn: () => void): void => { beats.push([ms, fn]); };
@@ -140,7 +141,7 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
 
   if (opts.back) at(Math.max(0, t.openAt + Math.round(cueSetting(c, 'back').offsetMs * k)), () => cue('back', -1));
 
-  if (reduced) {
+  if (plain) {
     for (const el of slots) {
       anim(el, [{ opacity: 0 }, { opacity: 1 }], { duration: Math.max(1, t.endAt - t.openAt), delay: t.openAt, easing: 'ease-out', fill: 'backwards' }, animations);
     }
@@ -199,9 +200,9 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
   const stopFx = (): void => { for (const stop of fx) stop(); fx.length = 0; };
   /** The lights, all on one clock, started as late as the page was. */
   const light = (lagMs: number): void => {
-    if (reduced || opts.lights === false || !(c.lights > 0) || !from || !fxOk()) return;
+    if (plain || opts.lights === false || !(c.lights > 0) || !from || !fxOk()) return;
     const to = order.flatMap((i, rank) => { const r = rects[i]; return r ? [{ x: r.cx, y: r.cy, w: r.w, h: r.h, at: t.cards[rank]!.startAt - lagMs }] : []; });
-    fx.push(...playLights(from, to, { speed: 1 / k, strength: c.lights * (opts.back ? 0.55 : 1), flyMs: c.flyMs }));
+    fx.push(...playLights(from, to, { speed: 1 / k, strength: c.lights, flyMs: c.flyMs }));
   };
 
   const settle = (): void => {

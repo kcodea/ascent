@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import { lightSource, type LightSource } from './lightSource';
+import { lightSource } from './lightSource';
 import { prefersReducedMotion, runEntrance, type EntranceHandle } from './entrance';
 
 /**
@@ -9,7 +9,7 @@ import { prefersReducedMotion, runEntrance, type EntranceHandle } from './entran
  *  · An offer OPENS (a new `occasion`): the full entrance. Each Discover of a chain (Disco Dan's T6 → T4 → T2, a
  *    golden's queued pair, Prismatic Pick's follow-up) is its own occasion, so each plays its own entrance.
  *  · RESTORED from Minimize ("Return to Discover"): the overlay remounts with an occasion it has already shown, so
- *    the lights bring the options in again, quicker, softer and with one gentle whoosh (R-DISCOVER-ENTER-01; until 2027-01-02
+ *    the options fade back in with the Discover, all at once, with no lights and one gentle whoosh (R-DISCOVER-ENTER-01; until 2027-01-02
  *    they were simply there, which read as a pop).
  *  · Any re-render: nothing. The occasion is remembered below, not in the component.
  * The overlays only ever mount once the combat wipe (and a pending shop death) has let go (`discoverHeld`), so the
@@ -18,8 +18,6 @@ import { prefersReducedMotion, runEntrance, type EntranceHandle } from './entran
 
 /** A remount this soon after a mid-play teardown is React StrictMode's dev re-run, which must replay the opening. */
 const REMOUNT_REPLAY_MS = 50;
-/** How much quicker the options come back from Peek than they first came in. */
-export const RETURN_SPEED = 1.45;
 const openings = new Map<string, { done: boolean; tornAt: number }>();
 function remember(key: string, entry: { done: boolean; tornAt: number }): void {
   openings.delete(key);
@@ -34,20 +32,9 @@ function isOpening(key: string | null): boolean {
   if (e.done) return false;
   return Date.now() - e.tornAt < REMOUNT_REPLAY_MS;
 }
-/** Where each offer's lights left from, so they come back from there after a Peek. */
-const sources = new Map<string, LightSource | null>();
-function fromOf(key: string | null, opening: boolean): LightSource | null {
-  if (key === null) return lightSource();
-  if (!opening || sources.has(key)) return sources.get(key) ?? null;
-  const at = lightSource();
-  sources.set(key, at);
-  if (sources.size > 24) sources.delete(sources.keys().next().value as string);
-  return at;
-}
 /** Test-only. */
 export function resetOfferEntranceMemoForTests(): void {
   openings.clear();
-  sources.clear();
 }
 
 export interface OfferEntrance {
@@ -78,7 +65,7 @@ export function useOfferEntrance(
     const key = occasion;
     const opening = isOpening(key);
     const h = runEntrance(root, {
-      speed: (optsRef.current.speed ?? 1) * (opening ? 1 : RETURN_SPEED), back: !opening, lights: optsRef.current.lights, from: fromOf(key, opening), openCue: optsRef.current.openCue, reduced: prefersReducedMotion(),
+      speed: optsRef.current.speed, back: !opening, lights: optsRef.current.lights, from: opening ? lightSource() : null, openCue: optsRef.current.openCue, reduced: prefersReducedMotion(),
       onDone: () => { if (key !== null) remember(key, { done: true, tornAt: 0 }); },
     });
     if (key !== null && opening) remember(key, { done: false, tornAt: Number.POSITIVE_INFINITY });

@@ -18,17 +18,17 @@ vi.mock('../fx/playDef', async (orig) => ({ ...(await orig<object>()), canPlayDe
 import { mount, type Mounted } from '../renderedText.mount';
 import type { CardView } from '../Card';
 import { DiscoverDialog, EntranceOverlay, OfferSheen, type DiscoverDialogProps } from './DiscoverDialog';
-import { RETURN_SPEED, discoverOccasion, resetOfferEntranceMemoForTests } from './useOfferEntrance';
+import { discoverOccasion, resetOfferEntranceMemoForTests } from './useOfferEntrance';
 import { LIGHT_LANDS } from '../moveFx/discoverMoves';
 import type { LightHome } from './lights';
 import type { LightSource } from './lightSource';
-import { arrivalOrder, coolKeyframes, DCE_DEFAULTS, entranceTimeline, growKeyframes, openKeyframes, titleKeyframes, resetDiscoverEntranceConfig, setDiscoverEntranceValue } from './discoverEntranceConfig';
+import { arrivalOrder, BACK_FADE_MS, coolKeyframes, DCE_DEFAULTS, entranceTimeline, growKeyframes, openKeyframes, titleKeyframes, resetDiscoverEntranceConfig, setDiscoverEntranceValue } from './discoverEntranceConfig';
 
 /**
  * THE DISCOVER ENTRANCE on the real Discover dialog (owner ask 2026-09-25): a light brings each option in, one after the other; each
  * is un-pickable while in flight and pickable the moment it arrives; a press during the entrance skips it to settled
  * and never picks a card still in flight; every cue plays once; a re-render never replays it, and a
- * Return from Peek replays it with one whoosh of its own; each Discover of a Disco Dan chain plays its own.
+ * Return from Peek fades the options back in; each Discover of a Disco Dan chain plays its own.
  */
 const ids = Object.values(CARD_INDEX).filter((c) => !c.spell && !c.token).slice(0, 3).map((c) => c.id);
 const view = (id: string): CardView => {
@@ -188,15 +188,15 @@ describe('the Discover entrance', () => {
     expect(played).toHaveLength(9);
   });
 
-  it('Minimize then Return (a remount of the same Discover) brings the cards in again with one gentle whoosh and nothing else (R-DISCOVER-ENTER-01)', () => {
+  it('Minimize then Return (a remount of the same Discover) fades the options back in with no lights and one gentle whoosh (R-DISCOVER-ENTER-01)', () => {
     m = mount(dialog({ occasion: 'seed:3:b' }));
     act(() => { vi.advanceTimersByTime(beats().cards[0]!.arriveAt); });
     const before = played.length;
     m.unmount(); // Minimize, mid-flight
     vi.advanceTimersByTime(200); // well past a StrictMode re-run
     m = mount(dialog({ occasion: 'seed:3:b' })); // Return to Discover
-    expect(flying()).toEqual([true, true, true]);
-    act(() => { vi.advanceTimersByTime(Math.ceil(beats().endAt / RETURN_SPEED) + 5); });
+    act(() => { vi.advanceTimersByTime(BACK_FADE_MS + 5); });
+    expect(root().dataset.dcePhase).toBe('settled');
     expect(flying()).toEqual([false, false, false]);
     act(() => { vi.advanceTimersByTime(5000); });
     expect(played.slice(before).map((p) => p.clip)).toEqual([DCE_DEFAULTS.sfxBackClip]);

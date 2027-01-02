@@ -526,15 +526,15 @@ export const TARGETING_RULES: GameRule[] = [
   },
   {
     id: "R-AIM-PREVIEW-01",
-    title: "While a hero power or Equipment is aimed, a hover shows the one card and never hides the pointer",
-    statement: "While a hero power or Equipment is being aimed, hovering a minion previews that card alone: its picture, text and stats. The cards it names and the keyword boxes stay away until the aim ends and the card is hovered again, and the pointer is drawn over the preview.",
+    title: "Aiming a hero power or Equipment shows no card preview",
+    statement: "While a hero power or Equipment is being aimed, hovering a card opens no preview, the same as aiming a spell, a Ruby or a Shout, so nothing covers the pointer. Previews come back once the aim ends and a card is hovered again.",
     domain: "targeting",
     status: "approved",
     evidence: [
-      { kind: "owner-chat", ref: "Michael 2027-01-01", quote: "when hovering a card, you cant even see the pointer if theres enough stuff showing. can we make it so when using the pointer, it just shows the card preview and card stats? not all of the other associated cards? like ruby and whatnot for kobold" },
-      { kind: "code", ref: "packages/ui/src/Card.tsx (refSolo); packages/ui/src/styles.css (body.aimpower); packages/ui/src/Recruit.tsx (the power and Equipment aim sets the flag); packages/ui/src/hardAim/hardAim.css" },
+      { kind: "owner-chat", ref: "Michael 2027-01-01", quote: "we actually don't show the card preview at all when targeting with non-hero power abilities, so like targeted spells and rubies. Can we see what it's like to actually make it so targeting with the hero power also doesn't show any card preview?" },
+      { kind: "code", ref: "packages/ui/src/Card.tsx (showRefTip); packages/ui/src/styles.css (body.aimpower); packages/ui/src/Recruit.tsx (the power and Equipment aim sets the flag)" },
     ],
-    currentBehaviour: "Conforms from 2027-01-01. Leaving out the keyword boxes too is the builder's reading of \"just ... the card preview and card stats\". Drawing over the preview covers the new gold pointer only, not the plain line used on phones and without WebGL 2. Other aims show no hover preview at all (R-AIM-HOVER-01).",
+    currentBehaviour: "Conforms from 2027-01-01. He asked to see it, so it is a trial until he settles on it. Equipment is included because it shares the gold pointer and the same aim. Minions still lift and glow under the aim.",
     enforcement: { kind: "scenario", refs: ["packages/ui/src/aimHover.test.ts"], lastVerifiedAt: "2027-01-01" },
   },
 ];

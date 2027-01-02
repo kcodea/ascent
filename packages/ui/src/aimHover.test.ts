@@ -29,17 +29,13 @@ describe('no card hover while a card effect is aimed', () => {
   });
 });
 
-// R-AIM-PREVIEW-01 (owner 2027-01-01): under a hero power or Equipment aim the hover preview is the one card, never its
-// supporting cards or keyword boxes, and the pointer is drawn over it.
-describe('the hover preview while a hero power or Equipment is aimed', () => {
+// R-AIM-PREVIEW-01 (owner 2027-01-01): aiming a hero power or Equipment shows no card preview, the same as a spell or a Ruby.
+describe('no card preview while a hero power or Equipment is aimed', () => {
   const card = readFileSync(join(__dirname, 'Card.tsx'), 'utf8');
-  it('hides everything but the hovered card, and keeps it so after the click', () => {
-    const hidden = css.match(/body\.aimpower \.cardref \.kwdefs,[^{}]*\{ display: none; \}/)?.[0] ?? '';
-    for (const at of ['body.aimpower .cardref', '.cardref.solo']) expect(hidden).toContain(`${at} .kwdefs`);
-    expect(hidden).toContain('body.aimpower .cardref-inner > .card ~ .card');
-    expect(hidden).toContain('.cardref.solo .cardref-inner > .card ~ .card');
-    expect(hidden).toContain('body.aimpower .cardref.refsonly');
-    expect(card).toContain("setRefSolo(document.body.classList.contains('aimpower'));");
+  it('none opens under the aim, and one already open goes away', () => {
+    expect(card).toMatch(/measure\('input:hover-preview', \(\) => \{\s*if \(document\.body\.classList\.contains\('aimpower'\)\) return;/);
+    expect(card).toContain('className={`cardref ofcard');
+    expect(css).toMatch(/body\.aimpower \.cardref\.ofcard \{ display: none; \}/);
   });
   it('the flag lives exactly as long as the aim', () => {
     const start = recruit.indexOf('const disarm = ()');
@@ -47,10 +43,5 @@ describe('the hover preview while a hero power or Equipment is aimed', () => {
     expect(body).toContain("document.body.classList.add('aimpower');");
     expect(body).toContain("document.body.classList.remove('aimpower');");
     expect(recruit.split("classList.add('aimpower')").length).toBe(2);
-  });
-  it('the gold pointer is drawn over the preview', () => {
-    const hard = readFileSync(join(__dirname, 'hardAim/hardAim.css'), 'utf8');
-    const z = (s: string, re: RegExp): number => Number(s.match(re)?.[1]);
-    expect(z(hard, /\.hardaim\[data-look='hero'\] \{ z-index: (\d+)/)).toBeGreaterThan(z(css, /\.cardref \{\s*position: fixed; z-index: (\d+)/));
   });
 });

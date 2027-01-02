@@ -2227,12 +2227,8 @@ body.dragging .zone[data-zone='tavern'] .card:hover { --hglow-ring: 0px; --hglow
    under an aim (aimCursorHide.ts), and not `body.aiming`, which no rule may key on (R-PERF-AIM-CURSOR-01). */
 body.aimpick .zone[data-zone='warband'] .card,
 body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
-/* AIMING A HERO POWER OR EQUIPMENT (R-AIM-PREVIEW-01, owner 2027-01-01: "it just shows the card preview and card stats"): the
-   hovered card alone, with no supporting cards and no keyword boxes, so the pointer stays in view. `.solo` keeps a preview
-   opened under the aim that way after the click. `.refsonly`: the hovered card is already readable, so nothing opens. */
-body.aimpower .cardref .kwdefs, .cardref.solo .kwdefs,
-body.aimpower .cardref-inner > .card ~ .card, .cardref.solo .cardref-inner > .card ~ .card,
-body.aimpower .cardref.refsonly, .cardref.solo.refsonly { display: none; }
+/* AIMING A HERO POWER OR EQUIPMENT (R-AIM-PREVIEW-01): none opens (Card.tsx), and one already open when the aim starts goes away. */
+body.aimpower .cardref.ofcard { display: none; }
 
 /* STANDARD CARD */
 /* Legacy tribe-coloured arch glow SCRUBBED (owner 2026-08-06): the base card box no longer carries a tribe

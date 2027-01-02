@@ -980,8 +980,6 @@ export const Card = memo(function Card({
   const popupCards: CardView[] = [...(showText ? [] : [card]), ...refFixed, ...(refPool.length ? [refPool[pickIdx % refPool.length]!] : [])];
   const hasPopup = !noReveal && popupCards.length > 0;
   const [refPos, setRefPos] = useState<RefPopupPos | null>(null);
-  // Opened under a hero power or Equipment aim: it stays this card alone until it closes, also past the click (R-AIM-PREVIEW-01).
-  const [refSolo, setRefSolo] = useState(false);
   const refTimer = useRef<number | null>(null);
   const popRef = useRef<HTMLDivElement | null>(null);
   // SECOND PASS: re-place against the popup's REAL size once it has rendered (`useFitRefPopup`, one measure per
@@ -997,7 +995,7 @@ export const Card = memo(function Card({
     if (refTimer.current) window.clearTimeout(refTimer.current);
     if (refPool.length > 1) setPickIdx(Math.floor(Math.random() * refPool.length)); // presentation only — never the sim's RNG
     refTimer.current = window.setTimeout(() => perfMonitor.measure('input:hover-preview', () => {
-      setRefSolo(document.body.classList.contains('aimpower'));
+      if (document.body.classList.contains('aimpower')) return; // aiming a hero power or Equipment opens no preview (R-AIM-PREVIEW-01)
       // All placement math in STAGE px (stage.ts): the result is written as the portalled popup's CSS left/top.
       const r = rectToStage(el.getBoundingClientRect());
       const vp = stageViewport();
@@ -1642,7 +1640,7 @@ export const Card = memo(function Card({
           Safe for `.card.plated`'s `isolation: isolate` — the popup is portalled to <body>, so it's never
           the element a combat lunge is transforming. */}
       {refPos && hasPopup && createPortal(
-        <div className={`cardref${offBookClass(refPos)}${showText ? ' refsonly' : ''}${refSolo ? ' solo' : ''}`} ref={popRef} style={{ left: refPos.left, top: refPos.top } as CSSProperties}>
+        <div className={`cardref ofcard${offBookClass(refPos)}`} ref={popRef} style={{ left: refPos.left, top: refPos.top } as CSSProperties}>
           <div className="cardref-shadow"><div className="cardref-inner" style={{ transformOrigin: `${refPos.origin} center` } as CSSProperties}>
             {/* When the reveal opens LEFT (flipped, origin 'right'), the cards sit nearest the hovered tile and
                 the defs go on the far (outward) side, so the column never laps back over the source. Opening

@@ -6139,7 +6139,7 @@ export function Recruit() {
       e.stopImmediatePropagation();
       disarm();
     };
-    document.body.classList.add('aimpower'); // the hover preview is the one card while this is on (R-AIM-PREVIEW-01)
+    document.body.classList.add('aimpower'); // no card preview while this is on (R-AIM-PREVIEW-01)
     window.addEventListener('pointerdown', press, true);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);

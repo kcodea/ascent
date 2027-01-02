@@ -635,6 +635,8 @@ class ShopSceneImpl implements ShopScene {
   private readonly scrollDrag = { active: false, id: -1, startX: 0, startTarget: 0 };
   private wheelAcc = 0;
   private hoverSlot = -1;
+  /** After a refusal: no counter pack rises until the pointer has moved off where the refused pack was let go. */
+  private shy = false; private shyX = 0; private shyY = 0;
   private hoverId: string | null = null;
   private readonly hoverAim = { x: 0, y: 0 };
 
@@ -1106,6 +1108,8 @@ class ShopSceneImpl implements ShopScene {
   /** The carried pack was refused: it goes home on its own clock, then shakes its head. */
   private startRefusal(): void {
     const H = this.held;
+    // the counter pack the pointer happens to rest on stays down, or it would rise like an answer of its own
+    this.shy = true; this.shyX = this.pointer.x; this.shyY = this.pointer.y;
     H.no = 0; H.nx = H.x; H.ny = H.y; H.nh = H.h; H.nr = H.rot;
   }
 
@@ -1970,7 +1974,8 @@ class ShopSceneImpl implements ShopScene {
 
   private handHoverStep(): void {
     let j = -1;
-    if (this.drag.phase === 'idle' && this.parkedId === null && hoverAllowed(this.pointerOn, this.inputOn, this.fade.to > 0,
+    if (this.shy && Math.hypot(this.pointer.x - this.shyX, this.pointer.y - this.shyY) > INSPECT_SLOP) this.shy = false;
+    if (!this.shy && this.drag.phase === 'idle' && this.parkedId === null && hoverAllowed(this.pointerOn, this.inputOn, this.fade.to > 0,
       this.slide.phase !== SLIDE_NONE, this.scrollDrag.active, false) && this.pointer.y > this.L.lineY) {
       j = this.handAt(this.pointer.x, this.pointer.y);
     }

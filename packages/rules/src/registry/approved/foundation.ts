@@ -24911,7 +24911,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/progression/packShop/PackShop.tsx (refuseShort, pks-short), shopScene.ts (startRefusal, hopFull), shopMotion.ts (refusedGlide, hopAt, hopGlowAt); packages/ui/src/refusedDrop.ts' },
     ],
     currentBehaviour:
-      'Built 2027-01-01. Before, the reason was small text at the bottom left that ran behind the counter packs and stayed. A full counter is checked before the Aether. The words on a pack still being carried ("Need 50 more Aether") are kept, because they come before the refusal. The scene drawing the glide, shake and hop is not under test (no renderer in the tests); their timings are.',
+      'Built 2027-01-01. Before, the reason was small text at the bottom left that ran behind the counter packs and stayed. A full counter is checked before the Aether. The words on a pack still being carried ("Need 50 more Aether") are kept, because they come before the refusal. The counter pack under the pointer does not rise until the pointer moves. The scene drawing the glide, shake and hop is not under test (no renderer in the tests); their timings are.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packShop/shopMotion.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {

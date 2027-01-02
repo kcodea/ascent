@@ -12749,7 +12749,7 @@ const DiscoverOverlay = memo(function DiscoverOverlay({ overlaysHeld, run, disco
           the board) and Return, so the player can flip back and forth without moving the mouse. Gold-trimmed to
           match the Discover banner (owner 2026-09-25); see `DiscoverPeekToggle`. */}
       {!overlaysHeld && run.discover && (
-        <DiscoverPeekToggle minimized={discoverMin} options={run.discover.length} onToggle={() => setDiscoverMin((m) => !m)} />
+        <DiscoverPeekToggle minimized={discoverMin} onToggle={() => setDiscoverMin((m) => !m)} />
       )}
 
       {!overlaysHeld && run.discover && !discoverMin && (
@@ -12869,7 +12869,7 @@ const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, ques
     if (overlaysHeld || !settled) return null;
     return (
       <>
-        <DiscoverPeekToggle minimized={questMin} options={questOffer.length} onToggle={() => setQuestMin((m) => !m)} noun={hero.noun} className={hero.adventures ? 'sc-peek' : 'ho-peek'} />
+        <DiscoverPeekToggle minimized={questMin} onToggle={() => setQuestMin((m) => !m)} greysShop noun={hero.noun} className={hero.adventures ? 'sc-peek' : 'ho-peek'} />
         {!questMin && hero.adventures && <StoryScrolls title={hero.title} cards={hero.cards} captions={hero.captions} adventures={hero.adventures} occasion={hero.occasion} speed={replaySpeed}
           pingKeyOf={(i) => questOfferKey(questOffer[i]!) ?? ''} onPick={(i) => dispatch({ type: 'buyQuest', index: i })} />}
         {!questMin && !hero.adventures && <DiscoverDialog className="hero-choice" title={hero.title} label={hero.title} ids={questOffer} cards={hero.cards} captions={hero.captions} refs={hero.refs} occasion={hero.occasion} speed={replaySpeed}
@@ -12932,7 +12932,7 @@ const PowerOverlay = memo(function PowerOverlay({ overlaysHeld, run, occasion, p
           power drawn as a full spell card (`powerCardView`). The pick is still mandatory: Peek only hides the
           offer to read the board, and the reducer blocks everything else until a power is chosen. */}
       {!overlaysHeld && powerOffer && (
-        <DiscoverPeekToggle minimized={powerMin} options={powerOffer.heroIds.length} onToggle={() => setPowerMin((m) => !m)} />
+        <DiscoverPeekToggle minimized={powerMin} onToggle={() => setPowerMin((m) => !m)} greysShop />
       )}
       {!overlaysHeld && powerOffer && !powerMin && (
         <DiscoverDialog

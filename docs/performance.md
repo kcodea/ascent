@@ -902,6 +902,11 @@ The rules:
   its Image (the `idle` lane used to fetch only, to save ~250 MB): the owner chose zero pop-in over that memory,
   and the cost is measured in `docs/devlog/2026-09-30-art-loading-gate.md`. A new art family MUST join
   `preloadBootArt`'s gate, or it can pop in (only the placeholder safety net stands between it and a blank frame).
+- **Since 2027-01-02 the gate leaves out what only OTHER players need** (R-PERF-GAME-ART-HOLD-01): their minion skins
+  and the backdrops not on the table, 747 of 3,161 pictures. They load in `idle`, and what shows them waits instead:
+  a game does not mount its board until its own seats' pictures have settled (`gameArt.ts`), and a menu surface uses
+  `useArtHeld` (all at once) or `FadeImg` (a small face). A new surface that shows another player's minion skin, or a
+  new door into a game, needs one of these. A picture every player can meet still belongs in the gate.
 
 ## 3f. Menus and Social: lists of real cards, list reads, caches (2026-10-09)
 

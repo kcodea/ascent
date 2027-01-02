@@ -1,6 +1,7 @@
 import type { CardDef } from '@game/core';
 import { CARD_INDEX, poolFor, RUNE_INDEX, runeOfferedIn, SETS, type SetId, season1ForkBase } from '@game/content';
 import { poolOf, type RunState } from '@game/sim';
+import { COSMETICS } from '@game/progression';
 import { ART_URL_GROUPS, artFor, heroThumb } from './art';
 import { ART_ALIAS } from './artAlias';
 import { requestArtList, requestHeldArtList, requestMaskArt } from './artPreload';
@@ -20,7 +21,9 @@ import { crumb } from './crashLog';
  *         runes, quests, skins, equipment, Ancients, FX images). It RETURNS that list: Boot holds the splash
  *         until every one of them is decoded (owner 2026-09-30: "i think id rather load everything. i dont want
  *         blurry images, i wanna stop pop in."). Behind the gate, in `idle`: the cards and runes that belong
- *         ONLY to sets nobody can play right now (the Collection's set picker can still show them).
+ *         ONLY to sets nobody can play right now (the Collection's set picker can still show them), and since
+ *         2027-01-02 other players' minion skins and the backdrops not in use: a game waits for its own before it
+ *         starts instead (`gameArt.ts`, R-PERF-GAME-ART-HOLD-01).
  *   run   (`preloadRunArt`, from Game, whenever the run's set / tribes / tier change): the run's PINNED pool
  *         (`poolOf(run)` — never the live registry), cards up to one tier above the shop first.
  *   on screen: `useArtReady` raises anything rendered-but-not-ready to `now` (a safety net; after the gate it
@@ -205,10 +208,36 @@ export function splitRuneArt(gated: ReadonlySet<SetId>): { gated: string[]; othe
   return { gated: g, other };
 }
 
+/**
+ * Skins: the gate waits for every HERO skin (197 small portraits: they are faces all over the menus), and for the minion
+ * skins this player owns (`mine`, passed in by Boot). Everyone else's minion skins (about 700 files, 64 MB) come behind
+ * it: a game waits for the ones it will show before its board mounts (`gameArt.ts`), and a menu surface that shows them
+ * waits for its own (`useArtHeld`). A file no live skin names is gated (never under-load). Exported for its test.
+ */
+export function splitSkinArt(mine: ReadonlySet<string>): { gated: string[]; other: string[] } {
+  const minion = new Set(COSMETICS.filter((c) => c.category === 'minion_skin').map((c) => c.assets.art));
+  const gated: string[] = [];
+  const other: string[] = [];
+  for (const [key, url] of Object.entries(ART_URL_GROUPS.skin)) (minion.has(key) && !mine.has(url) ? other : gated).push(url);
+  return { gated, other };
+}
+
+/** A full-size table backdrop (never its small Settings preview). */
+const BACKDROP_FILE = /(?:^|\/)backdrop-(?!thumb-)[a-z-]+\.webp$/;
+/** Table backdrops: only the one on the table is gated; picking another loads it first (`setBackdrop`). */
+export function splitBackdrops(urls: readonly string[], mine: ReadonlySet<string>): { gated: string[]; other: string[] } {
+  const bare = (u: string): string => u.replace(/^\.?\//, '');
+  const keep = new Set([...mine].map(bare));
+  const other = urls.filter((u) => BACKDROP_FILE.test(u) && !keep.has(bare(u)));
+  const out = new Set(other);
+  return { gated: urls.filter((u) => !out.has(u)), other };
+}
+
 let bootGate: string[] | null = null;
 /**
  * Queue everything, once, in lane order, and return the GATE: every URL Boot must see decoded before the menu opens
- * (deduped, in queue order). `extraSets` = the saved run's set when it is not the live one. Cheap: it only fills
+ * (deduped, in queue order). `extraSets` = the saved run's set when it is not the live one; `mine` = the pictures only
+ * this player needs (skins they own, their saved run's table, their backdrop). Cheap: it only fills
  * the queue (~1,400 Map inserts); a second call returns the same list.
  *
  * ON A PHONE (`lite`, owner 2026-10-18: the full gate was an 83 s first load and the decoded art crashed the tab) the
@@ -216,7 +245,7 @@ let bootGate: string[] | null = null;
  * select (portraits + powers), then the shop (board, card frames, buttons) with the live set's tier 1-2 cards, then
  * the rest. Cards that only another set can show are not fetched at all on a phone. Desktop is unchanged.
  */
-export function preloadBootArt(extraSets: readonly SetId[] = [], lite: boolean = LITE_ART): string[] {
+export function preloadBootArt(extraSets: readonly SetId[] = [], lite: boolean = LITE_ART, mine: ReadonlySet<string> = new Set()): string[] {
   if (bootGate) return bootGate;
   if (lite) return (bootGate = preloadBootArtLite(extraSets));
   const live = (Object.keys(SETS) as SetId[]).filter((id) => SETS[id].enabled);
@@ -240,8 +269,10 @@ export function preloadBootArt(extraSets: readonly SetId[] = [], lite: boolean =
   add('set', setRest);
   const cards = splitCardArt(gatedSets);
   add('set', cards.gated); // tokens, Rubies, gifts, Choose One branches (the pool's own art is already queued)
-  add('set', pub.rest);
-  add('set', vals(ART_URL_GROUPS.skin));
+  const backdrops = splitBackdrops(pub.rest, mine);
+  add('set', backdrops.gated);
+  const skins = splitSkinArt(mine);
+  add('set', skins.gated);
   add('set', vals(ART_URL_GROUPS.equipment));
   add('set', EXTRA_ART);
   add('set', vals(ART_URL_GROUPS.quest));
@@ -251,6 +282,9 @@ export function preloadBootArt(extraSets: readonly SetId[] = [], lite: boolean =
   // Behind the gate: cards and runes only a set nobody can play right now can show (the Collection's set picker).
   plan('idle', cards.other);
   plan('idle', runes.other);
+  // ...other players' minion skins, and the backdrops not on the table (see `splitSkinArt`).
+  plan('idle', skins.other);
+  plan('idle', backdrops.other);
   // Card plates (a cosmetic, ~250 files, ~1 GB decoded). The source builds their names from a constant, so the public
   // list never saw them and the plate a player WEARS was a cold load on every hand card (R-PERF-ART-PLAN-COMPLETE-01).
   // Behind the gate, not in it: most of them are other people's. The worn one is raised by `preloadRunArt`.

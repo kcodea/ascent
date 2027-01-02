@@ -1,3 +1,6 @@
+import { FadeImg } from './FadeImg';
+import { useArtHeld } from './useArtHeld';
+import { boardArtUrls } from './StoredTeam';
 import type { ReactNode } from 'react';
 import { getHero } from '@game/sim';
 import type { BoardSnapshot, RuneLiveState } from '@game/sim';
@@ -38,7 +41,7 @@ export function LbHeroFrame({ heroId, size = 'row', side = 'opp', frameId, art: 
     <div className={`lb-heroframe${size === 'big' ? ' big' : ''}${pfClass(frame)}`} style={frame?.hostStyle}>
       <div className="hero">
         <div className="f">
-          {art ? <img decoding="sync" className="heroimg" src={art} alt={name} draggable={false} /> : <Icon name="anvil" />}
+          {art ? <FadeImg className="heroimg" src={art} alt={name} draggable={false} /> : <Icon name="anvil" />}
         </div>
         <PortraitFrame frame={frame} />
       </div>
@@ -54,8 +57,9 @@ export function LbTeam({ board, empty = 'No board recorded' }: { board: BoardSna
   // The team wears the skins RECORDED with it, through "Show opponent skins" (a ladder row carries no account id,
   // so it cannot exempt your own, the same rule as the row's title). It had no scope: default art (R-PROG-SKINS-17).
   const skins = useOpponentSkins(board?.cosmetics);
+  const held = useArtHeld(boardArtUrls(board?.minions.slice(0, LB_BOARD_SLOTS) ?? [], skins)); // it appears whole (useArtHeld.ts)
   if (!board || board.minions.length === 0) return <div className="lb-team-none">{empty}</div>;
-  const minions = board.minions.slice(0, LB_BOARD_SLOTS);
+  const minions = held ? [] : board.minions.slice(0, LB_BOARD_SLOTS);
   return (
     <MinionSkins snapshot={skins}>
     <div className="lb-team" aria-label="Final team">

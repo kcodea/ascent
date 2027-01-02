@@ -186,6 +186,8 @@ import { discoverFx, pixiFx, warmDiscoverFx } from './pixiFx';
 import { wipeFx } from './wipeFx';
 import { applyFpsCap } from './fpsCap';
 import { preloadRunArt } from './preloadPlan';
+import { GameArtCover, useGameArtHeld } from './GameArtCover';
+import { gameArtHold } from './gameArt';
 import { audioContext, onStopAllAudio, sfx } from './sfx';
 import { cancelAnnouncer, setAnnouncerAudioContextProvider, setAnnouncerPackProvider, syncAnnouncer } from './announcer';
 import { equippedAnnouncerPack } from './progression/announcerPack';
@@ -315,6 +317,8 @@ export function Game() {
   // See `isPreRun`: the board must not render (or tick) until a run is actually entered.
   const preRun = useGame(isPreRun);
   const heroPicking = useGame((s) => s.heroChoices !== null);
+  // No board (and no clock) until this game's pictures are here (gameArt.ts).
+  const artHeld = useGameArtHeld(!preRun, runKey);
   // The gear names what it opens: the in-game menu in a game, the Settings page on the menus.
   const gearInGame = useGame(inGameScreen);
   const [perfOn, setPerfOn] = useState(perfEnabledByFlag);
@@ -804,7 +808,7 @@ export function Game() {
       <OwnSkins live={preRun}>
       {!preRun && (
         <>
-          <Recruit key={runKey} />
+          {!artHeld && <Recruit key={runKey} />}
           {(phase === 'gameover' || phase === 'victory') && <EndScreen />}
         </>
       )}
@@ -833,7 +837,7 @@ export function Game() {
           inert (no ticker, nothing drawn) until something fires, so this is still outside the 2026-08-30 ruling.
           `heroPicking` is no longer read here. */}
       <PixiFxLayer gameplay={!preRun || heroPicking} inRun={!preRun} />
-      {!preRun && <StatusBar key={`sb:${liveRunKey}`} />}
+      {!preRun && !artHeld && <StatusBar key={`sb:${liveRunKey}`} />}
       {/* EMOTES (owner 2026-10-13): the right-click menu on your portrait, the bubbles, and the served seats' recorded
           emotes. One per run (keyed like the StatusBar), no per-frame work. */}
       {!preRun && <EmoteLayer key={`em:${liveRunKey}`} />}
@@ -927,6 +931,7 @@ export function Game() {
       {/* DEV: the Discover entrance tuner's sandbox Discover (▶ Play). Renders nothing until Play is pressed. */}
       <DiscoverEntrancePreview />
       <WipePreview />
+      {artHeld && !gameArtHold.isHeld() && <GameArtCover />}
       <HeroLaunchCurtain />
       {(shellMenus || inGamePage || heroPicking) && <PhSteady steady over={inGamePage} />}
       {shellMenus && <PhGuard><PhSteadyNav /></PhGuard>}

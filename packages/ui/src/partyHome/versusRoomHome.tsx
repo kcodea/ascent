@@ -19,6 +19,7 @@
  * PERFORMANCE: static paint. A drag measures the seats ONCE at pick-up and writes only the ghost's transform per frame (one
  * rAF); React hears only a change of drop zone. Phones use the 256 px portrait thumbnails.
  */
+import { FadeImg } from '../FadeImg';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { isBlockedName, NAME_BLOCKED_TEXT, riftDefFor, VERSUS_MODIFIERS, VERSUS_SPECTATOR_CAP, type RankPosition, type VersusGroupSeat, type VersusModifierId, type VersusRoomOptions } from '@game/sim';
@@ -583,7 +584,7 @@ function StandTile({ m, server, thumb, host, you, hidden, draggable, onPointerDo
   return (
     <div role="listitem" className={`vsr-tile${you ? ' vsr-tyou' : ''}${draggable ? ' vsr-tdrag' : ''}${hidden ? ' vsr-src' : ''}`}
       onPointerDown={draggable ? onPointerDown : undefined} aria-label={`${face.name}${host ? ', host' : ''}${you ? ', you. Drag to a seat to play' : ''}`}>
-      {face.art && <img className="vsr-tileart" src={face.art} alt="" draggable={false} decoding="sync" />}
+      {face.art && <FadeImg className="vsr-tileart" src={face.art} alt="" draggable={false} decoding="sync" />}
       <span className="vsr-tilename">{face.name}</span>
       {host && <span className="vsr-tilehost" aria-hidden="true"><Icon name="crown" /></span>}
     </div>

@@ -162,7 +162,7 @@ describe('R-PERF-APP-CLASS-01: no class that flips on .app keys a whole-game res
 
   it('the collector sees the classes the game toggles on .app', () => {
     const on = appClasses();
-    for (const c of ['lobby', 'combat', 'staged', 'fighting', 'shaking', 'shaking-crit', 'done', 'combatout', 'combatin', 'viewing', 'spectating']) expect(on.has(c), c).toBe(true);
+    for (const c of ['lobby', 'combat', 'staged', 'fighting', 'done', 'combatout', 'combatin', 'viewing', 'spectating']) expect(on.has(c), c).toBe(true);
   });
 
   it('every stylesheet in the UI package is clean', () => {

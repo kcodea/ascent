@@ -68,9 +68,8 @@ is `supabase/migrations/2026-11-14-retire-supabase-versus.sql`.
    `npx --yes supabase@2.120.0 functions delete versus-resolve --project-ref zcwhbejpqcdcfdpfxeza`. An old tab still in
    a Supabase match after that would freeze at the round's close (its resolver is gone); the check queries are what
    rule that out.
-5. Follow-up PR (after step 4): delete `supabase/functions/versus-resolve/`, `npm run versus:bundle`
-   (`packages/tools/src/versus-bundle.ts`) and the `bundle` / `remote` modes of `npm run versus:parity` (keep its
-   `generate`, which builds the sim's parity fixture). Later still, once no pre-retirement build is in use: drop
+5. Done 2027-01-02: the function's source, its bundle script and the parity tool's `bundle` / `remote` modes are removed from the
+   repository. Later still, once no pre-retirement build is in use: drop
    `versus_host_config` and its read, and the Supabase room / match functions. Never drop the data tables (results,
    rounds, history, ratings).
 

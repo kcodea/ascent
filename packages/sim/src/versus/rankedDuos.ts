@@ -1,6 +1,6 @@
 /**
  * RANKED DUOS (owner design 2026-10-26; docs/design/2026-10-26-ranked-duos.md): the pure rules the server and the client
- * share. Bundle-safe (imports nothing heavy): the `versus-resolve` bundle carries it.
+ * share. Bundle-safe (imports nothing heavy): the Versus Worker carries it.
  *
  * - The END-TURN GATE (owner: "the game will still halt/not progress into combat, and back to shop, until both players
  *   hit their end turn/combat gem"), as one formula: both teammates ready = the round closes at once; otherwise, past

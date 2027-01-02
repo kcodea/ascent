@@ -1161,10 +1161,9 @@ and `run.test.ts` (~3.9k → per-area suites); extract `RECRUIT_FACTORIES` from
 
 The hardening gate before ASCENT faces a public (non-friend-scale) audience.
 
-- **Retire the last of the Supabase Versus host (after `supabase functions delete versus-resolve`).** Delete
-  `supabase/functions/versus-resolve/`, `versus:bundle` and the `bundle` / `remote` modes of `versus:parity`; later,
-  once no pre-2026-10-29 build is in use, drop `versus_host_config` and the Supabase room / match functions (never the
-  data tables). Order and waits: `docs/versus-cf-cutover.md` "Retiring the Supabase host".
+- **Retire the last of the Supabase Versus host.** The function's source is gone (2027-01-02). Left: an owner deletes the
+  deployed `versus-resolve`, if it is still listed; then, once no pre-2026-10-29 build is in use, drop `versus_host_config`
+  and the Supabase room / match functions (never the data tables). Order: `docs/versus-cf-cutover.md` "Retiring the Supabase host".
 
 - **Versus Shop turns are not server-checked (cheating gap, MUST FIX before go-live; owner 2026-10-25).**
   The Versus Worker (Cloudflare, the only host since 2026-10-29) only resolves fights: it takes each player's locked board on trust and never checks how the

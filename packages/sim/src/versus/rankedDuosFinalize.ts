@@ -1,5 +1,5 @@
 /**
- * RANKED DUOS: the server's round finalization (`versus-resolve`'s `finalize_ranked_duos`), a pure handler over an
+ * RANKED DUOS: the server's round finalization (the Versus Worker's `finalize_ranked_duos`), a pure handler over an
  * injected store so Node tests drive exactly what Deno runs (the `duosFinalize.ts` pattern).
  *
  * 1. Read the round's input in ONE call (`versus_ranked_duos_round_input`): the match, every team's pools, the live

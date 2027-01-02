@@ -21,7 +21,7 @@
  * into the hit" (owner report 2026-09-10, "Mend's Armor falls off after a turn"), bounded because the server does not
  * trust a client to be immortal.
  *
- * Bundle-safe: content data + pure siblings + hero/rift DATA modules only (rides `versus-resolve`).
+ * Bundle-safe: content data + pure siblings + hero/rift DATA modules only (rides the Versus Worker).
  */
 import { CARD_INDEX } from '@game/content';
 import type { CombatResult } from '@game/core';

@@ -5,14 +5,12 @@
  * Three groups of dials, matching the DEV tuner (`EndTurnTuner.tsx`, opened from the Dev Tuning Menu):
  *   - POSITION + SCALE — px offsets from the stage-pinned base point (× --scale, resolution-independent, same
  *     pinning scheme as the hero power) and an overall scale factor.
- *   - GLOW — the ice-blue halo around the gem, shown ON HOVER ONLY. A stacked drop-shadow applied directly on
- *     the gem (copied from the Freeze gem, owner 2026-08-19): it radiates from behind the gem, over the housing,
- *     so it reads as below the gem / above the base. Blur, strength and colour are the dials here.
+ *   - THE GEM'S SEAT: where the gem sits in its socket. How it moves is not dialled here (`gemFeel/gemSpring.ts`).
  *   - LIGHTNING — little arcs crackling along the diamond's edges AND across its face on a small canvas
  *     overlay. Speed = spawn cadence, scale = arc length, magnitude = jitter amplitude.
  *
  * Config is localStorage-persisted in dev so the tuner survives reloads; PRODUCTION always uses DEFAULTS (the
- * stored overrides are dev-only, mirroring the Layout Lab convention). Position/scale/glow reflect to `--etb-*`
+ * stored overrides are dev-only, mirroring the Layout Lab convention). Position/scale reflect to `--etb-*`
  * CSS vars (fallbacks in styles.css mirror DEFAULTS); the lightning params are read live by the canvas loop
  * each frame, so slider moves apply instantly without a re-render.
  */
@@ -23,20 +21,12 @@ export interface EndTurnConfig {
   y: number;
   /** Overall button scale (×). The base art renders at 128px wide before this. */
   scale: number;
-  /** Gem overlay — horizontal nudge onto the baked gem (design px, × --u). +x → right. */
+  /** Gem overlay — horizontal nudge onto the socket (design px, × --u). +x → right. */
   gemX: number;
-  /** Gem overlay — vertical nudge onto the baked gem (design px, × --u). +y → down. */
+  /** Gem overlay — vertical nudge onto the socket (design px, × --u). +y → down. */
   gemY: number;
   /** Gem overlay — fit (× the default seat ≈ 58% of the base width). */
   gemS: number;
-  /** Gem — brightness multiplier while the button is hovered (×). */
-  gemHoverBright: number;
-  /** Glow — blur radius (px) of each drop-shadow pass (copied from the Freeze gem). */
-  glowBlur: number;
-  /** Glow — how many times the drop-shadow is stacked. 1 = soft halo, higher = hot rim. */
-  glowStrength: number;
-  /** Glow — colour (hex). */
-  glowColor: string;
   /** Sheen — the ambient glare sweep's full cycle (seconds): one sweep then a rest, repeating. */
   sheenCycle: number;
   /** Sheen — glare strength (0–1). 0 disables the sweep. */
@@ -55,9 +45,6 @@ export interface EndTurnConfig {
   boltAlpha: number;
   /** Lightning — colour (hex). */
   boltColor: string;
-  /** Pressed-art variant: 2 = the dim gem (end_button_pressed2), 3 = the cracked gem (end_button_pressed3).
-   *  A tuner switch for A/B-ing pressed looks; reflected as `html.etb-p3` so CSS flips the art. */
-  pressedVariant: number;
   /** Hover tip — MAX WIDTH (px) of the label pill. This is the dial that decides how many lines it takes:
    *  the text wraps inside this box (balanced, so the lines come out even), so a narrower box is a taller,
    *  squarer pill that seats under the diamond instead of running wide past it. Wide enough = one line. */
@@ -81,21 +68,15 @@ export interface EndTurnConfig {
 
 // Owner-tuned by eye in the 💎 tuner and baked as the shipped look (2026-07-16). Notables: ambient
 // lightning is OFF (boltRate 0 — the bolt dials below still shape the STRIKE burst, which bypasses the
-// rate gate), the glow is a tight 1px-blur rim breathing fast and shallow, and the pressed art ships as
-// the CRACKED gem (pressedVariant 3). Mirror position/scale/glow changes into the styles.css
+// rate gate). Mirror position/scale changes into the styles.css
 // `var(--etb-*, …)` fallbacks.
 const DEFAULTS: EndTurnConfig = {
   x: 10,
   y: -23,
   scale: 1.17,
   gemX: -1,
-  gemY: -3,
-  gemS: 1.03,
-  gemHoverBright: 1.53,
-  // Gem hover glow copied from the Freeze gem (owner 2026-08-19): 4× blur-8 ice-blue drop-shadow.
-  glowBlur: 8,
-  glowStrength: 4,
-  glowColor: '#78c8ff',
+  gemY: -2.25,
+  gemS: 0.986,
   sheenCycle: 3.2,
   sheenAlpha: 0.4,
   boltRate: 0,
@@ -105,7 +86,6 @@ const DEFAULTS: EndTurnConfig = {
   boltLife: 60,
   boltAlpha: 0.93,
   boltColor: '#86eafe',
-  pressedVariant: 3,
   // Hover tip — owner-approved final (2026-08-17): a narrow TWO-LINE pill tucked just right of the diamond
   // and level with it. Measured in the running app, not estimated — at `tipW` 128 with 5px side padding both
   // labels ("End your turn and start combat" / "End combat and go back to shop", natural width ~193px) lay
@@ -123,16 +103,13 @@ const DEFAULTS: EndTurnConfig = {
 };
 
 /** Slider bounds for the DEV tuner — [min, max, step] per NUMERIC key. */
-export const ETB_RANGES: Record<Exclude<keyof EndTurnConfig, 'glowColor' | 'boltColor'>, [number, number, number]> = {
+export const ETB_RANGES: Record<Exclude<keyof EndTurnConfig, 'boltColor'>, [number, number, number]> = {
   x: [-800, 800, 1],
   y: [-500, 500, 1],
   scale: [0.4, 2.5, 0.01],
   gemX: [-140, 140, 0.5],
-  gemY: [-140, 140, 0.5],
-  gemS: [0.3, 2, 0.01],
-  gemHoverBright: [1, 2.2, 0.01],
-  glowBlur: [0, 48, 1],
-  glowStrength: [1, 8, 1],
+  gemY: [-140, 140, 0.25],
+  gemS: [0.3, 2, 0.002],
   boltRate: [0, 20, 0.5],
   boltScale: [0.05, 1, 0.01],
   boltMag: [0, 30, 0.5],
@@ -141,7 +118,6 @@ export const ETB_RANGES: Record<Exclude<keyof EndTurnConfig, 'glowColor' | 'bolt
   boltAlpha: [0, 1, 0.01],
   sheenCycle: [1, 12, 0.1],
   sheenAlpha: [0, 1, 0.01],
-  pressedVariant: [2, 3, 1], // rendered as a switch row in the tuner, not a slider
   tipW: [70, 460, 1],
   tipX: [-240, 240, 1],
   tipY: [-40, 90, 1],
@@ -152,7 +128,7 @@ export const ETB_RANGES: Record<Exclude<keyof EndTurnConfig, 'glowColor' | 'bolt
   tipRadius: [0, 30, 1],
 };
 
-export const ETB_COLOR_KEYS = ['glowColor', 'boltColor'] as const;
+export const ETB_COLOR_KEYS = ['boltColor'] as const;
 /** The shipped values, exported so the tuner can mark which controls you have moved away from them. */
 export { DEFAULTS as ETB_DEFAULTS };
 
@@ -181,7 +157,7 @@ export function getEndTurnConfig(): EndTurnConfig {
   return cfg;
 }
 
-/** Reflect position/scale/glow onto :root as `--etb-*` so the pure-CSS side picks the values up live.
+/** Reflect position/scale onto :root as `--etb-*` so the pure-CSS side picks the values up live.
  *  (The lightning canvas reads `cfg` directly each frame — no vars needed.) */
 export function applyEndTurnVars(): void {
   if (typeof document === 'undefined') return;
@@ -192,17 +168,9 @@ export function applyEndTurnVars(): void {
   root.setProperty('--etb-gem-x', String(cfg.gemX));
   root.setProperty('--etb-gem-y', String(cfg.gemY));
   root.setProperty('--etb-gem-s', String(cfg.gemS));
-  root.setProperty('--etb-gem-hover', String(cfg.gemHoverBright));
   // Ambient sheen sweep — alpha 0 hides it; the cycle keeps its floor so the animation never divides by zero.
   root.setProperty('--etb-sheen-cycle', `${Math.max(0.5, cfg.sheenCycle)}s`);
   root.setProperty('--etb-sheen-alpha', String(cfg.sheenAlpha));
-  // Gem hover glow (copied from the Freeze gem, owner 2026-08-19) — a drop-shadow stacked `glowStrength` times
-  // (composed here because CSS can't repeat a filter a variable number of times), at 0.95 alpha like Freeze.
-  // Applied directly on `.etb-gem` on hover (styles.css), so it radiates from behind the gem, above the base.
-  const one = `drop-shadow(0 0 ${cfg.glowBlur}px ${rgba(cfg.glowColor, 0.95)})`;
-  root.setProperty('--etb-gemglow', cfg.glowStrength > 0
-    ? Array(Math.round(cfg.glowStrength)).fill(one).join(' ')
-    : 'none');
   // Hover tip — plain px, NOT scaled by --u: the pill is UI chrome (like the shop buttons it borrows its
   // look from), so it should read at a constant size rather than growing with the board.
   root.setProperty('--etb-tip-w', `${cfg.tipW}px`);
@@ -213,8 +181,6 @@ export function applyEndTurnVars(): void {
   root.setProperty('--etb-tip-pad-x', `${cfg.tipPadX}px`);
   root.setProperty('--etb-tip-pad-y', `${cfg.tipPadY}px`);
   root.setProperty('--etb-tip-radius', `${cfg.tipRadius}px`);
-  // Pressed-art variant switch — a class, not a var, so plain CSS display rules can flip the art.
-  document.documentElement.classList.toggle('etb-p3', cfg.pressedVariant >= 3);
 }
 
 export function setEndTurnValue(key: keyof EndTurnConfig, value: number | string): void {

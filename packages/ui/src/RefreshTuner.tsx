@@ -7,15 +7,14 @@ import type { TunerControl, TunerSpec, TunerUnit } from './tunerSchema';
 
 /**
  * DEV-only tuner for the REFRESH crystal. Mirrors the Tavern Up tuner dial-for-dial minus the gem/pip seats,
- * which do not exist on a single-piece art: placement, the label pill and cost-coin seats, the hover glow, the
- * sheen sweep, the shine (the hero swap wears it; a press plays `refresh` in moveFx/looks.ts), and the disabled dim — all live via `--rfb-*` vars. Shipping a
+ * which do not exist on a single-piece art: placement, the label pill and cost-coin seats, the shine (the hero swap wears it; a press plays `refresh` in moveFx/looks.ts), and the disabled dim — all live via `--rfb-*` vars. Shipping a
  * look means pasting the JSON into DEFAULTS *and* mirroring it into the styles.css fallbacks.
  *
  * The press spin and shockwave rings were dropped in 2026-07 (owner), so those dials are absent rather than
  * sitting at 0 — worth knowing before wondering where they went.
  *
  * WHY THIS FILE IS SHAPED DIFFERENTLY from the earlier migrations: it has colour controls spread across
- * different groups (cost coin, hover glow, shine). The previous panels split their keys into
+ * different groups (cost coin, shine). The previous panels split their keys into
  * hand-maintained "before the colour" and "after the colour" arrays, which does not survive that. Here ONE
  * ordered list holds every key and the kind is derived from whether the key is a colour. That is the pattern
  * the remaining panels should follow.
@@ -43,27 +42,11 @@ const SPECS: Record<keyof RefreshConfig, [string, TunerUnit | undefined, string,
   costColor:      ['Colour', undefined, 'Cost coin colour when the refresh costs Gold.', 'Cost coin'],
   costFreeColor:  ['Colour when free', undefined, 'Cost coin colour when the refresh is free, so free reads differently at a glance.', 'Cost coin'],
 
-  glowBlur:       ['Softness', 'px', 'Blur radius of each glow pass.', 'Hover glow'],
-  glowAlpha:      ['Opacity', 'opacity', 'Peak glow opacity. 0 turns the glow off.', 'Hover glow'],
-  glowStrength:   ['Intensity', undefined, 'How many times the shadow is stacked. Higher reads as a hotter rim.', 'Hover glow'],
-  glowPulse:      ['Breathing speed', 's', 'Seconds per full breathe cycle. 0 holds it steady.', 'Hover glow'],
-  glowPulseDepth: ['Breathing depth', 'opacity', 'How far the glow dips each cycle. 0 is none, 1 fades fully out.', 'Hover glow'],
-  glowColor:      ['Colour', undefined, 'Colour of the hover glow.', 'Hover glow'],
-
-  glowW:          ['Width fit', '×', 'Halo width relative to the button.', 'Glow fit'],
-  glowH:          ['Height fit', '×', 'Halo height relative to the button.', 'Glow fit'],
-  glowRadius:     ['Corner radius', 'px', 'Halo corner rounding. High = a capsule that hugs the pill; 0 = a rectangle.', 'Glow fit'],
-
-  sheenCycle:     ['Sweep interval', 's', 'Seconds between one sheen sweep across the crystal and the next.', 'Sheen'],
-  sheenAlpha:     ['Sweep strength', 'opacity', 'How bright the sheen reads as it passes.', 'Sheen'],
-
   shineMs:        ['Duration', 'ms', 'How long the shine flare lasts ', 'Shine'],
   shineAlpha:     ['Opacity', 'opacity', 'Peak brightness of the flare.', 'Shine'],
   shineSize:      ['Spread', '×', 'How far the flare spreads from the crystal.', 'Shine'],
   shineBlur:      ['Softness', 'px', 'Blur radius of the flare.', 'Shine'],
   shineColor:     ['Colour', undefined, 'Colour of the click flare.', 'Shine'],
-
-
 
   artDim:         ['Art dim when disabled', 'opacity', 'Crystal opacity while a refresh is unaffordable. 1 never dims.', 'Disabled state'],
 };
@@ -76,9 +59,6 @@ const ORDER: (keyof RefreshConfig)[] = [
   'x', 'y', 'scale',
   'labelY', 'labelS',
   'costX', 'costY', 'costS', 'costColor', 'costFreeColor',
-  'glowBlur', 'glowAlpha', 'glowStrength', 'glowPulse', 'glowPulseDepth', 'glowColor',
-  'glowW', 'glowH', 'glowRadius',
-  'sheenCycle', 'sheenAlpha',
   'shineMs', 'shineAlpha', 'shineSize', 'shineBlur', 'shineColor',
   'artDim',
 ];
@@ -102,13 +82,6 @@ export const SPEC: TunerSpec<RefreshConfig> = {
   reset: resetRefreshConfig,
   defaults: RFB_DEFAULTS,
   controls,
-  toggles: [{
-    id: 'rfbGlow',
-    label: 'Glow always on',
-    hint: 'Pins the hover-only glow onto the resting button so its sliders can be dialled — one pointer cannot both hold hover and drag. Preview only; nothing is saved.',
-    bodyClass: 'rfb-glow-preview',
-    defaultOn: false,
-  }],
 };
 
 export function RefreshTuner(): JSX.Element {

@@ -5,6 +5,9 @@ import { onPressCue } from './pressCue';
 import { playDef } from './fx/playDef';
 import { playLook, warmLight } from './moveFx/moveFx';
 import { publicArt } from './phoneArt';
+import { useGemFeel } from './gemFeel/useGemFeel';
+
+const NEXT = ['shop', 'off'] as const;
 
 // Public-folder assets must carry the BASE_URL — itch serves the game from a CDN sub-path, where a
 // root-absolute '/frames/…' 404s and the button renders as a broken image. Vite rewrites CSS `url(/…)` to
@@ -14,10 +17,10 @@ import { publicArt } from './phoneArt';
 /**
  * The standalone FREEZE toggle — pinned to the board's top-centre (position/scale from the ❄️ dev tuner,
  * `freezeConfig.ts` → `--frz-*`). Layered like the Tavern Up stone so effects can target the GEM alone:
- *   - `.frz-base` (z1) — the full bronze-diamond art (gem baked in) — the button's body.
- *   - `.frz-gembox` / `.frz-gem` (z2) — the gem art again as its OWN layer, seated exactly over the baked
- *     gem, so any effect (frozen glow, pulse, tint) hangs on the gem without touching the housing.
- * `--frz-gem-x/y/s` nudge the overlay onto the baked gem if the art trims shift.
+ *   - `.frz-base` (z1) — the bronze diamond with an EMPTY socket — the button's body.
+ *   - `.frz-gembox` / `.frz-gem` (z2) — the gem, a small canvas: it slides out under the pointer, sinks on a press, and stays
+ *     sunk with its light out while the Shop is frozen (`gemFeel/`, R-GEM-TACTILE-01).
+ * `--frz-gem-x/y/s` seat it in the socket.
  *
  * Reducer wiring is unchanged (`{type:'freeze'}` — a toggle); `frozen` just adds `.on` for the frozen tint.
  *
@@ -39,8 +42,11 @@ export const FreezeButton = memo(function FreezeButton({
   onFreeze: () => void;
 }) {
   const wrapRef = useRef<HTMLButtonElement>(null);
+  const look = frozen ? 'off' : 'shop';
+  const gem = useGemFeel(wrapRef, { look, next: NEXT, enabled: !disabled && !combat, refused: shopWaits });
   /** The press visual: on a click, and on a spectator's replay of one (`pressCue.ts`). */
   const playPress = (): void => {
+    gem.tap();
     // Fire the authored 'freeze-blast' FX (built in the FX workbench) from the gem's centre on press (owner
     // ask 2026-08-14 — replaces the earlier impactPulse ring). The gem sits at the button's centre, so the
     // wrap rect gives the origin; both layers anchor to `source`.
@@ -74,10 +80,9 @@ export const FreezeButton = memo(function FreezeButton({
         ? (frozen ? 'Tavern frozen' : 'Tavern not frozen')
         : (frozen ? 'Unfreeze the tavern' : 'Freeze the tavern')}
     >
-      <img decoding="sync" className="frz-base" src={publicArt(`frames/freeze_base.webp`)} alt="" draggable={false} onLoad={(e) => warmLight(e.currentTarget, 'ice')} />
-      <span className="frz-gembox" aria-hidden="true">
-        <img decoding="sync" className="frz-gem lit" src={publicArt(`frames/freeze_gem.webp`)} alt="" draggable={false} />
-        <img decoding="sync" className="frz-gem cracked" src={publicArt(`frames/freeze_gem_cracked.webp`)} alt="" draggable={false} />
+      <span ref={gem.house} className="gemhouse">
+        <img decoding="sync" className="frz-base" src={publicArt(`frames/freeze_base.webp`)} alt="" draggable={false} onLoad={(e) => warmLight(e.currentTarget, 'ice')} />
+        <span className="frz-gembox" aria-hidden="true"><canvas ref={gem.canvas} className="frz-gem gemcanvas" data-look={look} /></span>
       </span>
       {/* "Freeze" label pill (owner ask 2026-08-14) — same cream/gold plaque as the Tavern Up tier pill,
           seated near the gem; position/size from the ❄️ tuner via --frz-pill-x/y/s. */}

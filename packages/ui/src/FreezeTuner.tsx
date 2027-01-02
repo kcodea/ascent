@@ -13,15 +13,12 @@ const SPECS: Record<(typeof FRZ_NUM_KEYS)[number], [string, TunerUnit | undefine
   x:     ['Horizontal offset', 'px', 'Offset from the stage-pinned base point on the board’s right edge. Scales with the board.'],
   y:     ['Vertical offset', 'px', 'Offset from that base point. Positive moves the button down. Scales with the board.'],
   scale: ['Button size', '×', 'Overall size of the button.'],
-  gemX:  ['Gem nudge X', 'px', 'Slide the gem overlay horizontally onto the baked gem.'],
-  gemY:  ['Gem nudge Y', 'px', 'Slide the gem overlay vertically onto the baked gem.'],
-  gemS:  ['Gem fit', '×', 'Size the gem overlay to sit exactly on the baked gem.'],
+  gemX:  ['Gem nudge X', 'px', 'Slide the gem overlay horizontally in its socket.'],
+  gemY:  ['Gem nudge Y', 'px', 'Slide the gem overlay vertically in its socket.'],
+  gemS:  ['Gem fit', '×', 'Size the gem to fill its socket.'],
   pillX: ['Pill X', 'px', 'Move the "Freeze" label pill horizontally from the button centre.'],
   pillY: ['Pill Y', 'px', 'Move the "Freeze" label pill vertically from the button centre.'],
   pillS: ['Pill size', '×', 'Size the "Freeze" label pill.'],
-  gemGlowSize: ['Glow size', 'px', 'Hover-glow halo blur around the gem.'],
-  gemGlowStrength: ['Glow intensity', undefined, 'How strong the hover halo reads (stacked passes). 0 = off.'],
-  gemHoverBright: ['Hover brightness', '×', 'How much the gem brightens while hovered.'],
   iceW: ['Ice width', '%', 'Width of the ice ring on a frozen shop minion, as % of its frame.'],
   iceH: ['Ice height', '%', 'Height of the ice ring on a frozen shop minion, as % of its frame.'],
   iceSpellW: ['Spell ice width', '%', 'Width of the spell ice on a frozen shop spell, as % of its frame.'],
@@ -52,7 +49,6 @@ const controls: TunerControl<Extract<keyof FreezeConfig, string>>[] = FRZ_NUM_KE
   const group = key.startsWith('iceTaunt') ? 'Taunt ice — fit'
     : key.startsWith('iceSpell') ? (['iceSpellDur', 'iceSpellFeather'].includes(key) ? 'Spell ice — grow-in' : 'Spell ice — look')
     : key.startsWith('ice') ? (['iceDur', 'iceFeather'].includes(key) ? 'Minion ice — grow-in' : 'Minion ice — look')
-    : key.startsWith('gemGlow') || key === 'gemHoverBright' ? 'Gem glow'
     : key.startsWith('gem') ? 'Gem overlay'
     : key.startsWith('pill') ? 'Freeze label'
     : 'Placement';

@@ -56,6 +56,7 @@ import { useEquipLook } from './equipLookConfig';
 import { EquipNamePlate } from './EquipNamePlate';
 import { SellWindowReadout } from './SellWindowReadout';
 import { goldClockOf } from './goldClock';
+import { GlassPower } from './gemFeel/GlassPower';
 import { fireHeroPower } from './buyoutRefreshFx';
 import { sfx } from './sfx';
 import { onPressCue } from './pressCue';
@@ -667,6 +668,7 @@ export function StatusBar() {
   // The button's rect is read ONCE per roll, here, never per frame. `settled` flips at t = 1 so the held face
   // appears under the fading overlay; `null` again once the overlay has retired.
   const powerBtnRef = useRef<HTMLButtonElement>(null);
+  const powerBtn2Ref = useRef<HTMLButtonElement>(null);
   // THE PORTRAIT'S DROP SHADOW, UNDER THE BOARD (owner 2026-10-29: "make sure the hero portrait shadow ... is also behind
   // the hero power/board"). The shadow is a soft circle in the board's shade layer (styles.css .boardbg-shade), which
   // cannot see the portrait, so this writes where the portrait disc sits (stage px) as --psh-cx/--psh-cy/--psh-r0. Read
@@ -839,6 +841,8 @@ export function StatusBar() {
   // ANCIENTS: the chosen Ancient (only on a run that has them), tagged in the power's tip title.
   const pickedAncient = run.ancientsEnabled ? run.ancients?.picked : undefined;
   const liveCost = heroPowerCostOf(power, run, run.heroPowerUses ?? 0);
+  /** How far a power's art is turned down while it cannot be pressed: less when only the Gold is missing (R-GLASS-TACTILE-01). */
+  const powerDull = (cost: number | null | undefined): number => (cost && run.embers < cost ? 0.42 : 0.62);
   const canHero =
     !isPassive &&
     unlocked &&
@@ -1227,7 +1231,7 @@ export function StatusBar() {
                 // gesture (like dragging a card). A quick tap without dragging just arms it, preserving the
                 // press-then-click-target flow (the aim line then follows the cursor; see Recruit).
                 e.stopPropagation();
-                if (isPassive || !canHero || heroArmed) return;
+                if (isPassive || !canHero || heroArmed || run.phase !== 'recruit') return; // no power is pressed in a fight (R-GLASS-TACTILE-01)
                 sfx.pulse(); // the hero-power "pulse" cue, on pressing the button (fire or arm)
                 sfx.heroPower(hero.id); // + this hero's own power SFX (heroes/<id>.power.mp3), layered; silent if absent
                 // The authored 'hero-power-spark' FX (FX workbench) from the button's centre on press (owner
@@ -1255,12 +1259,21 @@ export function StatusBar() {
               {gratitude === 'armed' && <span className="hpb-gratitude" aria-hidden="true" />}
               {/* Art sits in a CIRCULAR clipping wrapper so the 💠 tuner's art offset/scale dials move the art
                   INSIDE the circle without moving the clip. */}
+              {powerArt && !isPassive && (
+                <GlassPower
+                  key={hero.id}
+                  button={powerBtnRef} art={powerArt} enabled={(canHero || heroArmed) && run.phase === 'recruit'} armed={heroArmed && heroArmedSlot === 0} ready={canHero && !heroArmed}
+                  dull={canHero || heroArmed || committed || gratitude === 'armed' ? 0 : powerDull(liveCost)} split={!!pickedAncient} cue
+                >
+                  {run.ancientsEnabled && <AncientSplit run={run} />}
+                </GlassPower>
+              )}
               {powerArt
                 ? <span className="hpb-artwrap" aria-hidden="true"><img decoding="sync" className="hpb-art" src={powerArt} alt="" draggable={false} /></span>
                 : <Icon name="sc" />}
               {/* ANCIENTS (proof of concept): the awakened split — hero art left, the Ancient's face right. Inert
                   (renders nothing) unless the run has Ancients on. */}
-              {run.ancientsEnabled && <AncientSplit run={run} />}
+              {run.ancientsEnabled && !(powerArt && !isPassive) && <AncientSplit run={run} />}
               {/* The REFRESH bloom — a one-shot circular flash as the power re-arms (never a loop). */}
               {refreshFlash && <span className="hpb-flash" aria-hidden="true" />}
             </button>
@@ -1518,13 +1531,14 @@ export function StatusBar() {
                   rendered as bare static text (owner bug 2026-08-25). Keeps the two powers 1:1. */}
               <div className="hpwrap" data-ping={PING_HEROPOWER2}>
               <button
+                ref={powerBtn2Ref}
                 className={`heropowerbtn${passive2 ? ' passive' : armed2 ? ' armed' : ready2 ? ' ready' : ''}${passiveReady2 ? ' ready' : ''}`}
                 data-spec="heropower2" // the spectator cursor / hover anchor
                 disabled={passive2 || (!ready2 && !armed2)}
                 aria-label={`${p2.name}: ${renameTerms(heroPowerText(run, 1, heroPowerLive)).replace(/\*\*/g, '')}`}
                 onPointerDown={(e) => {
                   e.stopPropagation();
-                  if (passive2 || !ready2 || armed2) return;
+                  if (passive2 || !ready2 || armed2 || run.phase !== 'recruit') return;
                   sfx.pulse();
                   const c = middleOf(e.currentTarget);
                   playDef('hero-power-spark', { source: c, target: c });
@@ -1537,6 +1551,13 @@ export function StatusBar() {
                 }}
               >
                 <span className="hpb-glow" aria-hidden="true" />
+                {art2 && !passive2 && (
+                  <GlassPower
+                    key={art2}
+                    button={powerBtn2Ref} art={art2} enabled={(ready2 || armed2) && run.phase === 'recruit'} armed={armed2} ready={ready2 && !armed2}
+                    dull={ready2 || armed2 || (p2.kind === 'commission' && commissionLocked) ? 0 : powerDull(liveCost2)} split={false}
+                  />
+                )}
                 {art2
                   ? <span className="hpb-artwrap" aria-hidden="true"><img decoding="sync" className="hpb-art" src={art2} alt="" draggable={false} /></span>
                   : <span className="hpb-glyph" aria-hidden="true">✦</span>}

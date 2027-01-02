@@ -39,6 +39,8 @@ export const CATEGORY_GAINS: Record<string, number> = {
   flurrylunge: 0.375, flurryhit: 0.375, cleave: 0.11,
   felSpikeEcho: 0.5, felSpikeEchoLand: 0.5,
   uihover: 0.08,
+  // The board's gems (Freeze, End Turn): a starting level, never heard in the game yet.
+  boardgem: 0.7,
   // The chat message pop (owner 2026-11-09): a starting level, tune by ear on the desk.
   chatpop: 0.2, // halved (owner 2026-11-09: "reduce the pop sound by 50%")
   // The ACHIEVEMENT toast's chime as it ducks in (owner 2026-11-20, R-ACH-TOAST-01): an ElevenLabs clip, a starting
@@ -116,7 +118,7 @@ export const CATEGORY_GAINS: Record<string, number> = {
 /** Which bus each category feeds (seeded default; reassignable live in the desk). */
 export const CATEGORY_BUS: Record<string, BusName> = {
   buy: 'ui', sell: 'ui', consume: 'ui', runeBreak: 'ui', roll: 'ui', freeze: 'ui', unfreeze: 'ui', discover: 'ui', discoverSelect: 'ui', inspect: 'ui',
-  clickthock: 'ui', cardtouch: 'ui', reorder: 'ui', upgrade: 'ui', deny: 'ui', pulse: 'ui', uihover: 'ui', chatpop: 'ui', achievement: 'ui',
+  clickthock: 'ui', cardtouch: 'ui', reorder: 'ui', upgrade: 'ui', deny: 'ui', pulse: 'ui', uihover: 'ui', boardgem: 'ui', chatpop: 'ui', achievement: 'ui',
   cardlanding: 'ui', shopdeal: 'ui', castspell: 'ui', triple: 'ui', combatStart: 'ui', turncharge: 'ui', turnexplosion: 'ui', turntick: 'ui', fuseappear: 'ui',
   smack: 'combat', crit: 'combat', attack: 'combat', death: 'combat', cast: 'combat', divineshieldbreak: 'combat', rebornshatter: 'combat', rebornsummon: 'combat',
   gemapply: 'combat', rubypower: 'combat', skullburst: 'combat', triggerpulse: 'combat', triggerglow: 'combat', buff: 'combat', maxgold: 'combat',
@@ -157,6 +159,7 @@ export const CATEGORY_BUS: Record<string, BusName> = {
  * a category with no label simply shows its key, exactly as every existing one does.
  */
 export const CATEGORY_LABEL: Record<string, string> = {
+  boardgem: 'Board gems: Freeze and End Turn (hover, press, release)',
   achievement: 'Achievement unlocked chime (the toast ducking in)',
   runeArrival: 'Rune arrival — implosion on the badge',
   mateready: 'Duos — teammate ready ding',

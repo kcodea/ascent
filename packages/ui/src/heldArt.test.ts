@@ -82,7 +82,7 @@ describe('decode ahead: End Turn', () => {
     expect(recruit).toMatch(/const endTurn = \(\): void => \{\s*if \(inCombat \|\| endTurnPendingRef\.current\) return;[\s\S]{0,400}warmEndTurnArt\(\);/);
     expect(recruit).toContain("if (wipe === 'chargeIn' || wipe === 'coverIn') warmEndTurnArt();");
     const ahead = readFileSync(join(SRC, 'decodeAhead.ts'), 'utf8');
-    for (const f of ['frames/end_button_gem_cracked.webp', 'transition-gate.webp', 'transition-poster.webp', 'playingboard-combat.webp', 'playingboard-combat-shadow.webp']) expect(ahead).toContain(`'${f}'`);
+    for (const f of ['transition-gate.webp', 'transition-poster.webp', 'playingboard-combat.webp', 'playingboard-combat-shadow.webp']) expect(ahead).toContain(`'${f}'`);
     expect(ahead).toContain('END_TURN_ART: readonly string[] = PHONE_GPU ? []'); // phones keep their bounded picture memory
   });
 });

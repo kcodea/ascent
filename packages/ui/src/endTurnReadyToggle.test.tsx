@@ -35,8 +35,8 @@ describe('R-VERSUS-READY-02: the End Turn gem as a Ready toggle', () => {
     ui = mount(<EndTurnButton onEndTurn={onEndTurn} pressed readyOn disabled={false} urgent={false} label="Press again to cancel" note="Ready 1/2. Press again to cancel" />);
     expect(btn().classList.contains('readyon')).toBe(true);
     expect(btn().getAttribute('aria-pressed')).toBe('true');
-    expect(btn().querySelector('.etb-readyglow')).not.toBeNull();
-    expect(btn().querySelector('span.etb-readyglow > img.etb-readyglow-art')).not.toBeNull(); // R-PERF-LOOP-STATIC-PAINT-01
+    expect(btn().querySelector('.etb-gem')!.getAttribute('data-look')).toBe('ready');
+    expect(btn().querySelector('.gemlight.ready > i')).not.toBeNull();
     expect(btn().querySelector('.etb-tip')!.textContent).toBe('Ready 1/2. Press again to cancel');
     act(() => { btn().click(); });
     expect(onEndTurn).toHaveBeenCalledTimes(1);
@@ -47,11 +47,9 @@ describe('R-VERSUS-READY-02: the End Turn gem as a Ready toggle', () => {
     expect(btn().getAttribute('aria-label')).toBe('End your turn and start combat');
   });
 
-  it('the ready glow loops on opacity only, over a static filter (performance rule)', () => {
+  it('the ready light breathes on opacity only (performance rule)', () => {
     const css = readFileSync(join(__dirname, 'styles.css'), 'utf8');
-    const kf = css.slice(css.indexOf('@keyframes etbreadybreathe'), css.indexOf('}', css.indexOf('@keyframes etbreadybreathe') + 40) + 1);
-    expect(kf).toMatch(/opacity/);
-    expect(kf).not.toMatch(/filter|box-shadow|background/);
-    expect(css).toMatch(/\.etbwrap\.pressed\.readyon \.etb-gem\.lit \{ display: block; \}/);
+    expect(css).toMatch(/\.etbwrap\.readyon \.gemlight\.ready > i \{ animation: gembreathe/);
+    expect(css).toMatch(/@keyframes gembreathe \{ 0%, 100% \{ opacity: [\d.]+; \} 50% \{ opacity: 1; \} \}/);
   });
 });

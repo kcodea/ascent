@@ -83,7 +83,7 @@ describe('variant selection', () => {
       ['rune-slot-1.webp', 145], ['rune-slot-3.webp', 145], ['frames/rune-chains.webp', 140], ['frames/rune-sheen-2.webp', 85],
       ['frames/tier/silver-3.webp', 60], ['frames/milestone-atk-2.webp', 150], ['frames/milestone-hp-6.webp', 150],
       ['frames/end_button_base.webp', 228], ['frames/tavernup_base.webp', 241], ['frames/freeze_base.webp', 195],
-      ['frames/end_button_gem.webp', 134], ['frames/end_button_gem_cracked.webp', 134], ['frames/tavernup_gem.webp', 144], ['frames/freeze_gem.webp', 97],
+      ['frames/end_button_gem.webp', 134], ['frames/button_gem.webp', 134], ['frames/button_gem_gold.webp', 134], ['frames/tavernup_gem.webp', 144],
     ];
     for (const [f, px] of drawn) {
       const cap = phonePublicCap(f)!;

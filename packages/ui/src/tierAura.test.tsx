@@ -88,8 +88,8 @@ describe('the tier aura stylesheet', () => {
     expect(rules.length).toBeGreaterThan(8);
     for (const [, sel, body] of rules) expect(body, sel!.trim()).not.toMatch(/animation|will-change/);
     expect(css).toMatch(/\.tieraura \.ta-glow, \.tieraura \.ta-boost \{[^}]*opacity:\s*var\(--ta-still\)/);
-    // A rule that moves the light is the gems' alone: the Summary gem and the End Combat gem (R-GEM-STATES-01), one rule.
-    expect(css).toMatch(/:is\(\.sumgem-aura, \.etb-aura\) :is\(\.ta-glow, \.ta-boost\) \{[^}]*animation:\s*tieraura-breathe/);
+    // A rule that moves the light is the Summary gem's alone.
+    expect(css).toMatch(/\.sumgem-aura \.ta-glow, \.sumgem-aura \.ta-boost \{[^}]*animation:\s*tieraura-breathe/);
     expect(css.match(/animation:\s*tieraura-breathe/g)).toHaveLength(1);
   });
 

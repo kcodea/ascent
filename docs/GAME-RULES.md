@@ -1804,8 +1804,8 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   (or by the mode's clock rule), and only then is the shop held while the fight comes.
 - **The gem is a Ready toggle in every live game** (owner 2026-10-27; R-VERSUS-READY-02: Versus 1v1, Group, Duos and
   Ranked Duos; the solo lobby is unchanged). Not ready, it reads "Ready up". Ready above 0:00, it stays lit under a
-  green glow with "Ready N/M. Press again to cancel". From 0:00 the signal stands ("Players ready N/M"; Ranked Duos names
-  the teammate: "Waiting for Lemon", "Lemon is ready"). The spent, cracked gem means the round has closed and the fight
+  green glow, green itself, with "Ready N/M. Press again to cancel". From 0:00 the signal stands ("Players ready N/M"; Ranked Duos names
+  the teammate: "Waiting for Lemon", "Lemon is ready"). The spent gem, grey and sunk in its socket, means the round has closed and the fight
   is coming. **The End of Turn starts at the close** (R-VERSUS-EARLY-EOT-01): your End of Turn effects play while the
   server settles the round, and the fight opens as soon as it is in.
 - **Spectating a Duos match.** The fight picker lists the players by team ("Team 1", "Team 2"), and a watched player's

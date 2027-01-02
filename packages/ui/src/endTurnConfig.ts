@@ -152,38 +152,6 @@ export const ETB_RANGES: Record<Exclude<keyof EndTurnConfig, 'glowColor' | 'bolt
   tipRadius: [0, 30, 1],
 };
 
-/** One-line definitions, shown as a hover tooltip on each slider's name in the DEV tuner. */
-export const ETB_DESC: Record<keyof EndTurnConfig, string> = {
-  x: 'Horizontal offset (px × scale) from the stage-pinned base point on the board’s middle-right.',
-  y: 'Vertical offset (px × scale) from the base point. Positive = down.',
-  scale: 'Overall button size (×).',
-  gemX: 'Nudge the gem overlay horizontally onto the baked gem (design px).',
-  gemY: 'Nudge the gem overlay vertically onto the baked gem (design px).',
-  gemS: 'Gem overlay fit (× the default seat).',
-  gemHoverBright: 'Gem brightness while hovered (×).',
-  glowBlur: 'Gem glow softness — blur radius (px) of each drop-shadow pass.',
-  glowStrength: 'Gem glow intensity — how many times the shadow is stacked. Higher = hotter rim.',
-  glowColor: 'Gem glow colour.',
-  boltRate: 'Lightning — arcs spawned per second. 0 disables lightning.',
-  boltScale: 'Lightning — arc length as a fraction of a diamond edge.',
-  boltMag: 'Lightning — jitter magnitude (px): how violently the arc deviates from the edge.',
-  boltWidth: 'Lightning — stroke width (px).',
-  boltLife: 'Lightning — each arc’s lifetime (ms) before it fades.',
-  boltAlpha: 'Lightning — arc opacity.',
-  boltColor: 'Lightning — arc colour.',
-  sheenCycle: 'Sheen — seconds per glare sweep cycle (one sweep, then a rest). Lower = livelier.',
-  sheenAlpha: 'Sheen — glare strength. 0 = no sweep.',
-  pressedVariant: 'Pressed art: OFF = the dim gem (pressed2), ON = the cracked gem (pressed3).',
-  tipW: 'Hover tip — max width (px). Narrower wraps the label onto more (balanced) lines; wide keeps it on one.',
-  tipX: 'Hover tip — horizontal nudge (px) from centred under the diamond.',
-  tipY: 'Hover tip — gap (px) between the diamond and the top of the pill.',
-  tipSize: 'Hover tip — label font size (px).',
-  tipLine: 'Hover tip — line height (×). Only shows once the label wraps.',
-  tipPadX: 'Hover tip — horizontal padding (px) inside the pill.',
-  tipPadY: 'Hover tip — vertical padding (px) inside the pill.',
-  tipRadius: 'Hover tip — corner radius (px).',
-};
-
 export const ETB_COLOR_KEYS = ['glowColor', 'boltColor'] as const;
 /** The shipped values, exported so the tuner can mark which controls you have moved away from them. */
 export { DEFAULTS as ETB_DEFAULTS };

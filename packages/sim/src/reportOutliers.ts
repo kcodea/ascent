@@ -18,7 +18,7 @@
  * The NEVER / RARELY PICKED lists read the same rows' offer and take counts; NEVER OFFERED compares them with the set's
  * pool (`reportUniverse`), which is how a pool bug shows up. Pure functions over the rows the panel already scoped.
  */
-import { CARD_INDEX, EPIC_RUNES, QUEST_DEFS, QUEST_INDEX, RUNE_INDEX, RUNES, SETS, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
+import { EPIC_RUNES, QUEST_DEFS, QUEST_INDEX, RUNES, SETS, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
 import { ANCIENTS, ANCIENT_IDS, ancientOfferFor, type AncientId } from './ancients';
 import { ancientsSetSupported } from './ancientsRelease';
 import { HEROES, playableHeroes } from './heroes';
@@ -29,7 +29,6 @@ import {
 } from './reportCohorts';
 
 export type OutlierKind = 'minion' | 'spell' | 'hero' | 'ancient' | 'pairing' | 'rune' | 'quest';
-export const OUTLIER_KINDS: readonly OutlierKind[] = ['minion', 'spell', 'hero', 'ancient', 'pairing', 'rune', 'quest'];
 
 /** Which comparison a row's `gain` comes from (the expanded row names it in plain words). */
 export type OutlierBasis = 'adjusted' | 'exposed' | 'offered' | 'offeredStrat' | 'none';
@@ -502,10 +501,6 @@ export function neverOffered(universe: readonly UniverseEntry[], items: readonly
   const seen = new Set(items.filter((it) => it.offered > 0).map((it) => `${it.kind}:${it.id}`));
   return universe.filter((u) => !seen.has(`${u.kind}:${u.id}`)).sort((a, b) => (a.tier ?? 0) - (b.tier ?? 0) || a.name.localeCompare(b.name));
 }
-
-/** A card id the report can name (the panel's art lookup and tests use it). */
-export const isKnownCard = (id: string): boolean => !!CARD_INDEX[id];
-export const isKnownRune = (id: string): boolean => !!RUNE_INDEX[id];
 
 // ── The plain-words read ───────────────────────────────────────────────────────────────────────────────────
 

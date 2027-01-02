@@ -27,7 +27,6 @@ import { playedThisTurnFor } from '@game/sim';
 import { useEquipRailHover } from './equipRailHover';
 import { equipRepeatTribe } from './cardText'; // Treat Bag's live repeat count
 import { CARD_INDEX, EQUIPMENT_INDEX } from '@game/content';
-import type { Keyword } from '@game/core';
 import { equipmentArtFor } from './art';
 import { heroPowerArt, questArt, runeArt } from './art';
 import { heroPortrait, useRunSkins } from './skins/skins';

@@ -14,20 +14,6 @@
 export const RSH_BLENDS = ['normal', 'overlay', 'color-dodge', 'screen', 'hard-light'] as const;
 export type RuneSheenBlend = (typeof RSH_BLENDS)[number];
 
-/** One disc's controls. */
-export interface RuneSheenDisc {
-  /** Horizontal offset (design px × --u) from the badge row's left edge. */
-  x: number;
-  /** Vertical offset (design px × --u). */
-  y: number;
-  /** Width (design px × --u); height follows the art's native aspect. */
-  w: number;
-  /** Opacity (0 = hidden, 1 = full). */
-  o: number;
-  /** How the disc blends with the rune node beneath it (CSS mix-blend-mode). */
-  blend: RuneSheenBlend;
-}
-
 // Flat config: three discs × five fields. Flat (not nested) so the schema-driven tuner can address each field
 // by a single key.
 export interface RuneSheenConfig {

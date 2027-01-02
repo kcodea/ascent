@@ -86,12 +86,6 @@ export function starformRefreshTick(state: RunState): void {
   sf.cost = Math.max(0, (sf.cost ?? STARFORM_START_PRICE) - 1);
 }
 
-/** Is this offer the run's Starform? (The flag is the identity — the cardId alone is not: a plain `ce3_starform`
- *  offer could in principle be scripted into a tutorial row, and it would then be an ordinary minion.) */
-export function isStarformOffer(offer: ShopCard | undefined): boolean {
-  return !!offer?.starform;
-}
-
 export function hasStarform(state: RunState): boolean {
   return state.shop.some((o) => o.starform);
 }

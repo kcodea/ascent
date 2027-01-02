@@ -1,5 +1,5 @@
 import type { BoardMinion } from '@game/core';
-import { CARD_INDEX, type SetId } from '@game/content';
+import { type SetId } from '@game/content';
 import type { BoardSnapshot } from '../snapshot';
 import { autoplaySteps, snapshotBoard } from '../snapshot';
 import { createRun, type RunState } from '../state';
@@ -7,7 +7,7 @@ import { releaseAncients } from '../ancientsRelease';
 import { reduce } from '../reducer';
 import { DEFAULT_BOT } from '../bots/index';
 import { createController, decide, type BotControllerState } from '../productionBots/controller';
-import { DIFFICULTIES, type BotDifficultyId } from '../productionBots/difficulties';
+import { type BotDifficultyId } from '../productionBots/difficulties';
 import type { PreparedBoard, SeatDriver } from './types';
 
 /**
@@ -380,20 +380,3 @@ export function hybridSeat(seed: number, heroId?: string, label?: string, policy
   };
 }
 
-/** The live player's seat: the lobby never asks it to prepare, because the real run supplies the board. */
-export function playerSeat(label: string, heroId: string, boardOf: (round: number) => PreparedBoard | null): SeatDriver {
-  return {
-    kind: 'player',
-    label,
-    heroId,
-    prepare: (round) => boardOf(round),
-    settle: () => {
-      /* the real run settles through the ordinary reducer, not through here */
-    },
-  };
-}
-
-/** Σ(tier) of a board's survivors — the damage formula's shape, exposed for the lobby's stall pressure. */
-export function boardTierSum(minions: readonly BoardMinion[]): number {
-  return minions.reduce((sum, m) => sum + (CARD_INDEX[m.cardId]?.tier ?? 1), 0);
-}

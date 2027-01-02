@@ -17,5 +17,3 @@ export const STORM = { lead: 75, strike: 90, step: 47, bolt: 230, ring: 330, hor
 /** When a minion `far` places along the row from the nearest Rachel that fired is struck (ms at 1x from the play's start).
  *  `far` 0 is Rachel herself: her own card flares as the horns strike. */
 export const stormHitAt = (far: number): number => STORM.lead + STORM.strike + Math.max(0, far) * STORM.step;
-/** When everything a play draws is gone, for a row whose farthest minion is `far` places from her. */
-export const stormEndAt = (far: number): number => stormHitAt(far) + STORM.ring + 120;

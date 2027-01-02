@@ -28,12 +28,6 @@ export const FLIP_RANGES: Record<keyof FlipConfig, [number, number, number]> = {
   commitMs: [0, 800, 10],
 };
 
-/** One-line definitions, shown as a hover tooltip on each slider's name in the DEV tuner. */
-export const FLIP_DESC: Record<keyof FlipConfig, string> = {
-  dragMs: 'Inert: the slide while dragging is the CSS transition on the cards (styles.css, body.dragging). Kept for saved values.',
-  commitMs: 'Settle after DROPPING — 0 = instant (the cards already slid into place during the drag).',
-};
-
 // v2: bump the key so the earlier hand-tuned values (which had drag near-0 and commit slow — backwards) are
 // discarded and these corrected defaults take effect. Re-tune from here.
 const KEY = 'ascent.flip.v3';

@@ -140,7 +140,7 @@
 .vsgate-hp .armval { display: inline-flex; align-items: center; gap: 2px; margin-left: calc(4 * var(--u)); }
 .vsgate-hp .armval svg { width: 1em; height: 1em; }
 /* Room labels: the gold-rimmed navy pill of the End Turn gem's tip (uiTheme tokens), never a plain dark box. */
-.vsgatestate, .vsstatus { padding: calc(5 * var(--u)) calc(14 * var(--u)); border-radius: calc(11 * var(--u)); border: 1px solid transparent;
+.vsgatestate { padding: calc(5 * var(--u)) calc(14 * var(--u)); border-radius: calc(11 * var(--u)); border: 1px solid transparent;
   background: var(--ui-sheen) padding-box, var(--ui-plate) padding-box, var(--ui-edge) border-box; box-shadow: var(--ui-bevel);
   color: var(--ui-text); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7); font-family: var(--font-ui); font-weight: 700; font-size: calc(16 * var(--u)); text-align: center; }
 /* THE VS MARK between the cards, centred on their art (owner 2026-10-21: "scale it down a little, give it more
@@ -288,9 +288,6 @@ body.vsroom-on .pixifx { z-index: 470; }
 .vsplate:disabled { opacity: 0.55; }
 .vsplate:focus-visible { outline: 2px solid var(--ui-edge-hi); outline-offset: 2px; }
 .vsprimary { position: relative; }
-/* READY: two fighters sit, so the host's Start game appears (never a dead button) and pops once. */
-.vsplate.vsready { animation: vsreadypop 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
-@keyframes vsreadypop { from { transform: scale(0.86); } to { transform: none; } }
 .vsroomtop { position: absolute; top: calc(var(--edge-t, 0px) + 20 * var(--u)); left: calc(var(--edge-l, 0px) + 24 * var(--u)); display: flex; align-items: center; gap: calc(16 * var(--u)); }
 /* THE HEADER PLATE (owner 2026-10-21: "give the room a proper header"): the room's name and its host on the Gem plate,
    top centre, level with Back (the screen edge's safe inset, never the letterbox), always fully on screen. One heading
@@ -656,18 +653,7 @@ html[data-touch-ui] .mdd-panel.vsoptions { zoom: var(--touch-p, 1); width: min(7
 :root[data-hp-look="gem"] .vsfoe-guides.hudpill-name.on { color: #fff; background: var(--pill-plate-hover) padding-box; border-color: var(--pill-edge-hover); }
 .vsfoe-guides:hover { transform: translateY(-1px); }
 .vsfoe-guides:focus-visible { outline: 2px solid var(--ui-title); outline-offset: 2px; }
-/* THE GUIDES DRAWER: the rail's own Guides face, over the right side, sliding in from the edge (one-shot transform +
-   opacity) and back out on close. Above the opponent block; nothing under it moves. */
-.lobbyrail.vsdrawer, .lobbyrailhead.vsdrawer { z-index: 64; animation: vsdrawerin 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.lobbyrailhead.vsdrawer { z-index: 65; }
-.lobbyrail.vsdrawer.closing, .lobbyrailhead.vsdrawer.closing { animation: vsdrawerout 220ms cubic-bezier(0.4, 0, 1, 1) both; pointer-events: none; }
-@keyframes vsdrawerin { from { transform: translateX(calc(60 * var(--u))); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes vsdrawerout { from { transform: none; opacity: 1; } to { transform: translateX(calc(60 * var(--u))); opacity: 0; } }
-/* The drawer's close: Match details' round ✕, small, at the header's right end. */
-/* The header sits a clear step above the panel's edge (measured: fully on-stage at 16:9 and 1366x768). */
-.lobbyrailhead.vsdrawer { align-items: center; padding-bottom: calc(5 * var(--lu)); }
-.lobbyrailhead .vsdrawer-close { width: 30px; height: 30px; font-size: 14px; pointer-events: auto; }
-@media (prefers-reduced-motion: reduce) { .vsfoe-status, .vsfoe-hp.hit, .vsfoe-shine > span, .lobbyrail.vsdrawer, .lobbyrailhead.vsdrawer { animation: none; } .vsfoe-shine { display: none; } }
+@media (prefers-reduced-motion: reduce) { .vsfoe-status, .vsfoe-hp.hit, .vsfoe-shine > span { animation: none; } .vsfoe-shine { display: none; } }
 
 /* VERSUS scout card: a seat with no runes says "None yet" rather than three empty sockets. (Its fight log read in hearts
    until 2026-10-26; it reads damage like the lobby's now: R-VERSUS-HEALTH-01.) */
@@ -696,7 +682,6 @@ body:has(.vsms-scrim) .inspect-ov { z-index: 590; }
 /* A member's face in the portrait ring (MemberRing.tsx): the initial when they have no art. */
 .vsring .vsring-initial { display: grid; place-items: center; width: 100%; height: 100%; font-family: var(--font-ui); font-weight: 900;
   font-size: calc(var(--ring, 160px) * 0.42); line-height: 1; color: #f4ecdb; background: radial-gradient(circle at 50% 35%, #3a2d55, #15111f); }
-.vsbench-ring { --ring: calc(84 * var(--u)); margin-top: calc(-16 * var(--u)); }
 
 /* The watched player's live hand (SpectatorCursor.tsx): the game's open gauntlet, hotspot 6 2 on the point; the closed
    fist and the held card are the replay drag ghost's own look. Opacity fades only (no paint animation). */
@@ -927,13 +912,6 @@ html .etbwrap.duos-viewing, html .rfbwrap.duos-viewing, html .actiontray.duos-vi
 }
 /* The teammate dropped out (their board plays on auto): the portrait greys, static. */
 .duosdock.away .duosdock-disc { opacity: 0.55; }
-/* THE NAME PILL: the hero name pill's own rule (`.statusbar .hero .heroname`), drawn at its visual size (x1.8135: 0.5 inside the 1.17
-   portrait inside the 3.1 panel) and eclipsing the disc's bottom edge where yours does. */
-.duosdock-name { position: absolute; left: 50%; top: calc(var(--duos-d) - 32 * var(--u)); z-index: 4; transform: translate(-50%, -50%) scale(1.8135);
-  max-width: calc(124 * var(--u)); padding: calc(2 * var(--u)) calc(13 * var(--u)); box-sizing: border-box;
-  background: linear-gradient(180deg, #fff, #f3ead4); color: var(--ink); border: 2px solid var(--gold); border-radius: 999px;
-  font-family: var(--font-ui); font-weight: 800; font-size: calc(14 * var(--u)); letter-spacing: 0.02em; line-height: 1.1;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) -2px var(--shadow); pointer-events: none; }
 /* NO HEALTH BOX here (owner 2026-10-26: "we dont need the health there since we have it under the player frame and it's
    the same"; R-DUOS-VIEW-05): the team's pool shows once, under your own hero. */
 /* THE CAP ("Teammate" / "Back to your board"), just above the disc. */
@@ -942,7 +920,7 @@ html .etbwrap.duos-viewing, html .rfbwrap.duos-viewing, html .actiontray.duos-vi
   border-radius: 999px; font-family: var(--font-ui); font-weight: 800; font-size: calc(13 * var(--u)); letter-spacing: 0.14em; text-transform: uppercase; line-height: 1;
   background: linear-gradient(180deg, #fff, #f3ead4); color: var(--ink); border: 2px solid var(--gold); }
 .duosdock.self .duosdock-cap { letter-spacing: 0.06em; }
-.duosdock.self .duosdock-cap, .duosdock.self .duosdock-name { pointer-events: auto; }
+.duosdock.self .duosdock-cap { pointer-events: auto; }
 .duosdock-note { position: absolute; right: calc(100% + 16 * var(--u)); top: 50%; transform: translateY(-50%); white-space: nowrap; pointer-events: none; z-index: 5;
   display: inline-flex; align-items: center; height: calc(34 * var(--u)); padding: 0 calc(15 * var(--u)); border-radius: 999px;
   font-family: var(--font-ui); font-weight: 800; font-size: calc(16 * var(--u)); line-height: 1;

@@ -3,7 +3,7 @@ import { runSpells } from './spellPool';
 import { CARD_INDEX } from '@game/content';
 import { discoverElevateCeiling, poolOf } from './cardPool';
 import { CIA_ENCHANT_CHANCE, POOL_QUANTITIES } from './config';
-import { getHero, hasPower } from './heroes';
+import { hasPower } from './heroes';
 import type { RunState, ShopCard } from './state';
 import { addOfferBuff, defIsTribe, rightmostShopMinion, stampVeinstormRubies } from './recruit';
 import { buffStarform, starformOf, starformRefreshLand, withStarformPinned } from './starform';

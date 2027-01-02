@@ -100,7 +100,3 @@ export function shippedBeatConfig(): BeatConfigSnapshot {
   return cached;
 }
 
-/** Test-only: drop the cache so a fixture can be read fresh. */
-export function resetBeatConfigCache(): void {
-  cached = null;
-}

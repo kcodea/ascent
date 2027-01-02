@@ -86,5 +86,5 @@ several bands at every wave. To make the late game *harder* than the designed cu
 - `packages/sim/src/snapshot.ts` — `BoardSnapshot` (`patch`, `rating`, `capturedAt`, `origin`, …) + `buildBootstrapPool` / `autoplayRun` / `BotOptions` (the legacy house bot).
 - `packages/tools/src/build-pool.ts` — `npm run pool` (synthesize → rate → curate → coverage report).
 - `packages/tools/src/prune-pool.ts` — `npm run pool:prune` (date / patch prune of imports).
-- `packages/ui/src/boardLibrary.ts` — capture / export / import / `pruneStoredBoards` / `clearStoredBoards`.
+- `packages/ui/src/boardLibrary.ts` — capture at run end, kept in localStorage.
 - `packages/sim/src/opponents.ts` — `pickOpponent` (live matching: wave + `Σ(atk+hp)` power).

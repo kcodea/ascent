@@ -77,7 +77,6 @@ export function setSpectatorEmotesOn(on: boolean): void {
   try { localStorage.setItem(PREF_KEY, on ? 'on' : 'off'); } catch { /* storage unavailable: lasts this session */ }
   useSpectatorEmotePrefs.setState({ on });
 }
-export const isSpectatorMuted = (id: string): boolean => useSpectatorEmotePrefs.getState().muted.includes(id);
 /** Mute (or unmute) one spectator's emotes on this device. */
 export function toggleSpectatorMute(id: string): boolean {
   if (!ID.test(id)) return false;
@@ -145,9 +144,6 @@ useWatchers.subscribe((s, prev) => {
   if (s.list === prev.list || pending.length === 0 || flushTimer != null) return;
   flushTimer = setTimeout(flushPending, 0);
 });
-
-/** Listen for unknown senders (null: stop). */
-export function onUnknownSpectatorEmote(fn: (() => void) | null): void { onUnknown = fn; }
 
 // ── saying one (as a spectator) ─────────────────────────────────────────────────────────────────────────────
 

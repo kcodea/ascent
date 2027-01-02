@@ -1,7 +1,7 @@
 import { supabaseClient } from './remoteBoards';
 import { currentUserId } from './identity';
 import { diagnose } from './perfDiagnose';
-import { displaySubject, phaseName } from './perfNames';
+import { displaySubject } from './perfNames';
 import type { PerfBucket } from './perfMonitor';
 import type { PerfRun, PerfRunMeta } from './perfStore';
 

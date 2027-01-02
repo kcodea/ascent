@@ -4,10 +4,12 @@ Reference for `@game/core`'s combat event log — the score-authoring source of 
 Combat Choreographer (`docs/superpowers/specs/2026-07-06-combat-choreographer-design.md`). The UI
 never computes outcomes; it replays this log (`CombatResult.events`) on its own clock. This doc is
 factual/terse by design — a reference, not prose. Verify against source before relying on it for a
-new phase: `packages/core/src/types.ts` (the `CombatEvent` union, ~line 455) and
+new phase: `packages/core/src/types.ts` (the `CombatEvent` union) and
 `packages/core/src/combat/simulate.ts` (the resolution loop).
 
-## 1. Event vocabulary (23 types)
+## 1. Event vocabulary
+
+Not complete: the `CombatEvent` union is the source of truth and has grown since this table was written.
 
 All events are stamped `{ ...payload, step?: number }` (§4). Grouped by family.
 

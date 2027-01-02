@@ -123,9 +123,6 @@ export function fxLedgerMisses(snap: Record<string, FxLedgerRow>, limit = 12): {
   return out.sort((a, b) => b.missed - a.missed).slice(0, limit);
 }
 
-/** TEST ONLY. */
-export function resetFxLedger(): void { rows.clear(); overflow = 0; }
-
 // ── Pixi Applications ────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The shape of a Pixi Application the registry reads (structural, so this module imports nothing from Pixi). */

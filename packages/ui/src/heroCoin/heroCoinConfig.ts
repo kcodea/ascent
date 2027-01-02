@@ -209,8 +209,6 @@ export const heroCoinStore = store;
 export const getHeroCoinConfig = store.get;
 export const clampHeroCoinValue = store.clamp;
 export const sanitizeHeroCoinConfig = store.sanitize;
-export const setHeroCoinValue = store.set;
-export const resetHeroCoinConfig = store.reset;
 export const heroCoinConfigJson = store.json;
 /** The tuners' preview speed hook (Recruit + the Collection read one per style). Always 1: the Rare tuners have none. */
 export function heroCoinPreviewSpeed(): number { return 1; }

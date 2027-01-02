@@ -140,34 +140,6 @@ export const CARD_PILLS_RANGES: Record<CardPillsNumKey, [number, number, number]
   multScale: [0.3, 2.5, 0.005],
 };
 
-/** One-line definitions, shown as a hover tooltip on each control in the DEV tuner. */
-export const CARD_PILLS_DESC: Record<keyof CardPillsConfig, string> = {
-  costX: 'Cost coin — horizontal nudge (design px). +x → right.',
-  costY: 'Cost coin — vertical nudge (design px). +y → down.',
-  costScale: 'Cost coin — size multiplier.',
-  tierX: 'Tier badge — horizontal nudge (design px). +x → right.',
-  tierY: 'Tier badge — vertical nudge (design px). +y → down.',
-  tierScale: 'Tier badge — size multiplier.',
-  stierX: 'SPELL tier badge — horizontal nudge (design px). +x → right. Spells/Rubies only.',
-  stierY: 'SPELL tier badge — vertical nudge (design px). +y → down. Spells/Rubies only.',
-  stierScale: 'SPELL tier badge — size multiplier. Spells/Rubies only.',
-  ttierX: 'TAUNT tier badge — horizontal nudge (design px). +x → right. Taunt minions only.',
-  ttierY: 'TAUNT tier badge — vertical nudge (design px). +y → down. Taunt minions only.',
-  ttierScale: 'TAUNT tier badge — size multiplier. Taunt minions only.',
-  otierX: 'CIRCLE-frame tier badge — horizontal nudge (design px). Oval-framed minions only.',
-  otierY: 'CIRCLE-frame tier badge — vertical nudge (design px). Oval-framed minions only.',
-  otierScale: 'CIRCLE-frame tier badge — size multiplier. Oval-framed minions only.',
-
-  spellX: 'Spell / Ruby pill — horizontal nudge (design px). +x → right.',
-  spellY: 'Spell / Ruby pill — vertical nudge (design px). +y → down.',
-  spellScale: 'Spell / Ruby pill — size multiplier.',
-  multX: '×N multicast badge — horizontal nudge (design px). +x → right.',
-  multY: '×N multicast badge — vertical nudge (design px). +y → down.',
-  multScale: '×N multicast badge — size multiplier.',
-  multBadge: '×N badge fill — the coin colour (its highlight + shade are mixed from this).',
-  multFont: '×N badge numeral colour.',
-};
-
 /** The SLIDER keys (numeric). Colours are handled separately — they need a picker, not a range. */
 export const CARD_PILLS_KEYS = [
   'costX', 'costY', 'costScale',

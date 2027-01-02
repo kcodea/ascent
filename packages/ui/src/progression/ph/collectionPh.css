@@ -57,7 +57,6 @@
   font-size: var(--ph-t1); color: var(--ph-muted); font-variant-numeric: tabular-nums; }
 .phc-bay-lvl { font-family: var(--ph-font); font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
 .phc-bay-lvl b { font-weight: 900; font-size: var(--ph-t2); color: var(--ph-ink); }
-.phc-bay-odds { font-size: var(--ph-t1); line-height: 1.4; color: var(--ph-muted); }
 .phc-guest { display: flex; flex-direction: column; align-items: flex-start; gap: calc(8 * var(--phu)); padding: calc(12 * var(--phu)) calc(16 * var(--phu)); background: var(--ph-well); box-shadow: var(--ph-gild-s); border-radius: var(--ph-r-s);
   font-size: var(--ph-t1); color: var(--ph-muted); }
 
@@ -229,7 +228,6 @@ html[data-ph-shell]:not([data-touch-small]) .phc-detail:has(.phc-stage-card) > .
 .phc-actions { margin-top: auto; display: flex; flex-direction: column; gap: calc(12 * var(--phu)); }
 .phc-equip { width: 100%; }
 .phc-worn { display: flex; align-items: center; justify-content: space-between; gap: calc(12 * var(--phu)); }
-.phc-hint { padding: calc(12 * var(--phu)) calc(16 * var(--phu)); background: var(--ph-well); box-shadow: var(--ph-gild-s); border-radius: var(--ph-r-s); font-size: var(--ph-t-read); line-height: 1.4; color: var(--ph-text); }
 .phc-error { font-size: var(--ph-t2); color: var(--ph-foe); }
 /* The emote menu's eight slots, in the shell's wells. */
 .phc-actions .colls-emote-slots { gap: calc(8 * var(--phu)); }
@@ -247,7 +245,7 @@ html[data-ph-shell][data-touch-small] .phc-rail::-webkit-scrollbar { display: no
 html[data-ph-shell][data-touch-small] .phc-cats { flex-direction: row; }
 html[data-ph-shell][data-touch-small] .phc-cat { flex: none; min-width: calc(200 * var(--phu)); }
 html[data-ph-shell][data-touch-small] .phc-bay { flex: none; flex-direction: row; align-items: center; gap: calc(12 * var(--phu)); padding: calc(4 * var(--phu)) calc(12 * var(--phu)); border-radius: var(--ph-r-s); }
-html[data-ph-shell][data-touch-small] .phc-bay-level, html[data-ph-shell][data-touch-small] .phc-bay-odds, html[data-ph-shell][data-touch-small] .phc-bay-top .phc-bay-sub { display: none; }
+html[data-ph-shell][data-touch-small] .phc-bay-level, html[data-ph-shell][data-touch-small] .phc-bay-top .phc-bay-sub { display: none; }
 html[data-ph-shell][data-touch-small] .phc-bay-art { width: calc(56 * var(--phu)); }
 html[data-ph-shell][data-touch-small] .phc-bay-num b { font-size: var(--ph-t3); }
 html[data-ph-shell][data-touch-small] .phc-guest { flex: none; max-width: calc(260 * var(--phu)); }

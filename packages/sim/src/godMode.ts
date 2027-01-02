@@ -26,10 +26,6 @@ export function godPracticeConfig(cfg: PracticeConfig): PracticeConfig {
   return { ...rest, ...place, godMode: true, heroes: 'all', health: 'unlimited', tribes: [], timeMult: 0, rank: 'all' };
 }
 
-export function isGodMode(run: Pick<RunState, 'godMode'>): boolean {
-  return run.godMode === true;
-}
-
 export function makeGodModeRun(run: RunState): RunState {
   const lobby = run.lobby
     ? {

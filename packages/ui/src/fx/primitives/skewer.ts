@@ -177,11 +177,6 @@ export function resetSkewerPools(): void {
   bodies.under = [];
 }
 
-/** How many idle buffers are waiting on a canvas. Test surface. */
-export function skewerPoolSize(canvas: Half): number {
-  return bodies[canvas].length;
-}
-
 const SPECS = {
   card: {
     kind: 'slider', label: 'Card width', group: 'Shape', min: 60, max: 300, step: 1, default: 150,

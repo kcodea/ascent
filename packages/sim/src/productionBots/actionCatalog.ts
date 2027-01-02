@@ -91,10 +91,3 @@ export const ACTION_CATALOG = {
   ancientSetMeter: { generation: 'never', reveal: false, note: 'development tooling — not available to a bot' },
 } satisfies Record<Action['type'], ActionDescriptor>;
 
-export type CatalogedAction = keyof typeof ACTION_CATALOG;
-
-export const descriptorFor = (type: Action['type']): ActionDescriptor => ACTION_CATALOG[type];
-
-/** Action types the search may expand during a shop phase. */
-export const RECRUIT_ACTIONS = (Object.keys(ACTION_CATALOG) as CatalogedAction[])
-  .filter((k) => ACTION_CATALOG[k].generation === 'recruit');

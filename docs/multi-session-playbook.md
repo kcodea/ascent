@@ -64,7 +64,7 @@ git log --oneline origin/main -10   # what just landed
   - `packages/sim/src/state.ts` + `reducer.ts` (run state)
   - `packages/core/src/types.ts` (shared types / combat event vocab)
   - `packages/ui/src/store.ts` (Zustand), `packages/ui/src/styles.css` (big, UI-wide)
-  - `packages/content/src/opponentPool.data.ts` (**generated** — never hand-edit; re-run `npm run pool`)
+  - `packages/sim/src/opponentPool.data.ts` (**generated** — never hand-edit; re-run `npm run pool`)
 - **Push within minutes, and keep pushing.** A worktree is one stray command from gone; `origin` is your only
   durable copy. Open the PR early — **draft is fine.**
 - **Own port per session** for dev servers (`npm run dev -- --port 5174`, `5175`, …) so previews don't collide.

@@ -43,7 +43,6 @@ const BE_RANGES: Record<'fade' | 'vfade', [number, number, number]> = {
   vfade: [0, 400, 2],
 };
 
-export const BE_COLOR_KEYS = ['col', 'vcol'] as const;
 /** The shipped values, exported so the tuner can mark which controls you've moved. */
 export { DEFAULTS as BOARD_EDGE_DEFAULTS };
 

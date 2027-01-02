@@ -734,10 +734,6 @@ function settleAfterEase(): void {
   if (settleTimer !== null) clearTimeout(settleTimer);
   settleTimer = setTimeout(() => { settleTimer = null; hearSettled(); }, THEATER_SETTLE_MS);
 }
-/** Pure: the window's height in CSS px for a fit (the layout height times the stage's scale). */
-const cssHeightOf = (f: StageFit): number => f.lh * f.s;
-/** Pure: the band (CSS px) the theater frees under the game for a scale `k`: the info bar's height. */
-export function theaterBandY(f: StageFit, k: number): number { return k === 1 ? 0 : cssHeightOf(f) * (1 - k); }
 /** Pure: the stage's top-edge offset (CSS px) for a theater scale `k`. The game is anchored at the top, so 0. */
 export function theaterOriginY(_f: StageFit, _k: number): number { return 0; }
 /** Pure: the window's width in CSS px for a fit. */
@@ -763,8 +759,6 @@ function publishFit(next: StageFit): StageFit {
   listeners.forEach((l) => l(fit));
   return fit;
 }
-/** Screen px per layout px WITHOUT the theater. */
-export function stageBaseScale(): number { return baseFit.vs ?? baseFit.s; }
 /** The theater's scale (1 = off). */
 export function stageTheaterScale(): number { return theaterK; }
 /** Set the theater's scale (1 = full size). Writes `data-lv-theater` and `--lvt-k` on `<html>`: one write per

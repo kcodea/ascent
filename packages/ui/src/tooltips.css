@@ -146,19 +146,15 @@
 .atip-title.atip-has-ico { display: flex; align-items: center; gap: 0.4em; }
 .atip-ico { flex: none; width: 1.05em; height: 1.05em; display: inline-flex; }
 .atip-ico img, .atip-ico svg { width: 100%; height: 100%; object-fit: contain; display: block; }
-.atip-div { height: 0; border-top: 1px solid var(--atip-divider); border-image: linear-gradient(90deg, color-mix(in srgb, var(--ui-edge-main) 80%, transparent), var(--atip-divider) 60%, transparent) 1; }
 
 /* Body text + gold highlights (keywords and numbers come through mdBold as <b>). */
 .atip-body, .herotip-rule, .questbadge-tip-reward, .riftpill-tip-body, .riftbtn-tip-body, .runtrophy-tip-body,
 .cv2-rune-tip-body { color: var(--atip-text); font-weight: 600; }
-.atip-hl, .atip b:not(.atip-title), .herotip b:not(.herotip-head > b):not(.herotip > b), .questbadge-tip b:not(.questbadge-tip > b:first-child):not(.herotip-head > b),
-.riftpill-tip b:not(.riftpill-tip > b:first-child), .riftbtn-tip b:not(.riftbtn-tip > b:first-child), .runtrophy-tip b:not(.runtrophy-tip > b:first-child), .cv2-rune-tip-body b,
-.goldtip .gt-now b, .goldtip .gt-row b { color: var(--atip-hl); font-weight: 800; }
-.atip-muted { color: var(--atip-muted); }
+.atip b:not(.atip-title), .herotip b:not(.herotip-head > b):not(.herotip > b), .questbadge-tip b:not(.questbadge-tip > b:first-child):not(.herotip-head > b), .riftpill-tip b:not(.riftpill-tip > b:first-child), .riftbtn-tip b:not(.riftbtn-tip > b:first-child), .runtrophy-tip b:not(.runtrophy-tip > b:first-child), .cv2-rune-tip-body b, .goldtip .gt-now b, .goldtip .gt-row b { color: var(--atip-hl); font-weight: 800; }
 
 /* Pill tags. */
 .atip-pills { display: flex; flex-wrap: wrap; gap: 0.45em; }
-.atip-pill, .herotip-live, .questbadge-tip-state, .runtrophy-tip-kind {
+.atip-pill, .questbadge-tip-state, .runtrophy-tip-kind {
   display: inline-block; align-self: flex-start; padding: 0.15em 0.85em; border-radius: 999px;
   background: var(--atip-pill-bg); border: 1px solid var(--atip-pill-line); color: var(--atip-pill-text);
   box-shadow: 0 0 1px rgba(0, 0, 0, 0.95), 0 1px 2px rgba(0, 0, 0, 0.4); text-shadow: var(--atip-pill-shadow);
@@ -170,7 +166,7 @@
 .nextspell-art { flex: none; width: 38px; height: 38px; object-fit: cover; border-radius: 6px; border: 1px solid var(--ui-chip-edge); }
 .herotip .questbadge-tip-live, .questbadge-tip .questbadge-tip-live { color: var(--atip-title); font-size: var(--atip-z-body); font-weight: 700; }
 /* Small uppercase kind labels that sit beside a title. */
-.herotip-tag, .cv2-rune-tip-kind { color: var(--atip-muted); font-family: var(--font-ui); font-size: var(--atip-z-pill); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.cv2-rune-tip-kind { color: var(--atip-muted); font-family: var(--font-ui); font-size: var(--atip-z-pill); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 
 /* THE HERO POWER TIP FOOTER (owner ask 2026-12-03, R-TEXT-POWER-TIP-FOOT-01). The usage tag is baked into the bottom of
    the panel: a darker navy strip edge to edge under a gold hairline, the power's KIND on the left in small gold caps, its

@@ -7,7 +7,7 @@ import { getDef } from './fx/fxDefs';
 import { create } from 'zustand';
 import { loadFpsCap, saveFpsCap } from './fpsCap';
 import { CARD_INDEX, activeSet, gauntletStage, type SetId } from '@game/content';
-import { type CombatOdds, HEROES, playableHeroes, practiceHeroChoiceIds, rollHeroReroll, applyHeroReroll, type HeroReroll, runTribesForSeed, OPPONENT_POOL, OPPONENT_POOL_DATA, registerOpponents, createRun, deserialize, initialProfile, resolveServerRank, adoptServerRank, legacyRatingChangeOf, type RankResult, type RankedProfile, isPlayerAction, missingCardIds, parseQaScenario, reconstructRunTelemetry, recordTelemetryAction, ancientTelemetryOf, offerTelemetryOf, emptyTelemetryLog, lobbyRunTelemetry, currentRegime, rankAtStartForTelemetry, telemetrySourceOf, setIdOf, type TelemetryLog, beginDerive, observeAction, finishDerive, progressionFactsOf, type DeriveState, reduce, reduceWithPresentation, serialize, snapshotBoard, type Action, type BoardSnapshot, type PlayerProfile, type RatingChange, type Replay, type RunMode, type RunState, combatFrameOf, eotRecordOf, type EotRecord, deltaShopFrameOf, shopFrameOf, runRecord, type DragPath, type ReplayFrame, type ReplayV2, type ReplayStream, type ShopView, appendInspectEvent, type InspectEvent, type InspectSnapshot, createLobbyRun, DEFAULT_HERO_ID, enableAncients, ancientsSetSupported, ancientSnapshotOf, createTutorialRun, createCourseRun, type TutorialCourse, type PracticeConfig, type BotLevel, DEFAULT_PRACTICE_CONFIG, normalizeBotDifficulty, normalizePracticeTribes, practiceRunTribes, practiceSetOf, isPracticeDevSetRun, warmLobbySeatStep, prepareActionWithPresentation, type PreparedPresentationAction, resetLobbyDrivers, lobbySeatRuns, lobbyHybridRecordings, runKeyOfRun, parseLobbySeatRecordings, restoreLobbySeatRecordings, lobbyStandIns, type LobbySeatRecordings, fightRowsOf, opponentFightKeys, type LobbyStrength, type FightRow, buildMatchDetails, type MatchDetails, lobbyPoolTelemetryOf, lobbyIsUnrated, createGauntletRun, gauntletOutcome, makeGodModeRun, godPracticeConfig, GOD_MODE_MAX_ROUNDS, GOD_MODE_GOLD, createLobbyTable, lobbyTableHeroes, rankedHeroOffer, freeRankedHeroes, type RunLobby, trialById, UNRANKED_OPEN, lobbyIsUnranked, recordsBoards, lobbyQueueOf } from '@game/sim';
+import { type CombatOdds, playableHeroes, practiceHeroChoiceIds, rollHeroReroll, applyHeroReroll, type HeroReroll, runTribesForSeed, OPPONENT_POOL, OPPONENT_POOL_DATA, registerOpponents, createRun, deserialize, resolveServerRank, adoptServerRank, legacyRatingChangeOf, type RankResult, type RankedProfile, isPlayerAction, missingCardIds, parseQaScenario, reconstructRunTelemetry, recordTelemetryAction, ancientTelemetryOf, offerTelemetryOf, emptyTelemetryLog, lobbyRunTelemetry, currentRegime, rankAtStartForTelemetry, telemetrySourceOf, setIdOf, type TelemetryLog, beginDerive, observeAction, finishDerive, progressionFactsOf, type DeriveState, reduce, reduceWithPresentation, serialize, snapshotBoard, type Action, type BoardSnapshot, type PlayerProfile, type RatingChange, type Replay, type RunMode, type RunState, combatFrameOf, eotRecordOf, type EotRecord, deltaShopFrameOf, shopFrameOf, runRecord, type DragPath, type ReplayFrame, type ReplayV2, type ReplayStream, type ShopView, appendInspectEvent, type InspectEvent, type InspectSnapshot, createLobbyRun, DEFAULT_HERO_ID, enableAncients, ancientsSetSupported, ancientSnapshotOf, createTutorialRun, createCourseRun, type TutorialCourse, type PracticeConfig, type BotLevel, DEFAULT_PRACTICE_CONFIG, normalizeBotDifficulty, normalizePracticeTribes, practiceRunTribes, practiceSetOf, isPracticeDevSetRun, warmLobbySeatStep, prepareActionWithPresentation, type PreparedPresentationAction, resetLobbyDrivers, lobbySeatRuns, lobbyHybridRecordings, runKeyOfRun, parseLobbySeatRecordings, restoreLobbySeatRecordings, lobbyStandIns, type LobbySeatRecordings, fightRowsOf, opponentFightKeys, type LobbyStrength, type FightRow, buildMatchDetails, type MatchDetails, lobbyPoolTelemetryOf, lobbyIsUnrated, createGauntletRun, gauntletOutcome, makeGodModeRun, godPracticeConfig, GOD_MODE_MAX_ROUNDS, GOD_MODE_GOLD, createLobbyTable, lobbyTableHeroes, rankedHeroOffer, freeRankedHeroes, type RunLobby, trialById, UNRANKED_OPEN, lobbyIsUnranked, recordsBoards, lobbyQueueOf } from '@game/sim';
 import type { PresentationBatch } from '@game/core';
 import { combatTimelineFrom } from './choreographer/combatTimeline';
 import type { RuneLockInCard } from './RuneLockIn';
@@ -162,8 +162,8 @@ import { setSessionSeatProvider } from './session/seatProvider';
 import { notifyTutorialActions } from './tutorial/actionBus';
 import { gateBlocks, notifyGateNudge } from './tutorial/gateBus';
 import { beginCourseFresh } from './tutorial/tutorialProfile';
-import { buildRunHistoryEntry, clearRunHistory, type RunHistoryEntry } from './runHistory';
-import { clearProfile, loadProfile, saveProfile } from './profileStore';
+import { buildRunHistoryEntry } from './runHistory';
+import { loadProfile, saveProfile } from './profileStore';
 import { ABANDON_PENALTY_ENABLED, rankedAbandonOf, rankedRunIdForFinish } from './rank/ratedRun';
 import { RANKED_ENTRY_PLACEMENT, clearRankedEntry, loadRankedEntry, saveRankedEntry, type RankedEntry } from './rank/rankedEntry';
 import { enqueuePendingRank, flushPendingRanks, installRankRetryTriggers, rankRequestFor, type PendingRank } from './rank/rankSubmission';
@@ -506,8 +506,6 @@ interface GameStore {
    *  (their node hasn't settled as `completed` yet). Cleared out of combat. */
   combatCompletedQuests: string[];
   setCombatCompletedQuests: (ids: string[]) => void;
-  /** Increments on each sell — drives the gold "+1" flash on the Embers chip. */
-  sellTick: number;
   /** The card being inspected (right-click) in a centred, enlarged overlay, or null. */
   inspect: CardView | null;
   /** What the open Inspect view was opened with, for the cards drawn beside it on touch (R-INSPECT-REFS-01): the opener's own
@@ -527,8 +525,6 @@ interface GameStore {
   rerollHero: (slot: number) => void;
   /** UI: cards show compact (art + keyword glyphs, full text on hover) vs. always-on rules text. */
   compactCards: boolean;
-  /** Flip the compact / full-text card display (Esc menu). */
-  toggleCompact: () => void;
   /** Your display name — stamped onto boards you capture (origin:'self') so they carry "by you" when served
    *  and when exported for a friend's pool. Persisted; set in Settings. Empty = anonymous. */
   playerName: string;
@@ -730,9 +726,6 @@ interface GameStore {
   startVersusRun: (run: RunState) => void;
   /** VERSUS: leave the match screen for the room (the title's Versus view). Puts the save slot back behind the title. */
   leaveVersusRun: () => void;
-  /** Boards this run contributed to the pool (captured on run-end) — shown on the post-run summary (A6).
-   *  0 until the deferred capture runs; stays 0 for Practice (read-only). */
-  lastRunBoards: number;
   /** "CALCULATING SCORE" (strength v2, owner 2026-11-16): fights done / fights to do while a finished lobby game's
    *  boards (and its final board's carried rounds) are scored before the upload. Non-null = the end screen's Continue
    *  is locked and shows this as a bar. Null the moment the work is done, and after 5 seconds at the latest
@@ -757,9 +750,6 @@ interface GameStore {
   rankRunId: string | null;
   /** Re-submit the pending/retryable result now (also fires on boot, on `online`, and when identity lands). */
   retryRankSubmission: () => void;
-  /** Reset the local career: wipe the persisted profile (rating/Line) + match history back to a fresh start.
-   *  Does NOT touch the in-progress run, captured boards, or the shared Supabase pool/leaderboard. */
-  resetCareer: () => void;
   /** Bumps whenever the career data changes out-of-band (a reset) — the Career page keys its history read on
    *  it so an open view refreshes immediately instead of showing stale insights / hero stats. */
   careerVersion: number;
@@ -932,19 +922,12 @@ interface GameStore {
   /** The Hall of Champions overlay (latest victory runs + their warbands) is open. */
   showLeaderboard: boolean;
   openLeaderboard: () => void;
-  closeLeaderboard: () => void;
   /** The player Leaderboard overlay (top players by rating / "MMR") is open. */
   showRankings: boolean;
-  openRankings: () => void;
-  closeRankings: () => void;
   /** The Recent Games overlay (last 20 games across all players) is open. */
   showRecentGames: boolean;
   /** The Live games page (live ranked lobby games to watch, 2026-10-15). */
   showLiveGames: boolean;
-  openLiveGames: () => void;
-  closeLiveGames: () => void;
-  openRecentGames: () => void;
-  closeRecentGames: () => void;
   /** The Perf Analytics overlay is open (owner ask 2026-08-29). DEV-facing: it reads recordings the perf
    *  monitor saved, and the monitor itself is still opt-in, so this is empty until someone records. */
   showPerf: boolean;
@@ -963,7 +946,6 @@ interface GameStore {
    *  title's Collection plaque, the menu sidebar, and the Career page's Account Level card. */
   showCollection: boolean;
   openCollection: () => void;
-  closeCollection: () => void;
   /** The Career page's fetched runs, cached so reopening the page paints instantly and refreshes behind.
    *  `key` = whose career + the `careerVersion` it was read under (a finished run / reset invalidates it). */
   careerCache: { key: string; runs: CareerRun[] } | null;
@@ -2152,7 +2134,7 @@ function commitResolvedAction(
         // AN UNRANKED GAME RECORDS NO BOARDS (owner 2026-12-11, R-UNRANKED-08): nothing saved to the library, nothing uploaded.
         const recording = recordsBoards(next);
         const fresh = !recording ? [] : lobbyBoards ? saveCapturedBoards(lobbyBoards, setId, author) : saveRunBoards(replay, author, next.cosmetics);
-        set({ lastRunBoards: fresh.length }); // A6: surface "you contributed N boards" on the end screen
+        set({ }); // A6: surface "you contributed N boards" on the end screen
         // `scores` and the scorer's carried map are read when the boards are SENT (they fill in while a late game is
         // still being scored). The carried scores go up only when every round is there.
         const sendBoards = (scores: ReadonlyMap<number, StrengthScore>, carried: ReadonlyMap<number, number>): void => {
@@ -2541,7 +2523,6 @@ function commitResolvedAction(
       heroArmed: false, // any action clears targeting
       equipArmed: false,
       inspect: null, // …and closes the inspect overlay
-      sellTick: action.type === 'sell' ? s.sellTick + 1 : s.sellTick,
       // BEAT SYSTEM (PR 3): publish this action's presentation batch (DEV only — null in prod). `beatRevision`
       // bumps every publish so a viewer re-reads even when two actions produce structurally equal batches.
       ...(captureBeats ? { latestBatch: batch, beatRevision: s.beatRevision + 1 } : {}),
@@ -2583,7 +2564,6 @@ export const useGame = create<GameStore>((rawSet, get) => {
   savedTurnRemaining: BOOT_SAVE?.turnRemaining ?? null,
   pendingResumeSeconds: null,
   clearPendingResume: () => set({ pendingResumeSeconds: null }),
-  lastRunBoards: 0,
   runScoring: null,
   profile: loadProfile(),
   lastRating: null,
@@ -2601,11 +2581,6 @@ export const useGame = create<GameStore>((rawSet, get) => {
   // captured boards, or the shared backend (those are separate resets). The Career reads history fresh on
   // open, so wiping the store fields + localStorage is enough.
   careerVersion: 0,
-  resetCareer: () => {
-    clearProfile();
-    clearRunHistory();
-    set((s) => ({ profile: initialProfile(), lastRating: null, rankResult: null, rankSubmission: 'unrated', rankSubmissionError: null, rankRunId: null, careerVersion: s.careerVersion + 1 }));
-  },
   // Resuming a run starts the turn with the clock ALREADY expired (you can End Turn / reorder, but not shop),
   // so leaving to the title mid-shop can't be used to bank thinking time / reset the timer. A fresh combat
   // resume is unaffected; the next recruit turn (wave change) gets its full timer back via Recruit's reset.
@@ -2693,7 +2668,6 @@ export const useGame = create<GameStore>((rawSet, get) => {
   combatPlayerRuneProgress: null,
   combatEnemyRuneProgress: null,
   combatCompletedQuests: [],
-  sellTick: 0,
   inspect: null,
   inspectFrom: null,
   // Boot into the title screen (the front door); the hero picker opens once a mode is chosen. The one exception
@@ -2715,7 +2689,6 @@ export const useGame = create<GameStore>((rawSet, get) => {
   pendingMode: 'lobby',
   // Default to the compact, art-forward card (full rules text on hover). Flip in the Esc menu.
   compactCards: true,
-  toggleCompact: () => set((s) => ({ compactCards: !s.compactCards })),
   playerName: loadPlayerName(),
   setPlayerName: (name) => {
     const playerName = name.slice(0, 24).trim();
@@ -3097,7 +3070,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
       if (run.lobby) warmLobbyDrivers(run);
       writeSave(run, []); // the new run is now the resumable save (a no-op for a God Mode run: `sandbox`)
       // GOD MODE: Continue keeps offering the player's real saved run, never the God Mode game.
-      return { run, savedRun: god ? s.savedRun : run, lastRunBoards: 0, presentationTx: null, heroArmed: false, endTurnAnimating: false, sellTick: 0, inspect: null, heroChoices: null, heroReroll: null, pendingSeed: undefined, pendingGauntletStage: undefined, pendingTrial: undefined, lastHeroOffer: s.heroChoices ?? [heroId], showTitle: false, avatarPickerOpen: false, replayActions: [], capturedBoards: [], replayFrames: beginReplayCapture(run), replayPartial: false, ...freshObservers(run), ...RANK_SLICE_RESET, ...(run.runId ? { rankedEntry: null } : {}) };
+      return { run, savedRun: god ? s.savedRun : run, presentationTx: null, heroArmed: false, endTurnAnimating: false, inspect: null, heroChoices: null, heroReroll: null, pendingSeed: undefined, pendingGauntletStage: undefined, pendingTrial: undefined, lastHeroOffer: s.heroChoices ?? [heroId], showTitle: false, avatarPickerOpen: false, replayActions: [], capturedBoards: [], replayFrames: beginReplayCapture(run), replayPartial: false, ...freshObservers(run), ...RANK_SLICE_RESET, ...(run.runId ? { rankedEntry: null } : {}) };
     }));
     // A rated game now holds the entry's id (and is the save), so the entry record is spent. Outside the updater (storage).
     if (get().rankedEntry === null) clearRankedEntry();
@@ -3105,7 +3078,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
   startVersusRun: (run) => {
     dropBoardFx();
     get().cancelPresentationAction('start Versus');
-    set({ run, lastRunBoards: 0, presentationTx: null, heroArmed: false, endTurnAnimating: false, sellTick: 0, inspect: null, heroChoices: null, pendingSeed: undefined, showTitle: false, avatarPickerOpen: false, replayActions: [], capturedBoards: [], replayFrames: [], replayPartial: false, ...PAGES_CLOSED, ...freshObservers(run), ...RANK_SLICE_RESET });
+    set({ run, presentationTx: null, heroArmed: false, endTurnAnimating: false, inspect: null, heroChoices: null, pendingSeed: undefined, showTitle: false, avatarPickerOpen: false, replayActions: [], capturedBoards: [], replayFrames: [], replayPartial: false, ...PAGES_CLOSED, ...freshObservers(run), ...RANK_SLICE_RESET });
   },
   leaveVersusRun: () => {
     if (get().run.mode === 'versus') restoreSaveSlot();
@@ -3121,7 +3094,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
       pinMedalAtStart(run, s.profile); // R-TELEMETRY-RANK-01: the medal + rank this game starts in
       warmLobbyDrivers(run);
       writeSave(run, []);
-      return { run, savedRun: run, lastRunBoards: 0, presentationTx: null, heroArmed: false, endTurnAnimating: false, sellTick: 0, inspect: null, heroChoices: null, showTitle: false, avatarPickerOpen: false, replayActions: [], capturedBoards: [], replayFrames: beginReplayCapture(run), replayPartial: false, ...freshObservers(run), ...RANK_SLICE_RESET };
+      return { run, savedRun: run, presentationTx: null, heroArmed: false, endTurnAnimating: false, inspect: null, heroChoices: null, showTitle: false, avatarPickerOpen: false, replayActions: [], capturedBoards: [], replayFrames: beginReplayCapture(run), replayPartial: false, ...freshObservers(run), ...RANK_SLICE_RESET };
     });
   },
   // Practice shows EVERY hero — but "every" still means every PICKABLE one. It was reading the raw registry, so
@@ -3248,7 +3221,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
       recordRunCosmetics(run);
       if (run.lobby) warmLobbyDrivers(run); // authored drivers are cheap; keep the warm path uniform
       writeSave(run, []);
-      return { run, savedRun: run, lastRunBoards: 0, presentationTx: null, heroArmed: false, endTurnAnimating: false, sellTick: 0, inspect: null, heroChoices: null, showTitle: false, avatarPickerOpen: false, replayActions: [], capturedBoards: [], replayFrames: beginReplayCapture(run), replayPartial: false, ...freshObservers(run), ...RANK_SLICE_RESET };
+      return { run, savedRun: run, presentationTx: null, heroArmed: false, endTurnAnimating: false, inspect: null, heroChoices: null, showTitle: false, avatarPickerOpen: false, replayActions: [], capturedBoards: [], replayFrames: beginReplayCapture(run), replayPartial: false, ...freshObservers(run), ...RANK_SLICE_RESET };
     });
   },
   startSceneBuilder: (heroId = 'warden', setId = activeSet().id, botLevel) => {
@@ -3273,7 +3246,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
       const run: RunState = recordRunCosmetics(s.sbAncients && sceneAncientsSet(setId) ? enableAncients(plain, ancientMeterOverride()) : plain);
       warmLobbyDrivers(run); // build the bot seats while the shop opens, not on the first End Turn
       if (level !== s.sbBotLevel) try { localStorage.setItem(SB_BOT_KEY, String(level)); } catch { /* ignore */ }
-      return { run, sbBotLevel: level, savedRun: null, lastRunBoards: 0, presentationTx: null, heroArmed: false, endTurnAnimating: false, sellTick: 0, inspect: null, heroChoices: null, showTitle: false, avatarPickerOpen: false, replayActions: [], capturedBoards: [], replayFrames: beginReplayCapture(run), replayPartial: false, ...RANK_SLICE_RESET, sandboxReplay: false };
+      return { run, sbBotLevel: level, savedRun: null, presentationTx: null, heroArmed: false, endTurnAnimating: false, inspect: null, heroChoices: null, showTitle: false, avatarPickerOpen: false, replayActions: [], capturedBoards: [], replayFrames: beginReplayCapture(run), replayPartial: false, ...RANK_SLICE_RESET, sandboxReplay: false };
     });
   },
   startStageBuilder: async (stage) => {
@@ -3396,16 +3369,9 @@ export const useGame = create<GameStore>((rawSet, get) => {
   openGameMenu: () => set({ gameMenuOpen: true }),
   closeGameMenu: () => set({ ...PAGES_CLOSED, gameMenuOpen: false }),
   openLeaderboard: () => set(HALL_VISIBLE ? { showLeaderboard: true } : { showRankings: true }),
-  closeLeaderboard: () => set({ showLeaderboard: false }),
   showRankings: false,
-  openRankings: () => set({ showRankings: true }),
-  closeRankings: () => set({ showRankings: false }),
   showRecentGames: false,
   showLiveGames: false,
-  openLiveGames: () => set({ showLiveGames: true }),
-  closeLiveGames: () => set({ showLiveGames: false }),
-  openRecentGames: () => set({ showRecentGames: true }),
-  closeRecentGames: () => set({ showRecentGames: false }),
   showPerf: false,
   openPerf: () => set({ showPerf: true }),
   closePerf: () => set({ showPerf: false }),
@@ -3419,7 +3385,6 @@ export const useGame = create<GameStore>((rawSet, get) => {
   // Like `openCareer` it leaves the page beneath open (the Collection mounts after Career, so it paints on top):
   // Back from a Collection opened on your Career returns to that Career.
   openCollection: () => set({ showCollection: true }),
-  closeCollection: () => set({ showCollection: false }),
   careerCache: null,
   setCareerCache: (key, runs) => set({ careerCache: { key, runs } }),
   showBook: false,
@@ -3542,7 +3507,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
       run: sandboxRun,
       // The store-side per-run resets, exactly as `startSceneBuilder`: no held transaction, fresh capture
       // accumulators. `savedRun` is deliberately NOT cleared — the player's real Continue stays offered.
-      presentationTx: null, heroArmed: false, endTurnAnimating: false, sellTick: 0, inspect: null,
+      presentationTx: null, heroArmed: false, endTurnAnimating: false, inspect: null,
       heroChoices: null, showTitle: false, avatarPickerOpen: false,
       replayActions: [], capturedBoards: [], replayFrames: beginReplayCapture(sandboxRun), replayPartial: false,
       telemetryLog: emptyTelemetryLog(), deriveState: beginDerive(sandboxRun),
@@ -3583,7 +3548,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
       run: sandboxRun,
       // Per-run store resets, exactly as `startSceneBuilder`/`loadBugScenario`: no held transaction, fresh
       // capture accumulators. `savedRun` is deliberately NOT cleared — the player's real Continue stays.
-      presentationTx: null, heroArmed: false, endTurnAnimating: false, sellTick: 0, inspect: null,
+      presentationTx: null, heroArmed: false, endTurnAnimating: false, inspect: null,
       heroChoices: null, showTitle: false, avatarPickerOpen: false,
       replayActions: [], capturedBoards: [], replayFrames: beginReplayCapture(sandboxRun), replayPartial: false,
       telemetryLog: emptyTelemetryLog(), deriveState: beginDerive(sandboxRun),
@@ -3600,7 +3565,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
     if (sandboxRun.lobby) warmLobbyDrivers(sandboxRun);
     set({
       run: sandboxRun,
-      presentationTx: null, heroArmed: false, endTurnAnimating: false, sellTick: 0, inspect: null,
+      presentationTx: null, heroArmed: false, endTurnAnimating: false, inspect: null,
       heroChoices: null, showTitle: false, avatarPickerOpen: false,
       replayActions: [], capturedBoards: [], replayFrames: beginReplayCapture(sandboxRun), replayPartial: false,
       telemetryLog: emptyTelemetryLog(), deriveState: beginDerive(sandboxRun),
@@ -3733,10 +3698,6 @@ function rankedTableFor(s: Pick<GameStore, 'rankedEntry' | 'pendingMode'>, seed:
   return s.pendingMode === 'lobby' && s.rankedEntry?.seed === seed ? s.rankedEntry.table ?? null : null;
 }
 
-/** How long the last ranked table took to pick (ms), for the perf readout / tests. */
-let lastRankedTableMs = 0;
-export const lastRankedTableBuildMs = (): number => lastRankedTableMs;
-
 /** OPPONENTS FIRST (R-RANKED-OPPONENTS-FIRST-01): one dealt table + offer, not yet committed to an entry. */
 interface RankedDeal { seed: number; table: RunLobby; offer: string[]; toppedUp: boolean; poolSize: number; bandKey: string; at: number }
 let preparedDeal: RankedDeal | null = null;
@@ -3746,11 +3707,9 @@ const dealBandKey = (profile: Parameters<typeof lobbyBandFor>[0]): string => JSO
 /** Pick a ranked table and deal the offer around it (no entry yet). */
 function dealRankedTable(profile: Parameters<typeof lobbyBandFor>[0]): RankedDeal {
   const seed = randomSeed();
-  const t0 = performance.now();
   const table = perfMonitor.measure('ranked:table', () => createLobbyTable(seed, {}, liveSetFor(seed), ratedSeatOptions(profile)));
   resetLobbyDrivers(table.seats);
   const { offer, toppedUp } = rankedHeroOffer(tribesForSeed(seed), lobbyTableHeroes(table), Math.random);
-  lastRankedTableMs = performance.now() - t0;
   return { seed, table, offer, toppedUp, poolSize: OPPONENT_POOL.length, bandKey: dealBandKey(profile), at: Date.now() };
 }
 

@@ -78,8 +78,6 @@ const STEPS: readonly GameStep[] = ['hero', 'shop', 'ending', 'fight', 'out', 'w
 /** The step a status shows (its own, else its phase's). */
 export const stepOf = (s: Pick<FriendGameStatus, 'phase' | 'step'>): GameStep => s.step ?? (s.phase === 'combat' ? 'fight' : s.phase);
 
-/** The bytes the SQL accepts (a larger status is dropped there; the client trims `vs` first so it never gets close). */
-export const GAME_STATUS_MAX_BYTES = 1024;
 const VS_MAX = 120;
 /** A player name inside a status (foe, teammate, whose replay). */
 export const NAME_MAX = 40;

@@ -9219,12 +9219,26 @@ function nextCombatBankMods(s: RunState): Partial<QuestCombatMods> {
   return out;
 }
 
+/**
+ * The given parts merged into one object WITHOUT their `undefined` fields, in the order written (R-PERF-SPARSE-MODS-01).
+ * `questCombatMods` names about 260 mods and a side owns a handful. One object with that many properties is past what
+ * V8 keeps in its fast form, so building it cost about half a millisecond each time and every spread of it paid again,
+ * several times an End Turn. So it is written in parts of under 100 properties, and only what the side owns is kept.
+ */
+function definedOnly(...parts: QuestCombatMods[]): QuestCombatMods {
+  const out: Record<string, unknown> = {};
+  for (const part of parts) {
+    for (const [k, v] of Object.entries(part)) if (v !== undefined) out[k] = v;
+  }
+  return out as QuestCombatMods;
+}
+
 export function questCombatMods(s: RunState): QuestCombatMods {
   const f = s.questFlags;
   // Pack Mentality's LIVE growth config, if a Beast + summon-in-combat scaling aura is armed — the combat engine
   // grows the aura per `per` Beasts summoned and carries the gain back (so settle skips re-growing it, below).
   const beastScale = packMentalityOf(s);
-  return {
+  return definedOnly({
     beastAuraHp: s.beastBuyHp || undefined,
     beastSummonScale: beastScale ? { per: beastScale.per, stepAttack: beastScale.stepAttack, stepHealth: beastScale.stepHealth, progress: beastScale.progress, ...(beastScale.attack !== undefined ? { attack: beastScale.attack, health: beastScale.health ?? 0 } : {}) } : undefined,
     flagCopies: s.flagCopies, // Duplication: how many copies of each flag — dispatchers fire that many times
@@ -9339,6 +9353,7 @@ export function questCombatMods(s: RunState): QuestCombatMods {
     runeRebirth: f?.runeRebirth, // Rune of Rebirth: your minions Rise with full Health
     runeAftershocks: f?.runeAftershocks, // Rune of Aftershocks: Echo summons gain +4/+4
     runeEngraving: f?.runeEngraving,         // Rune of Engraving: Avenge (3) — Rubies permanently +1 Health
+  }, {
     runeUnderdog: f?.runeUnderdog,           // Rune of the Underdog: SoC — double the two lowest-Attack minions
     runeStokedMenagerie: f?.runeStokedMenagerie, // Rune of the Stoked Menagerie: SoC — all types → double 3 at random
     summonTaunts: s.summonTauntsNextCombat,  // Summoning Bulwark: the first N summons this combat gain Taunt
@@ -9449,6 +9464,7 @@ export function questCombatMods(s: RunState): QuestCombatMods {
     runeUndyingLegion: f?.runeUndyingLegion,         // Avenge (5): a random Undead, summoned from hand
     // ── tranche 2: Celestial ──
     runeHeraldingStar: f?.runeHeraldingStar,         // a Celestial Shout banks +3/+3 for the Starform
+  }, {
     runeStellarEchoes: f?.runeStellarEchoes,         // combat-summoned Celestials get the Starform Echo graft
     runeStarsong: f?.runeStarsong,                   // a Celestial Shout gives the living Celestials +2/+2
     runeGuidingStar: f?.runeGuidingStar,             // a Celestial Echo casts a Star Crash on a random Celestial
@@ -9574,7 +9590,7 @@ export function questCombatMods(s: RunState): QuestCombatMods {
     runeFated: f?.runeFated,                         // a Shop spell cast: a minion of each type +2/+3
     runeWizenedGems: f?.runeWizenedGems,             // Set 2 + 3 Basic: every 3 Shop spells, Rubies +1/+1 and a Ruby
     runeWizenedGemsTick: f?.runeWizenedGems && s.runeWizenedGemsTick ? s.runeWizenedGemsTick : undefined, // ...the running count
-  };
+  });
 }
 
 /**

@@ -1481,16 +1481,20 @@ body.etb-glow-preview .etbwrap:not(.pressed):not(:disabled) .etb-gem {
    'ready' status that the player can toggle on/off"). In a live Versus / Ranked Duos game End Turn is a READY toggle:
    while I am ready and the round is open the gem stays LIT (not the spent crack, which now means "the round closed, the
    fight is coming") under a green ready glow, and a press takes it back. The glow is a green copy of the gem with a
-   STATIC tint + halo; it fades in on opacity and breathes on opacity only (a compositor loop, never a paint loop). */
+   STATIC tint + halo; it fades in on opacity and breathes on opacity only (a compositor loop, never a paint loop). The opacity
+   is on a plain wrapper, the tint and halo on the still picture inside it (R-PERF-LOOP-STATIC-PAINT-01). */
 .etbwrap.pressed.readyon .etb-gem.lit { display: block; }
 .etbwrap.pressed.readyon .etb-gem.cracked { display: none; }
 .etbwrap.pressed.readyon .etb-gem { filter: none; }
 .etbwrap .etb-readyglow {
-  position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; pointer-events: none;
+  position: absolute; inset: 0; pointer-events: none;
   opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.etbwrap .etb-readyglow-art {
+  position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none;
   filter: sepia(1) saturate(3.2) hue-rotate(72deg) brightness(1.3)
     drop-shadow(0 0 calc(9 * var(--u)) rgba(120, 240, 140, 1)) drop-shadow(0 0 calc(26 * var(--u)) rgba(70, 220, 110, 0.85));
-  transition: opacity 0.35s ease;
 }
 .etbwrap.readyon .etb-readyglow { opacity: 1; animation: etbreadybreathe 2.4s ease-in-out 0.35s infinite; }
 @keyframes etbreadybreathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
@@ -1704,23 +1708,32 @@ body.dragging .tvbwrap { pointer-events: none; } /* a card dragged across it dro
    one too. Size/strength/flicker are the 🍺 tuner's "Lit pips" dials (fallbacks mirror DEFAULTS).
    PER-PIP FLICKER: TavernUpButton renders one copy of the lit arc per pip, UNDER the arc art (z2 < the arc's z3), each
    masked to its own slice of the arc (pip k of n, soft-edged), so each pip's halo flickers on its own clock. The
-   shadow is STATIC; only each copy's OPACITY animates (compositor-only, the kwglow pattern in docs/performance.md). */
+   shadow is STATIC; only each copy's OPACITY animates (compositor-only, the kwglow pattern in docs/performance.md), and it
+   animates on a PLAIN wrapper: a filter or mask on the animated element itself is drawn again on the GPU every frame
+   (R-PERF-LOOP-STATIC-PAINT-01). The picture, its halo and its mask are the still child. */
 .tvbwrap .tvb-pipglow {
-  position: absolute; z-index: 2; pointer-events: none; -webkit-user-drag: none; height: auto;
+  position: absolute; z-index: 2; pointer-events: none; height: auto;
   transform: translateX(-50%);
+  /* The same padded box as the picture inside (its halo's room, see below), so both are centred alike, to the pixel. */
+  box-sizing: content-box;
+  padding: calc(var(--tvb-pip-glow-blur, 5px) * 2.5);
+  margin-top: calc(var(--tvb-pip-glow-blur, 5px) * -2.5); /* horizontal centring is translateX(-50%) of the padded box */
+  animation-name: tvbpipflicker; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+.tvbwrap .tvb-pipglow-art {
+  display: block; width: 100%; height: auto; -webkit-user-drag: none;
   filter: drop-shadow(0 0 calc(var(--tvb-pip-glow-blur, 5px) * 0.45) rgb(20 90 255 / var(--tvb-pip-glow-a, 0.85)))
           drop-shadow(0 0 var(--tvb-pip-glow-blur, 5px) rgb(140 210 255 / calc(var(--tvb-pip-glow-a, 0.85) * 0.8)));
   --soft: calc(18% / var(--n));
   -webkit-mask-image: linear-gradient(to right, transparent calc(var(--a) - var(--soft)), #000 calc(var(--a) + var(--soft)), #000 calc(var(--b) - var(--soft)), transparent calc(var(--b) + var(--soft)));
   mask-image: linear-gradient(to right, transparent calc(var(--a) - var(--soft)), #000 calc(var(--a) + var(--soft)), #000 calc(var(--b) - var(--soft)), transparent calc(var(--b) + var(--soft)));
   /* A mask clips everything outside the element's box, and the halo spills past the arc art. So the copy carries a
-     transparent PADDING ring wide enough for the halo (the top is cancelled by an equal negative margin; sideways, translateX(-50%) of the padded box keeps it centred):
+     transparent PADDING ring wide enough for the halo, cancelled by an equal negative margin so it exactly covers its wrapper's own padded box:
      the masked box then includes the halo. The end slices' --a/--b run past 0%/100% (set inline) so nothing is cut. */
   box-sizing: content-box;
   padding: calc(var(--tvb-pip-glow-blur, 5px) * 2.5);
-  margin-top: calc(var(--tvb-pip-glow-blur, 5px) * -2.5); /* horizontal centring is translateX(-50%) of the padded box */
+  margin: calc(var(--tvb-pip-glow-blur, 5px) * -2.5);
   -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  animation-name: tvbpipflicker; animation-timing-function: linear; animation-iteration-count: infinite;
 }
 @keyframes tvbpipflicker {
   0%, 100% { opacity: 1; }
@@ -2617,7 +2630,10 @@ html[data-aura-still~='rebirth'] .card.compact .kwfx-rebirth.shield { background
 .card.tripready::before { content: ''; position: absolute; inset: 0; border-radius: var(--arch-radius); pointer-events: none; box-shadow: 0 0 40px 12px rgba(255, 198, 80, 1); animation: kwglow 1.15s ease-in-out infinite; will-change: opacity; }
 
 .triparrows { position: absolute; inset: 0; pointer-events: none; z-index: 26; overflow: visible; }
-.triparrows .ta { position: absolute; bottom: 7%; width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 14px solid #ffc23c; filter: drop-shadow(0 0 6px rgba(255, 185, 50, 0.95)); opacity: 0; animation: triparrow 1.3s ease-in-out infinite; }
+/* The arrow moves, its triangle and glow are the still ::before: a filter on the moving element itself is drawn again on the GPU
+   every frame (R-PERF-LOOP-STATIC-PAINT-01). */
+.triparrows .ta { position: absolute; bottom: 7%; width: 18px; height: 14px; opacity: 0; animation: triparrow 1.3s ease-in-out infinite; }
+.triparrows .ta::before { content: ''; position: absolute; left: 0; top: 0; width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 14px solid #ffc23c; filter: drop-shadow(0 0 6px rgba(255, 185, 50, 0.95)); }
 .triparrows .ta:nth-child(1) { left: 12%; animation-delay: 0s; }
 .triparrows .ta:nth-child(2) { left: 37%; animation-delay: 0.34s; }
 .triparrows .ta:nth-child(3) { left: 62%; animation-delay: 0.66s; }
@@ -2640,7 +2656,7 @@ html[data-aura-still~='rebirth'] .card.compact .kwfx-rebirth.shield { background
   filter: drop-shadow(0 0 2px #bff6ff) drop-shadow(0 0 4px rgba(64, 214, 236, 0.95)) drop-shadow(0 0 12px rgba(64, 214, 236, 0.9));
   transition: none; animation: kwglow 1.15s ease-in-out infinite; will-change: opacity;
 }
-.triparrows.mate .ta { border-bottom-color: #60e2f4; filter: drop-shadow(0 0 6px rgba(64, 214, 236, 0.95)); }
+.triparrows.mate .ta::before { border-bottom-color: #60e2f4; filter: drop-shadow(0 0 6px rgba(64, 214, 236, 0.95)); }
 @media (prefers-reduced-motion: reduce) {
   .card.matetrip:not(.plated)::before, .card.plated.matetrip .plateglow:not(.bothglow) { animation: none; opacity: 1; }
 }
@@ -4219,7 +4235,9 @@ body.modalup .app { z-index: auto; }
    Drag, drop and spell aim never read the row's pointer events (they hit-test cards or cached rects). Pairs with the
    warband row's matching rule (R-RUNE-RACK-HOVER-01). */
 .app:not(.combat) .zone[data-zone='tavern'] .row { pointer-events: none; }
-:where(.app:not(.combat) .zone[data-zone='tavern'] .row) > * { pointer-events: auto; }
+/* No `:not(.combat)` here: a class that flips on `.app` in front of a bare `*` restyles the whole game at every Shop and
+   fight (R-PERF-APP-CLASS-01). In a fight the row takes the pointer itself, so its children do anyway. */
+:where(.app .zone[data-zone='tavern'] .row) > * { pointer-events: auto; }
 /* The shop cards show OVER the Freeze button (owner 2026-12-02: "have cards show over the freeze button not under"):
    the row sits at z 40 and the button at z 39 (both in the same parent). The sell tint (.sellzone, z 40, later in the
    DOM) still paints over both, as before. freezeLayer.test.ts pins the order. */
@@ -4232,7 +4250,7 @@ body.modalup .app { z-index: auto; }
    zero-weight rule, so a child's own `pointer-events` rule still wins. Drag and drop never read the row's pointer
    events (they hit-test cached rects). */
 .app:not(.combat) .row.warband { pointer-events: none; }
-:where(.app:not(.combat) .row.warband) > * { pointer-events: auto; }
+:where(.app .row.warband) > * { pointer-events: auto; }
 /* THE HAND'S EMPTY BOX PASSES THE POINTER THROUGH, in the Shop and in a fight (R-ANCIENT-PLATE-01, 2026-12-22). The strip
    is far wider than a small hand, and at z25 its empty box sat over the Ancients plate on the table frame, so hovering
    or tapping the plate opened nothing. The cards take the pointer as before, through a zero-weight rule. During a card
@@ -6226,7 +6244,7 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
 .unit.ascendpop .card { animation: ascendpop 0.55s cubic-bezier(0.34, 1.7, 0.64, 1); }
 @keyframes ascendpop { 0% { transform: scale(0.7); } 55% { transform: scale(1.32); } 100% { transform: scale(1); } }
 
-/* a kill shakes the unit rows (hit-stop feel) — see .app.shaking */
+/* a kill shakes the unit rows (hit-stop feel) — see .app[data-shake] (`CombatShake`) */
 @keyframes boardshake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } 88% { transform: translateX(2px); } }
 /* THE RUNE TALLY PILL (owner ask 2026-08-07: "above their runes, always visible when > 0").
    `.qb-tally` had been emitted by QuestBadges since 2026-08-03 with NO css rule at all, so every rune meter
@@ -6264,7 +6282,7 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
 .qb-tally { animation: qbtallypop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 
 /* a CRITICAL STRIKE hits harder — a punchier board shake (owner-tuned ~13px), fired at the crit's contact
-   (`.app.shaking-crit`, see useCombatReplay's onCritImpact). Two-axis so it reads distinctly from a plain kill. */
+   (`.app[data-shake~='crit']`, see useCombatReplay's onCritImpact). Two-axis so it reads distinctly from a plain kill. */
 @keyframes boardshake-crit { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-13px, 3px); } 35% { transform: translate(11px, -3px); } 55% { transform: translate(-8px, 2px); } 78% { transform: translate(5px, -1px); } 92% { transform: translate(-2px, 0); } }
 /* A combat-granted card (Arcane Weaver → Spirit Fire) pops in centre-screen, then flies down + fades
    toward the hand, so the player sees it being added. */
@@ -6850,9 +6868,9 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
 }
 
 /* a kill shakes just the unit rows (never the HUD / hero) */
-.app.shaking .zone[data-zone='tavern'] .row, .app.shaking .zone[data-zone='warband'] .row { animation: boardshake 0.3s ease; }
+.app[data-shake~='kill'] .zone[data-zone='tavern'] .row, .app[data-shake~='kill'] .zone[data-zone='warband'] .row { animation: boardshake 0.3s ease; }
 /* a crit shakes harder — same rows, the punchier two-axis keyframe */
-.app.shaking-crit .zone[data-zone='tavern'] .row, .app.shaking-crit .zone[data-zone='warband'] .row { animation: boardshake-crit 0.3s ease; }
+.app[data-shake~='crit'] .zone[data-zone='tavern'] .row, .app[data-shake~='crit'] .zone[data-zone='warband'] .row { animation: boardshake-crit 0.3s ease; }
 
 /* FX `screen` cue — camera SHAKE. The primitive adds `.fxshake` to `.app` with `--fxshake-amp`/`--fxshake-ms`
    and removes it on animationend. ONE-SHOT (allowed to touch transform per CLAUDE.md), compositor-only. */
@@ -13296,12 +13314,14 @@ body.dragging .herobuffs-body { pointer-events: none; }
    `pointer-events: none` on a parent does NOT stop a child that sets its own `auto`, and `.lobbyrail > *` /
    `.lobbyrailhead > *` do exactly that. `.app` is a 16:9 box, so on a wider window the slid-away rail lands in the
    visible right-hand margin at opacity 0, where its seats still caught the cursor and opened their scout card over
-   the fight. The open card itself is portaled out of `.app`, so LobbyPanel also closes it on `combatStaged`. */
-.app.staged .lobbyrail *, .app.staged .lobbyrailhead * { pointer-events: none; }
+   the fight. The open card itself is portaled out of `.app`, so LobbyPanel also closes it on `combatStaged`.
+   Keyed on `.railaway`, which the rail, its header and the Gauntlet foe put on THEMSELVES for that same window, never on
+   `.app.staged`: that restyled every element of the game at each change of phase (R-PERF-APP-CLASS-01). */
+.app .lobbyrail.railaway *, .app .lobbyrailhead.railaway * { pointer-events: none; }
 /* The Gauntlet foe's box is a zero-size anchor (see `.gauntletfoe`), so it slides a fixed distance instead of 115%.
    Same hover-through as the rail: `.gauntletfoe-runerow` re-enables pointer events for its rune tips. */
 .app.staged .gauntletfoe { transform: translateX(calc(520 * var(--u))); opacity: 0; }
-.app.staged .gauntletfoe * { pointer-events: none; }
+.app .gauntletfoe.railaway * { pointer-events: none; }
 
 /* 1b. THE FOE ARRIVES — the opponent's hero portrait drops onto the Refresh button's anchor (that button is
    inert in combat, so the space is free). Same top-right base point as `.rfbwrap`, so the two occupy the same

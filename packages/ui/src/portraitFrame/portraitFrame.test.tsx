@@ -189,7 +189,6 @@ describe('every hero-portrait surface goes through the shared renderer', () => {
     ['gauntlet/GauntletFoe.tsx', /usePortraitFrame\('opp'\)/], // the combat face's shop twin (2026-09-30)
     ['Recruit.tsx', /usePortraitFrame\('opp'\)[\s\S]*resolvePortraitFrame\('opp', frameIdOf\(opponentSkins\(showOppSkins/], // Now Facing
     ['LobbyPanel.tsx', /usePortraitFrame\('self', frameIdOf\(runSkins\)\)[\s\S]*usePortraitFrame\('opp'\)[\s\S]*frameIdOf\(opponentSkins\(showOppSkins, seat\.cosmetics\)\)/],
-    ['FightRecap.tsx', /usePortraitFrame\('opp', [^;]*frameIdOf\(opponentSkins\(showOppSkins/],
     ['OpponentFrame.tsx', /usePortraitFrame\('opp', frameIdOf\(opponentSkins\(showOppSkins/],
     // Career and the Collection's hero-skin preview paint the shared ring component, which asks for its side.
     ['portraitFrame/HeroPortraitRing.tsx', /usePortraitFrame\(side, frameId\)/],

@@ -845,7 +845,7 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   minion skin replaces one card's art, by stable id. Equipped per target from the Collection's Heroes / Minions
   tabs through the server (`equip_cosmetic`: owned, made for that hero or card, live); **"Use default art"** is
   always selectable. It shows wherever that target appears for the player wearing it: hero select, the seat list,
-  your portrait (also the combat hero), the NOW FACING and fight-recap portraits, the end screen, the Career
+  your portrait (also the combat hero), the NOW FACING portrait, the end screen, the Career
   (favourite hero, match history) and every card of that id in the shop, hand, board, combat, Discover, the end
   screen board, Career boards and the Minion Book. **Gilded** copies wear the skin under the normal Gilded frame
   (no separate unlock). **Tokens** are their own ids and stay unskinned. Looks only: balance, targeting and
@@ -1082,7 +1082,7 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   Account-wide (any hero): equipped in the Collection's Portrait Frames tab ("Use default frame" takes it off; an
   owned frame previews around your avatar, an unowned one never does). Your portrait wears it on every surface (in a
   run, the frame recorded on that run, like a skin). Recorded per run, so opponents see it on your seat (combat
-  portrait, Now Facing, lobby rail, fight recap, Match details, the Hall, Career rows) while their **Show opponent
+  portrait, Now Facing, lobby rail, Match details, the Hall, Career rows) while their **Show opponent
   cosmetics** is on. No frame, an unknown or a retired one paints today's default ring. Presentation only.
 - **The standard and gilded plates (2026-10-15; oracle R-PROG-PLATE-02).** Every card without a plate cosmetic wears
   ONE standard plate, whatever its tribe (the tribe name prints along its bottom edge), with a text darkening shaped to
@@ -3400,6 +3400,9 @@ carry it back from combat."*
   **Rebirth** is the same body (it returns in full, with every counter), so its gains still count, exactly as for stats.
 - The kept keyword is on the Shop card (its keyword pill) from then on ("3. Yes"), the fight recap shows it as
   "+Ward", and a Gild keeps it ("4. Yes"). The opponent's side follows the same rule (lobby snapshots, Versus).
+- **The fight Summary** (the gem on the combat board, R-SUMMARY-PANEL-01): one small panel with the result, the damage and the
+  chance to win, draw and lose, always in the same place, and under them every lasting gain the fight left you. A gain for the next
+  Shop only is blue.
 
 ### "When you have space" waits for a real slot (owner bug 2026-10-21, R-SPACE-PENDING-01)
 

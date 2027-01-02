@@ -60,6 +60,8 @@ export interface GainItem {
   icon?: string;
   label: string;
   chip: string;
+  /** Lasts for the next Shop only (Gold, free rerolls): drawn in blue, where everything kept for good is gold. */
+  next?: true;
 }
 
 const sv = (a: number, h: number): string => `+${a}/+${h}`;
@@ -82,16 +84,29 @@ export function engravedKeywordChip(keywords: readonly Keyword[]): string {
  * reads, one item each, with kept stats broken out per minion so each gets its own portrait). [] = nothing
  * lasting, in which case the recap hides the section outright.
  */
-export function combatGainItems(r: CombatResult | null | undefined, board: readonly { uid: string; cardId: string }[] = []): GainItem[] {
+export function combatGainItems(r: CombatResult | null | undefined, board: readonly { uid: string; cardId: string }[] = [], hand: readonly { uid: string; cardId: string }[] = []): GainItem[] {
   if (!r) return [];
   const out: GainItem[] = [];
   if (r.playerSpellPower && (r.playerSpellPower.attack || r.playerSpellPower.health)) {
-    out.push({ key: 'sp', icon: 'mana', label: 'Your spells', chip: sv(r.playerSpellPower.attack, r.playerSpellPower.health) });
+    out.push({ key: 'sp', cardId: 'staffofguel', label: 'Your spells', chip: sv(r.playerSpellPower.attack, r.playerSpellPower.health) });
   }
-  if (r.playerMaxGoldGain) out.push({ key: 'gold', icon: 'spend', label: 'Maximum Gold', chip: `+${r.playerMaxGoldGain}` });
-  if (r.playerUndeadBuyAtkGain) out.push({ key: 'undead', icon: 'skull', label: 'Your Undead', chip: `+${r.playerUndeadBuyAtkGain} Attack` });
+  if (r.playerMaxGoldGain) out.push({ key: 'gold', cardId: 'emberpouch', label: 'Maximum Gold', chip: `+${r.playerMaxGoldGain}` });
+  // Everything the fight left on your Shop, your Rubies and your tribes (R-SUMMARY-PANEL-01).
+  const both = (key: string, g: { attack: number; health: number } | undefined, label: string, pic: Pick<GainItem, 'cardId' | 'icon'>, next?: true): void => {
+    if (g && (g.attack || g.health)) out.push({ key, ...pic, label, chip: sv(g.attack, g.health), ...(next ? { next } : {}) });
+  };
+  both('shop', r.playerTavernBuyGain, 'Your Shop', { cardId: 'spellcart' });
+  both('slot', r.playerRightmostSlotBuff, 'Rightmost in Shop', { cardId: 'spellcart' });
+  both('ruby', r.playerRubyBonusGain, 'Your Rubies', { cardId: 'ruby' });
+  both('warband', r.playerBoardBuffGain, 'Your warband', { icon: 'sword' });
+  both('attachments', r.playerMagneticBuffGain, 'Attachments', { icon: 'magnetic' });
+  both('whelps', r.playerHoardGain, 'Your Whelps', { icon: 'flame' });
+  // The Undead Attack bonus and the Undead aura are two channels for one thing the player reads as "my Undead".
+  const undeadAtk = r.playerUndeadBuyAtkGain ?? 0, aura = r.playerUndeadAuraGain;
+  if (aura && (aura.attack || aura.health)) both('undead', { attack: undeadAtk + aura.attack, health: aura.health }, 'Your Undead', { cardId: 'lanternofsouls' });
+  else if (undeadAtk) out.push({ key: 'undead', cardId: 'lanternofsouls', label: 'Your Undead', chip: `+${undeadAtk} Attack` });
   if (r.playerImpBuffGain && (r.playerImpBuffGain.attack || r.playerImpBuffGain.health)) {
-    out.push({ key: 'imp', icon: 'flame', label: 'Your Imps', chip: sv(r.playerImpBuffGain.attack, r.playerImpBuffGain.health) });
+    out.push({ key: 'imp', cardId: 'impscrap', label: 'Your Imps', chip: sv(r.playerImpBuffGain.attack, r.playerImpBuffGain.health) });
   }
   if (r.playerFodderBuffGain && (r.playerFodderBuffGain.attack || r.playerFodderBuffGain.health)) {
     out.push({ key: 'fodderbuff', icon: 'fodder', label: 'Your Fodder', chip: sv(r.playerFodderBuffGain.attack, r.playerFodderBuffGain.health) });
@@ -124,8 +139,24 @@ export function combatGainItems(r: CombatResult | null | undefined, board: reado
     const cardId = initial.get(sourceUid);
     out.push({ key: `pk${sourceUid}`, cardId, icon: cardId ? undefined : 'engrave', label: cardId ? nameOf(cardId) : 'A minion', chip: engravedKeywordChip(keywords) });
   }
-  if (r.playerFodderGrants) out.push({ key: 'fodder', icon: 'fodder', label: 'Fodder next tavern', chip: `+${r.playerFodderGrants}` });
-  if (r.playerFreeRolls) out.push({ key: 'rolls', icon: 'refresh', label: r.playerFreeRolls === 1 ? 'Free reroll' : 'Free rerolls', chip: `+${r.playerFreeRolls}` });
+  // Cards still in your hand that grew (merged per card, like the kept stats above).
+  const inHand = new Map(hand.map((c) => [c.uid, c.cardId] as const));
+  const grew = new Map<string, { attack: number; health: number }>();
+  for (const b of r.playerHandBuffs ?? []) {
+    const t = grew.get(b.uid) ?? { attack: 0, health: 0 };
+    grew.set(b.uid, { attack: t.attack + b.attack, health: t.health + b.health });
+  }
+  for (const [uid, t] of grew) {
+    const cardId = inHand.get(uid);
+    if (cardId) both(`hb${uid}`, t, nameOf(cardId), { cardId });
+  }
+  if (r.playerFodderGrants) out.push({ key: 'fodder', icon: 'fodder', label: 'Fodder next Shop', chip: `+${r.playerFodderGrants}`, next: true });
+  both('nextshop', r.playerNextShopBuff, 'Next Shop only', { cardId: 'spellcart' }, true);
+  if (r.playerBonusGold) out.push({ key: 'bonusgold', cardId: 'carnivalcoin', label: 'Gold next Shop', chip: `+${r.playerBonusGold}`, next: true });
+  if (r.playerFreeRolls) out.push({ key: 'rolls', cardId: 'refreshtexts', label: r.playerFreeRolls === 1 ? 'Free reroll' : 'Free rerolls', chip: `+${r.playerFreeRolls}`, next: true });
+  const rubies = (r.playerRubyGrants ?? 0) + (r.playerRubyMints ?? 0) + (r.playerRubyGrantIds?.length ?? 0);
+  if (rubies) out.push({ key: 'rubies', cardId: 'ruby', label: 'To hand', chip: `+${rubies}` });
+  if (r.playerSlaughterCopy) out.push({ key: 'copy', cardId: r.playerSlaughterCopy, label: nameOf(r.playerSlaughterCopy), chip: 'To hand' });
   (r.playerHandGrants ?? []).forEach((id, i) => out.push({ key: `hg${i}`, cardId: id, label: nameOf(id), chip: 'To hand' }));
   return out;
 }

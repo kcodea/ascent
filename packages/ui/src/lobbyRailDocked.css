@@ -232,7 +232,7 @@ html:root .lobbyrail.lrv-docked .lrv-name-t {
 }
 html:root .lobbyrail.lrv-docked .lobbyseat.you .lrv-name { color: #fff; }
 /* YOU (owner 2026-10-31: "a blue/teal glow around the player card with a YOU", then "YOU in a circle in the top corner, just
-   like the now facing icon"): a round teal chip on your slice's top-right corner, sized and placed as the next foe's swords
+   like the now facing icon"): a round teal chip on your slice's top-right corner, sized and placed as the next foe's VS
    (`.lrv-vs`). Static. */
 html:root .lobbyrail.lrv-docked .lrv-you {
   --v: calc(30px * var(--dk-s, 1));
@@ -258,7 +258,7 @@ html:root .lobbyrail.lrv-docked .lobbyseat.you svg.lrv-edge:not(.lrv-foering) { 
 html:root .lobbyrail.lrv-docked .lobbyseat.you svg.lrv-edge:not(.lrv-foering) polygon { stroke: #8ef3f8; stroke-width: calc(4px * var(--dk-s, 1)); }
 /* THE NEXT FOE (owner 2026-10-31: "the current target needs to be way more obvious"): a thick bright red edge along its
    whole outline (cuts included), a strong red glow outside it that breathes (the glow is drawn once on its own layer;
-   only its opacity and a slight scale animate), the crossed swords on its corner, and a slightly brighter portrait.
+   only its opacity and a slight scale animate), the white VS on its corner, and a slightly brighter portrait.
    A ghost pairing: teal. */
 html:root .lobbyrail.lrv-docked .lobbyseat.foe:not(.dead) { z-index: 3; }
 html:root .lobbyrail.lrv-docked .lobbyseat.foe svg.lrv-edge:not(.lrv-foering) polygon { stroke: color-mix(in srgb, var(--ui-heart) 80%, #fff); stroke-width: calc(4.5px * var(--dk-s, 1)); }
@@ -285,7 +285,7 @@ html:root .lobbyrail.lrv-docked svg.lrv-foering polygon {
   stroke: color-mix(in srgb, var(--lr2-pc) 90%, #fff); stroke-width: calc(var(--lr2-pulse-ring, 1.95) * 3.2px * var(--dk-s, 1));
   filter: drop-shadow(0 0 calc(5px * var(--dk-s, 1) * var(--lr2-pulse-glow, 3)) var(--lr2-pc)) drop-shadow(0 0 calc(12px * var(--dk-s, 1) * var(--lr2-pulse-glow, 3)) var(--lr2-pc));
 }
-/* The crossed swords (the rail's long-standing next-foe mark, Icon `sword` twice) on a red Gem chip, top-right. */
+/* The white VS (the Versus mode's art recolored, owner 2027-01-01) on a red Gem chip, top-right. The art leans out past the chip's rim a touch. */
 html:root .lobbyrail.lrv-docked .lrv-vs {
   --v: calc(30px * var(--dk-s, 1));
   position: absolute; z-index: 4; top: calc(-0.3 * var(--v)); right: calc(-0.3 * var(--v)); width: var(--v); height: var(--v);
@@ -294,8 +294,7 @@ html:root .lobbyrail.lrv-docked .lrv-vs {
   box-shadow: 0 0 0 calc(1.5px * var(--dk-s, 1)) #fff3e0, 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 html:root .lobbyrail.lrv-docked .lrv-vs.ghost { background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--ui-ghost) 70%, #fff), var(--ui-ghost) 60%, color-mix(in srgb, var(--ui-ghost) 60%, #000)); }
-html:root .lobbyrail.lrv-docked .lrv-vs > svg { grid-area: 1 / 1; width: 70%; height: 70%; color: #fff; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6)); }
-html:root .lobbyrail.lrv-docked .lrv-vs > svg:last-child { transform: scaleX(-1); }
+html:root .lobbyrail.lrv-docked .lrv-vs > img { display: block; width: 112%; height: 112%; max-width: none; margin: -6%; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7)); }
 @media (prefers-reduced-motion: reduce) {
   html:root .lobbyrail.lrv-docked .lrv-foering-breath { animation: none; opacity: var(--lr2-pulse-max, 1); transform: none; }
 }
@@ -534,7 +533,7 @@ html:root[data-lr2-bar="smooth"] .lrv-docked .lrv-bar-lead { display: none; }
    one-shot transform / opacity keyframe; nothing here loops. */
 
 /* VERSUS: what a player is doing (Locked in / Ready / Away / Disconnected), a small pill set on the slice's top edge,
-   left of the next foe's crossed swords. */
+   left of the next foe's VS. */
 html:root .lobbyrail.lrv-docked .lrv-status {
   position: absolute; z-index: 4; top: calc(-7px * var(--dk-s, 1)); right: calc(28px * var(--dk-s, 1));
   padding: calc(2px * var(--dk-s, 1)) calc(7px * var(--dk-s, 1)); border-radius: 999px; pointer-events: none; white-space: nowrap;
@@ -630,6 +629,6 @@ html:root .lobbyrail.lrv-docked .lobbyseat.mate-ready.slam .lrv-ready { animatio
 
 /* THE CORNER CHIPS SIT ON TOP (owner 2026-11-02: "these icon circles need to be above the rest of the rail UI elements,
    not behind"; R-RAIL-CHIP-TOP-01). A slice is its own stacking context (z 1, its drop-shadow filter), so a chip inside it
-   (YOU, the next foe's swords, the teammate's ready check) could not climb over the placement column (z 2) beside it. A
+   (YOU, the next foe's VS, the teammate's ready check) could not climb over the placement column (z 2) beside it. A
    slice carrying a chip is lifted above the column instead. */
 html:root .lobbyrail.lrv-docked .lobbyseat:is(.you.foe.ghost.dead, *):has(> .lrv-you, > .lrv-vs, > .lrv-ready) { z-index: 3; }

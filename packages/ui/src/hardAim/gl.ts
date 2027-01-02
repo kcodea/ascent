@@ -1,4 +1,5 @@
 import { FRAMES, MAX_ROWS, TILT, clamp, project, type Path, type Pt, type Row } from './shape';
+import { loseContextSoon } from '../locationReveal/glRelease';
 import type { LookSpec } from './looks';
 import { BLUR_F, OUT_F, QUAD_V, SHEET_F, SHEET_V, SOFT_F, SOFT_V } from './shaders';
 
@@ -215,5 +216,5 @@ export class AimGL {
     gl.uniform1i(this.pO.u('t'), 0); gl.uniform1i(this.pO.u('b1'), 1); gl.uniform1i(this.pO.u('b2'), 2); gl.uniform1f(this.pO.u('uGlow'), glow); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.activeTexture(gl.TEXTURE0); gl.disable(gl.SCISSOR_TEST); gl.bindVertexArray(null);
   }
-  destroy(): void { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+  destroy(): void { loseContextSoon(this.gl); } // a moment later: lost at once, the browser can show a white frame (R-START-FLASH-01)
 }

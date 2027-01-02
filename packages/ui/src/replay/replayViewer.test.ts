@@ -291,9 +291,11 @@ describe('R-SPECTATE-COMBATCURSOR-01: the replay clock runs through a fight', ()
     expect(f.kind).toBe('combat');
     resumeReplay();
     const c0 = replayClockMs();
-    expect(c0).toBe(f.tMs);
+    // A jump opens the fight just before its first hit, so a little of its recorded time has passed.
+    expect(c0).toBeGreaterThanOrEqual(f.tMs);
+    expect(c0).toBeLessThan(f.tMs + 60);
     vi.advanceTimersByTime(30);
-    expect(replayClockMs(), 'the fight clock moves (the recorded hand plays along it)').toBeCloseTo(f.tMs + 30, 0);
+    expect(replayClockMs(), 'the fight clock moves (the recorded hand plays along it)').toBeCloseTo(c0 + 30, 0);
     pauseReplay();
     const held = replayClockMs();
     vi.advanceTimersByTime(40);

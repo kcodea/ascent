@@ -4,6 +4,7 @@
  * none, and their initial when they have no art. Used by the stands' bench and the spectator bar, so a member's face
  * reads the same as everywhere else.
  */
+import { FadeImg } from '../FadeImg';
 import type { RunCosmeticSnapshot } from '@game/progression';
 import { parseCosmeticSnapshot } from '@game/progression';
 import { avatarSrc } from '../art';
@@ -31,7 +32,7 @@ export function MemberRing({ name, profile, heroId, className = '', self = false
       <span className="hero">
         <span className="f">
           {art
-            ? <img decoding="sync" className="heroimg" src={art} alt="" draggable={false} />
+            ? <FadeImg decoding="sync" className="heroimg" src={art} alt="" draggable={false} />
             : <span className="vsring-initial">{(name.trim()[0] ?? '?').toUpperCase()}</span>}
         </span>
         <PortraitFrame frame={frame} />

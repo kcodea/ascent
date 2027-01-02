@@ -120,7 +120,6 @@ import { ShopDealTuner } from './ShopDealTuner';
 import { FreezeTuner } from './FreezeTuner';
 import { HeroFxTuner } from './HeroFxTuner';
 import { BuffDrawerTuner } from './BuffDrawerTuner';
-import { ReplayRailTuner } from './ReplayRailTuner';
 import { HeroCeremonyTuner } from './HeroCeremonyTuner';
 import { GoodLuckIntroTuner } from './GoodLuckIntroTuner';
 import { LobbyRevealTuner } from './LobbyRevealTuner';
@@ -238,7 +237,6 @@ const GROUPS: Group[] = [
       { key: 'chatbubbles', icon: '💭', label: 'Chat Bubbles', C: ChatBubbleTuner, hint: 'The springs on the chat bubbles beside faces: the pop in, the words landing, being pushed down, leaving, and the hopping typing dots. Turn on Chat sandbox + fake chatter to watch them', alt: 'chat bubble speech spring bounce pop typing dots hop squash stretch wobble' },
       { key: 'boardedge', icon: '🌫️', label: 'Board Edge', C: BoardEdgeTuner, hint: 'The colour the board fades into on an ultrawide (wider than 16:9) window', alt: 'ultrawide margin side blend' },
       { key: 'buffdrawer', icon: '🧪', label: 'Buffs Panel', C: BuffDrawerTuner, hint: 'The run-buffs pop-out' },
-      { key: 'replayrail', icon: '🎞️', label: 'Replay Rail', C: ReplayRailTuner, hint: 'The replay round rail + metrics dock' },
       { key: 'heroceremony', icon: '🎭', label: 'Hero Ceremony', C: HeroCeremonyTuner, hint: 'The hero-select ceremony timeline — every delay and duration from click to Start Game', alt: 'hero select ceremony timing' },
       { key: 'goodluckintro', icon: '🍀', label: 'Good Luck intro', C: GoodLuckIntroTuner, hint: 'The game-start intro after Start Game: the dim, the Good Luck words, the sparks and the shine, and how long each lasts. Has a ▶ replay button', alt: 'good luck intro game start dim text sparks shine clock' },
       { key: 'lobbyreveal', icon: '🎬', label: 'Lobby reveal', C: LobbyRevealTuner, hint: 'The game-start line-up after Start Game: every hero of the game shown, then flown to its rail slot. Reveal stagger, hold, fly duration, arc height and stagger, the landing, sounds. Has a ▶ Replay reveal button', alt: 'lobby reveal heroes line up fly rail build game start portraits arc stagger versus' },

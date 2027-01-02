@@ -40,7 +40,7 @@ import { draftToEngine } from './beatLab/labSchedule';
 import type { BeatPolicyOverrides, BeatTimingOverrides } from './beatLab/beatTiming';
 import type { CompiledBeat } from './choreographer/timelineTypes';
 import type { ConsequenceEvent, Keyword, MinionQuestDef, PresentationBatch, Tribe } from '@game/core';
-import { ALE_IDS, enchantMul, gildEnchantGain, minionQuestDefOf, spellRefusesTarget } from '@game/core';
+import { ALE_IDS, canCopy, enchantMul, gildEnchantGain, minionQuestDefOf, spellRefusesTarget } from '@game/core';
 import { DRAKKO_ID, isEchoEffect, SYLUS_ID } from '@game/core'; // R-ECHO-WATCHER-01
 import { ALE_WATCHER_ID, aleWatcherUids } from './choreo/aleWatcher';
 
@@ -81,7 +81,7 @@ if (import.meta.env.DEV) {
 import { relatedCardIds, relatedPickOneIds } from './cardRefs';
 import { nextSpellIdsForCard } from './nextSpell';
 import { countedGoldSpent, countedGoldSpentThisTurn, runeFxAnchor } from '@game/sim'; // Big Spender: the counted Gold every spend mechanic reads
-import { offerBuyStats, openGravePending, UNDEAD_AURA_ROW } from '@game/sim';
+import { offerBuyStats, openGravePending, ownLedger, UNDEAD_AURA_ROW } from '@game/sim';
 import { isRiseHeld } from './fx/riseHold';
 import { RISE_GIVEN } from './riseReturn/riseGiven';
 import { INDY_MINION_ID, ancientIndyEvery } from '@game/sim'; // Pete × Genesis
@@ -365,6 +365,8 @@ import { clearSummons, isSummonDrawn, playSummons } from './drawnSummon/summonFx
 import { pairShopRises, shopRisesAhead } from './riseReturn/shopRises';
 import { askSkull, echoSkull, echoSkullAgain, noteEchoBurst, noteEchoSkull } from './grimSkull/skullFx';
 import { isGrim, SKULL, SKULL_AGAIN_MS } from './grimSkull/skullTiming';
+import { shopForge } from './tankerForge/forgeFx';
+import { isTankerchief } from './tankerForge/forgeTiming';
 import { ECHO_AGAIN } from './sylusEcho/echoTiming';
 import { askHorn, hornAlone } from './captainHorn/hornFx';
 import { bringToHorn, expectHorns, expectingHorns, holdForHorn, hornNumber } from './captainHorn/hornNumber';
@@ -494,6 +496,7 @@ import { useDuosViewingClass } from './duosViewing';
 import { finishVersusMatch, useVersusPaused, versusEndCombatPressed, versusMatchEndsAtPress } from './versus/versusStore';
 import { noteSpectatorBeat, overlayMinOf, spectatorFightCovered, spectatorResumePending, spectatorStrikeLanded, spectatorStrikeStarted, takeSpectatorResume, useSpectate } from './versus/spectate';
 import { useReplayStream } from './replay/replayStreamPlayer';
+import { attachFightArena, noteFightBeat } from './replay/fightSeek';
 import { replayFightSpeed } from './replay/replayRate';
 import { notePlayerBeat, tapOdds, tapOverlay, tapSkipCombat } from './versus/spectateTap';
 import { WatchersBadge } from './versus/WatchersBadge';
@@ -1896,7 +1899,9 @@ export function Recruit() {
   // Darah's Swap CAN take a Gilded minion (owner 2026-12-18, R-SWAP-GILDED-01); no hero power refuses one today.
   const heroTargetsNoGolden = false;
   // Priestess's Passaria (R-DUOS-PRIESTESS-01): the engine's own answer, so a Gilded minion or a spell offer never lights.
-  const heroAimLegal = useCallback((uid: string): boolean => heroPowerKind !== 'passaria' || !!passariaTarget(useGame.getState().run, uid), [heroPowerKind]);
+  // Copy Machine never takes the Shard Weaver's Core (R-CORE-NOCOPY-01).
+  const heroAimLegal = useCallback((uid: string): boolean => heroPowerKind === 'copyMachine' ? canCopy(useGame.getState().run.board.find((c) => c.uid === uid)?.cardId ?? '')
+    : heroPowerKind !== 'passaria' || !!passariaTarget(useGame.getState().run, uid), [heroPowerKind]);
   // The active +X/+X bonus to stat-granting spells (Spellbinder, etc.) — so spell cards show their
   // real value. One source of truth shared with the reducer's cast math.
   // …Live: the combat replay's display-only spell-power preview folds in, so every spell surface prints the
@@ -3811,7 +3816,18 @@ export function Recruit() {
   // (perf 2026-09-17) — same order, same bodies — so they land in the commit where the row moves even when
   // that commit was a drag decision that never re-rendered `Recruit`. The refs above are theirs to write.
 
-  const replay = useCombatReplay(run.lastCombat, { active: fighting, findEl, combatSpeed, paused: overlayOpen || versusPaused || combatHalted, rampEnabled });
+  /** A paused replay holds its fight too, not only the Shop. */
+  const replayHeld = useGame((s) => !!s.replaySession && !s.replaySession.playing);
+  const replayRunning = useGame((s) => s.replaySession !== null);
+  const replay = useCombatReplay(run.lastCombat, { active: fighting, findEl, combatSpeed, paused: overlayOpen || versusPaused || combatHalted || replayHeld, rampEnabled });
+  // THE REPLAY'S HAND ON THE FIGHT (R-REPLAY-SCRUB-01): its bar reads the beat on screen here and can put any beat there.
+  const replayArena = useRef({ seek: replay.seekTo, end: replay.skip });
+  replayArena.current = { seek: replay.seekTo, end: replay.skip };
+  useEffect(() => {
+    if (!replayRunning || !fighting || !replay.beatCount) return undefined;
+    return attachFightArena({ seek: (k) => replayArena.current.seek(k), end: () => replayArena.current.end() }, replay.beatCount);
+  }, [replayRunning, fighting, run.lastCombat, replay.beatCount]);
+  useEffect(() => { if (replayRunning && fighting) noteFightBeat(replay.beatIdx, combatSpeed); }, [replayRunning, fighting, replay.beatIdx, combatSpeed]);
   /** The screen's root: the board shake is an attribute on it (`CombatShake`). */
   const appRef = useRef<HTMLDivElement>(null);
   // (PHONES. Desktop skips the play, see below: its layers are held canvases.)
@@ -6539,7 +6555,7 @@ export function Recruit() {
     // A Shard's crystal is the whole cue for what it gives the Core (R-FX-CORE-SHARD-01): no burst at the purchase.
     const inCore = shardsInCore(run.board), fedCore = inCore > coreBurstRef.current ? run.board.find((c) => c.core)?.uid : undefined;
     coreBurstRef.current = inCore;
-    const burstable = newly.filter((u) => !rubied(u) && !fxTargets.has(u) && !weldedNow.has(u) && !beamedNow.has(u) && u !== fedCore);
+    const burstable = newly.filter((u) => !rubied(u) && !fxTargets.has(u) && !weldedNow.has(u) && !beamedNow.has(u) && u !== fedCore && !forgedRef.current.has(u));
     // The pulse channel = shop SELF-buffs (a minion buffing itself — Ashscribe): `captureBuffFx` skips them (no
     // source→target pair for a tendril) so they land here rather than in `recruitBuffFx`. Played through the
     // bound self-buff def for the minion's card, via the SAME recruit cue runner rubyLanded/minionBuffed use.
@@ -7219,6 +7235,23 @@ export function Recruit() {
       return { attack: b.attack - a.attack - theirs.attack, health: b.health - a.health - theirs.health };
     }, later);
   }, [run.recruitFxSeq, run.shopFxSeq, run.board]);
+
+  // TANKERCHIEF RAISED HIMSELF IN A SHOP ACTION (R-TANKERCHIEF-FORGE-01): his own row of his buff list grew. After every hold above is
+  // placed (he bursts as the gains that set it off land) and before the first paint. The stock self-buff rings below stay away.
+  const ownCountRef = useSwapRef<Map<string, number> | null>(null, swapped);
+  const forgedRef = useRef<ReadonlySet<string>>(new Set());
+  useLayoutEffect(() => {
+    const was = ownCountRef.current, his = run.board.filter((c) => isTankerchief(c.cardId)), rushed = new Set<string>();
+    ownCountRef.current = new Map(his.map((c) => [c.uid, ownLedger(c).count]));
+    forgedRef.current = rushed;
+    if (!was || inCombat || wipe !== 'idle' || run.phase !== 'recruit') return;
+    for (const c of his) {
+      const p = prevStatsRef.current.get(c.uid), had = was.get(c.uid), o = holdOrigin(c.uid);
+      if (!p || had === undefined || ownLedger(c).count <= had) continue;
+      const gain = o === null || o === 'intrinsic' ? { attack: Math.max(0, c.attack - p.a), health: Math.max(0, c.health - p.h) } : null;
+      if (shopForge(c.uid, gain, run.board.flatMap((x) => (x.uid === c.uid ? [] : [x.uid])), fallLeadMs())) rushed.add(c.uid);
+    }
+  }, [run.board]);
 
   // Shop-phase buff FX: when the sim captured buff-others this action (recruitFxSeq bumped), replay them.
   useEffect(() => {
@@ -9255,6 +9288,12 @@ export function Recruit() {
         fireBuffFx({ source, target, cardId: '', tribe: 'neutral', sourceless: !source, uids: { source: null, target: uid }, ancient: ancientOfLabel(label, pickedAncientOf(runRef.current)) });
         if (source) sfx.heroPower(heroId);
       },
+      // TANKERCHIEF, FRESH FROM THE FORGE (R-TANKERCHIEF-FORGE-01): he bursts as the gain that set it off lands, and his number with it.
+      ownGain: (uid, cardId, gain, rest) => {
+        if (!isTankerchief(cardId) || !shopForge(uid, rest ? null : { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) }, runRef.current.board.flatMap((c) => (c.uid === uid ? [] : [c.uid])))) return false;
+        if (!rest) clangHeld = true;
+        return true;
+      },
       selfGain: (uid, cardId, attack, health) => isGrim(cardId) && grimGain(uid, restingOf(uid), uid, attack, health),
       selfBuff: (uid, beatId, gain) => {
         if (giftBeats.has(beatId)) { // its own gain is in the tribe effect it plays (R-FX-SALE-GIVER-01)
@@ -11034,7 +11073,7 @@ export function Recruit() {
       <WarbandRow
         replay={combatUnitsShown ? replay : null}
         displayBoard={displayBoard} boardOrder={boardOrder} boardAligns={boardAligns} boardViews={boardViews} refViewsByUid={refViewsByUid}
-        heroArmed={heroArmed} isPendingTarget={isPendingTarget}
+        heroArmed={heroArmed} heroAimLegal={heroAimLegal} isPendingTarget={isPendingTarget}
         soulboundUids={soulboundUids} battlecryUids={battlecryUids} eotProcUids={eotProcUids} eotPulseUids={eotPulseUids}
         summonDelayUids={boardPopDelayUids} electrifyUids={electrifyUids} karwindFlameUids={karwindFlameUids}
         returningFromCombat={returningFromCombat} hasPendingTarget={!!pendingTarget} onCardPointerDown={onCardPointerDown}
@@ -11679,7 +11718,7 @@ const TavernRow = memo(function TavernRow({
 
 /** The warband zone: your board (or, in combat, your units). Memoized the same way as `TavernRow`. */
 const WarbandRow = memo(function WarbandRow({
-  replay, displayBoard, boardOrder, boardAligns, boardViews, refViewsByUid, heroArmed,
+  replay, displayBoard, boardOrder, boardAligns, boardViews, refViewsByUid, heroArmed, heroAimLegal,
   isPendingTarget, soulboundUids, battlecryUids, eotProcUids,
   summonDelayUids, electrifyUids, karwindFlameUids,
   returningFromCombat, hasPendingTarget, onCardPointerDown, destroyPopMs,
@@ -11691,7 +11730,7 @@ const WarbandRow = memo(function WarbandRow({
   boardOrder: readonly string[];
   boardAligns: ReturnType<typeof alignmentsOf> | undefined;
   boardViews: ReadonlyMap<string, CardView>; refViewsByUid: ReadonlyMap<string, CardView[]>;
-  heroArmed: boolean; isPendingTarget: (uid: string) => boolean;
+  heroArmed: boolean; heroAimLegal: (uid: string) => boolean; isPendingTarget: (uid: string) => boolean;
   soulboundUids: ReadonlySet<string>; battlecryUids: ReadonlySet<string>;
   eotProcUids: ReadonlySet<string>; eotPulseUids: ReadonlySet<string>; summonDelayUids: ReadonlySet<string>;
   electrifyUids: ReadonlySet<string>; karwindFlameUids: ReadonlySet<string>;
@@ -11745,7 +11784,7 @@ const WarbandRow = memo(function WarbandRow({
                     card={boardViews.get(m.uid)!}
                     refCards={refViewsByUid.get(m.uid)}
                     dragging={viewerDrag}
-                    highlight={heroArmed || (castingSpell && !castRefused(m)) || isPendingTarget(m.uid)}
+                    highlight={(heroArmed && heroAimLegal(m.uid)) || (castingSpell && !castRefused(m)) || isPendingTarget(m.uid)}
                     targeted={((heroArmed || isPendingTarget(m.uid)) && aimTargetUid === m.uid) || castTargetUid === m.uid || aimHeldUid === m.uid}
                     soulbound={soulboundUids.has(m.uid)}
                     battlecry={battlecryUids.has(m.uid) || eotProcUids.has(m.uid)}

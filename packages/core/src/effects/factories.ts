@@ -1,6 +1,6 @@
 import type { BounceProvenance, CardDef, CombatContext, EffectDef, EffectFactoryId, Keyword, Minion, Side, Tribe } from '../types';
 import { bodyIsTribe, defIsTribe } from '../combat/tribe';
-import { ARENA_EFFECTS, improvingGrant, rubyCastGainOf, pickAutoTarget, spellRefusesTarget, runVaultPulse, withWound, woundActive, type ArenaBody, type EffectArena } from './arena';
+import { ARENA_EFFECTS, canCopy, improvingGrant, rubyCastGainOf, pickAutoTarget, spellRefusesTarget, runVaultPulse, withWound, woundActive, type ArenaBody, type EffectArena } from './arena';
 import { ALE_IDS, rubyOnSelfExtraCasts, alignAllows, aleGrantCount, boardShoutContributors, chronosOfFire, drakkoOfFire, extraTriggerContributors, extraTriggerFires } from '../types';
 import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
@@ -1002,7 +1002,7 @@ const COMBAT_END_OF_TURN: Readonly<Record<string, (ctx: CombatContext, self: Min
     if (i < 0) return;
     for (const n of [board[i - 1], ...(self.golden ? [board[i + 1]] : [])]) {
       const d = n ? ctx.getCard(n.cardId) : undefined;
-      if (d && !d.spell && !d.ruby) ctx.grantToHand(d.id, self.side, self.uid);
+      if (d && !d.spell && !d.ruby && canCopy(d.id)) ctx.grantToHand(d.id, self.side, self.uid);
     }
   },
   endOfTurnBonusGold: (ctx, self, params) => { ctx.grantBonusGold(num(params.amount, 1) * mul(self), self.side, self.uid); },
@@ -2287,7 +2287,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   deathrattleSummonHighestHealthFromHand: (ctx, self, params, payload) => {
     if ((payload as MinionPayload).minion !== self) return;
     for (let i = 0; i < mul(self); i++) {
-      const pool = ctx.handMinionsFor(self.side).filter((h) => !h.locked && !ctx.getCard(h.cardId)?.spell);
+      const pool = ctx.handMinionsFor(self.side).filter((h) => !h.locked && canCopy(h.cardId) && !ctx.getCard(h.cardId)?.spell);
       if (pool.length === 0) return;
       const top = pool.reduce((a, b) => (b.health > a.health ? b : a));
       ctx.summonCopyFromHand(self.side, top.uid, self.uid, params.ward === true);
@@ -2302,7 +2302,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     for (let i = 0; i < mul(self); i++) {
       const pool = ctx.handMinionsFor(self.side).filter((h) => {
         const d = ctx.getCard(h.cardId);
-        return !h.locked && !!d && !d.spell && defIsTribe(d, tribe);
+        return !h.locked && !!d && !d.spell && canCopy(d.id) && defIsTribe(d, tribe);
       });
       if (pool.length === 0) return;
       ctx.summonCopyFromHand(self.side, ctx.rng.pick(pool).uid, self.uid, false);

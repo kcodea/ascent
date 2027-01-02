@@ -106,7 +106,7 @@ describe('the Core can be sold and destroyed (owner 2026-12-28)', () => {
 });
 
 describe('one Core, always', () => {
-  it('a spell that copies a minion in the Shop never leaves a second one', () => {
+  it('a spell that copies a minion in the Shop never leaves a second one (every copy: coreNoCopy.test.ts)', () => {
     const s = run([], core({ pulse: 4 }), [], { hand: [body('m', 'sp_mirrorimage')] });
     const n = reduce(s, { type: 'play', uid: 'm', targetUid: 'core' });
     expect([...n.board, ...n.hand].filter((c) => c.cardId === 'nexuscore').map((c) => c.core?.pulse)).toEqual([4]);

@@ -16,7 +16,7 @@ import { pixiFx } from '../pixiFx';
 import { stageHost, xToStage, yToStage } from '../stage';
 import { K, Pen } from '../tribeBuff/tribeMesh';
 import { type Faces, facesIn } from './faces';
-import { flatOf, type LightOn, lightCard, lightPicture, lightPictures } from './lights';
+import { emberCard, flatOf, type LightOn, lightCard, lightPicture, lightPictures } from './lights';
 import { type Look, type LookId, LOOKS, type Step } from './looks';
 import { LookStage } from './lookStage';
 import { SPENT } from './spellLooks';
@@ -62,6 +62,8 @@ export interface LookCall {
   front?: boolean;
   /** It starts this many ms later (on the look's own clock). */
   wait?: number;
+  /** It starts this far in (ms, on the look's own clock): asked for late, its hit is still on time. */
+  into?: number;
   /** For a look that lasts: while this is true nothing of it is drawn (a full screen lies over the board). */
   hidden?: () => boolean;
   /** For a look that can stand still (`Look.rest`): it stands there until this says so. */
@@ -163,7 +165,7 @@ function thingOf(look: Look, end: LookEnd, scale: number, colour: Colour, steps:
         thing.spot.k *= scale;
         thing.pose = there ? [el] : [];
         if (there && lit(me)) thing.light = lightPictures(el.querySelectorAll<HTMLImageElement>(P.light), glow);
-      } else if (lit(me)) thing.light = lightCard(f.card, glow, addSprite);
+      } else if (lit(me)) thing.light = (look.ember ? emberCard : lightCard)(f.card, glow, addSprite);
     }
   }
   thing.soft = lit(me) && !thing.light && !thing.faces;
@@ -259,7 +261,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   const strong = steps.map((s) => s.p.al ?? 1);
   const mine = steps.filter((s) => s.on === 'S'), theirs = steps.filter((s) => s.on !== 'S');
   const stage = idle.pop() ?? new LookStage();
-  const front = look.front || look.above === true || c.front, wait = Math.max(0, c.wait ?? 0);
+  const front = look.front || look.above === true || c.front, wait = Math.max(0, c.wait ?? 0), lead = wait > 0 ? -wait : Math.max(0, c.into ?? 0);
   stage.mount(1, !!look.above, drawsBehind(steps, front));
   const addSprite: Parameters<typeof lightCard>[2] = (s) => { stage.overBox.addChildAt(s, stage.overBox.children.length - 1); };
   const T = c.to.map((e) => thingOf(look, e, scale, colour, theirs, addSprite));
@@ -277,7 +279,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
     const keys = poseKeys(el, set, on, end, i, g.spot.k, on === 'top');
     if (!keys) return;
     const a = moveCard(el, keys, end, speed * look.pace, end1?.still ? 'forwards' : 'none');
-    if (a && wait > 0) a.currentTime = -wait / (speed * look.pace);
+    if (a && lead !== 0) a.currentTime = lead / (speed * look.pace);
     if (a) { g.follow?.own(a); moves.push(a); }
   };
   if (!look.lasts) T.forEach((g, i) => { for (const el of g.pose) animate(g, el, mySteps[i]!, 'T', i, c.to[i]); if (g.topEl) animate(g, g.topEl, theirs, 'top', i); });
@@ -309,7 +311,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   pen.set = colourAt(colour);
   const uids = c.to.map((e) => (e.card as HTMLElement | null | undefined)?.dataset?.uid ?? null);
   if (look.lasts) for (const g of T) if (g.follow) g.follow.worn = true;
-  let t = -wait, stood = 0, done = false, lost = false;
+  let t = lead, stood = 0, done = false, lost = false;
   const play: Play = {
     id, key,
     end: () => {

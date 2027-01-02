@@ -14,6 +14,7 @@
  * Every row still opens that player's Career (the whole row is the button). Static paint; one scroll on land, no layout
  * reads per frame; small portraits use the phone thumbnails (`heroThumb`).
  */
+import { FadeImg } from '../../../FadeImg';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { RunCosmeticSnapshot } from '@game/progression';
 import { avatarSrc, heroThumb } from '../../../art';
@@ -116,7 +117,7 @@ function SoloBoard(p: PhLeaderboardProps & { rows: RankedRow[] }) {
             return (
               <div role="listitem" key={r.userId || r.author} className={`phl-pod p${i + 1}${mine ? ' me' : ''}`} ref={mine ? mineRef : undefined}>
                 <button type="button" className="phl-podbtn" onClick={() => p.onOpen(r)} aria-label={`${i + 1}. ${w.handle}. View their career`}>
-                  {art && <img className="phl-podart" src={art} alt="" draggable={false} decoding="sync" />}
+                  {art && <FadeImg className="phl-podart" src={art} alt="" draggable={false} decoding="sync" />}
                   <span className="phl-podplace"><PodTrophy place={i + 1} /></span>
                   <span className="phl-podwho">
                     <span className="phl-podname">{shownName(w.handle)}</span>
@@ -148,7 +149,7 @@ function SoloBoard(p: PhLeaderboardProps & { rows: RankedRow[] }) {
               <div role="row" key={r.userId || r.author} className={`phl-row${mine ? ' me' : ''}`} ref={mine ? mineRef : undefined}>
                 <button type="button" className="phl-rowbtn" onClick={() => p.onOpen(r)} aria-label={`${place}. ${w.handle}. View their career`}>
                   <RowPlace place={place} />
-                  <span className="phl-thumb">{art && <img src={art} alt="" draggable={false} decoding="sync" loading="lazy" />}</span>
+                  <span className="phl-thumb">{art && <FadeImg src={art} alt="" draggable={false} decoding="sync" loading="lazy" />}</span>
                   <span className="phl-who">
                     <span className="phl-name">{shownName(w.handle)}{w.title}</span>
                   </span>
@@ -219,7 +220,7 @@ function DuosBoard(p: Pick<PhLeaderboardProps, 'myId' | 'myAvatar' | 'showOpp'>)
               <div role="listitem" key={r.teamId} className={`phl-pod p${i + 1}${mine ? ' me' : ''}`}>
                 <div className="phl-podbtn static">
                   {arts.length > 0
-                    ? <span className={`phl-podpair n${arts.length}`} aria-hidden="true">{arts.map((a, k) => <img key={k} className="phl-podhalf" src={a} alt="" draggable={false} decoding="sync" />)}</span>
+                    ? <span className={`phl-podpair n${arts.length}`} aria-hidden="true">{arts.map((a, k) => <FadeImg key={k} className="phl-podhalf" src={a} alt="" draggable={false} decoding="sync" />)}</span>
                     : <span className="phl-podcrest" aria-hidden="true"><RankCrest divisionIndex={r.division} size="big" /></span>}
                   <span className="phl-podplace"><PodTrophy place={i + 1} /></span>
                   <span className="phl-podwho">
@@ -248,7 +249,7 @@ function DuosBoard(p: Pick<PhLeaderboardProps, 'myId' | 'myAvatar' | 'showOpp'>)
             const label = teamLabel(r);
             // No portrait and no hero for a player: the team's rank crest stands in, never an empty box.
             const face = (art: string | undefined) => art
-              ? <span className="phl-thumb"><img src={art} alt="" draggable={false} decoding="sync" loading="lazy" /></span>
+              ? <span className="phl-thumb"><FadeImg src={art} alt="" draggable={false} decoding="sync" loading="lazy" /></span>
               : <span className="phl-thumb crest"><RankCrest divisionIndex={r.division} size="row" /></span>;
             return (
               <div role="row" className={`phl-row${mine ? ' me' : ''}`} key={r.teamId}>

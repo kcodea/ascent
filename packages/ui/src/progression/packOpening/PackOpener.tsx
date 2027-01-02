@@ -1,3 +1,4 @@
+import { REWARD_ART_WAIT_MS, whenArtReadyWithin } from '../../artPreload';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { COSMETIC_RARITIES, packDuplicateAether, type PackCard, type PackLook, type PackOpenResult } from '@game/progression';
@@ -315,6 +316,12 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
     go('sealed');
   }, [clearBigHold, clearTurns, go, stopTimer]);
 
+  /** The answer counts as in once its pictures are too: a found skin may be one launch did not wait for. */
+  const withRewardArt = useCallback(async (out: PackOpenOutcome): Promise<PackOpenOutcome> => {
+    if (out.status === 'ok') await whenArtReadyWithin(out.result.cards.flatMap((c) => rewardPreview(c.rewardId).art?.url ?? []), REWARD_ART_WAIT_MS);
+    return out;
+  }, []);
+
   /** The server request: only ever started by a pop. */
   const request = useCallback((packId: string): void => {
     const id = ++reqRef.current;
@@ -332,8 +339,8 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
       if (closeWantedRef.current) { goSummary(); return; }
       if (phaseRef.current === 'waiting' || reduced) go('reveal');
     };
-    open(packId).then(settle, () => settle({ status: 'error', reason: 'rejected' }));
-  }, [fail, go, goSummary, onOpened, open, reduced]);
+    open(packId).then(withRewardArt).then(settle, () => settle({ status: 'error', reason: 'rejected' }));
+  }, [fail, go, goSummary, onOpened, open, reduced, withRewardArt]);
 
   // Read through refs by the scene's handlers, so a parent's new `open` / `onOpened` is honoured.
   const requestRef = useRef(request);

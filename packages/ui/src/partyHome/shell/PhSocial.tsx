@@ -14,6 +14,7 @@
  * Guests, a build without the online service, loading and empty each get one clear line. Rows are memoized; nothing here
  * ticks or reads layout. Motion is CSS only (rail.css), one-shot transform / opacity.
  */
+import { FadeImg } from '../../FadeImg';
 import { memo, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { avatarSrc, heroThumb } from '../../art';
 import { Icon } from '../../Icon';
@@ -204,7 +205,7 @@ function SelfCard({ demo, invite }: { demo: boolean; invite: PhInvite | null }):
   };
   return (
     <div className="phr-me" aria-label={`You, ${name}${tag ?? ''}`}>
-      {art && <img className="phr-meart" src={art} alt="" draggable={false} decoding="sync" />}
+      {art && <FadeImg className="phr-meart" src={art} alt="" draggable={false} decoding="sync" />}
       <div className="phr-mein">
         <span className="phr-mename">{name}</span>
         <span className="phr-meline">
@@ -261,8 +262,8 @@ function PartyStrip({ invite }: { invite: PhInvite }): JSX.Element {
         <span className="phr-partylbl">Your party</span>
         <span className="phr-partymode">{line}</span>
       </span>
-      <span className="phr-slot me">{me && <img src={me} alt="" draggable={false} decoding="sync" />}</span>
-      {party.map((m) => <span key={m.id} className="phr-slot" aria-label={m.name}>{m.art && <img src={m.art} alt="" draggable={false} decoding="sync" />}</span>)}
+      <span className="phr-slot me">{me && <FadeImg src={me} alt="" draggable={false} decoding="sync" />}</span>
+      {party.map((m) => <span key={m.id} className="phr-slot" aria-label={m.name}>{m.art && <FadeImg src={m.art} alt="" draggable={false} decoding="sync" />}</span>)}
       {Array.from({ length: free }, (_, i) => (
         <button key={`free-${i}`} type="button" className="phr-slot empty" disabled={!invite.can || !invite.pick}
           aria-label={invite.can ? 'Invite a friend to this seat' : invite.reason ?? 'Invites are off right now'} onClick={openSeat}>
@@ -360,7 +361,7 @@ const FriendRow = memo(function FriendRow({ f, where, unread, inRoom, invite, in
     <div role="listitem" className={`phr-row s-${f.status}${where === 'party' ? ' s-party' : ''}`}>
       <div role="button" tabIndex={0} className="phr-rowmain" aria-label={unread > 0 ? `Message ${handle}, ${unread} unread` : `Message ${handle}`}
         {...menu} onClick={message} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); message(); } }}>
-        {art && <img className="phr-rowart" src={art} alt="" draggable={false} decoding="sync" />}
+        {art && <FadeImg className="phr-rowart" src={art} alt="" draggable={false} decoding="sync" />}
         <span className="phr-rowwho">
           <span className="phr-rowname">{f.author ?? handle}</span>
           <span className="phr-rowpres">{f.status !== 'in_game' && f.status !== 'offline' && <i className="phr-dot" aria-hidden="true" />}<span className="phr-rowlead">{lead}</span>{rest && <em> · {rest}</em>}</span>
@@ -407,7 +408,7 @@ const RequestRow = memo(function RequestRow({ c, incoming, demo }: { c: FriendCa
   return (
     <div role="listitem" className="phr-row s-request">
       <div className="phr-rowmain">
-        {art && <img className="phr-rowart" src={art} alt="" draggable={false} decoding="sync" />}
+        {art && <FadeImg className="phr-rowart" src={art} alt="" draggable={false} decoding="sync" />}
         <span className="phr-rowwho">
           <span className="phr-rowname">{handleOf(c)}</span>
           <span className="phr-rowpres"><span className="phr-rowlead">{incoming ? 'Wants to be friends' : 'Request sent'}</span></span>
@@ -486,7 +487,7 @@ const ChatRow = memo(function ChatRow({ item, friend, demo }: { item: ChatItem; 
   return (
     <div role="listitem" className={`phr-row s-${friend?.status ?? 'offline'}${item.unread > 0 ? ' s-unread' : ''}`}>
       <button type="button" className="phr-rowmain" onClick={open} aria-label={item.unread > 0 ? `Open your chat with ${name}, ${item.unread} unread` : `Open your chat with ${name}`}>
-        {art && <img className="phr-rowart" src={art} alt="" draggable={false} decoding="sync" />}
+        {art && <FadeImg className="phr-rowart" src={art} alt="" draggable={false} decoding="sync" />}
         <span className="phr-rowwho">
           <span className="phr-rowname">{name}</span>
           <span className="phr-rowpres"><span className="phr-rowlast">{item.last ?? 'Open the chat'}</span></span>
@@ -546,7 +547,7 @@ const InviteRow = memo(function InviteRow({ invite }: { invite: FriendInvite }) 
   return (
     <div role="listitem" className="phr-row s-online s-invite">
       <div className="phr-rowmain">
-        {art && <img className="phr-rowart" src={art} alt="" draggable={false} decoding="sync" />}
+        {art && <FadeImg className="phr-rowart" src={art} alt="" draggable={false} decoding="sync" />}
         <span className="phr-rowwho">
           <span className="phr-rowname">{handleOf(invite.from)}</span>
           <span className="phr-rowpres"><span className="phr-rowlast">{blocked ? 'Leave your Versus room first.' : inviteText(invite)}</span></span>

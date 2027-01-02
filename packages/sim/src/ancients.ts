@@ -1,4 +1,4 @@
-import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
+import { canCopy, isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 /**
  * ANCIENTS (proof of concept, owner rulings 2026-09-25) — a run-defining transformation of the HERO POWER.
  *
@@ -4392,7 +4392,7 @@ function payHeroQuest(state: RunState, r: HeroQuestReward): void {
     const tribe = dominantBoardTribe(state);
     queueDiscover(state, { kind: 'minion', tier: state.tier, golden: true, ...(tribe ? { tribe } : {}) });
   } else if (r.kind === 'discoverExactBoardCopy') {
-    const ids = [...new Set(state.board.map((c) => c.cardId))];
+    const ids = [...new Set(state.board.map((c) => c.cardId))].filter(canCopy);
     if (ids.length > 0) queueDiscover(state, { kind: 'pool', ids, ancientTag: 'boardCopy' });
   } else if (r.kind === 'allTypes') markHeroQuestAllTypes(state);
 }
@@ -5602,7 +5602,7 @@ function ancientClearanceSale(state: RunState, sold: BoardCard): void {
 /** The friendly minion a Xerox copy is made of: the highest `stat` among `board` (ties: the left-most). */
 function topBy(board: readonly BoardCard[], stat: 'attack' | 'health'): BoardCard | undefined {
   let best: BoardCard | undefined;
-  for (const c of board) if (!best || c[stat] > best[stat]) best = c;
+  for (const c of board) if (canCopy(c.cardId) && (!best || c[stat] > best[stat])) best = c;
   return best;
 }
 
@@ -5672,10 +5672,11 @@ export function ancientXeroxShopDeath(state: RunState, dead: BoardCard): void {
  *  Gilded: owner 2026-12-11, R-ANCXEROX-07), as its own beat (R-SOT-BEAT-01). */
 function xeroxStartOfTurn(state: RunState): void {
   if (!live(state) || !effectOf(state, 'sotCopyToHand')) return;
-  if (state.board.length === 0 || state.hand.length >= handCap(state)) return;
+  if (!state.board.some((c) => canCopy(c.cardId)) || state.hand.length >= handCap(state)) return;
   recordSotBeat(state, { kind: 'hero', id: state.heroId, label: ANCIENTS.time.name }, () => {
     const rng = makeRng(state.rngCursor);
-    const src = state.board[rng.int(state.board.length)]!;
+    const pool = state.board.filter((c) => canCopy(c.cardId));
+    const src = pool[rng.int(pool.length)]!;
     state.rngCursor = rng.state();
     const def = CARD_INDEX[src.cardId];
     if (def && !def.spell) grantMinionToHandOrBoard(state, def, false);
@@ -5970,7 +5971,7 @@ export function ancientAfterReclaimMark(state: RunState, card: BoardCard): void 
   const e = effectOf(state, 'reclaimCopyLocked');
   if (!e) return;
   const def = CARD_INDEX[card.cardId];
-  if (!def || def.spell || state.hand.length >= handCap(state)) return;
+  if (!def || def.spell || !canCopy(def.id) || state.hand.length >= handCap(state)) return;
   const copy = grantMinionToHandOrBoard(state, def, false);
   if (state.hand.includes(copy)) copy.lockedUntilWave = state.wave + e.turns;
 }
@@ -6013,9 +6014,10 @@ export function ancientOnRobinSale(state: RunState, sold: BoardCard, spoils: boo
   const gc = effectOf(state, 'sellsGetCopy');
   if (gc) {
     const win = [...(a.robinWindow ?? []), sold.cardId];
+    const copyable = win.filter(canCopy);
     if (win.length >= Math.max(1, gc.every)) {
       const rng = makeRng(state.rngCursor);
-      const pick = win[rng.int(win.length)]!;
+      const pick = copyable[rng.int(Math.max(1, copyable.length))] ?? '';
       state.rngCursor = rng.state();
       a.robinWindow = [];
       const def = CARD_INDEX[pick];
@@ -6132,7 +6134,7 @@ export function ancientSecondHandIsExact(state: RunState): boolean {
 
 /** RE-PETE × GENESIS: an EXACT copy (current stats, buffs, keywords, gilding) of `src` to hand. Hand full: none. */
 export function ancientSecondHandExactCopy(state: RunState, src: BoardCard): BoardCard | undefined {
-  if (state.hand.length >= handCap(state)) return undefined;
+  if (!canCopy(src.cardId) || state.hand.length >= handCap(state)) return undefined;
   const copy = exactBoardCopy(state, src);
   state.hand.push(copy);
   return copy;
@@ -6216,7 +6218,7 @@ function gorrFirstOpen(state: RunState): boolean {
 /** GORR: a plain copy of `cardId` to hand (the pool body with run-wide card buffs). Hand full, or not a minion: none. */
 function gorrCopyToHand(state: RunState, cardId: string): BoardCard | undefined {
   const def = CARD_INDEX[cardId];
-  if (!def || def.spell || state.hand.length >= handCap(state)) return undefined;
+  if (!def || def.spell || !canCopy(cardId) || state.hand.length >= handCap(state)) return undefined;
   return grantMinionToHandOrBoard(state, def, false);
 }
 
@@ -9220,7 +9222,7 @@ function memoryBuysThisTurn(state: RunState): number {
  */
 export function ancientOnMemoryOffers(state: RunState, offers: ShopCard[], foe: readonly { cardId: string; attack: number; health: number; keywords: readonly Keyword[]; golden?: boolean }[]): void {
   if (!live(state)) return;
-  const src = foe.filter((m) => isMinionId(m.cardId));
+  const src = foe.filter((m) => isMinionId(m.cardId) && canCopy(m.cardId));
   const rise = effectOf(state, 'memoryEchoGainsRise');
   const price = effectOf(state, 'memoryPrice');
   const exact = effectOf(state, 'memoryExact');
@@ -9318,11 +9320,11 @@ function batchCStartOfTurn(state: RunState): void {
   if (!live(state) || state.hand.length >= handCap(state)) return;
   const src = { kind: 'hero' as const, id: state.heroId, label: ANCIENTS.time.name };
   if (effectOf(state, 'sotCopyLastFoe')) {
-    const id = pickId(state, (state.lastCombat?.initial.enemy ?? []).map((m) => m.cardId).filter(isMinionId));
+    const id = pickId(state, (state.lastCombat?.initial.enemy ?? []).map((m) => m.cardId).filter((c) => isMinionId(c) && canCopy(c)));
     if (id) recordSotBeat(state, src, () => { gorrCopyToHand(state, id); });
   }
   if (effectOf(state, 'sotCopyLastCombatDeath')) {
-    const id = pickId(state, [...new Set(lastCombatDeaths(state).map((d) => d.cardId))].filter(isMinionId));
+    const id = pickId(state, [...new Set(lastCombatDeaths(state).map((d) => d.cardId))].filter((c) => isMinionId(c) && canCopy(c)));
     if (id) recordSotBeat(state, src, () => { gorrCopyToHand(state, id); });
   }
 }
@@ -9605,7 +9607,7 @@ export function ancientOnPassMade(state: RunState): void {
     procAncient(state); // PRIESTESS × DEATH fires (R-FX-ANCIENT-PROC-01)
   }
   // GENESIS: a Passaria pass also gets you a plain copy (the printed card). Hand full: none.
-  if (minion && def && e.power != null && effectOf(state, 'passariaCopyToHand') && state.hand.length < handCap(state)) {
+  if (minion && def && canCopy(def.id) && e.power != null && effectOf(state, 'passariaCopyToHand') && state.hand.length < handCap(state)) {
     e.copyUid = grantMinionToHandOrBoard(state, def, false).uid;
   }
   // TIME: a Shop spell passed (never a reward token or a Ruby) resets a spent Passaria. Marked on the entry, so a refund
@@ -9690,7 +9692,7 @@ export function ancientOnHatTrigger(state: RunState): void {
 
 /** The card ids this run has passed this game (Magic Hat copies and its own passes; a refunded pass never left). */
 function passedCardIds(state: RunState): string[] {
-  return (state.duos?.outbox ?? []).filter((e) => !e.team && !e.refunded && !!CARD_INDEX[e.card.cardId]).map((e) => e.card.cardId);
+  return (state.duos?.outbox ?? []).filter((e) => !e.team && !e.refunded && !!CARD_INDEX[e.card.cardId] && canCopy(e.card.cardId)).map((e) => e.card.cardId);
 }
 
 /** MAGICIAN × TIME: Start of Turn, a plain copy of a random card passed this game, its own beat (R-SOT-BEAT-01). */

@@ -5,10 +5,10 @@
  */
 import { Sprite, Texture } from 'pixi.js';
 import { pixiFx } from '../pixiFx';
-import { cardCentre, frameBox, paintCard } from '../shardStream/cardCut';
+import { cardCentre, cardReady, frameBox, paintCard } from '../shardStream/cardCut';
 import { CARD_W, PIC_H, PIC_W, PIC_X, PIC_Y } from '../shardStream/shardDraw';
 import { frameShape } from '../shopStir/frameShape';
-import { frameSrc } from '../tribeBuff/frameShape';
+import { artPicture, frameShape as frameBitmap, frameSrc } from '../tribeBuff/frameShape';
 import type { Light } from './moves';
 import { type Colour, cssAt, cssNumber } from './moveMesh';
 
@@ -103,6 +103,62 @@ export function lightCard(card: Element, colour: Colour, add: (s: Sprite) => voi
       s.alpha = l.a * a; s.tint = cssNumber(colour, l.heat);
     },
     end() { s.destroy(); },
+  };
+}
+
+/** How white a card's own picture gets when it glows from within. */
+const EMBER = 0.8;
+const embers = new Map<string, Texture>();
+/** The card's own picture glowing at full strength: half way to the light's colour, its bright parts brighter still, its numbers cut out.
+ *  Painted once per card and frame, kept for the last few. */
+function emberOf(card: Element, colour: Colour): Texture | 'loading' | null {
+  const key = `${card.querySelector<HTMLImageElement>('.artimg')?.currentSrc ?? ''}|${frameSrc(card)}|${colour}`, had = embers.get(key);
+  if (had) return had;
+  const frame = frameBitmap(card), art = artPicture(card);
+  if (frame === 'loading' || art === 'loading' || !cardReady(card)) return 'loading';
+  const pic = paintCard(card, false, undefined, frame, art), shape = paintCard(card, true, undefined, frame), c = pic && document.createElement('canvas');
+  if (!pic || !shape || !c) return null;
+  c.width = pic.width; c.height = pic.height;
+  const g = c.getContext('2d'), p = pic.getContext('2d');
+  if (!g || !p) return null;
+  const tint = cssAt(colour, EMBER), lay = (on: CanvasRenderingContext2D, op: GlobalCompositeOperation, a: number): void => { on.globalCompositeOperation = op; on.globalAlpha = a; on.fillStyle = tint; on.fillRect(0, 0, c.width, c.height); };
+  g.drawImage(pic, 0, 0);
+  lay(g, 'source-atop', 0.5);
+  lay(p, 'multiply', 1); // the picture's light, in the light's colour
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.75;
+  g.drawImage(pic, 0, 0);
+  g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1;
+  g.drawImage(shape, 0, 0);
+  const t = Texture.from(c, true);
+  if (embers.size >= 4) { const [k, old] = embers.entries().next().value!; embers.delete(k); setTimeout(() => old.destroy(true), 5000); }
+  embers.set(key, t);
+  return t;
+}
+/** A card that glows from within (`Look.ember`): its own picture, with its light and dark still showing. The first glow on a card waits a
+ *  few frames for the picture to decode, while it is still faint. Plain light where it cannot be painted. */
+export function emberCard(card: Element, colour: Colour, add: (s: Sprite) => void): LightOn | null {
+  let s: Sprite | null = null;
+  const ready = (): boolean => {
+    const t = emberOf(card, colour);
+    if (t === 'loading') return true;
+    if (!t) return false;
+    s = new Sprite(t);
+    s.anchor.set(0.5); s.visible = false;
+    add(s);
+    return true;
+  };
+  if (!ready()) return lightCard(card, colour, add);
+  return {
+    set(l, x, y, k, a) {
+      if (!s) ready();
+      if (!s) return;
+      s.visible = l.a * a > 0.004;
+      if (!s.visible) return;
+      s.position.set(x + PIC_X * k, y + PIC_Y * k);
+      s.width = PIC_W * k; s.height = PIC_H * k;
+      s.alpha = l.a * a;
+    },
+    end() { s?.destroy(); },
   };
 }
 

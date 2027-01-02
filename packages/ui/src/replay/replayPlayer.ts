@@ -7,9 +7,10 @@
  * animates verbatim). There is NO `reduce()` and NO `simulate()` anywhere in playback — accuracy is true by
  * construction and old recordings are immune to content drift (§3).
  *
- * The transport chrome (ReplayOverlay) and the round rail import exactly this API surface — the same names
- * the killed v1 driver exported, so the salvaged chrome re-points cleanly.
+ * The replay screen (ReplayTheater) drives it by points on one timeline (replayTimeline.ts): `replayPlayheadMs`
+ * says where the game is, `seekReplayTo` puts it anywhere, inside a fight too (fightSeek.ts).
  */
+import { gameArtReady, whenGameArtReady } from '../gameArt';
 import type { CombatResult } from '@game/core';
 import {
   cursorAt, expandFrames, GAUNTLET_LOSS_CAPS, oddsInputFromCombatFrame, rollupRounds, roundLossCap, roundMarks,
@@ -31,7 +32,9 @@ import { runBackgroundOdds } from '../simWorker/backgroundOdds';
 import { presentHeldDrop } from '../versus/spectate';
 import { noteReplayAuthor } from '../friends/friendsPrefs';
 import { currentUserId } from '../identity';
-import { clampReplaySpeed, setFxSlowRate } from './replayRate';
+import { clampReplaySpeed, setFxSlowRate, setScrubHush } from './replayRate';
+import { beatAtMs, buildReplayTimeline, FIGHT_JUMP_LEAD_MS, FIGHT_LEAD_MS, momentStart, msOfBeat, roundAt, segAt, stepMoment, type ReplayTimeline } from './replayTimeline';
+import { dropFightWish, fightNow, fightWish, wantFightBeat } from './fightSeek';
 import { seekStream, startStreamPlayback, stopStreamPlayback, streamFightShown } from './replayStreamPlayer';
 
 /** Shop-frame pacing bounds (before the speed divisor) — salvaged from the killed v1 driver. A FLOOR so a
@@ -146,6 +149,39 @@ export function setReplayCursor(v: boolean): void {
   patchSession({ cursor: v });
 }
 
+/** What plays: the whole game, only its fights, or only its Shops (R-REPLAY-TOOLS-01). Starts at `all` every time. */
+export type ReplayShow = 'all' | 'fights' | 'shops';
+let show: ReplayShow = 'all';
+const shown = (i: number): boolean => show === 'all' || (frames[i]?.kind === 'combat') === (show === 'fights');
+/** The next frame the filter lets through, from `i` on (`dir` -1: back from `i`); -1 when there is none. */
+function shownFrom(i: number, dir: 1 | -1 = 1): number {
+  for (let k = i; k >= 0 && k < frames.length; k += dir) if (shown(k)) return k;
+  return -1;
+}
+export function setReplayShow(v: ReplayShow): void {
+  if (!snapshot) return;
+  show = v;
+  patchSession({ show });
+  if (shown(idx)) return;
+  const next = shownFrom(idx + 1), to = next >= 0 ? next : shownFrom(idx, -1);
+  if (to >= 0) seekReplayTo(frameStart(to));
+}
+/** SKIP WAITS (R-REPLAY-TOOLS-01): off by default, because the recording plays word for word (owner 2026-08-19: no idle gap
+ *  condensing). On, a long think jumps to just before the next action, and a result stays up for a moment only. */
+const WAITS_KEY = 'ascent.replay.skipwaits';
+let skipWaits = ((): boolean => { try { return localStorage.getItem(WAITS_KEY) === '1'; } catch { return false; } })();
+/** A shop step longer than this is a wait; what is left of it when skipped. */
+const WAIT_OVER_MS = 2400;
+const WAIT_LEFT_MS = 1300;
+/** How long a fight's result stays up when waits are skipped or only fights play. */
+const SHORT_RESULT_MS = 1200;
+export function setReplaySkipWaits(v: boolean): void {
+  skipWaits = v;
+  try { localStorage.setItem(WAITS_KEY, v ? '1' : '0'); } catch { /* ignore */ }
+  patchSession({ skipWaits: v });
+  if (snapshot && playing) { markStepProgress(); scheduleNext(token); }
+}
+
 // ── Per-round info for the rail's Win % column (2026-09-19; the Power column was removed the same day — owner:
 // "this stat is not great right now". `boardPowerOf` stays in the sim for the balance tools.) ─────────────
 export interface RoundInfo {
@@ -248,59 +284,21 @@ export function replayRoundStats(): RoundStat[] {
   return stats;
 }
 
-/** Each frame's `tMs`, cached once per `startReplay` — the transport bar maps frame index ⇄ timeline
- *  position through this without re-walking the frames per render. Empty when idle. */
-let frameTimes: number[] = [];
-export function replayFrameTimes(): readonly number[] {
-  return frameTimes;
+/** The whole game on one line (`replayTimeline.ts`): the bars' geometry and every seek map through it. Built once per
+ *  `startReplay`. Null when idle. */
+let timeline: ReplayTimeline | null = null;
+export function replayTimeline(): ReplayTimeline | null {
+  return timeline;
 }
-
-/** The PACED cumulative timeline — each frame-to-frame delta run through `paceStepMs`, exactly the
- *  pacing the playback clock uses. This is what the transport bar's geometry maps through (position ⇄ frame
- *  index), NOT the raw `tMs`: raw deltas include idle gaps (a player AFK for five minutes mid-run), which
- *  would compress all actual play into a sliver of the bar — found live 2026-08-19, where a capture with a
- *  31 s setup gap put 61 of 62 frames in the bar's last 0.2%. Bar position ≡ actual watch time. */
-let effTimes: number[] = [];
-export function replayEffectiveTimes(): readonly number[] {
-  return effTimes;
-}
-
-/**
- * Each frame's WAVE, cached the same way and for the same reason.
- *
- * The transport is round-scoped (owner ask 2026-08-30: *"have the timer only show that round's time, not the
- * full game. so the player clicks a round and can then easily scrub through that round"*), so every render
- * needs the index range of the round it is sitting in. Walking the frames per render to find it would be an
- * O(n) pass in a component that re-renders on the playback clock.
- */
-let frameWaves: number[] = [];
-
-/**
- * The [first, last] frame index of the round containing `index` — the transport bar's span.
- *
- * Frames are appended in wall-clock order and a run never returns to an earlier wave, so a round's frames are
- * contiguous and a linear walk outward from `index` finds its edges without a search structure. Returns a
- * degenerate span when there is nothing loaded, so the transport can read this every render without the
- * caller special-casing an idle player.
- */
-export function replayRoundSpan(index: number): { from: number; to: number } {
-  const n = frameWaves.length;
-  if (n === 0) return { from: 0, to: 0 };
-  const i = Math.max(0, Math.min(n - 1, index));
-  const wave = frameWaves[i];
-  if (wave === undefined) return { from: 0, to: n - 1 };
-  let from = i; while (from > 0 && frameWaves[from - 1] === wave) from--;
-  let to = i; while (to < n - 1 && frameWaves[to + 1] === wave) to++;
-  return { from, to };
-}
-
-/** Build the paced timeline: frame 0 at 0, each later frame at prev + paceStepMs(raw delta). */
-export function effectiveTimesOf(times: readonly number[]): number[] {
-  const out: number[] = [];
-  for (let i = 0; i < times.length; i++) {
-    out.push(i === 0 ? 0 : out[i - 1]! + paceStepMs(times[i]! - times[i - 1]!));
-  }
-  return out;
+/** How the recorded game ended, for the round list's head. */
+let result: { placement: number | null; heroId: string } = { placement: null, heroId: '' };
+export const replayResult = (): typeof result => result;
+/** A recorded frame, by its place on the timeline (read only: the previews draw from it). */
+export const replayFrame = (i: number): Frame | undefined => frames[i];
+/** Where a jump to frame `i` lands: its start, or for a fight the moment just before its first hit. */
+function frameStart(i: number): number {
+  const s = timeline?.segs[i];
+  return !s ? 0 : s.kind === 'combat' ? s.start + FIGHT_LEAD_MS - FIGHT_JUMP_LEAD_MS : s.start;
 }
 
 function clearPending(): void {
@@ -359,7 +357,7 @@ function sessionBase(i: number, f: Frame): NonNullable<StoreState['replaySession
   return {
     index: i, total: frames.length, playing, speed, round: f.wave, authorName, partial,
     phase: f.kind === 'combat' ? 'combat' : 'shop',
-    sounds, cursor: cursorOn, hasCursorTrail: !streamOn && cursorTrail.length > 0, hasStream: streamOn,
+    show, skipWaits, sounds, cursor: cursorOn, hasCursorTrail: !streamOn && cursorTrail.length > 0, hasStream: streamOn,
     roundInfoTick: prev?.roundInfoTick ?? 0,
   };
 }
@@ -539,6 +537,11 @@ function renderFrame(i: number): void {
   combatFrozenMs = !playing && frames[i]?.kind === 'combat' ? frames[i]!.tMs : null;
   ghostLandPending = false; // any render supersedes an in-flight ghost (frameResets clears the layer too)
   ghostFlightStartedAtReal = null;
+  dropFightWish();
+  lead = { from: 0, at: performance.now(), rate: 1 };
+  tail = null;
+  eotStartedAtReal = null;
+  heldAt = playing ? null : timeline?.segs[i]?.start ?? 0;
   releaseGhostHold(); // …and the held card returns — in its NEW slot, since the landing frame renders now
   const f = frames[i];
   if (!f) return;
@@ -696,8 +699,156 @@ export function replayCursorAt(hint?: number): { x: number; y: number; index: nu
   return cursorAt(cursorTrail, replayClockMs(), hint);
 }
 
+// ── THE PLAYHEAD (R-REPLAY-SCRUB-01) ────────────────────────────────────────────────────────────────────────
+/** The spot held while paused or dragging: exactly where it was put, never snapped back to the last action. */
+let heldAt: number | null = null;
+/** A fight's entrance on the playhead: from `from`, since `at` (real), `rate` timeline ms a source ms. A jump into a fight
+ *  has only the arena's short settle left, so the handle covers the rest of the entrance in that time. */
+let lead = { from: 0, at: 0, rate: 1 };
+const leadRate = (from: number): number => Math.max(1, (FIGHT_LEAD_MS - from) / FIGHT_JUMP_LEAD_MS);
+/** The result after a fight: the playhead runs from `from` to the fight's end over `wait` real ms. */
+let tail: { from: number; at: number; wait: number } | null = null;
+let eotStartedAtReal: number | null = null;
+
+/** Where the replay is on the timeline, ms. Safe per animation frame: no layout, no store, no allocation to speak of. */
+export function replayPlayheadMs(): number {
+  const seg = timeline?.segs[idx];
+  if (!timeline || !seg) return 0;
+  if (useGame.getState().replaySession?.ended) return timeline.total;
+  if (!playing && heldAt !== null) return heldAt;
+  const end = seg.start + seg.len;
+  if (seg.kind === 'shop') {
+    const eot = eotStartedAtReal !== null ? Math.max(0, performance.now() - eotStartedAtReal) * speed : 0;
+    return Math.max(0, Math.min(end, seg.start + (replayClockMs() - seg.tMs) + eot));
+  }
+  if (tail) return Math.min(end, tail.from + (end - tail.from) * Math.min(1, (performance.now() - tail.at) / Math.max(1, tail.wait)));
+  const now = fightNow();
+  const fight = seg.fight!;
+  const wish = now ? null : fightWish();
+  if (wish) return Math.min(end, seg.start + FIGHT_LEAD_MS + msOfBeat(fight, wish)); // the handle waits where it was dropped
+  if (!now) return seg.start + Math.min(FIGHT_LEAD_MS, lead.from + Math.max(0, performance.now() - lead.at) * speed * lead.rate);
+  const at = msOfBeat(fight, now.beat);
+  return seg.start + FIGHT_LEAD_MS + Math.min(at + now.sinceMs, Math.max(at, msOfBeat(fight, now.beat + 1)));
+}
+
+/**
+ * GO TO A POINT ON THE TIMELINE, and stay exactly there. In the Shop that is the action before it plus the time since; in
+ * a fight it is the beat on screen then. Moving inside the frame already on screen (the same think, the same fight)
+ * redraws nothing else, which is what makes a drag smooth.
+ */
+export function seekReplayTo(target: number): void {
+  if (!snapshot || !timeline) return;
+  const at = Math.max(0, Math.min(timeline.total - 1, target));
+  const seg = segAt(timeline, at);
+  if (!seg) return;
+  token += 1;
+  clearPending();
+  const f = frames[seg.index]!;
+  const same = seg.index === idx && !ghostLandPending && eotPhase === 'idle';
+  if (!same) {
+    idx = seg.index;
+    useGame.setState((st) => ({ replaySeekEpoch: st.replaySeekEpoch + 1 }));
+    renderFrame(idx);
+  }
+  const off = at - seg.start;
+  stepArmedAtReal = null;
+  tail = null;
+  if (f.kind === 'shop') {
+    stepElapsedSourceMs = off;
+    const real = f.tMs + off;
+    const ei = latestInspectAt(inspectTrail, real);
+    applyInspect(ei >= 0 ? inspectTrail[ei]!.inspect : null);
+    if (streamOn) seekStream(real);
+  } else {
+    const fight = seg.fight!;
+    const into = off - FIGHT_LEAD_MS;
+    const from = Math.min(off, FIGHT_LEAD_MS);
+    lead = { from, at: performance.now(), rate: leadRate(from) };
+    if (into < fight.arenaMs) useGame.setState({ combatReplayDone: false });
+    if (into > 0 || same) wantFightBeat(beatAtMs(fight, Math.max(0, into)));
+    // A fight the recorded player cut short is squeezed into the time they gave it.
+    const real = seg.gap ? off * Math.min(1, seg.gap / seg.len) : off;
+    combatShownAtReal = performance.now() - real / Math.max(0.01, speed);
+    combatFrozenMs = playing ? null : f.tMs + real;
+    // The recorded player's own Skip is not played back on a fight the viewer chose to open.
+    if (streamOn) seekStream(f.tMs + real);
+  }
+  heldAt = playing ? null : at;
+  patchSession({ ended: false });
+  if (playing) scheduleNext(token);
+}
+
+/** A DRAG: the game holds still under the hand and plays on from where it is let go. */
+let resumeAfterScrub = false;
+export function beginReplayScrub(): void {
+  if (!snapshot) return;
+  resumeAfterScrub = playing;
+  pauseReplay();
+  setScrubHush(true);
+}
+export function endReplayScrub(): void {
+  setScrubHush(false);
+  if (resumeAfterScrub) resumeReplay();
+  resumeAfterScrub = false;
+}
+
+/** ONE STEP: the next or last action in the Shop, the next or last beat in a fight. Stepping pauses. */
+export function stepReplay(dir: 1 | -1): void {
+  if (!snapshot || !timeline) return;
+  const here = replayPlayheadMs();
+  const wasEnded = !!useGame.getState().replaySession?.ended;
+  pauseReplay();
+  const seg = timeline.segs[idx]!;
+  if (seg.fight) {
+    const now = fightNow();
+    const k = wasEnded ? seg.fight.beatAt.length : now ? now.beat : 0;
+    const to = k + dir;
+    if (to >= 0 && to < seg.fight.beatAt.length) { seekReplayTo(seg.start + FIGHT_LEAD_MS + msOfBeat(seg.fight, to) + (to ? 0 : 0.5)); return; }
+  }
+  const i = dir === -1 && here - seg.start > 600 && seg.kind === 'shop' ? idx : shownFrom(idx + dir, dir);
+  if (i < 0) return;
+  // A step forward in the Shop is the action itself: it lands the way it did, with no jump.
+  if (dir === 1 && i === idx + 1 && seg.kind === 'shop' && frames[i]!.kind === 'shop' && eotPhase === 'idle') {
+    token += 1;
+    clearPending();
+    const prevRun = useGame.getState().run, prevF = frames[idx];
+    idx = i;
+    renderFrame(i);
+    fireFrameSfx(prevF, frames[i]!, prevRun, useGame.getState().run);
+    if (streamOn) seekStream(frames[i]!.tMs);
+    return;
+  }
+  seekReplayTo(frameStart(i));
+}
+
+/** The round before or after: its Shop, or its fight when only fights play. Back from well into a round is its own start. */
+export function stepReplayRound(dir: 1 | -1): void {
+  if (!timeline) return;
+  const at = replayPlayheadMs();
+  const r = roundAt(timeline, at);
+  if (!r) return;
+  const k = timeline.rounds.indexOf(r);
+  const own = show === 'fights' && r.fightStart !== undefined ? r.fightStart + FIGHT_LEAD_MS : r.start;
+  const to = timeline.rounds[dir === -1 && at - own > 2500 ? k : k + dir];
+  if (!to) return;
+  seekReplayTo(show === 'fights' && to.fightStart !== undefined ? to.fightStart + FIGHT_LEAD_MS - FIGHT_JUMP_LEAD_MS : to.start);
+}
+
+/** The next or last key moment: a higher Tier, a triple, a rune, an Ancient, Health lost. */
+export function stepReplayMoment(dir: 1 | -1): void {
+  if (!timeline) return;
+  const m = stepMoment(timeline, replayPlayheadMs(), dir);
+  if (m) seekReplayTo(momentStart(timeline, m));
+}
+
 function advance(myToken: number): void {
   if (myToken !== token) return;
+  // FIGHTS ONLY / SHOPS ONLY: what the filter leaves out is jumped over.
+  const go = shownFrom(idx + 1);
+  if (show !== 'all' && go !== idx + 1) {
+    if (go < 0) finish(); else seekReplayTo(frameStart(go));
+    return;
+  }
   if (idx >= frames.length - 1) { finish(); return; }
   const nf = frames[idx + 1];
   // A stream replay never flies a ghost: the recorded hand already carried the card to where it was let go.
@@ -765,7 +916,9 @@ function scheduleNext(myToken: number): void {
       const nextF = frames[idx + 1];
       const recordedGap = nextF ? Math.max(0, nextF.tMs - f.tMs) : 0;
       const elapsedSource = Math.max(0, performance.now() - combatShownAtReal) * speed;
-      const waitMs = Math.max(POST_COMBAT_BEAT_MS, recordedGap - elapsedSource) / speed;
+      const full = Math.max(POST_COMBAT_BEAT_MS, recordedGap - elapsedSource);
+      const waitMs = (skipWaits || show === 'fights' ? Math.min(SHORT_RESULT_MS, Math.max(full, SHORT_RESULT_MS)) : full) / speed;
+      tail = { from: replayPlayheadMs(), at: performance.now(), wait: waitMs };
       timer = setTimeout(() => advance(myToken), waitMs);
     };
     if (useGame.getState().combatReplayDone) { onDone(); return; }
@@ -793,11 +946,14 @@ function scheduleNext(myToken: number): void {
     const stepEndMs = eot ? Math.min(next.tMs, Math.max(f.tMs, eot.atMs)) : next.tMs;
     const paced = paceStepMs(stepEndMs - f.tMs);
     const total = Math.max(0, paced - (stepDrag ? Math.min(stepDrag.durMs, paced) : 0));
+    if (skipWaits && total - stepElapsedSourceMs > WAIT_OVER_MS) {
+      stepElapsedSourceMs = total - WAIT_LEFT_MS;
+      if (streamOn) seekStream(f.tMs + stepElapsedSourceMs);
+    }
     const remaining = Math.max(0, total - stepElapsedSourceMs);
     scheduleInspects(myToken, f.tMs + stepElapsedSourceMs, next.tMs);
     stepArmedAtReal = performance.now();
     speedAtArm = speed;
-    patchSession({ stepEndsAtReal: performance.now() + remaining / speed });
     timer = setTimeout(() => (eot ? startEot(myToken) : advance(myToken)), remaining / speed);
   }
 }
@@ -810,8 +966,9 @@ function startEot(myToken: number): void {
   if (!eot) { advance(myToken); return; }
   eotPhase = 'playing';
   eotKey += 1;
-  stepArmedAtReal = null; // the step's shop part is spent; the beats run on Recruit's clock
-  patchSession({ stepEndsAtReal: null });
+  markStepProgress();
+  eotStartedAtReal = performance.now();
+  // the step's shop part is spent; the beats run on Recruit's clock
   useGame.setState({ replayEotCue: { key: eotKey, eot, speed } });
   awaitEot(myToken);
 }
@@ -849,9 +1006,9 @@ export function startReplay(replay: ReplayV2, meta?: { authorName?: string; auth
   frames = expanded;
   marks = roundMarks(expanded);
   stats = rollupRounds(expanded);
-  frameTimes = expanded.map((f) => f.tMs);
-  frameWaves = expanded.map((f) => f.wave);
-  effTimes = effectiveTimesOf(frameTimes);
+  timeline = buildReplayTimeline(expanded, marks, paceStepMs);
+  show = 'all';
+  result = { placement: replay.result?.placement ?? null, heroId: replay.heroId };
   inspectTrail = replay.inspectTrail ?? []; // absent on recordings made before the trail existed
   cursorTrail = replay.cursorTrail ?? [];   // likewise (2026-09-19)
   roundInfo = roundInfoOf(expanded, marks);
@@ -885,7 +1042,10 @@ export function startReplay(replay: ReplayV2, meta?: { authorName?: string; auth
     replaySeekEpoch: s.replaySeekEpoch + 1,
   });
   renderFrame(0);
-  scheduleNext(token);
+  // The board waits for this game's pictures (gameArt.ts), so the recording's clock waits with it.
+  const first = useGame.getState().run;
+  if (gameArtReady(first)) scheduleNext(token);
+  else { const mine = token; void whenGameArtReady(first).then(() => { if (mine === token && playing) scheduleNext(mine); }); }
   // Older recordings carry no stamped odds — estimate them in idle time, one round per slice, off the render path.
   cancelBackfill();
   replayEpoch += 1;
@@ -894,14 +1054,16 @@ export function startReplay(replay: ReplayV2, meta?: { authorName?: string; auth
 
 export function pauseReplay(): void {
   if (!snapshot) return;
+  const at = replayPlayheadMs();
   if (playing && frames[idx]?.kind === 'combat' && combatFrozenMs === null) combatFrozenMs = replayClockMs();
   playing = false;
   markStepProgress(); // bank the in-flight step so resume continues it rather than restarting it
   clearPending();
-  patchSession({ stepEndsAtReal: null }); // the bar holds while paused
   // Pausing mid-ghost lands the ghost's frame NOW (and dissolves the ghost) — otherwise the paused world
   // would sit one frame behind the transport position and resume would skip the landing entirely.
   if (ghostLandPending) renderFrame(idx);
+  else heldAt = at;
+  tail = null;
   patchSession({ playing: false });
 }
 
@@ -910,6 +1072,8 @@ export function resumeReplay(): void {
   const session = useGame.getState().replaySession;
   if (session?.ended) return; // finished — seek somewhere to rewind, exit to leave
   playing = true;
+  if (heldAt !== null) { const from = Math.min(FIGHT_LEAD_MS, heldAt - (timeline?.segs[idx]?.start ?? 0)); lead = { from, at: performance.now(), rate: leadRate(from) }; }
+  heldAt = null;
   // A fight paused mid-way resumes its clock where it was held.
   rebaseCombatClock(combatFrozenMs, speed);
   patchSession({ playing: true });
@@ -939,76 +1103,10 @@ export function setReplaySpeed(v: number): void {
   if (playing) scheduleNext(token);
 }
 
-/**
- * Jump to the frame active at `tMs` (binary search — O(log n), always exactly correct: §6). Scrubbing into
- * COMBAT territory renders the fight's END state — the next shop frame's world — because a scrub is asking
- * "where was the game at time T", not "replay this fight" (the final combat, with no shop frame after it,
- * starts from the top instead so the ending stays watchable). The round rail always targets shop-opening
- * frames, so rail clicks never hit this branch.
- *
- * Every seek bumps `replaySeekEpoch`, which remounts the recruit tree (Game.tsx folds it into the mount
- * key) — the FX layer's sequence-diff refs re-init at the target frame, so a jump across 30 frames can't
- * fire 30 stale buy/weld effects. Ordinary frame stepping keeps its FX; only seeks suppress.
- */
+/** Jump to a moment of the RECORDING's own clock (the timeline's clock is `seekReplayTo`). */
 export function seekReplay(tMs: number): void {
-  if (!snapshot) return;
-  token += 1; // cancel any in-flight step/arena wait
-  clearPending();
-  let i = frameIndexAt(frames, tMs);
-  if (frames[i]?.kind === 'combat') {
-    let j = i + 1;
-    while (j < frames.length && frames[j]?.kind === 'combat') j += 1;
-    if (j < frames.length) i = j; // the next shop frame = the fight's resolved world
-  }
-  idx = i;
-  useGame.setState((st) => ({ replaySeekEpoch: st.replaySeekEpoch + 1 }));
-  renderFrame(idx);
-  // The panel state AT the seek target: the latest trail event at-or-before it (the trail records every
-  // close, incl. the implicit action-close, so this can never resurrect a stale open). `renderFrame` already
-  // nulled the panel; only a live open needs applying. When the combat-skip advanced `idx` PAST the target,
-  // the frame boundary itself is the target — where the invariant says closed.
-  const seekTarget = Math.max(tMs, frames[idx]?.tMs ?? tMs);
-  const ei = latestInspectAt(inspectTrail, seekTarget);
-  if (ei >= 0 && inspectTrail[ei]!.inspect) applyInspect(inspectTrail[ei]!.inspect);
-  // The recorded hand, rebuilt at the target (held card, aim, hover, overlays), deterministically.
-  if (streamOn) seekStream(seekTarget);
-  patchSession({ ended: false }); // seeking rewinds out of the terminal state
-  if (playing) scheduleNext(token);
-}
-
-/** Seek straight to a frame INDEX — the transport bar's path (it maps a bar fraction through the CLAMPED
- *  timeline to an index, so the raw-tMs search would undo the clamping). Same combat-scrub rule + epoch
- *  bump as `seekReplay`; the round rail keeps `seekReplay` (its marks carry exact frame times). */
-export function seekReplayIndex(i: number, opts?: { atTMs?: number; playCombat?: boolean }): void {
-  if (!snapshot || frames.length === 0) return;
-  token += 1;
-  clearPending();
-  let k = Math.max(0, Math.min(frames.length - 1, Math.round(i)));
-  // `playCombat` (the rail's Combat cell, 2026-09-19): land ON the fight so the arena plays it from the top —
-  // the one caller that asks "replay this fight", where the scrub rule would skip to its resolved world.
-  if (frames[k]?.kind === 'combat' && !opts?.playCombat) {
-    let j = k + 1;
-    while (j < frames.length && frames[j]?.kind === 'combat') j += 1;
-    if (j < frames.length) k = j;
-  }
-  idx = k;
-  useGame.setState((st) => ({ replaySeekEpoch: st.replaySeekEpoch + 1 }));
-  renderFrame(idx);
-  // A bar scrub can target a moment MID-step — a point after the landed frame where the recorded player had
-  // an inspect panel open (found live 2026-08-19: scrubbing into an open window snapped it closed, because
-  // this path only lands on frame boundaries, where the panel is always closed). Apply the trail at the
-  // REAL target time when the caller has one; the frame's own boundary time otherwise (a rail click), where
-  // the latest event is a close and this stays a no-op.
-  const at = opts?.atTMs ?? frames[k]!.tMs;
-  const ei = latestInspectAt(inspectTrail, at);
-  if (ei >= 0 && inspectTrail[ei]!.inspect) applyInspect(inspectTrail[ei]!.inspect);
-  if (streamOn) {
-    seekStream(at);
-    const f = frames[k]!;
-    if (f.kind === 'combat') streamFightShown(f.wave, f.tMs, frames[k + 1]?.tMs ?? Number.POSITIVE_INFINITY);
-  }
-  patchSession({ ended: false });
-  if (playing) scheduleNext(token);
+  const seg = timeline?.segs[frameIndexAt(frames, tMs)];
+  if (seg) seekReplayTo(seg.start + Math.max(0, Math.min(tMs - seg.tMs, seg.len - 1)));
 }
 
 /**
@@ -1021,8 +1119,7 @@ export function seekReplayPhase(wave: number, phase: 'shop' | 'combat'): void {
   const mark = marks.find((m) => m.wave === wave);
   if (!mark) return;
   const i = phase === 'shop' ? mark.shopIndex : mark.combatIndex;
-  if (i === undefined) return;
-  seekReplayIndex(i, phase === 'combat' ? { playCombat: true } : undefined);
+  if (i !== undefined) seekReplayTo(frameStart(i));
 }
 
 /** Exit the replay and restore the snapshotted store slice — the viewer's real in-progress run, screen
@@ -1037,9 +1134,8 @@ export function endReplay(): void {
   frames = [];
   marks = [];
   stats = [];
-  frameTimes = [];
-  frameWaves = [];
-  effTimes = [];
+  timeline = null;
+  setScrubHush(false);
   inspectTrail = [];
   cursorTrail = [];
   stopStreamPlayback();

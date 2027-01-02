@@ -23,6 +23,9 @@ On Michael's PC (RTX 4090, about 173 Hz, nobody at it, main 8e00544c1 against v0
   elements) were styled three times in one press: to place them, after `applyFanOut` wrote `--deal-dx`, and after `orderBadges` wrote
   `--bz` (new since v0.2.44). Both variables inherited, so each write restyled the whole card for a value only the card itself reads. They
   are registered `inherits: false` now (R-PERF-OWN-VAR-01). In the cloud, 16 refreshes a build, one run each: handler and style together went from 44.4 ms
-  (main) to 38.1 ms, style from 19.5 to 14.4 ms. Cloud numbers vary by several ms between runs. Not measured on a real GPU yet.
+  (main) to 38.1 ms, style from 19.5 to 14.4 ms. On Michael's PC (main 7473e876a
+  against this branch, two alternating runs, 7 refreshes each): release to frame 28.8 / 28.3 ms on main, 21.1 / 24.6 ms with the fix; style 15.7 / 15.0
+  against 8.4 / 10.8 ms. Plays and sells gained 1.5 to 6 ms in both pairs, buys about 1 ms, casts nothing clear. At 6 actions a second the
+  burst as a whole is nearly the same (mean frame 7.4 / 7.5 against 7.3 / 7.3 ms).
 - **The tool's sells** still landed on the scout card at 1080p after the first fix: the drop point itself is over a seat. The mouse now
-  moves off after each play.
+  moves off after each play, and every sell is accepted on both builds.

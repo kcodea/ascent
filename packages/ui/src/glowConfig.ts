@@ -98,28 +98,6 @@ export const GLOW_RANGES: Record<
   spellHeight: [0.7, 1.25, 0.005],
 };
 
-/** One-line definitions, shown as a hover tooltip on each slider's name in the DEV tuner. */
-export const GLOW_DESC: Record<keyof GlowConfig, string> = {
-  lineBlur: 'Bright inner line softness (px). Small = a crisp rim hugging the card silhouette.',
-  lineAlpha: 'Bright inner line opacity. High = a bright, defined line.',
-  lineColor: 'Bright inner line colour.',
-  bloomBlur: 'Soft outer bloom radius (px). Large = a wide, gentle halo around the line.',
-  bloomAlpha: 'Soft outer bloom opacity. Lower = milder.',
-  bloomColor: 'Soft outer bloom colour.',
-  bloomStrength: 'Bloom INTENSITY — how many times the bloom is stacked. 1 = soft, higher = a hotter, denser glow.',
-  width: 'Glow shape WIDTH (× frame). >1 pushes the bright teal rim out past the frame sides.',
-  height: 'Glow shape HEIGHT (× frame). >1 pushes the bright teal rim out past the frame top/bottom.',
-  spellLineBlur: 'Spell cards — bright inner line softness (px).',
-  spellLineAlpha: 'Spell cards — bright inner line opacity.',
-  spellLineColor: 'Spell cards — bright inner line colour.',
-  spellBloomBlur: 'Spell cards — soft outer bloom radius (px).',
-  spellBloomAlpha: 'Spell cards — soft outer bloom opacity.',
-  spellBloomColor: 'Spell cards — soft outer bloom colour.',
-  spellBloomStrength: 'Spell cards — bloom intensity (stacked passes).',
-  spellWidth: 'Spell cards — glow shape width (× frame).',
-  spellHeight: 'Spell cards — glow shape height (× frame).',
-};
-
 export const GLOW_COLOR_KEYS = ['lineColor', 'bloomColor', 'spellLineColor', 'spellBloomColor'] as const;
 /** The shipped values, exported so the tuner can mark which controls you have moved away from them. */
 export { DEFAULTS as GLOW_DEFAULTS };

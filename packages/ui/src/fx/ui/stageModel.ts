@@ -110,19 +110,6 @@ export function setActorRole(s: StageState, uid: string, role: StageRole): Stage
   return changed ? { ...s, actors } : s;
 }
 
-/** Set an actor's stats (atk/hp), clamped to a non-negative integer each. */
-export function setActorStats(s: StageState, uid: string, atk: number, hp: number): StageState {
-  const a2 = Math.max(0, Math.floor(Number.isFinite(atk) ? atk : 0));
-  const h2 = Math.max(0, Math.floor(Number.isFinite(hp) ? hp : 0));
-  let changed = false;
-  const actors = s.actors.map((a) => {
-    if (a.uid !== uid || (a.atk === a2 && a.hp === h2)) return a;
-    changed = true;
-    return { ...a, atk: a2, hp: h2 };
-  });
-  return changed ? { ...s, actors } : s;
-}
-
 /** Clamp a fraction into 0..1, falling back to 0 for a non-finite input. */
 function clampFraction(v: number): number {
   if (!Number.isFinite(v)) return 0;

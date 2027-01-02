@@ -18,7 +18,7 @@
  *   · The user-facing narration string on `sc` events (`text`) is NEVER copied into the trace — the trace
  *     derives from structured fields only (§7.4 constraint 5).
  */
-import type { CombatEvent, CombatResult, Side } from '../types';
+import type { CombatEvent, Side } from '../types';
 
 /** A participant reference. `uid` when the log carries an instance uid; `label` when the emitter only
  *  stamped a display name (e.g. a `buff` event's source — 'Rune of Overflow'); `cardId` where the log
@@ -255,8 +255,3 @@ export function combatSemanticTrace(
   });
 }
 
-/** Convenience over a full result — the shape scenario runners and the report panel hold. */
-export const combatResultSemanticTrace = (
-  result: Pick<CombatResult, 'events'>,
-  opts?: { actionId?: string },
-): CombatSemanticEvent[] => combatSemanticTrace(result.events, opts);

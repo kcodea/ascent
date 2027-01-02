@@ -156,12 +156,12 @@ function setPerfFlag(on: boolean): void {
   try { localStorage.setItem('ascent.perf', on ? '1' : '0'); } catch { /* ignore */ }
 }
 import { perfMonitor, perfEnabledByFlag } from './perfMonitor';
+import { gameStarted, perfGameSpan } from './perfGameSpan';
 import { ErrorBoundary } from './ErrorBoundary';
 import { PhBackdrop } from './partyHome/shell/PhBackdrop';
 import { PhBackContext, PhCoveredContext, PhPageGuard } from './partyHome/shell/PhPageGuard';
 import { phBack, phEnable, phLayer } from './partyHome/shell/phHistory';
 import { usePartyHome } from './partyHome/partyHomeFlag';
-import { retryImport } from './retryImport';
 import { ReplayOverlay } from './replay/ReplayOverlay';
 import { ReplayDragGhost } from './replay/ReplayDragGhost';
 import { ReplayCursorGhost } from './replay/ReplayCursorGhost';
@@ -518,14 +518,12 @@ export function Game() {
      * Guarded on MIN_AUTO_SHARE_SECONDS so a reload or a quick tab-out does not publish a five-second
      * nothing, and on `isRealPlayRun` so only real games are captured.
      */
-    let shared = false;
+    const span = perfGameSpan(); // the seconds of the game being played (R-PERF-REPORT-EACH-GAME-01)
     const publish = (note: string): void => {
-      if (shared) return;
       const st = useGame.getState();
       if (!isRealPlayRun(st.run)) return;        // see `isRealPlayRun` — auto-capture is real games only
-      const buckets = perfMonitor.history();
-      if (buckets.filter((b) => !b.hidden).length < MIN_AUTO_SHARE_SECONDS) return;
-      shared = true;
+      const buckets = span.take(perfMonitor.history(), MIN_AUTO_SHARE_SECONDS);
+      if (!buckets) return;
       // SAY SO WHEN IT FAILS. This was fire-and-forget, which meant a dev client that recorded a whole game
       // and then could not publish it — signed out is the common one, since `uploadRun` needs a user id for
       // the insert-own RLS policy — looked identical to one that never recorded at all. The first time that
@@ -552,6 +550,7 @@ export function Game() {
     // The end of the game. Subscribed to the store rather than driven by this component's `phase` prop so the
     // upload fires once on the TRANSITION, not on every render while the end screen is up.
     const unsub = useGame.subscribe((st, prevSt) => {
+      if (st.run !== prevSt.run && gameStarted(prevSt.run, st.run)) span.start(perfMonitor.latest()?.t);
       const p = st.run?.phase;
       if (p === prevSt.run?.phase) return;
       if (p !== 'gameover' && p !== 'victory') return;

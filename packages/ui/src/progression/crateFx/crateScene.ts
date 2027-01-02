@@ -254,7 +254,6 @@ export class CrateScene {
   private color = NEUTRAL_GLOW;
   private pulseAcc = 0;
   private pulseEvery = 520;
-  private pulseIntensity = 0.4;
   private pullAcc = 0;
   private pulled = 0;
   private moteAcc = 0;

@@ -2273,7 +2273,6 @@ export type QuestReward =
       /** Duos batch 2 (owner 2026-11-01). */
       | 'handMeDowns' | 'buddySystem' | 'gildPact' | 'pepTalk'; per?: number; cap?: number; uses?: number }
   | { kind: 'multi'; rewards: QuestReward[] };
-export type QuestRewardKind = QuestReward['kind'];
 /** A run-wide combat modifier a completed quest arms; `simulate()` reads them via `QuestCombatMods`. */
 export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'oldHunt' | 'sharedCircuit'
   | 'deepHunger' | 'contractRewrite' | 'pitWithoutEnd' | 'doubleLeftmostAttack' | 'feedingLine' | 'umbralEnergy' | 'emptyGraves' | 'assemblyLine' | 'crateringMissive' | 'passingSpears'

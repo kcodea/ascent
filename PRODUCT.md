@@ -22,37 +22,19 @@ run at a time, alternating a shop phase they drive with a combat they watch.
 
 ## Product Purpose
 
-ASCENT is a single-player roguelike auto-battler. The player recruits minions in a Battlegrounds-style
-shop, arranges a 7-slot board, and fights a fixed **17-round course** of served enemy boards, one
-auto-resolved combat per round.
+ASCENT is an asynchronous auto-battler. The player recruits minions in a Battlegrounds-style shop, arranges a 7-slot
+board, and fights the other seats of an **eight-seat elimination lobby**, one auto-resolved combat per round. The other
+seats are recorded player runs, hybrids or bots, so a game never needs two players online at once. The last seat
+standing wins, and **final placement** drives the ladder Rating. Real-time Versus modes sit beside it.
 
-Success is **covering the Line** (displayed as fulfilling the **Oath**): the rating-driven number of
-scored wins the run is expected to reach. Covering it is a win even if the run then falls; falling
-short is a loss even if the run survives all 17 rounds. Finishing the whole course (**Ascended**) is a
-separate achievement layered on top. The only failure state is Resolve reaching 0 (**Fallen**).
-
-## Positioning
-
-- **A bounded, single-player course.** A full arc plays out in one sitting — no lobby, no eight-player
-  wait, no indefinite survival ladder. The run always completes the course unless Resolve hits 0.
-- **Real opponent boards, pinned.** Opponents are actual captured player and friend boards served
-  wave-first from a shared pool (remote → self/friend → committed synthetic floor), with a procedural
-  threat board only as fallback. Every run records exactly which boards it fought (`servedBoards`), so
-  a restored or replayed run serves them verbatim.
-
-The Line/Oath contract and the deterministic seeded engine are core product truth (see Purpose and
-Capabilities) but are **not** claimed as the differentiating pitch.
+The rules live in [`docs/GAME-RULES.md`](docs/GAME-RULES.md) and are not repeated here, so this page cannot go stale on
+them. The 17-round course and its Line / Oath target are retired.
 
 ## Operating Context
 
-- **Round loop:** shop phase (recruit, sell, reroll, tavern-up, cast spells, arrange board and hand) →
-  "Face the Omen" → an auto-resolved combat the player watches as a replayed event log.
-- **Course shape:** 17 rounds — 2 calibration rounds that run the full economy but don't score, then 15
-  scored rounds whose W–L record is the run's result.
-- **Surrounding surfaces:** hero select, title/boot, career and rankings, leaderboard, run trophies, end
-  screen, an inspect view, a minion book, an esc menu, and an extensive in-app dev/authoring suite
-  (FX workbench, scene builder, tuner panels, SFX mixer, balance panel).
-- **Distribution:** itch.io "play in browser" build and a packaged Windows Electron desktop app.
+- **Round loop:** shop phase (recruit, sell, reroll, upgrade the Shop, cast spells, arrange board and hand), then an
+  auto-resolved combat the player watches as a replayed event log.
+- **Distribution:** the packaged Windows desktop app (through the launcher), a browser build, and the phone app.
 
 ## Capabilities and Constraints
 
@@ -62,25 +44,16 @@ Capabilities) but are **not** claimed as the differentiating pitch.
   and ESLint-enforced. This buys exact replays, shareable seeds, and cheap balance simulation.
 - **Cards are data + effect subscriptions**, never bespoke classes, and live in pinned **sets** a run
   reads via `poolOf(state)` for its whole life.
-- **Economy and board:** Gold ("Embers") starts at 3, +1/wave, capped at 10; minion cost 3, sell 1,
-  reroll 1; board holds 7, hand holds 10; tiers 1–6 with Tier 7 gated behind explicit access.
-- **Resolve:** all heroes start at 30 plus per-hero Armor; loss damage is capped per round and uncapped
-  for rounds 16–17.
-- **Systems:** 6 tribes, triples → Gilded, Discover, quests on waves 5 and 11, runes via the Basic
-  (turn 7) and Epic (turn 12) Runeforges.
-- **Desktop-scale only.** Mouse and desktop viewports are the target. There is no touch or phone layout
-  obligation.
+- **Numbers** (economy, tiers, Health, Armor, runes, tribes): see `docs/GAME-RULES.md` and `docs/CONTENT.md`.
+- **One scaled stage.** The game lays out at 1920x1080 and scales to fit; touch is a separate, opt-in layer
+  (`CLAUDE.md` → UI conventions).
 
 ## Brand Commitments
 
 - **Name:** ASCENT.
-- **Displayed vocabulary is binding.** The player-facing words are the themed ones, never the internal
-  or classic terms: Rating → **Renown**, Line → **Oath**, cover → **Fulfill**, exceeded → **Surpassed**,
-  missed → **Fell Short**, course completion → **Ascended**, death before round 17 → **Fallen**;
-  Battlecry → **Shout**, Deathrattle → **Echo**, Divine Shield → **Ward**, Windfury → **Flurry**,
-  Venomous → **Execute**, Reborn → **Rise**, Magnetize → **Attach**, Magnetic → **Attachment**,
-  Golden → **Gilded**. Taunt, Avenge, and Cleave are kept as-is. The rename table lives in
-  `packages/ui/src/terms.ts`.
+- **Displayed vocabulary is binding.** Player-facing words are the themed ones, never the internal or classic terms
+  (Battlecry → **Shout**, Deathrattle → **Echo**, Divine Shield → **Ward**, Golden → **Gilded**, and so on). The rename
+  table is in `docs/GAME-RULES.md` and `packages/ui/src/terms.ts`. "Oath" and "climb" are retired (R-TERM-01).
 - **Card text always prints the current computed value.** Whenever a card's magnitude depends on live run
   or combat state, the printed text folds in the actual number it will produce right now, plus the
   countdown to the next step where one exists — wired into both `liveCardText` (shop/board/hand/Discover/
@@ -97,7 +70,7 @@ Capabilities) but are **not** claimed as the differentiating pitch.
 - **Real opponent data:** a shared Supabase board pool plus committed local/synthetic boards
   (`packages/sim/src/opponentPool.data.ts`, generated — never hand-edited).
 - **Canonical documentation:** `docs/GAME-RULES.md` (rules, code-cited), `docs/CONTENT.md` (content
-  counts), `docs/devlog.md`, `docs/roadmap.md`, `CLAUDE.md` (engineering contract).
+  counts), `docs/devlog/`, `docs/roadmap.md`, `CLAUDE.md` (engineering contract).
 - **Absent — do not fabricate:** there are no testimonials, no press coverage, no player-count or
   review numbers, no pricing, and no launch or availability claims beyond the itch.io browser build and
   the Windows desktop package.

@@ -6,14 +6,10 @@ Drop board files here, then run `npm run pool` to bake them into the committed o
 
 ## How to share boards
 
-**In-game (easiest):** Settings → **Shared Boards** → **Export my boards** downloads a `{author, exportedAt,
-boards}` file. Send it to a friend; they hit **Import a friend's boards** and start facing your builds
-immediately (tagged `origin:'friend'`). Boards are captured automatically when a run **ends** (win or lose),
-stamped with your name (set at run start or in Settings) and the date.
-
-**To bake boards into the committed pool:** drop an exported file here (e.g. `docs/board-exports/sam.json`) and
-run `npm run pool`. The in-game export is the same shape this tool reads. You can also grab boards straight
-from the console: `copy(localStorage.getItem('ascent.boards'))`.
+Boards are captured automatically when a run **ends** (win or lose), stamped with your name and the date. There is no
+in-game export button any more. Copy them from the browser console:
+`copy(localStorage.getItem('ascent.boards'))`, save the result here (e.g. `docs/board-exports/sam.json`), and run
+`npm run pool`.
 
 ## File format
 

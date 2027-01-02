@@ -352,10 +352,8 @@ export function heroQuakeConfigJson(c: HeroQuakeConfig = cfg): string {
 
 export const HERO_QUAKE_SPEEDS = [1, 0.5, 0.25] as const;
 export type HeroQuakeSpeed = (typeof HERO_QUAKE_SPEEDS)[number];
-let speed: HeroQuakeSpeed = 1;
-/** The tuner's slow motion. Always 1 in production. */
-export function heroQuakePreviewSpeed(): HeroQuakeSpeed { return import.meta.env.DEV ? speed : 1; }
-export function setHeroQuakePreviewSpeed(s: HeroQuakeSpeed): void { speed = s; }
+/** The preview speed. Nothing sets it any more, so it is always 1. */
+export function heroQuakePreviewSpeed(): HeroQuakeSpeed { return 1; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

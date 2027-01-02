@@ -95,11 +95,6 @@ const restPose: Record<DiceVariant, { rx: number; ry: number }> = {
   spell: { rx: 0, ry: 0 },
 };
 
-/** Test/dev hook: read the pose the next roll of a variant will start from. */
-export function diceRestPose(variant: DiceVariant): { rx: number; ry: number } {
-  return { ...restPose[variant] };
-}
-
 function reducedMotion(): boolean {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
 }

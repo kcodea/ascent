@@ -84,4 +84,3 @@ export function useSunArc(uid: string | undefined): SunArcView | null {
 
 /** Tests and the bench. */
 export const sunArcOf = (uid: string): SunArcView | null => views.get(uid) ?? null;
-export const sunArcCount = (): number => views.size;

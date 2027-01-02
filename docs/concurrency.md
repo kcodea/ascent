@@ -64,7 +64,7 @@ before touching them, and don't have two sessions in one at once:
 - `packages/core/src/types.ts` (shared types / combat event vocab)
 - `packages/ui/src/store.ts` (Zustand)
 - `packages/ui/src/styles.css` (big, touched by lots of UI work)
-- `packages/content/src/opponentPool.data.ts` (generated — never hand-edit; re-run `npm run pool`)
+- `packages/sim/src/opponentPool.data.ts` (generated — never hand-edit; re-run `npm run pool`)
 
 Ownership map (update as work shifts):
 - **Kevin** — engine + content + run loop: `packages/core/**`, `packages/content/**`, `packages/sim/**`, `packages/tools/**`

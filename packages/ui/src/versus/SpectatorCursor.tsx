@@ -43,8 +43,6 @@ import { advanceCursorFeed, cursorFeed, cursorPlayback, endSpring, onCursorFeed,
 
 const OPEN_SRC = `${import.meta.env.BASE_URL}cursors/gauntlet_open.svg`;
 const FIST_SRC = `${import.meta.env.BASE_URL}cursors/hand_closed.svg`;
-/** The older wire's draw delay (kept for its tests and for an older player's arrival-stamped samples). */
-export const CURSOR_BUFFER_MS = 100;
 /** Stop the loop this long after the newest message. The hand STAYS drawn where it rests (owner 2026-10-29,
  *  R-SPECTATE-CURSOR-IDLE-01): only a hide (the player's tab went to the background, or their mouse left the game
  *  window) or the end of the stream (`resetCursorFeed`) takes it away. */

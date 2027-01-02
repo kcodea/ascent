@@ -1182,38 +1182,15 @@ body.wipe-up .bgrtoast { z-index: 3170; }
 .oppframe.threat .opp-name { background: var(--ink3); }
 /* Run-buffs window — a compact list of active permanent buffs; collapsible header. Normal (system) cursor,
    not the custom gauntlet, so the panel reads as plain UI chrome. */
-.buffsframe { display: flex; flex-direction: column; min-width: calc(150 * var(--u)); background: var(--card); border: 2px solid var(--line); border-radius: calc(13 * var(--u)); box-shadow: 0 calc(4 * var(--u)) calc(14 * var(--u)) var(--shadow); overflow: hidden; cursor: var(--cursor-default), default; }
-.buffs-head { display: flex; align-items: center; gap: calc(6 * var(--u)); width: 100%; padding: calc(5 * var(--u)) calc(10 * var(--u)); background: none; border: none; font-family: var(--font-ui); font-weight: 800; font-size: calc(11 * var(--u)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink3); }
-.buffs-head svg { width: calc(13 * var(--u)); height: calc(13 * var(--u)); color: var(--acc); }
-.buffs-head .buffs-title { flex: 1; text-align: left; }
-.buffs-head .buffs-count { background: var(--acc); color: #fff; border-radius: 99px; padding: 0 calc(6 * var(--u)); font-size: calc(10 * var(--u)); }
-.buffs-head .buffs-chev { color: var(--ink3); font-size: calc(10 * var(--u)); }
-.buffs-body { display: flex; flex-direction: column; padding: 0 calc(10 * var(--u)) calc(7 * var(--u)); gap: calc(3 * var(--u)); }
 .buff-row { display: flex; align-items: baseline; justify-content: space-between; gap: calc(10 * var(--u)); }
 .buff-row .buff-label { font-family: var(--font-ui); font-weight: 600; font-size: calc(12 * var(--u)); color: var(--ink); white-space: nowrap; }
 .buff-row .buff-val { font-family: var(--font-ui); font-weight: 800; font-size: calc(13 * var(--u)); color: var(--acc-dk); font-variant-numeric: tabular-nums; }
 
 /* ── Quests ─────────────────────────────────────────────────────────────────────────────────────────────── */
-/* Active-quest panel — top-left under the Buffs frame; reuses the buffs-* head/body (collapsible chrome). */
-.questframe { display: flex; flex-direction: column; min-width: calc(168 * var(--u)); max-width: calc(240 * var(--u)); margin-top: calc(6 * var(--u)); background: var(--card); border: 2px solid var(--line); border-radius: calc(13 * var(--u)); box-shadow: 0 calc(4 * var(--u)) calc(14 * var(--u)) var(--shadow); overflow: hidden; }
-.quest-row { display: flex; flex-direction: column; gap: calc(1 * var(--u)); padding: calc(4 * var(--u)) 0; border-top: 1px solid var(--line); }
-.quest-row:first-child { border-top: none; }
-.quest-row.done { opacity: 0.6; }
-.quest-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: calc(8 * var(--u)); }
-.quest-row .quest-name { font-family: var(--font-ui); font-weight: 800; font-size: calc(12 * var(--u)); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.quest-row .quest-prog { font-family: var(--font-ui); font-weight: 800; font-size: calc(12 * var(--u)); color: var(--acc-dk); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.quest-row.done .quest-prog { color: var(--tier-2); }
-/* A completed quest with an ONGOING reward (Warm Embers' Shouts-used counter, Trail Rations' repeat countdown)
-   stays full-opacity + shows a live accent-coloured chip — it's active, not spent. */
-.quest-row.ongoing .quest-prog { color: var(--acc); }
-.quest-row .quest-sub { font-family: var(--font-ui); font-weight: 600; font-size: calc(10.5 * var(--u)); color: var(--ink3); line-height: 1.15; }
-/* Author's Hand compound objective — one line per sub-tally (Shouts / Echoes / Rallies), then the reward. */
-.quest-row .quest-objline { font-variant-numeric: tabular-nums; }
-.quest-row .quest-objline.reward { margin-top: calc(2 * var(--u)); color: var(--acc-dk); }
 
 /* Dark pill/glass restyle of the round bar (`.alt`) + the buff / active-quest side panels — matches the hero,
    opponent and round-HUD panels; inner text lightened to read on the dark fill (was tuned for the cream boxes). */
-.alt, .buffsframe, .questframe {
+.alt {
   background: linear-gradient(180deg, #241a13, #17110c);
   border-color: color-mix(in srgb, var(--gold) 55%, #000);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 calc(4 * var(--u)) calc(12 * var(--u)) -4px var(--shadow);
@@ -1228,11 +1205,6 @@ body.wipe-up .bgrtoast { z-index: 3170; }
 .rd-win { color: #6fe39a; }
 .buff-row .buff-label { color: #e8ddc7; }
 .buff-row .buff-val { color: var(--acc); }
-.quest-row { border-top-color: rgba(255, 255, 255, 0.1); }
-.quest-row .quest-name { color: #f4ecdb; }
-.quest-row .quest-prog { color: var(--acc); }
-.quest-row .quest-sub { color: #c1b49b; }
-.quest-row .quest-objline.reward { color: var(--acc); }
 
 /* Quest offer cards — the tribe-hued, clickable quest offers, shown in the Discover-style quest overlay. */
 /* Art-forward, tribe-framed offer card (matches the reference): a top tribe emblem, CRISP full-bleed art (no
@@ -1289,10 +1261,6 @@ body.wipe-up .bgrtoast { z-index: 3170; }
 .hero .nm { font-family: var(--font-ui); font-weight: 700; font-size: calc(13 * var(--u)); }
 .hero .pw { font-size: calc(11 * var(--u)); font-weight: 600; color: var(--ink2); }
 
-/* `.ob` outlived the removed OMEN banner it was written for: the odds bar reuses the class for its
-   win/draw/lose segments (`.oddsbar .ob.win` et al), so this base rule is still load-bearing. */
-.ob { flex: 1; min-width: 0; color: #fff; }
-
 /* ZONES */
 .zone { flex: none; display: flex; flex-direction: column; }
 .btn { font-family: var(--font-ui); font-weight: 700; font-size: calc(12 * var(--u)); padding: calc(7 * var(--u)) calc(13 * var(--u)); border-radius: calc(11 * var(--u)); border: 2px solid var(--line); background: var(--card); color: var(--ink); display: flex; align-items: center; gap: calc(6 * var(--u)); }
@@ -1331,7 +1299,6 @@ body.wipe-up .bgrtoast { z-index: 3170; }
 .statstrip .statcell:last-child { border-radius: 0 calc(11 * var(--u)) calc(11 * var(--u)) 0; }
 .statcell { position: relative; display: inline-flex; align-items: center; gap: calc(8 * var(--u)); padding: 0 calc(18 * var(--u)); font-family: var(--font-ui); }
 .statcell + .statcell { border-left: 2px solid color-mix(in srgb, var(--gold) 42%, transparent); }
-.statcell .sc-l { font-weight: 800; font-size: calc(13 * var(--u)); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink3); }
 .statcell .sc-ic { display: grid; place-items: center; }
 /* PRACTICE shop-timer multiplier — a small select tucked into the time cell (owner 2026-07-25). Styled to sit in
    the plaque rather than look like a browser control: the strip is a decorative surface, so a default select
@@ -1411,27 +1378,6 @@ body.wipe-up .bgrtoast { z-index: 3170; }
 .goldtip .gt-row span { color: var(--atip-text); }
 .goldtip .gt-row b { display: inline-flex; align-items: center; gap: 0.25em; font-variant-numeric: tabular-nums; }
 .goldtip .gt-row b svg { width: 1.1em; height: 1.1em; color: var(--mana); }
-.shopbtn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: calc(9 * var(--u)); height: calc(50 * var(--u)); padding: 0 calc(18 * var(--u)); background: linear-gradient(180deg, #f5e8cb 0%, #e4c992 100%); border: 2px solid var(--gold); border-radius: calc(12 * var(--u)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 calc(3 * var(--u)) calc(8 * var(--u)) -3px var(--shadow); font-family: var(--font-ui); font-weight: 800; color: #5a3d12; cursor: var(--cursor-default), pointer; transition: transform 0.1s ease, filter 0.1s ease, background 0.1s ease; }
-button.shopbtn:not(:disabled):hover { filter: brightness(1.05); }
-button.shopbtn:not(:disabled):active { transform: translateY(calc(2 * var(--u))) scale(0.98); filter: brightness(0.94); }
-/* Drop the browser's rectangular focus ring (it boxes the element outside the octagon plaque); use a
-   drop-shadow glow instead, which follows the plaque's alpha so the highlight hugs the button's actual shape. */
-.shopbtn:focus { outline: none; }
-.shopbtn:focus-visible { outline: none; filter: drop-shadow(0 0 calc(4 * var(--u)) var(--acc)) brightness(1.04); }
-button.shopbtn:disabled { opacity: 0.5; cursor: var(--cursor-default), default; }
-.shopbtn .sb-l { font-size: calc(15 * var(--u)); letter-spacing: 0.03em; text-transform: uppercase; color: #7a5a24; }
-.shopbtn .sb-ic { display: grid; place-items: center; }
-.shopbtn .sb-ic svg { width: calc(23 * var(--u)); height: calc(23 * var(--u)); color: var(--acc-dk); }
-.shopbtn .sb-v { font-size: calc(25 * var(--u)); line-height: 1; color: #4a3410; font-variant-numeric: tabular-nums; }
-/* Gold plaque — a soft gold tint sets the currency box apart from the action buttons. */
-.shopbtn.gold { background: color-mix(in srgb, var(--gold-lt) 18%, var(--card)); }
-.shopbtn.gold .sb-ic svg { color: var(--acc); }
-/* Freeze — clearly light-blue at rest (gold frame kept); fills SOLID blue (white text) while frozen. */
-.shopbtn.freeze { background: linear-gradient(180deg, #e4f1fb 0%, #c2ddf1 100%); }
-.shopbtn.freeze .sb-ic svg { color: #2b8fd0; }
-.shopbtn.freeze.on { background: #5bb4e8; border-color: #2b8fd0; filter: drop-shadow(0 0 calc(7 * var(--u)) rgba(43, 143, 208, 0.65)); }
-.shopbtn.freeze.on .sb-l { color: #fff; }
-.shopbtn.freeze.on .sb-ic svg { color: #fff; }
 /* Action tray — the turn's action buttons grouped into ONE control bar with a subtle recessed warm frame +
    gold edge (the mockup's control cluster). The frame adds height that the shorter info strip gives back, so
    the two rows still total the old shopbar height and the tavern/warband rows don't shift. */
@@ -1440,8 +1386,6 @@ button.shopbtn:disabled { opacity: 0.5; cursor: var(--cursor-default), default; 
    its gold-bordered pill as a tiny circle under the HUD (owner report 2026-08-11). Hide it while it has no
    children; it reappears if a button is ever put back in the tray. */
 .shoprow.actiontray:empty { display: none; }
-/* Buttons inside the tray drop their outer drop-shadow (the tray carries it) so the group reads as one unit. */
-.shoprow.actiontray .shopbtn { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55); }
 /* ---- Standalone End Turn DIAMOND (EndTurnButton.tsx) — the gem-in-bronze button on the board's middle-right,
    de-coupled from the shop tray (owner direction 2026-07-16). Stage-pinned like the hero power (base point
    0.81/0.45 of the stage + tuner px offsets × --scale); everything below reads the `--etb-*` vars the
@@ -1821,16 +1765,6 @@ body.tvb-glow-preview .tvbwrap:not(:disabled) .tvb-glow {
 /* The press FLASH — a warm-white pop of the gem masking the tier-pip advance. Static bright filter; the
    one-shot animation (duration from the tuner via --tvb-flash-ms) fades OPACITY only, then the layer
    unmounts — never a loop. */
-.tvbwrap .tvb-flash {
-  position: absolute; z-index: 4; pointer-events: none; -webkit-user-drag: none;
-  left: calc(52.56% + var(--tvb-gem-x, 0) * var(--u));
-  top: calc(48.93% + var(--tvb-gem-y, 3.5) * var(--u));
-  width: calc(84.33% * var(--tvb-gem-s, 1.385)); aspect-ratio: 1; /* padded source — room for the flash halo */
-  transform: translate(-50%, -50%);
-  filter: brightness(2.2) saturate(0.6) drop-shadow(0 0 18px rgba(255, 214, 130, 0.9));
-  animation: tvbflash var(--tvb-flash-ms, 740ms) ease-out forwards;
-}
-@keyframes tvbflash { 0% { opacity: 1; } 100% { opacity: 0; } }
 /* Ambient SHEEN — a narrow glare bar sweeping the gem's face on a slow cycle, clipped to the gem's circle
    (inside the gembox, so it rides the gem seat). The bar animates TRANSFORM only (compositor-cheap loop);
    sweep occupies the first quarter of the cycle, then parks off-gem. Cycle/strength are 🍺-tuner dials. */
@@ -1888,8 +1822,6 @@ body.tvb-glow-preview .tvbwrap:not(:disabled) .tvb-glow {
    so the pill never gets trapped behind the next plaque. */
 .sbtip { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none; opacity: 0; z-index: 90; transition: opacity 0.14s; }
 .sbtip::before { content: ''; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); border: 6px solid transparent; border-bottom-color: var(--atip-line-top); }
-.shopbtn:hover { z-index: 85; }
-.shopbtn:hover .sbtip, .shopbtn.tt-on .sbtip { opacity: 1; transition-delay: 0.3s; }
 
 /* Hero-power button — a circle attached to the RIGHT side of the hero frame (in the status bar). It sits
    as the frame's right-most flex child (parent gap spaces it off the text); clicking it bubbles to the
@@ -2540,13 +2472,13 @@ body.aimpower .cardref.ofcard { display: none; }
 /* STILL while the board is covered by a full-screen choice (Discover, Runeforge, an Ancient's offer, a scouted board:
    Recruit's `body.modalup`), on a menu board that is not pointed at, and for reduced motion. The cards INSIDE the
    overlay are not under `.app .zone`, so their auras keep playing. Named subjects only, never a universal one. */
-body.modalup .zone .kwfx-rise, .lazy-row.is-far .kwfx-rise, .lb-row:not(:hover) .lb-team .kwfx-rise, .gc .cv2-team .kwfx-rise, .pg2-seat:not(:hover) .cv2-team .kwfx-rise, .ct-board:not(.ct-pinboard) .kwfx-rise { background-image: url('/kwfx/rise-still.webp'); }
-body.modalup .zone .risetint-blue .kwfx-rise, .lazy-row.is-far .risetint-blue .kwfx-rise, .lb-row:not(:hover) .lb-team .risetint-blue .kwfx-rise, .gc .cv2-team .risetint-blue .kwfx-rise, .pg2-seat:not(:hover) .cv2-team .risetint-blue .kwfx-rise, .ct-board:not(.ct-pinboard) .risetint-blue .kwfx-rise { background-image: url('/kwfx/rise-blue-still.webp'); }
-body.modalup .zone .risetint-red .kwfx-rise, .lazy-row.is-far .risetint-red .kwfx-rise, .lb-row:not(:hover) .lb-team .risetint-red .kwfx-rise, .gc .cv2-team .risetint-red .kwfx-rise, .pg2-seat:not(:hover) .cv2-team .risetint-red .kwfx-rise, .ct-board:not(.ct-pinboard) .risetint-red .kwfx-rise { background-image: url('/kwfx/rise-red-still.webp'); }
-body.modalup .zone .kwfx-flurry, .lazy-row.is-far .kwfx-flurry, .lb-row:not(:hover) .lb-team .kwfx-flurry, .gc:not(:hover) .cv2-team .kwfx-flurry, .pg2-seat:not(:hover) .cv2-team .kwfx-flurry, .ct-board:not(.ct-pinboard) .kwfx-flurry { background-image: url('/kwfx/flurry-still.webp'); }
-body.modalup .zone .kwfx-execute, .lazy-row.is-far .kwfx-execute, .lb-row:not(:hover) .lb-team .kwfx-execute, .gc:not(:hover) .cv2-team .kwfx-execute, .pg2-seat:not(:hover) .cv2-team .kwfx-execute, .ct-board:not(.ct-pinboard) .kwfx-execute { background-image: url('/kwfx/execute-still.webp'); }
-body.modalup .zone .kwfx-rebirth, .lazy-row.is-far .kwfx-rebirth, .lb-row:not(:hover) .lb-team .kwfx-rebirth, .gc:not(:hover) .cv2-team .kwfx-rebirth, .pg2-seat:not(:hover) .cv2-team .kwfx-rebirth, .ct-board:not(.ct-pinboard) .kwfx-rebirth { background-image: url('/kwfx/rebirth-still.webp'); }
-body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, .lb-row:not(:hover) .lb-team .kwfx-rebirth.shield, .gc:not(:hover) .cv2-team .kwfx-rebirth.shield, .pg2-seat:not(:hover) .cv2-team .kwfx-rebirth.shield, .ct-board:not(.ct-pinboard) .kwfx-rebirth.shield { background-image: url('/kwfx/rebirth-shield-still.webp'); }
+body.modalup .zone .kwfx-rise, .lazy-row.is-far .kwfx-rise, .lb-row:not(:hover) .lb-team .kwfx-rise, .gc .cv2-team .kwfx-rise, .ct-board:not(.ct-pinboard) .kwfx-rise { background-image: url('/kwfx/rise-still.webp'); }
+body.modalup .zone .risetint-blue .kwfx-rise, .lazy-row.is-far .risetint-blue .kwfx-rise, .lb-row:not(:hover) .lb-team .risetint-blue .kwfx-rise, .gc .cv2-team .risetint-blue .kwfx-rise, .ct-board:not(.ct-pinboard) .risetint-blue .kwfx-rise { background-image: url('/kwfx/rise-blue-still.webp'); }
+body.modalup .zone .risetint-red .kwfx-rise, .lazy-row.is-far .risetint-red .kwfx-rise, .lb-row:not(:hover) .lb-team .risetint-red .kwfx-rise, .gc .cv2-team .risetint-red .kwfx-rise, .ct-board:not(.ct-pinboard) .risetint-red .kwfx-rise { background-image: url('/kwfx/rise-red-still.webp'); }
+body.modalup .zone .kwfx-flurry, .lazy-row.is-far .kwfx-flurry, .lb-row:not(:hover) .lb-team .kwfx-flurry, .gc:not(:hover) .cv2-team .kwfx-flurry, .ct-board:not(.ct-pinboard) .kwfx-flurry { background-image: url('/kwfx/flurry-still.webp'); }
+body.modalup .zone .kwfx-execute, .lazy-row.is-far .kwfx-execute, .lb-row:not(:hover) .lb-team .kwfx-execute, .gc:not(:hover) .cv2-team .kwfx-execute, .ct-board:not(.ct-pinboard) .kwfx-execute { background-image: url('/kwfx/execute-still.webp'); }
+body.modalup .zone .kwfx-rebirth, .lazy-row.is-far .kwfx-rebirth, .lb-row:not(:hover) .lb-team .kwfx-rebirth, .gc:not(:hover) .cv2-team .kwfx-rebirth, .ct-board:not(.ct-pinboard) .kwfx-rebirth { background-image: url('/kwfx/rebirth-still.webp'); }
+body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, .lb-row:not(:hover) .lb-team .kwfx-rebirth.shield, .gc:not(:hover) .cv2-team .kwfx-rebirth.shield, .ct-board:not(.ct-pinboard) .kwfx-rebirth.shield { background-image: url('/kwfx/rebirth-shield-still.webp'); }
 @media (prefers-reduced-motion: reduce) {
   .card.compact .kwfx-rise { background-image: url('/kwfx/rise-still.webp'); }
   .card.compact.risetint-blue .kwfx-rise { background-image: url('/kwfx/rise-blue-still.webp'); }
@@ -2871,9 +2803,6 @@ html[data-aura-still~='rebirth'] .card.compact .kwfx-rebirth.shield { background
   45% { opacity: 1; filter: brightness(1.28) saturate(0.85); }
   100% { opacity: 1; filter: none; }
 }
-/* the tribe label sits between the (now absolute, overhanging) atk/hp badges — pad it clear
-   of them so the larger text never slips under a badge */
-.cfoot { display: flex; align-items: center; justify-content: center; padding: 5px 52px; background: color-mix(in srgb, var(--c) 30%, var(--card)); border-radius: 0 0 11px 11px; }
 /* Attack / Health — 2x badges that overhang the card's bottom corners (like the cost ember). */
 /* Each badge is THREE nodes so an FX can address them separately (docs/fx-vocabulary.md):
      .badge  — seats the pair (position + size). Animate this and plate + value move together.
@@ -3074,7 +3003,6 @@ html[data-msnum-edge] .badge:not([data-milestone='0']) > .value {
 /* Dual-type minion: split the art panel + footer down the middle, one tribe hue each side
    (driven by --c / --c2; set when a CardView carries a second tribe). */
 .card.dual .art { background: linear-gradient(100deg, color-mix(in srgb, var(--c) 20%, var(--card)) 0 47%, color-mix(in srgb, var(--c2) 20%, var(--card)) 53% 100%); }
-.card.dual .cfoot { background: linear-gradient(112deg, color-mix(in srgb, var(--c) 30%, var(--card)) 0 47%, color-mix(in srgb, var(--c2) 30%, var(--card)) 53% 100%); }
 /* Tribe edge — dual types split the outer rim half-and-half. A box-shadow can't be two colours, so
    the split is drawn as a pseudo-element rim behind the card and the solid ring is dropped for it. */
 /* Dual-tribe box: same legacy-arch-glow scrub as the base `.card` above — drop the tribe fill + `var(--c)` bloom
@@ -3093,7 +3021,6 @@ html[data-msnum-edge] .badge:not([data-milestone='0']) > .value {
 /* Dual-type minions are still oval `.stdframe` cards, so the hover glow comes from `.cglow` like every other
    framed card — no bespoke `:hover` box-shadow here (it would add a boxy rectangular halo over the silhouette glow). */
 .card.golden.dual::before, .card.spellcard::before { display: none; } /* special frames win */
-.cbody { padding: 0 9px 8px; margin-top: -20px; position: relative; z-index: 2; display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden; }
 .cn { flex: none; align-self: center; max-width: 100%; font-family: var(--font-ui); font-weight: 700; font-size: 13px; line-height: 1.1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: color-mix(in srgb, var(--card) 88%, transparent); border-radius: 8px; padding: 2px 9px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 /* always reserves one pill-row of height (even with no pills) so the description below
    always starts on the same line — Battlecry text aligns with Start-of-Combat text, etc. */
@@ -3731,9 +3658,6 @@ b.orch, .desc b.orch, .card.compact.showtext .drawer .desc b.orch { background: 
 .card.golden .art { background: color-mix(in srgb, #f4cf6a 32%, var(--card)); }
 /* golden name pill — filled gold instead of just gold text */
 .card.golden .cn { background: linear-gradient(180deg, #ffe9a6, #f1cb5e); color: #6e5008; box-shadow: 0 1px 3px rgba(120, 80, 10, 0.32); }
-/* the whole card body reads gold (the body tint above fills the text area edge-to-edge); the footer
-   matches so the gold runs to the bottom corners */
-.card.golden .cfoot { background: color-mix(in srgb, #f4cf6a 30%, var(--card)); }
 
 /* Discover spell — an arcane frame so it reads as a spell, not a minion */
 .card.spellcard { border-color: var(--t-demon); box-shadow: 0 0 0 2px color-mix(in srgb, var(--t-demon) 55%, transparent), 0 3px 0 var(--shadow), 0 0 18px -3px color-mix(in srgb, var(--t-demon) 70%, transparent); }
@@ -3787,7 +3711,6 @@ body.modalup .statusbar .questbadges {
    Scoped to `body.modalup` because dissolving the context lets every positioned descendant of `.app` compete at
    root — harmless while a full-screen overlay is up, not something to leave on during normal play. */
 body.modalup .app { z-index: auto; }
-.discover-cards { display: flex; gap: calc(16 * var(--u)); justify-content: center; }
 /* Runeforge: the current-Gold pill lives in runeforgeEntrance/runeforgeLook.css (the 2026-10-07 redesign). */
 
 /* Discover — an ornate, gold-framed parchment panel with a banner title, blue gems, a flourished
@@ -4285,12 +4208,10 @@ body.modalup .app { z-index: auto; }
    anywhere in it sells (handled in JS). Sits below the floating drag card (z 100), above the board. */
 .sellzone { position: absolute; top: 0; left: 0; right: 0; z-index: 40; pointer-events: none; display: flex; align-items: flex-start; justify-content: center; padding-top: calc(34 * var(--u)); background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 13%, transparent), transparent 78%); opacity: 0.55; transition: opacity 0.12s, background 0.12s; }
 .sellzone.on { opacity: 1; background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 22%, transparent), transparent 82%); }
-.sellzone-tag { font-family: var(--font-ui); font-weight: 800; font-size: calc(20 * var(--u)); letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: var(--acc); padding: calc(7 * var(--u)) calc(22 * var(--u)); border-radius: calc(12 * var(--u)); box-shadow: 0 5px 16px rgba(0, 0, 0, 0.3); }
 /* Buy zone — vertical mirror of the sell zone: anchored to the bottom, tint strongest at the bottom (hand),
    dashed boundary at the top (the warband line). `top` is set inline to the warband line; bottom pins to screen. */
 .buyzone { position: absolute; bottom: 0; left: 0; right: 0; z-index: 40; pointer-events: none; display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(34 * var(--u)); background: linear-gradient(0deg, color-mix(in srgb, var(--acc) 13%, transparent), transparent 78%); opacity: 0.55; transition: opacity 0.12s, background 0.12s; }
 .buyzone.on { opacity: 1; background: linear-gradient(0deg, color-mix(in srgb, var(--acc) 22%, transparent), transparent 82%); }
-.buyzone-tag { font-family: var(--font-ui); font-weight: 800; font-size: calc(20 * var(--u)); letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: var(--acc); padding: calc(7 * var(--u)) calc(22 * var(--u)); border-radius: calc(12 * var(--u)); box-shadow: 0 5px 16px rgba(0, 0, 0, 0.3); }
 .zone[data-zone='tavern'] .row { position: relative; transition: box-shadow 0.12s, background 0.12s; }
 /* THE SHOP ROW'S EMPTY BOX PASSES THE POINTER THROUGH in the Shop (owner report 2026-12-02: "nothing pops up on the
    opponent rail mouseover"; R-RAIL-SCOUT-SHOP-ROW-01). The row spans the whole board width and, since the Shop took the
@@ -4323,9 +4244,6 @@ body:not(.dragging) .app .zone[data-zone='hand'] { pointer-events: none; }
 /* Buying (dragging a shop card over the hand) shows ONLY the .buyzone gradient — no box/tint on the hand row. */
 /* live insertion bar — the exact slot a played / reordered minion will drop into */
 .row.warband { position: relative; }
-/* the live drop slot a dragged / played minion will land in — the row's other cards
-   slide (FLIP) to open it, and the held copy drops straight into it. */
-.dropslot { flex: 0 0 var(--ccw); width: var(--ccw); height: var(--ccw); border-radius: var(--arch-radius); border: 3px dashed color-mix(in srgb, var(--acc) 80%, transparent); background: color-mix(in srgb, var(--acc) 20%, transparent); box-shadow: inset 0 0 22px -4px color-mix(in srgb, var(--acc) 55%, transparent); }
 
 /* (The dotted SVG targeting line retired 2026-07-16 — the living Pixi curve replaced it; see
    pixiFx.setAimLine + the 🎯 Hero Aim FX tuner.) */
@@ -4861,7 +4779,6 @@ body.dragging .statusbar .heropanel { pointer-events: none; } /* let a corner-re
 .statusbar .hero .hpbox .armval { color: #b7c2cf; }
 /* Hover tip: the rule (muted) + the live status (tangerine) stacked under the bold power name. */
 .herotip-rule { display: block; }
-.herotip-live { margin-top: 2px; }
 /* A granted quest's REWARD, under its objective in the hero-power tooltip. The hairline separates the two so
    "what to do" and "what you get" don't read as one run-on sentence; the label carries the accent so the eye
    lands on the payoff first. */
@@ -5019,21 +4936,6 @@ body.dragging .statusbar .heropanel { pointer-events: none; } /* let a corner-re
 /* ANCIENT AVENGE COUNTDOWN in the CENTRE of the power (owner 2026-09-30: Frank × War's Avenge (3), Hunch × Death's
    Avenge (4)), on a small dark disc with a crimson rim so it reads over any art. Static paint; each change re-keys it
    and plays the one-shot centred bump (transform only). One rule for both heroes (the shared `ancientAvengeCountdown`). */
-.hpwrap .hpb-center.hpb-avenge {
-  width: calc(40 * var(--u)); height: calc(40 * var(--u)); box-sizing: border-box;
-  display: grid; place-items: center; border-radius: 50%;
-  background: rgba(14, 12, 18, 0.78);
-  border: calc(3 * var(--u)) solid var(--anc-t, #c9363b); /* the picked Ancient's text tint (ancientTextColor) */
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
-  font-size: calc(24 * var(--u)); font-weight: 900; color: #fff1d6;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
-  animation: avengecenterbump 220ms ease-out;
-}
-@keyframes avengecenterbump {
-  0% { transform: translate(-50%, -50%) scale(1); }
-  45% { transform: translate(-50%, -50%) scale(1.22); }
-  100% { transform: translate(-50%, -50%) scale(1); }
-}
 /* THE FACE (owner 2026-12-03, R-HUD-POWER-COUNTERS-01: "the 0/6 counter should sit as text over his hero power").
    An x/y PROGRESS count (Drakko's Drumline, Gorr's Four Peat, Quillen's Archive, Pete, Juggler, Cia, Odelle, Aevor, ...)
    prints ON the medallion art, centred, in the stat numerals' look (the UI face, 800, white, a dark edge), over a soft
@@ -5201,8 +5103,6 @@ body.dragging .statusbar .heropanel { pointer-events: none; } /* let a corner-re
   30%  { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(1.35); }
 }
-
-.herotip-live:empty { display: none; }
 /* Opponent frame + round-stat HUD: same dark pill/glass as the hero box, with inner text lightened to read on
    the dark fill (they were tuned for the old cream boxes). */
 .oppframe { background: linear-gradient(180deg, #241a13, #17110c); border-color: color-mix(in srgb, var(--gold) 55%, #000); }
@@ -5218,7 +5118,6 @@ body.dragging .statusbar .heropanel { pointer-events: none; } /* let a corner-re
 .oppframe .opp-pic svg { color: #c9bca3; }
 .statstrip { background: linear-gradient(180deg, #241a13, #17110c); border-color: color-mix(in srgb, var(--gold) 55%, #000); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 calc(3 * var(--u)) calc(8 * var(--u)) -3px var(--shadow); }
 .statcell + .statcell { border-left-color: color-mix(in srgb, var(--gold) 32%, transparent); }
-.statcell .sc-l { color: #b7a98f; }
 .statcell .sc-v { color: #f4ecdb; }
 .statcell .sc-ic svg { color: var(--acc); }
 .statcell.gold { background: color-mix(in srgb, var(--gold) 14%, transparent); }
@@ -5226,8 +5125,6 @@ body.dragging .statusbar .heropanel { pointer-events: none; } /* let a corner-re
 .statcell.tier .sc-v { color: var(--acc); }
 .statcell.time.low { background: color-mix(in srgb, var(--threat) 22%, transparent); }
 .statcell.time.low .sc-ic svg, .statcell.time.low .sc-v { color: #ff9db0; }
-.statusbar .sellfx { font-size: calc(18 * var(--u)); top: -2px; right: 12px; }
-.sellfx { position: absolute; top: -8px; right: 8px; font-family: var(--font-ui); font-weight: 900; font-size: 16px; color: #d99a2e; pointer-events: none; animation: sellrise 0.85s ease forwards; }
 @keyframes sellrise { 0% { opacity: 0; transform: translateY(6px); } 22% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
 
 /* Selection emphasises the card's own tribe colour (brighter ring + glow) rather than a clashing accent. */
@@ -5236,10 +5133,6 @@ body.dragging .statusbar .heropanel { pointer-events: none; } /* let a corner-re
 .card.targeted { box-shadow: 0 0 0 4px var(--c), 0 0 32px 5px color-mix(in srgb, var(--c) 95%, transparent), 0 3px 0 var(--shadow); transform: translateY(-4px) scale(1.03); z-index: 22; }
 .card[draggable='true'] { cursor: var(--cursor-open), grab; }
 .card[draggable='true']:active { cursor: var(--cursor-closed), grabbing; }
-
-.li { font-family: var(--font-ui); font-weight: 700; font-size: 11px; color: var(--ink2); display: flex; align-items: center; gap: 6px; background: var(--card); border: 2px solid var(--line); border-radius: 9px; padding: 4px 10px; }
-.li b { color: var(--ink); }
-.li svg { width: 13px; height: 13px; color: var(--acc-dk); }
 
 /* COMBAT — units render in-place on the recruit board (the old full-screen arena layout
    — .arena/.atop/.ascene/.side/.line/.clash — is gone; combat lives in Recruit now). */
@@ -6299,7 +6192,7 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
   60%, 100% { transform: scale(1); filter: none; }
 }
 /* While its pieces are drawn, the fallen card is not; the Shop's new body waits for its landing. */
-.unit.dying[data-riseout] .card, .rbpreview-unit[data-riseout] .card, .shopdestroy-ghost[data-riseout], [data-risewait] { visibility: hidden !important; }
+.unit.dying[data-riseout] .card, .shopdestroy-ghost[data-riseout], [data-risewait] { visibility: hidden !important; }
 /* A burning Rebirth's ember goes out with the card's own fade, never in one frame. */
 [data-rebirthout] :is(.rebirthlive, .kwfx-rebirth) { visibility: visible !important; }
 @media (prefers-reduced-motion: reduce) { .unit.reborn .card { animation: none; } }
@@ -6375,8 +6268,6 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
 /* a CRITICAL STRIKE hits harder — a punchier board shake (owner-tuned ~13px), fired at the crit's contact
    (`.app.shaking-crit`, see useCombatReplay's onCritImpact). Two-axis so it reads distinctly from a plain kill. */
 @keyframes boardshake-crit { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-13px, 3px); } 35% { transform: translate(11px, -3px); } 55% { transform: translate(-8px, 2px); } 78% { transform: translate(5px, -1px); } 92% { transform: translate(-2px, 0); } }
-/* result vignette keyframe — used by .app.combat.done::after */
-@keyframes resulttint { from { opacity: 0; } to { opacity: 1; } }
 /* A combat-granted card (Arcane Weaver → Spirit Fire) pops in centre-screen, then flies down + fades
    toward the hand, so the player sees it being added. */
 /* The in-combat grant. It used to POP in at centre and fly 52vh down the screen, shrinking as it went
@@ -6484,7 +6375,6 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
   100% { opacity: 1; transform: translate(calc(-50% + var(--dmg-num-x, 0px)), calc(-50% + var(--dmg-num-y, 0px) + var(--float-dmg-rise, 0px))) scale(1); }
 }
 .float.shield { color: var(--acc-dk); }
-.float.shieldup { color: #1f93b8; }
 .float.reborn { color: var(--t-demon); }
 .float.buff { color: #fff; background: #1aa86f; padding: 3px 12px; border-radius: 12px; font-size: 34px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); }
 /* Soulsman's max-Gold gain — a gold pill (combat-only; smaller so "+N max gold" fits the unit) */
@@ -6497,7 +6387,7 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
    moment. Total (delay + 1.15s) stays under FLOAT_MS so it finishes before the float is cleared. */
 .float.sym { top: 38%; left: 50%; bottom: auto; right: auto; font-size: 64px; z-index: 28; opacity: 0; animation: floatsym 1.15s ease 0.26s forwards; }
 .float.reborn.sym { color: #a6dcff; text-shadow: 0 0 22px rgba(120, 200, 255, 1), 0 0 52px rgba(120, 200, 255, 0.85), 0 2px 6px rgba(0, 0, 0, 0.6); }
-.float.shield.sym, .float.shieldup.sym { color: #ffe08a; text-shadow: 0 0 20px rgba(255, 210, 110, 0.95), 0 0 42px rgba(255, 200, 90, 0.6), 0 2px 6px rgba(0, 0, 0, 0.6); }
+.float.shield.sym { color: #ffe08a; text-shadow: 0 0 20px rgba(255, 210, 110, 0.95), 0 0 42px rgba(255, 200, 90, 0.6), 0 2px 6px rgba(0, 0, 0, 0.6); }
 .float.rally.sym { color: #cba6f0; text-shadow: 0 0 20px rgba(180, 120, 240, 0.95), 0 0 44px rgba(160, 100, 230, 0.7), 0 2px 6px rgba(0, 0, 0, 0.6); }
 @keyframes floatsym {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(-14deg); }
@@ -6548,10 +6438,6 @@ body.hglow-preview .card.plated .plateglow { opacity: 1; }
    occupies, for the same reason. It is beneath EVERY card, never beneath one particular card: the cards are
    DOM and this is one canvas, so per-card interleaving isn't expressible. */
 .pixifx-below { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-/* While the DEV 🎬 Choreography panel (`.sfxmix.choreo` z200) is open, lift the FX layer ABOVE it so the
-   ▶ Preview bursts render ON TOP of the widget (it's pointer-events:none, so this
-   never steals the panel's clicks). Dev-only; restored when the panel closes. */
-body.choreo-open .pixifx { z-index: 205; }
 /* Coins from a Versus seat (goldFountain/fountainFx.ts) fly over the title screen (z450). Only while they are in the air. */
 body.coins-over-menu .pixifx { z-index: 470; }
 /* Same trick for the FX workbench's Stage Setter: its sample cards live inside `.fxwb` (z500), which would
@@ -6805,11 +6691,7 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
 .cbtns .btn.big { font-size: calc(32 * var(--u)); padding: calc(24 * var(--u)) calc(48 * var(--u)); border-radius: calc(18 * var(--u)); gap: calc(16 * var(--u)); box-shadow: 0 calc(5 * var(--u)) 0 var(--shadow); }
 .cbtns .btn.big svg { width: calc(42 * var(--u)); height: calc(42 * var(--u)); }
 /* Top-right combat HUD (replay only): a small Skip button with the speed slider stacked beneath it, tucked
-   under the tribes bar so the arena stays clear. */
-/* Hide the run-buffs window during combat so it never collides with the combat HUD below the opponent frame
-   (buffs aren't actionable mid-replay; it returns in recruit). The QUEST panel stays visible in combat — its
-   objectives tick up live as the replay plays (the whole point of the combat quest live-tick). */
-.app.combat.staged .buffsframe { display: none; } /* gone under the gate, never in view (R-SHOP-HOLDS-COVER-01) */
+   under the tribes bar so the arena stays clear. */ /* gone under the gate, never in view (R-SHOP-HOLDS-COVER-01) */
 /* ROUND X (owner ask 2026-09-25) — the round number, white, top-centre of the arena. It sat just ABOVE the old
    Skip pill and keeps that pill's stage anchor (incl. the Combat Controls tuner's --cc-skip-x/y) now that Skip lives
    on the End Turn diamond (R-SKIP-DIAMOND-01), lifted and bottom-anchored (translateY -100%), so it does not move. Static: no looping animation, only the shared one-shot fade-in. Inert. */
@@ -7010,7 +6892,6 @@ body:has(.fxwb-stage-mount) .pixifx { z-index: 501; }
 .over .eyebrow { font-family: var(--font-ui); font-weight: 800; font-size: 12px; letter-spacing: 0.3em; color: var(--threat); text-transform: uppercase; }
 .over h1 { font-family: var(--font-title); font-weight: 900; font-size: 52px; letter-spacing: 0.06em; color: var(--ink); margin: 10px 0; }
 .over .final { font-family: var(--font-ui); font-weight: 900; font-size: 72px; color: var(--acc-dk); line-height: 1; }
-.over .fcap { font-family: var(--font-ui); font-weight: 700; font-size: 12px; letter-spacing: 0.2em; color: var(--ink3); text-transform: uppercase; margin-bottom: 22px; }
 /* Victory screen (survived the final wave) — warm + celebratory vs the threat-red loss screen. */
 .over.victory .eyebrow { color: var(--acc); }
 .over.victory h1 { color: #ffd98a; text-shadow: 0 0 28px rgba(255, 200, 110, 0.45); }
@@ -7111,7 +6992,6 @@ body:has(.heroselect) .statusbar { visibility: hidden; }
 /* Run-start Line telegraph on the hero picker (ascent only). */
 .hsline { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 14px; font-family: var(--font-ui); font-weight: 800; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
 .hsline-rat { color: rgba(255, 255, 255, 0.6); }
-.hsline-note { color: rgba(255, 255, 255, 0.5); text-transform: none; letter-spacing: 0.02em; font-weight: 700; }
 /* Rift-patch telegraph — a glowing pill ("Rift: <name>") with the game's standard clean floating
    tooltip (mirrors .questbadge-tip). Shared by hero select (`-hero`, big) + the in-game HUD (`-hud`, compact).
    `--ap-fs` sizes the pill so each context can scale it; the tooltip is a fixed, readable size. */
@@ -7129,9 +7009,6 @@ body:has(.heroselect) .statusbar { visibility: hidden; }
 .hsrow { display: flex; gap: 29px; align-items: stretch; justify-content: center; flex-wrap: wrap; }
 .herocard { width: 333px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 13px; padding: 29px 23px 23px; border-radius: 26px; border: 3px solid var(--line); background: var(--card); color: var(--ink); cursor: var(--cursor-open), pointer; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.5); transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease; }
 .herocard:hover { transform: translateY(-8px); border-color: var(--acc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 40%, transparent), 0 16px 36px -12px rgba(0, 0, 0, 0.55); }
-.hcart { width: 151px; height: 151px; border-radius: 23px; background: var(--ink); display: grid; place-items: center; overflow: hidden; flex: none; }
-.hcart img { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
-.hcart svg { width: 70px; height: 70px; color: var(--acc); }
 .hcname { font-family: var(--font-ui); font-weight: 900; font-size: 31px; letter-spacing: 0.02em; }
 .hchp { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-ui); font-weight: 800; font-size: 23px; color: var(--ink); margin: -2px 0 2px; }
 .hchp svg { width: 22px; height: 22px; color: var(--hpc); }
@@ -7142,8 +7019,6 @@ body:has(.heroselect) .statusbar { visibility: hidden; }
 .hcpw .hccost { color: #e8c877; font-weight: 700; white-space: nowrap; }
 .hcpw b { color: var(--acc-dk); font-weight: 800; }
 .hclock { font-family: var(--font-ui); font-weight: 800; font-size: 14px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--acc-dk); background: color-mix(in srgb, var(--acc) 16%, transparent); border: 1.5px solid color-mix(in srgb, var(--acc) 45%, transparent); padding: 4px 13px; border-radius: 8px; }
-.hcblurb { font-size: 13px; font-style: italic; color: var(--ink3); line-height: 1.4; margin-top: auto; padding-top: 6px; }
-.hcpick { margin-top: 16px; font-family: var(--font-ui); font-weight: 800; font-size: 17px; letter-spacing: 0.12em; text-transform: uppercase; color: #fff; background: var(--acc); border: 2px solid var(--acc-dk); box-shadow: 0 4px 0 var(--acc-dk); padding: 10px 29px; border-radius: 12px; }
 /* ---- PLAY-MODE hero card (owner rework 2026-07-16, round 3): NO cream card, NO Choose button, NO glow —
    just the framed portrait (name pill eclipsing the frame's TOP edge, HP+Armor pill its BOTTOM). Hovering
    lifts the card, crossfades the HERO POWER art in over the portrait, and fades the power text in below.
@@ -7330,7 +7205,6 @@ body:has(.heroselect) .statusbar { visibility: hidden; }
 /* Trim the picker header when the dense grid is up, reclaiming vertical space for the extra hero rows. */
 .hsbox:has(.hsrow.browse) { width: 100%; }
 .hsbox:has(.hsrow.browse) .eyebrow { font-size: 14px; }
-.herocard:hover .hcpick { background: var(--acc-dk); }
 
 /* End-of-run screen — reuses the hero-picker overlay (.heroselect/.hsbox); shows the round
    W-L-W summary + the final warband. */
@@ -7408,10 +7282,6 @@ button.endpip { border: none; padding: 0; font: inherit; }
     url('/homescreen.webp') center / cover no-repeat, var(--bg);
   animation: fadein 0.3s ease; cursor: var(--cursor-default), auto; }
 /* Looping ambience video — sits over the webp base; the vignette (::before) + menu render above it. */
-/* Fade the video in only once it's actually playing, so it cross-dissolves from the webp base instead of the
-   still image popping/flashing to the first video frame. */
-.titlevideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; }
-.titlevideo.ready { opacity: 1; }
 /* TITLE VEIL — a dark navy vignette that hugs the edges and fades to nothing over the floating-city art, so the
    logo + menu read against a calmer ground while the city stays bright. An ELLIPTICAL radial, so the dark→clear
    boundary BOWS rather than running straight. Sits at z-index 1 (above the background art, below the menu at
@@ -7422,7 +7292,6 @@ button.endpip { border: none; padding: 0; font: inherit; }
   background: radial-gradient(ellipse var(--tv-rx) var(--tv-ry) at var(--tv-cx) var(--tv-cy),
     var(--tv-col-0) var(--tv-clear), var(--tv-col) var(--tv-edge)); }
 .titlemenu, .titleaccount, .titleversion { z-index: 2; }
-@media (prefers-reduced-motion: reduce) { .titlevideo { display: none; } }
 body:has(.titlescreen) .app { visibility: hidden; }
 body:has(.titlescreen) .statusbar { visibility: hidden; }
 body:has(.titlescreen) .version { visibility: hidden; }
@@ -7523,17 +7392,6 @@ body:has(.titlescreen) .version { visibility: hidden; }
   opacity: 0; animation: guestsigninblink 2.4s ease-in-out infinite; }
 @keyframes guestsigninblink { 0%, 100% { opacity: 0.1; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .guestsignin-glow { animation: none; opacity: 0.6; } }
-
-/* Font Lab (dev) — bottom-right of the title; a small toggle that opens the per-role font pickers. */
-.fontlab { position: fixed; right: 18px; bottom: 18px; z-index: 460; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
-.fontlab-toggle { width: 46px; height: 46px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.28); background: rgba(18, 20, 32, 0.9); color: #ecdcb2; font-family: var(--font-title); font-weight: 900; font-size: 20px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); cursor: var(--cursor-open), pointer; }
-.fontlab-toggle:hover { border-color: rgba(255, 255, 255, 0.6); }
-.fontlab-panel { width: 250px; background: rgba(18, 20, 32, 0.97); border: 2px solid rgba(255, 255, 255, 0.16); border-radius: 14px; padding: 14px 16px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 10px; }
-.fontlab-title { font-family: var(--font-ui); font-weight: 800; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); }
-.fontlab-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-family: var(--font-ui); font-weight: 700; font-size: 13px; color: #ecdcb2; }
-.fontlab-row select { flex: none; width: 140px; padding: 5px 8px; border-radius: 8px; border: 1.5px solid rgba(255, 255, 255, 0.2); background: rgba(0, 0, 0, 0.35); color: #fff; font-size: 12px; cursor: var(--cursor-open), pointer; }
-.fontlab-reset { margin-top: 2px; align-self: stretch; padding: 7px; border-radius: 8px; border: none; background: rgba(255, 255, 255, 0.1); color: #ddd2c0; font-family: var(--font-ui); font-weight: 700; font-size: 12px; cursor: var(--cursor-open), pointer; }
-.fontlab-reset:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }
 /* The account-panel input base (the Title's name field shares it and restyles into the name plate above). */
 .acctinput { font-family: var(--font-ui); font-weight: 800; font-size: 26px; letter-spacing: 0.06em; color: #ecdcb2;
   padding: 8px 20px; border-radius: 12px; border: 1.5px solid rgba(196, 160, 92, 0.55);
@@ -7761,8 +7619,6 @@ body:has(.titlescreen) .version { visibility: hidden; }
   --pr-edge: 7px; --pr-edge-c: var(--acc-dk);
   --pr-inset: inset 0 2px 0 rgba(255, 255, 255, 0.3);
   --pr-amb: 0 14px 34px -8px rgba(0, 0, 0, 0.55); }
-/* Resume — the pause menu's primary. It had no edge at all, so it gains one in its own accent. */
-.escclose { position: relative; --pr-edge: 4px; --pr-edge-c: #8a6428; --pr-inset: inset 0 1px 0 rgba(255, 255, 255, 0.45); }
 /* Every other surface takes the SAME character — real thickness and the sheen — with the depth scaled to the
    button. `Play Again` is the ceiling at 7px because it is the largest object on screen; a 40px icon button
    carrying the same edge would read as a rendering bug rather than a heavy control. */
@@ -7851,8 +7707,8 @@ svg { width: 18px; height: 18px; }
 
 /* darker board (warm taupe): lighten the text + labels that sit directly on the
    backdrop or on the dimmed game-over wash, so they stay legible. */
-.atop h1, .over h1 { color: #f6efe2; }
-.warband-hint, .clash .vs, .empty, .over .fcap { color: #ddd2c0; }
+.over h1 { color: #f6efe2; }
+.clash .vs, .empty { color: #ddd2c0; }
 .side.you, .over .final { color: #ffb259; }
 .side.foe { color: #ff6f95; }
 
@@ -7918,9 +7774,6 @@ html[data-touch-ui] body:has(.titlescreen) .bookbtn { right: calc(var(--edge-r) 
 .escsec { display: flex; align-items: center; gap: 16px; font-family: var(--font-ui); font-weight: 900; font-size: 24px; line-height: 1; letter-spacing: 0.14em; text-transform: uppercase; color: #e8c877; text-align: left; margin: 26px 0 12px; }
 .escsec::after { content: ''; flex: 1; height: 2px; border-radius: 1px; background: linear-gradient(90deg, rgba(232, 200, 119, 0.75), rgba(196, 160, 92, 0.22)); }
 .escpanel .esch + .escsec { margin-top: 16px; }
-.escres { display: grid; gap: 8px; }
-.escboards { display: grid; gap: 8px; }
-.escboards-msg { font-family: var(--font-ui); font-weight: 700; font-size: 12px; color: var(--acc-dk); text-align: center; padding: 2px 4px; }
 /* ── Dev Tuning Menu (DEV only) — one 🛠️ button replacing the old row of floating tuner buttons ── */
 /* ============================ DEV TUNING MENU ================================================================
    A searchable, grouped index of every tuner panel. It replaced a flat 53-row list wrapped into four 174px
@@ -8132,7 +7985,6 @@ html[data-bl="game"] .devmenu { left: auto; right: calc(var(--edge-r) + 16px); b
    a 7-char hex — the numeric 26px basis truncates it. */
 .sfxmix-row input[type='color'] { flex: 1; height: 20px; min-width: 0; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: none; cursor: pointer; }
 .sfxmix-val.hex { flex: 0 0 62px; font-variant-numeric: normal; text-transform: uppercase; }
-.sfxmix-play { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg2); cursor: pointer; font-size: 10px; color: var(--ink); }
 .sfxmix-copy { width: 100%; margin-top: 10px; padding: 7px; border-radius: 9px; border: 2px solid var(--acc); background: color-mix(in srgb, var(--acc) 14%, var(--card)); color: var(--acc-dk); font-family: var(--font-ui); font-weight: 800; font-size: 13px; cursor: pointer; }
 .lunge-btns { display: flex; gap: 8px; }
 .lunge-btns .sfxmix-copy { flex: 1; }
@@ -8479,52 +8331,6 @@ html[data-bl="game"] .devmenu { left: auto; right: calc(var(--edge-r) + 16px); b
 .sfxmix.choreo { width: 448px; background: #1c1a17; border-color: #3a352e; color: #efe7db; }
 .sfxmix.choreo .sfxmix-h { color: #efe7db; }
 .sfxmix.choreo .sfxmix-h span { color: #8a7f6d; }
-.choreo-top { display: flex; align-items: center; gap: 8px; padding: 2px 0 10px; flex-wrap: wrap; }
-.choreo-top label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #c9bda9; }
-.choreo-top input[type=range] { accent-color: #ff8a3c; }
-.choreo-top .sfxmix-copy { width: auto; margin-top: 0; padding: 5px 11px; font-size: 12px; border: 1px solid #ff8a3c; border-radius: 8px; background: rgba(255,138,60,.16); color: #ffcf9e; }
-.choreo-body { display: flex; gap: 12px; max-height: 340px; }
-.choreo-rail { width: 116px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
-.choreo-m { text-align: left; font-size: 11.5px; padding: 4px 8px; background: transparent; border: 1px solid transparent; border-radius: 6px; color: #c9bda9; cursor: pointer; }
-.choreo-m:hover { background: rgba(255,255,255,.05); }
-.choreo-m.on { background: rgba(255,138,60,.18); border-color: rgba(255,138,60,.45); color: #ffcf9e; font-weight: 700; }
-.choreo-edit { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-
-/* the timeline: one lane per cue, a shared center 0-line; chip left of 0 = negative offset, right = positive */
-.choreo-tl { display: flex; flex-direction: column; gap: 3px; padding: 2px 0 8px; border-bottom: 1px solid #33302a; margin-bottom: 4px; }
-.choreo-tl-scale { display: flex; align-items: center; gap: 8px; font-size: 9px; color: #6f665a; padding: 0 0 3px; }
-.choreo-tl-ruler { flex: 1; position: relative; height: 11px; }
-.choreo-tl-ruler span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-.choreo-tl-ruler .choreo-tl-zero { font-weight: 700; color: #8a7f6d; }
-.choreo-lane { display: flex; align-items: center; gap: 8px; height: 22px; }
-.choreo-lane.off { opacity: .42; }
-.choreo-lane-name { flex: 0 0 64px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
-.choreo-lane-at { flex: 0 0 42px; font-size: 9px; color: #8a7f6d; }
-.choreo-lane-track { position: relative; flex: 1; height: 22px; background: rgba(255,255,255,.03); border-radius: 4px; }
-.choreo-zero { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 0; border-left: 1px solid rgba(255,255,255,.32); }
-/* Greyed "can't go negative" region — the left (before-anchor) half of a lane whose anchor is `start` (a cue
-   can't fire before its moment exists). Hatched + dimmed so the off-limits side reads at a glance. */
-.choreo-neg-block { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; border-radius: 4px 0 0 4px;
-  background: repeating-linear-gradient(-45deg, rgba(255,255,255,.05) 0 5px, rgba(255,255,255,.015) 5px 10px);
-  border-right: 1px dashed rgba(255,255,255,.14); cursor: not-allowed; }
-.choreo-chip { position: absolute; top: 3px; transform: translateX(-50%); height: 16px; display: flex; align-items: center; padding: 0 6px; border-radius: 4px; font-size: 9.5px; font-weight: 800; color: #1c1a17; cursor: grab; white-space: nowrap; user-select: none; box-shadow: 0 1px 3px rgba(0,0,0,.45); font-variant-numeric: tabular-nums; }
-.choreo-chip:active { cursor: grabbing; }
-
-/* numeric cue rows (exact entry + anchor/scaled/enabled toggles) */
-.choreo-hold { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #c9bda9; }
-.choreo-hold input[type=range] { accent-color: #ff8a3c; flex: 1; }
-.choreo-cue { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #c9bda9; }
-.choreo-cue.off { opacity: .45; }
-.choreo-ch { min-width: 66px; font-weight: 600; }
-.choreo-cue select, .choreo-cue input[type=number] { background: #2a2620; color: #efe7db; border: 1px solid #4a4133; border-radius: 4px; font-size: 11px; padding: 1px 3px; }
-.choreo-cue input[type=number] { width: 50px; }
-.choreo-cue label { display: inline-flex; align-items: center; gap: 2px; }
-.choreo-cue input[type=checkbox] { accent-color: #ff8a3c; }
-
-/* ▶ Preview mock stage: two card-sized targets the FX cues fire against (data-uid pv-atk / pv-def). */
-.choreo-stage { display: flex; gap: 44px; justify-content: center; align-items: center; padding: 12px 8px; margin: 2px 0; border: 1px dashed rgba(255,138,60,.35); border-radius: 8px; }
-.choreo-stage-card { width: 50px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #8a7f6d; background: #262119; border: 1px solid #4a4133; border-radius: 6px; }
-.choreo-stage-note { text-align: center; font-size: 10px; color: #6f665a; padding: 0 0 8px; }
 
 /* DEV Mixing Desk — a horizontal console of channel strips with VERTICAL faders (like a real mixer). Dark
    dev-tool theme. Draggable (header) + resizable (bottom-right corner). Meters animate transform ONLY. */
@@ -8644,9 +8450,6 @@ html[data-bl="game"] .devmenu { left: auto; right: calc(var(--edge-r) + 16px); b
 .escvol .evv { font-family: var(--font-ui); font-weight: 800; font-size: 16px; color: #e8c877; min-width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
 /* The slider: a dark recessed groove with a gold hairline, a gold gem thumb. */
 .escvol input[type='range'] { flex: none; width: 360px; max-width: 100%; height: 8px; -webkit-appearance: none; appearance: none; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(196, 160, 92, 0.3); border-radius: 99px; cursor: var(--cursor-open), pointer; outline: none; }
-.escname { flex: 1; min-width: 0; font-family: var(--font-ui); font-weight: 700; font-size: 15px; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: 9px; padding: 7px 11px; outline: none; }
-.escname:focus { border-color: var(--acc); }
-.escname::placeholder { color: var(--ink3); }
 .escvol input[type='range']:disabled { opacity: 0.4; cursor: inherit; }
 /* THE AUDIO PANEL (2026-09-23): the three channel rows behind the "Audio" button; each row's mute is a small pill.
    No cursor keyword here: the global button rule paints the gauntlet. */
@@ -8724,9 +8527,6 @@ html[data-bl="game"] .devmenu { left: auto; right: calc(var(--edge-r) + 16px); b
 .escbtn.escbtn-primary { border-color: #e8c877; background: linear-gradient(90deg, rgba(232, 200, 119, 0.2), rgba(232, 200, 119, 0.07)); --pr-inset: inset 0 0 0 1px rgba(232, 200, 119, 0.3); }
 .escbtn.escbtn-primary:hover { border-color: #f4dc9c; background: linear-gradient(90deg, rgba(232, 200, 119, 0.28), rgba(232, 200, 119, 0.1)); }
 .escbtn.escbtn-primary .ebl { color: #f0d089; }
-/* Resume — the house gold action (the Career's `.cv2-btn` / ladder `.lb-btn` face): gold gradient, dark ink. Half the
-   panel's width, centred, ~30% taller than a row (owner ask 2026-10-08). */
-.escclose { display: block; margin: 22px auto 0; width: 50%; padding: 17px 12px; border-radius: 12px; border: 1.5px solid #8a6428; background: linear-gradient(180deg, #f0d089, #c99d4e); color: #1a1206; font-family: var(--font-ui); font-weight: 900; font-size: 22px; letter-spacing: 0.12em; text-transform: uppercase; cursor: var(--cursor-open), pointer; }
 
 /* Leaderboard — full "Hall of Champions" page (scrollable; Back top-left; each entry shows its warband inline) */
 .lbpage { position: fixed; inset: 0; z-index: 470; display: flex; flex-direction: column; background: radial-gradient(ellipse 60% 60% at 50% 50%, #24468a 0%, #0a1730 100%); /* the loading splash's navy — the same backdrop as the rank screen (owner 2026-09-20), replacing the title art */ animation: fadein 0.2s ease; cursor: var(--cursor-default), auto; }
@@ -9012,9 +8812,6 @@ html[data-ph-steady] .heroselect:not(.endscreen)::before { content: none; }
 .balnote { margin: 0 auto 14px; max-width: 900px; text-align: center; color: rgba(255, 255, 255, 0.55); font-size: 13px; line-height: 1.45; }
 .balrow.baldim span { opacity: 0.45; }
 .balsort.on { color: #ffd76a; }
-.balprogress { position: relative; height: 16px; margin: 4px 30px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.12); overflow: hidden; flex: none; }
-.balprogfill { position: absolute; inset: 0; transform-origin: left; background: var(--acc); transition: transform 0.1s linear; }
-.balprogtxt { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: 11px; color: #fff; mix-blend-mode: difference; }
 /* One report at a time, centred (owner 2026-07-14) — a single wide table instead of the old five-across grid. */
 .balscroll { flex: 1; overflow-y: auto; padding: 8px 30px 40px; display: flex; flex-direction: column; align-items: center; }
 .balempty { max-width: 720px; margin: 40px auto; color: rgba(255, 255, 255, 0.72); font-weight: 600; font-size: 15px; line-height: 1.5; text-align: center; }
@@ -9043,8 +8840,6 @@ html[data-ph-steady] .heroselect:not(.endscreen)::before { content: none; }
 .balchart-key.lost::before { background: #ff6f95; }
 .balchart-key.tieravg { color: var(--accent, #ff9d4d); font-weight: 700; }
 .balchart-key.tieravg::before { display: none; }
-.baltable { background: rgba(0, 0, 0, 0.32); border: 2px solid rgba(255, 255, 255, 0.12); border-radius: 14px; padding: 10px 12px; }
-.baltabletitle { font-weight: 800; font-size: 15px; color: var(--acc); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
 .balgrid { display: flex; flex-direction: column; }
 .balrow { display: grid; grid-template-columns: minmax(7.5em, 1fr) repeat(var(--balcols, 4), minmax(2.4em, 3em)); gap: 6px; align-items: center; padding: 2px 0; font-size: 12.5px; color: #f0e8da; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
 .balrow.balhead { font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255, 255, 255, 0.5); border-bottom: 2px solid rgba(255, 255, 255, 0.16); }
@@ -9367,10 +9162,6 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
 .lb-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 220px; gap: 14px; align-items: center; padding: 12px 18px; color: #f4eee2; background: linear-gradient(90deg, rgba(13, 22, 40, 0.82), rgba(9, 15, 29, 0.86)); border: 2px solid rgba(196, 160, 92, 0.32); box-shadow: inset 0 0 0 1px rgba(196, 160, 92, 0.1), 0 8px 22px -12px rgba(0, 0, 0, 0.6); border-radius: 14px; min-width: 0; }
 .lb-hall .lb-row { grid-template-columns: 56px 150px minmax(0, 1fr) 236px; }
 .lb-row > * { min-width: 0; }
-.lb-row-btn { transition: border-color 0.12s ease, background 0.12s ease; }
-.lb-row-btn:hover { border-color: rgba(232, 200, 119, 0.75); background: linear-gradient(90deg, rgba(20, 31, 54, 0.9), rgba(13, 21, 40, 0.92)); }
-.lb-row-btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-.lb-row-btn[aria-disabled='true'] { opacity: 0.7; }
 .lb-row-rank { display: flex; justify-content: center; }
 .lb-row-hero { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
 /* THE BANNER PORTRAIT WEARS THE PORTRAIT RING (owner 2026-09-21): the Hall's and Recent Games' row portrait
@@ -9391,10 +9182,6 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
 .lb-row-record.none { color: rgba(255, 255, 255, 0.7); font-weight: 800; font-size: 14px; }
 .lb-row-team { display: flex; flex-direction: column; gap: 5px; padding: 0 14px; border-left: 1px solid rgba(255, 255, 255, 0.1); border-right: 1px solid rgba(255, 255, 255, 0.1); align-self: stretch; justify-content: center; }
 .lb-row-team .lb-label + .lb-label, .lb-row-team .lb-team + .lb-label, .lb-row-team .lb-team-none + .lb-label { margin-top: 6px; }
-.lb-row-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
-.lb-row-extras .lbpips { margin-top: 0; }
-.lb-row-extras .runtrophies { margin-top: 0; }
-.lb-row-extras .runtrophy-inner { width: 34px; height: 34px; }
 .lb-row-outcome { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 3px; }
 .lb-verdict { font-family: var(--font-ui); font-weight: 900; font-size: 24px; letter-spacing: 0.06em; line-height: 1.05; color: #f4eee2; }
 .lb-verdict.won { color: #6fe0a0; }
@@ -9409,14 +9196,6 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
 .lb-partial { display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; padding: 3px 9px; border-radius: 999px; background: rgba(240, 144, 46, 0.14); border: 1px solid rgba(240, 144, 46, 0.45); font-family: var(--font-ui); font-weight: 800; font-size: 13px; letter-spacing: 0.03em; color: #ffc27a; }
 .lb-partial svg { width: 12px; height: 12px; }
 .lb-watch { margin-top: 6px; }
-/* The Hall's round-17 fight record, compact under the verdict: fights · W · L (· T) · win rate. */
-.lb-fights { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; margin-top: 4px; font-family: var(--font-ui); font-weight: 700; font-size: 13px; color: rgba(255, 255, 255, 0.72); }
-.lb-fights b { color: #fff; font-weight: 900; font-size: 15px; }
-.lb-fight.w b { color: #6fe0a0; }
-.lb-fight.l b { color: #ff9a9a; }
-.lb-fight.wr { display: inline-flex; align-items: center; gap: 4px; color: #ffd76a; font-weight: 900; }
-.lb-fight.wr svg { width: 13px; height: 13px; }
-.lb-fights.none { font-weight: 600; font-size: 13px; color: rgba(255, 255, 255, 0.45); }
 
 /* 2560-class screens: bigger tiles + a wider list so the page fills rather than floats. */
 /* [stage] was @media (min-width: 2200px): the LAYOUT viewport width (stage.ts sets data-lv), not the window. */
@@ -9443,34 +9222,8 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
 /* Recent Games: the Ranked | Practice tabs (owner 2026-09-24) wear the Career page's `.cv2-tabs` pill and sit where
    the Hall's sort toggle sits, at the right of the top bar. */
 .rg-tabs { margin-left: auto; flex: none; }
-/* [stage] Dead since the scaled stage (stage.ts, 2026-09-26): the LAYOUT viewport is never under 1920x1080, so a
-   viewport query below that can only misfire on a phone. Removed rather than left to reflow the scaled layout. */
-.lbentry { background: rgba(0, 0, 0, 0.3); border: 2px solid rgba(255, 255, 255, 0.12); border-radius: 18px; padding: 14px 18px; }
-.lbentry-head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-.lbrank { min-width: 30px; text-align: center; font-family: var(--font-ui); font-weight: 800; font-size: 20px; color: var(--acc); flex: none; }
-.lbportrait { width: 46px; height: 46px; border-radius: 11px; overflow: hidden; background: rgba(0, 0, 0, 0.3); flex: none; display: grid; place-items: center; }
-.lbportrait img { width: 100%; height: 100%; object-fit: cover; }
-.lbportrait svg { width: 26px; height: 26px; color: #f6efe2; }
-.lbinfo { display: flex; flex-direction: column; }
-.lbname { font-family: var(--font-ui); font-weight: 800; font-size: 18px; color: #fff; }
-.lbmeta { font-family: var(--font-ui); font-weight: 600; font-size: 13px; color: rgba(255, 255, 255, 0.6); }
-/* Per-round W/L spread — a compact version of the end-screen pips (.endpip). Calibration rounds (1–2) dimmed. */
-.lbpips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
-.lbpip { flex: none; width: 19px; height: 19px; border-radius: 5px; font-family: var(--font-ui); font-weight: 800; font-size: 11px; color: #fff; display: grid; place-items: center; }
-.lbpip.win { background: #3b9e57; }
-.lbpip.lose { background: var(--threat); }
-.lbpip.draw { background: var(--ink3); }
-.lbpip.cal { opacity: 0.4; filter: grayscale(0.55); }
 /* Shrink the cards for the leaderboard: compact cards size off --ccw (the others derive from it). flex-wrap so
    a wide warband never overflows; the page is the top layer so the full-text-on-hover popup sits on top. */
-/* Re-fit (2026-07-16): the card art overhaul made these read large, and the old `vh`-based size swung with the
-   window aspect and overflowed the row. Size the cards RELATIVE TO THE CONTAINER instead — exactly 7 across,
-   capped so wide screens don't bloat them. `100% − 96px` reserves the six 10px gaps (60) plus ~36px slack for
-   each card's outer glow ring, so the last card never clips. No `vh`, so it's stable across window shapes. */
-.lbwarband { container-type: inline-size; display: flex; gap: 10px; flex-wrap: nowrap; align-items: flex-start; padding-top: 10px; width: 100%; box-sizing: border-box; }
-/* Size each card to the WARBAND's own width (100cqw) so exactly 7 fit — declared on the card, whose nearest
-   container ancestor is the warband, so `cqw` resolves against it (not an outer box). Capped at 150px. */
-.lbwarband .card { --cw: min(132px, calc((100cqw - 74px) / 7)); --ch: calc(var(--cw) / 0.752); --ccw: calc(var(--cw) * 0.85); min-width: 0; }
 
 /* Run trophies — the completed quests + owned runes a finished run ended with, as circular badges with the
    game's standard floating tooltip (name + reward). Shown under the warband in the Hall of Champions + Career. */
@@ -9579,7 +9332,6 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
 .titlescreen.covered { content-visibility: hidden; }
 .lazy-row.is-pending { height: var(--lazy-h, 300px); }
 .lazy-row.is-far, .lazy-row.is-far *, .lazy-row.is-far *::before, .lazy-row.is-far *::after { animation-play-state: paused !important; }
-.cv2-lazy { --lazy-h: 425px; }
 .lb-lazy { --lazy-h: 340px; } /* the game card's height (2026-10-16), so lazy placeholders keep the list honest */
 .cv2-list::-webkit-scrollbar, .cv2-right::-webkit-scrollbar, .cv2-left::-webkit-scrollbar{ width: 8px; }
 .cv2-list::-webkit-scrollbar-thumb, .cv2-right::-webkit-scrollbar-thumb, .cv2-left::-webkit-scrollbar-thumb { background: rgba(196, 160, 92, 0.35); border-radius: 6px; }
@@ -9591,19 +9343,11 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
 .cv2-row.lost { border-left: 6px solid #d9666a; }
 .cv2-row.none { border-left: 6px solid rgba(255, 255, 255, 0.25); }
 .cv2-row.focus { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc), 0 8px 22px -12px rgba(0, 0, 0, 0.6); }
-.cv2-row-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.cv2-row-hero { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.cv2-row-heroid { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cv2-row-heroname { font-family: var(--font-ui); font-weight: 900; font-size: 22px; line-height: 1.1; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The MATCH result under the hero name — by placement (top 4 = WIN, 5th–8th = LOSS; owner 2026-09-20). The
    fight record is demoted to a small muted caption beneath it. */
-.cv2-row-result { align-self: flex-start; font-family: var(--font-ui); font-weight: 900; font-size: 15px; letter-spacing: 0.14em; line-height: 1; padding: 5px 10px 4px; border-radius: 6px; color: #f4eee2; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); }
-.cv2-row-result.win { color: #6fe0a0; background: rgba(85, 201, 138, 0.14); border-color: rgba(85, 201, 138, 0.45); }
-.cv2-row-result.loss { color: #ff9a9a; background: rgba(217, 102, 106, 0.14); border-color: rgba(217, 102, 106, 0.45); }
-.cv2-row-result.none { color: rgba(255, 255, 255, 0.5); }
 .cv2-row-fights { font-family: var(--font-ui); font-weight: 700; font-size: 13px; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.5); font-variant-numeric: tabular-nums; margin-top: 2px; }
 .cv2-row-label { font-family: var(--font-ui); font-weight: 800; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(232, 200, 119, 0.85); }
-.cv2-row-outcome { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 4px; min-width: 0; flex: none; }
 .cv2-verdict { font-family: var(--font-ui); font-weight: 900; font-size: 30px; letter-spacing: 0.08em; line-height: 1.05; color: #f4eee2; }
 .cv2-verdict.won { color: #6fe0a0; }
 .cv2-verdict.top4 { color: #f4eee2; }
@@ -9655,8 +9399,6 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
 .cv2-tile .card .badge > .value, .cv2-tile .card .badge:not([data-milestone='0']) > .value { font-size: calc(var(--pill) * 0.4333 * var(--sv-fit, 1)); }
 /* A hovered tile lifts above its neighbours so the card's own hover popups aren't clipped by the next tile. */
 .cv2-tile:hover { z-index: 3; }
-.cv2-row-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding-top: 12px; border-top: 1px solid rgba(196, 160, 92, 0.18); }
-.cv2-row-runes { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .cv2-norunes { padding: 10px 0; }
 .cv2-runes { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 /* One picked rune: the stone-toned disc the in-run badge wears + the rune's name. Hover floats its text. */
@@ -9676,7 +9418,6 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
 .cv2-watch { flex: none; }
 /* PRACTICE tab (owner 2026-09-27): the practice options as small pills beside the Watch button (the button only
    on rows that carry a replay). Static styling only; nothing here animates. */
-.cv2-prow-side { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; flex: none; max-width: 60%; }
 .cv2-ppills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; }
 /* THE RAIL LOOK (owner 2026-11-01): the navy plate in the gold edge, the rail's text. Bots keep their pale blue edge + icon. */
 .cv2-ppill { display: inline-flex; align-items: center; gap: 7px; font-family: var(--pill-font), sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 0.04em; color: var(--pill-text); text-shadow: var(--pill-text-shadow); white-space: nowrap; padding: 6px 12px; border-radius: 999px; background: var(--pill-plate); border: 1px solid var(--pill-edge); box-shadow: var(--pill-outline); }
@@ -9726,23 +9467,10 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
 .cv2-seg-btn + .cv2-seg-btn { border-left: 1px solid rgba(196, 160, 92, 0.3); }
 .cv2-seg-btn:hover { color: #fff; }
 .cv2-seg-btn.on { color: #241705; background: linear-gradient(180deg, #f0d089, #c99d4e); }
-.cv2-trend { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
-.cv2-trend-head { display: flex; align-items: baseline; justify-content: space-between; }
 .cv2-trend-title { font-family: var(--font-ui); font-weight: 800; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.8); }
 .cv2-trend-avg { font-family: var(--font-ui); font-weight: 900; font-size: 22px; color: #fff; font-variant-numeric: tabular-nums; }
-/* Inline SVG only — a static polyline in a fixed viewBox; the axis extremes sit in a gutter to its left. */
-.cv2-chart { position: relative; padding: 0 0 0 40px; }
-.cv2-chart svg { display: block; width: 100%; height: 92px; }
-.cv2-grid { stroke: rgba(255, 255, 255, 0.12); stroke-width: 1px; vector-effect: non-scaling-stroke; }
-.cv2-line { fill: none; stroke: var(--gold-lt); stroke-width: 2.5px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.cv2-dot { stroke-width: 8px; }
-.cv2-axis { position: absolute; left: 0; width: 34px; text-align: right; font-family: var(--font-ui); font-weight: 700; font-size: 13px; color: rgba(255, 255, 255, 0.55); font-variant-numeric: tabular-nums; }
-.cv2-axis.top { top: 2px; }
-.cv2-axis.bottom { bottom: 2px; }
-.cv2-chart-empty { position: absolute; inset: 0 0 0 40px; display: grid; place-items: center; font-family: var(--font-ui); font-weight: 700; font-size: 13px; color: rgba(255, 255, 255, 0.45); text-align: center; padding: 0 10px; }
-.cv2-trend-foot { font-family: var(--font-ui); font-weight: 600; font-size: 13px; color: rgba(255, 255, 255, 0.45); text-align: right; }
 
-:root[data-lv~="h1000"] { .cv2-chart svg { height: 120px; } .cv2-trend { gap: 6px; padding-top: 12px; } .cv2-trends { gap: 12px; } }
+:root[data-lv~="h1000"] { .cv2-trends { gap: 12px; } }
 /* FOUR charts stack in the right column since MMR joined (2026-09-22), under a ~300px Seasonal Ranked card, in a
    column that is only ~320px wide at 1920 and scrolls with no visible scrollbar (overlay scrollbars), so a chart
    below the fold is a chart nobody finds (review 2026-09-22: at 1080p the fourth sat 260px under the column's
@@ -9751,8 +9479,7 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
    the plots to 60px so the whole panel sits in view at 1080p (column 967 = 50 + 301 + a 608 panel, 8px spare).
    Measured, not guessed. The stacked single-column layout (1300 and under) keeps the plain steps: the page scrolls
    as a whole there and the plots are full-width. A 2x2 grid was rejected: at 320px it leaves ~95px of plot. */
-:root:not([data-lv~="h1360"]) { @container cv2 (width > 1300px) { .cv2-chart svg { height: 92px; } .cv2-trend { gap: 4px; padding-top: 8px; } .cv2-trends { gap: 8px; } } }
-:root:not([data-lv~="h1200"]) { @container cv2 (width > 1300px) { .cv2-chart svg { height: 60px; } } }
+:root:not([data-lv~="h1360"]) { @container cv2 (width > 1300px) { .cv2-trends { gap: 8px; } } }
 /* Narrower pages give the tiles the room first (the side columns shrink); under 1300 the columns stack and
    the page scrolls as a whole. CONTAINER queries on `.cv2-page` (the width beside the sidebar), not viewport
    media queries — the 1700 / 1360 thresholds the page had before the sidebar took its 240px; the stack point
@@ -9765,41 +9492,6 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
    full-width at the tile cap and the page scrolls as a whole. Between 1301 and 1360 the three columns hold
    with ~75–83px tiles (the ladder's own ≤1420 card size). */
 @container cv2 (max-width: 1300px) { .cv2-body { overflow-y: auto; } .cv2-cols { grid-template-columns: 1fr; grid-template-rows: none; flex: none; } .cv2-leftcol, .cv2-left, .cv2-right { max-height: none; overflow: visible; } .cv2-list { overflow: visible; } }
-
-/* Recent Games list (RecentGames.tsx) — the last 20 games across all players: portrait · name/hero · place ·
-   verdict. Reuses the .lbpage/.lbscroll page frame from the leaderboards. */
-.matchlist { display: flex; flex-direction: column; gap: 10px; }
-.matchrow { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 10px 18px; color: #f4eee2; background: rgba(8, 13, 26, 0.82); border: 2px solid rgba(255, 255, 255, 0.14); border-radius: 12px; }
-.matchportrait { width: 48px; height: 48px; border-radius: 10px; overflow: hidden; background: rgba(0, 0, 0, 0.3); display: grid; place-items: center; }
-.matchportrait img { width: 100%; height: 100%; object-fit: cover; }
-.matchportrait svg { width: 26px; height: 26px; color: #f6efe2; }
-.matchmeta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.matchname { font-weight: 800; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.matchsub { font-size: 13px; color: rgba(255, 255, 255, 0.68); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rgplace { font-family: var(--font-ui); font-weight: 900; font-size: 15px; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.62); }
-.rgplace.first { color: var(--acc); }
-.rgverdict { font-family: var(--font-ui); font-weight: 900; font-size: 14px; letter-spacing: 0.02em; min-width: 62px; text-align: right; }
-.rgverdict.won, .rgverdict.top4 { color: #6fe0a0; }
-.rgverdict.lost { color: #ff9a9a; }
-/* A clickable Recent-Games row opens the player's Career. Button reset + a 5th column for the chevron; a
-   one-shot hover/press (no looping paint animation). */
-.matchrow-btn { grid-template-columns: 48px minmax(0, 1fr) auto auto auto; text-align: left; font: inherit; width: 100%; cursor: var(--cursor-open), pointer; transition: border-color 0.12s ease, background 0.12s ease, transform 0.06s ease; }
-.matchrow-btn:hover { border-color: rgba(255, 255, 255, 0.34); background: rgba(14, 20, 36, 0.92); }
-.matchrow-btn:active { transform: translateY(1px); }
-.matchrow-btn:disabled { opacity: 0.6; cursor: var(--cursor-default), default; }
-.matchrow-btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-.rgchev { font-family: var(--font-ui); font-weight: 900; font-size: 18px; color: rgba(255, 255, 255, 0.4); }
-.matchrow-btn:hover .rgchev { color: var(--acc); }
-
-/* REPLAY V2 (Phase C) — a Recent Games row whose telemetry carries a v2 replay grows a trailing ▶ Watch
-   button, so each template gains one auto column (.haswatch is applied per-row only when the button renders,
-   keeping watchless rows on the base templates). The clickable row is a div[role=button] (a button can't nest
-   a button), so .matchrow-btn's plate/hover chrome applies unchanged. */
-.matchrow.haswatch { grid-template-columns: 48px minmax(0, 1fr) auto auto auto; }
-.matchrow-btn.haswatch { grid-template-columns: 48px minmax(0, 1fr) auto auto auto auto; }
-.matchwatch { font: inherit; font-weight: 800; font-size: 13px; letter-spacing: 0.02em; color: #1a1206; background: var(--acc); border: none; padding: 7px 14px; border-radius: 9px; white-space: nowrap; cursor: var(--cursor-open), pointer; }
-.matchwatch:hover:not(:disabled) { filter: brightness(1.08); }
-.matchwatch:disabled { opacity: 0.55; cursor: default; }
 
 
 
@@ -10133,10 +9825,6 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
 .perfhud-verdict b { display: block; font-size: 13.5px; line-height: 1.3; color: #fff; }
 .perfhud-verdict i { display: block; margin-top: 5px; font-size: 12px; line-height: 1.4; font-style: normal;
   color: #a9acb6; }
-.perfhud-conf { display: inline-block; margin-top: 5px; padding: 2px 7px; border-radius: 999px;
-  font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-.perfhud-conf.measured { color: #06180f; background: #4bbf87; }
-.perfhud-conf.correlated { color: #f1ece2; background: rgba(255, 255, 255, 0.18); }
 
 .perfhud-btns { display: flex; gap: 4px; margin-top: 9px; }
 .perfhud-btns button {
@@ -10236,7 +9924,6 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
    option rows boxed under it — greyed (`.off`, and each row's buttons disabled) until Sandbox Mode is selected. */
 .pomodes-box { min-width: min(1180px, calc(96 * var(--vw, 1vw))); }
 .pomodes { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; width: 100%; margin-top: 18px; }
-.pomode-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .pomode { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 /* White whether selected or not (owner 2026-10-08): the Select / Selected button carries the selection. */
 .pomode-title { margin: 0; font-size: 30px; letter-spacing: 0.04em; color: #ffffff; }
@@ -10445,14 +10132,6 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
 .mcemblem svg { width: 100%; height: 100%; color: #cfe0ff; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55)); }
 .mcemblem .menumedal { width: 100%; height: 100%; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55)); }
 .mcframe[data-mode='practice'] .mcemblem svg { color: #e6d6b4; }
-/* The rift emblem: the same transform-only conic swirl as the in-run Rift button. */
-.mcswirl {
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, transparent 0deg, var(--tier-7) 70deg, transparent 150deg, #4bc0ff 240deg, transparent 320deg);
-  animation: riftswirl 7s linear infinite;
-  will-change: transform;
-  box-shadow: 0 0 26px -6px var(--tier-7);
-}
 
 /* Name pill — eclipsing the frame's TOP edge (the hero card's `.hcname`). */
 .mcname {
@@ -10463,14 +10142,7 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
   border: 2px solid var(--gold); border-radius: 999px; box-shadow: 0 2px 6px -2px var(--shadow);
 }
 /* Tag pill — eclipsing the frame's BOTTOM edge (the hero card's `.hchp`). */
-.mctag {
-  position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 52%); z-index: 3;
-  white-space: nowrap;
-  font-family: var(--font-ui); font-weight: 800; font-size: 19px; letter-spacing: 0.08em; text-transform: uppercase;
-  padding: 4px 22px; background: linear-gradient(180deg, #fff, #f3ead4); color: var(--ink);
-  border: 2px solid var(--gold); border-radius: 999px; box-shadow: 0 2px 6px -2px var(--shadow);
-}
-.mcframe[data-mode='rift'] .mcname, .mcframe[data-mode='rift'] .mctag { border-color: var(--tier-7); }
+.mcframe[data-mode='rift'] .mcname { border-color: var(--tier-7); }
 
 /* Description — now an IN-CARD bar pinned to the bottom of the frame (owner 2026-08-17), over a FROSTED strip:
    a backdrop-blur + dark gradient frosts the art behind it so the text stays readable whatever the art shows.
@@ -10610,7 +10282,6 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
     linear-gradient(180deg, var(--ui-warn-hand) 0%, var(--ui-warn-rim) 45%, var(--ui-warn-edge) 100%) border-box;
 }
 .hsback.armed:hover { color: #fff; }
-@media (prefers-reduced-motion: reduce) { .mcswirl { animation: none; } }
 
 /* ---- REFRESH CRYSTAL (RefreshButton.tsx) — the blue crystal pinned TOP-CENTRE of the board, replacing the
    old "Reroll" tray plaque. Stage-pinned the same way as the End Turn diamond and the Tavern stone (base
@@ -10731,22 +10402,6 @@ body.rfb-glow-preview .rfb-glow, .rfbwrap.tt-on:not(:disabled) .rfb-glow {  /* t
 .rfbwrap:disabled .rfb-cost.free {
   border-color: var(--rfb-free-color, #47d17c); color: var(--rfb-free-color, #47d17c);
 }
-
-/* The glass "Refresh" pill floating ABOVE the crystal (owner request) — the dark-glass treatment the
-   Discover banner and the Rift button use, so the board's chrome stays one family. */
-.rfb-label {
-  position: absolute; left: 50%; top: 0;
-  transform: translate(-50%, calc(var(--rfb-label-y, -64) * var(--u))) scale(var(--rfb-label-s, 1.42));
-  white-space: nowrap; pointer-events: none;
-  font-family: var(--font-ui); font-weight: 800; font-size: calc(13 * var(--u)); letter-spacing: 0.08em;
-  text-transform: uppercase; color: #f4ecdb;
-  background: linear-gradient(180deg, #241a13, #17110c);
-  border: 2px solid color-mix(in srgb, var(--gold) 58%, #000);
-  border-radius: 999px; padding: calc(4 * var(--u)) calc(14 * var(--u));
-  box-shadow: 0 calc(5 * var(--u)) calc(14 * var(--u)) -6px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
-}
-.rfbwrap:hover:not(:disabled) .rfb-label { border-color: var(--acc); }
 
 /* Hover tip — the shared simple tooltip the other board buttons use. */
 .rfb-tip {
@@ -10892,32 +10547,6 @@ button.frzwrap.frzwrap:focus-visible {
    inside it, under the Equipment slot (z 42). While the Buffs panel is open, lift the whole hero block above the
    slot so the panel reads on top (owner report 2026-09-27). */
 .statusbar .hero:has(> .herobuffs.open) { z-index: 43; }
-/* The VERTICAL tab — a narrow dark-glass sliver straddling the portrait's edge. */
-.herobuffs-tab {
-  position: relative; z-index: 2; pointer-events: auto; /* the only always-interactive part (container is none) */
-  margin-left: calc(var(--bfd-tab-x, -6) * var(--u));
-  transform: translateY(calc(var(--bfd-tab-y, 0) * var(--u))) scale(var(--bfd-tab-s, 0.71));
-  width: calc(var(--bfd-tab-w, 18) * var(--u));
-  height: calc(var(--bfd-tab-h, 35) * var(--u));
-  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: calc(3 * var(--u)); padding: calc(4 * var(--u)) 0;
-  background: linear-gradient(180deg, #241a13, #17110c);
-  border: 2px solid color-mix(in srgb, var(--gold) 58%, #000);
-  border-radius: calc(9 * var(--u));
-  font-family: var(--font-ui); font-weight: 800; font-size: calc(10 * var(--u)); color: #f4ecdb;
-  box-shadow: 0 calc(4 * var(--u)) calc(12 * var(--u)) -5px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-  cursor: var(--cursor-open), pointer;
-}
-.herobuffs-tab:hover { border-color: var(--acc); color: #fff; }
-.herobuffs-tab svg { width: calc(10 * var(--u)); height: calc(10 * var(--u)); color: #e8c877; flex: none; }
-/* The count sits directly above the chevron in the narrow vertical tab, so it's sized DOWN to sit with it
-   rather than dominate (owner 2026-07-21). */
-.herobuffs-count {
-  min-width: 0; text-align: center; line-height: 1;
-  padding: 0; border-radius: 999px;
-  font-size: calc(9 * var(--u)); color: #ffeec2;
-}
-.herobuffs-chev { opacity: 0.75; font-size: calc(8 * var(--u)); }
 /* The drawer body — slides out to the right of the tab. */
 .herobuffs-body {
   position: relative; pointer-events: none;
@@ -10959,7 +10588,7 @@ button.frzwrap.frzwrap:focus-visible {
 .herobuffs-body .buff-val { color: #fff; font-weight: 900; font-size: calc(var(--bfd-text-s, 10.5) * var(--u)); }
 /* Mid-drag nothing in the strip may eat a drop aimed at the corner (mirrors the hero/Embers rule above). The
    container is already `none`; disable the interactive children too so a dragged card drops straight through. */
-body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: none; }
+body.dragging .herobuffs-body { pointer-events: none; }
 
 /* ---- SPELL POWER floating number (`floatSpellPowerNumber`, spellPowerFxConfig.ts).
    One-shot element appended to <body> for a single cast, animated by WAAPI (transform + opacity only) and
@@ -11069,14 +10698,7 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
 /* An empty card set draws an empty shop — say so, so it reads as "no cards yet" rather than a broken rig. */
 .sb-warn { display: block; color: #e0a866; margin-top: calc(3 * var(--u)); }
 
-.sb-tier { width: calc(21 * var(--u)); height: calc(21 * var(--u)); border-radius: calc(5 * var(--u)); border: 1px solid #56492c; background: #2a2415; color: #d8c8a2; font-weight: 800; font-size: calc(12 * var(--u)); cursor: pointer; }
-.sb-tier.on { background: var(--acc, #f4be35); color: #241a08; border-color: var(--acc, #f4be35); }
-
-.sb-num { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); font-size: calc(11 * var(--u)); color: #9a8a63; }
-.sb-num input { width: calc(44 * var(--u)); background: #1c1810; border: 1px solid #56492c; color: #f0e6cf; border-radius: calc(4 * var(--u)); padding: calc(3 * var(--u)) calc(5 * var(--u)); font-size: calc(12 * var(--u)); }
-
 .sb-select { width: 100%; background: #1c1810; border: 1px solid #56492c; color: #f0e6cf; border-radius: calc(5 * var(--u)); padding: calc(5 * var(--u)) calc(8 * var(--u)); font-size: calc(13 * var(--u)); cursor: pointer; }
-.sb-select-inline { width: auto; flex: 1; min-width: 0; padding: calc(3 * var(--u)) calc(6 * var(--u)); font-size: calc(12 * var(--u)); }
 /* RULES — a two-way segmented control (god / normal). One lit segment, so the current rules read at a glance
    even with the panel collapsed to a strip. Static colours only; no looping paint. */
 .sb-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid #56492c; border-radius: calc(6 * var(--u)); overflow: hidden; background: #1c1810; }
@@ -11099,13 +10721,6 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
 .sb-tag.ruby { color: #ff7a8a; }
 .sb-tag.gift { color: #ffd27a; }
 .sb-empty { color: #8a7d5e; font-size: calc(12 * var(--u)); padding: calc(8 * var(--u)); text-align: center; }
-/* A quest row is TWO buttons in one card shell: the body completes the quest (pays its reward now), the
-   trailing ◷ adds it un-started so its bar can be watched filling. The shell keeps `.sb-card`'s frame, so
-   the padding/cursor move onto the inner buttons and the row itself just holds them. */
-.sb-qrow { padding: 0; gap: 0; }
-.sb-qmain { flex: 1; display: flex; align-items: center; gap: calc(7 * var(--u)); min-width: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: calc(3 * var(--u)) calc(7 * var(--u)); cursor: pointer; }
-.sb-qadd { flex: none; background: none; border: 0; border-left: 1px solid #3f3623; color: #8a7d5e; font-size: calc(12 * var(--u)); padding: calc(3 * var(--u)) calc(7 * var(--u)); cursor: pointer; }
-.sb-qadd:hover { color: var(--acc, #f4be35); }
 
 /* ---- BUG SCENARIO BRIDGE (dev only, bug reporter PR 4) ---- */
 /* The report side panel shares the Scene Builder's `.sfxmix`/`.sb-*` chrome; `.bsc-*` adds only what a
@@ -11244,7 +10859,7 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
    search box and its own Close button all dead, with no way out of the screen (owner report 2026-07-27).
    It reads as a frozen UI rather than a CSS problem, which is why it survived review: nothing about the
    markup or the component looks wrong, and no test can see it. */
-.fxwb-top, .fxwb-pipe, .fxwb-transport, .fxwb-side, .fxlib, .fxwb-cmd { pointer-events: auto; }
+.fxwb-top, .fxwb-transport, .fxwb-side, .fxlib, .fxwb-cmd { pointer-events: auto; }
 
 /* ---- THE PIPELINE RAIL --------------------------------------------------------------------------------
    Drawn in the workshop-slate language the 46 dev tuner panels now share (DESIGN.md, "The dev tooling
@@ -11261,43 +10876,6 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
 /* `.fxwb .fxwb-top` (0,2,0), not a bare `.fxwb-top` (0,1,0): the original rule sets `top: 0` and is defined
    LATER in this file, so an equal-specificity override loses on order and the rail stays buried. */
 .fxwb .fxwb-top { top: var(--fxwb-pipe-h); }
-.fxwb-pipe {
-  position: absolute; top: 0; left: 0; right: 0; z-index: 2; height: var(--fxwb-pipe-h);
-  display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; overflow: hidden;
-  padding: 7px 14px; font-family: var(--font-ui);
-  background: linear-gradient(180deg, #221e18, #191510);
-  border-bottom: 1px solid #4a4136;
-  box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.08), 0 1px 0 rgba(0, 0, 0, 0.5);
-}
-.fxwb-pipe-step {
-  display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px 3px 5px; border-radius: 999px;
-  font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #9a8c74;
-}
-.fxwb-pipe-step + .fxwb-pipe-step { margin-left: 2px; }
-/* The connector is drawn on the step rather than as its own element, so the row stays one flex line. */
-.fxwb-pipe-step + .fxwb-pipe-step::before {
-  content: '▸'; margin-right: 7px; color: #5f5748; font-size: 10px; letter-spacing: 0;
-}
-.fxwb-pipe-dot {
-  width: 18px; height: 18px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center;
-  font-size: 9.5px; letter-spacing: 0; border: 1px solid #5c4a24; background: #241f17; color: #9a8154;
-}
-.fxwb-pipe-step.done { color: #e8dfcb; }
-.fxwb-pipe-step.done .fxwb-pipe-dot {
-  background: linear-gradient(180deg, #f0d18a, #d3a63f); border-color: #8a6412; color: #3a2a08;
-}
-/* The detail is the answer to "why is this step not done" — it earns a place on screen, not just a tooltip. */
-.fxwb-pipe-detail { font-size: 10px; font-weight: 700; letter-spacing: 0.02em; text-transform: none; color: #7d7159;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.fxwb-pipe-step.done .fxwb-pipe-detail { color: #a2947a; }
-.fxwb-pipe-state { margin-left: auto; display: flex; gap: 6px; }
-.fxwb-pipe-chip {
-  font-size: 9.5px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase;
-  padding: 3px 9px; border-radius: 999px; border: 1px solid #3d3529; background: #241f17; color: #9a8c74;
-}
-/* A locked seed is a REAL constraint on what you are judging — it bakes one frozen roll into anything you
-   save — so it is the one chip that lights. */
-.fxwb-pipe-chip.on { border-color: #a85c0e; background: linear-gradient(180deg, #f7a94e, #e07f1c); color: #2b1704; }
 
 /* Rail mode — the workbench narrows to one column so the live board plays in the space it vacates. The root
    stays pointer-events:none (see above), so the board underneath keeps receiving the pointer.
@@ -11456,13 +11034,6 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
 .fxwb-row input[type='range'] { width: 100%; height: 7px; -webkit-appearance: none; appearance: none; background: #4a4136; border-radius: 99px; outline: none; cursor: pointer; }
 .fxwb-row input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #c8a45c; cursor: pointer; }
 .fxwb-row input[type='range']::-moz-range-thumb { width: 16px; height: 16px; border: none; border-radius: 50%; background: #c8a45c; cursor: pointer; }
-/* Editable palette control: a preset dropdown above a row of four rim→core colour swatches. */
-.fxwb-palette { display: flex; flex-direction: column; gap: 5px; width: 100%; }
-.fxwb-palette > select { width: 100%; }
-.fxwb-palette-stops { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-.fxwb-palette-stops input[type='color'] { width: 100%; height: 22px; padding: 0; border: 1px solid #4a4136; border-radius: 4px; background: none; cursor: pointer; }
-.fxwb-palette-stops input[type='color']::-webkit-color-swatch { border: none; border-radius: 3px; }
-.fxwb-palette-stops input[type='color']::-moz-color-swatch { border: none; border-radius: 3px; }
 /* Editable value-over-life curve control: a preset dropdown above a compact SVG polyline editor with
    draggable control-point handles. */
 .fxwb-curve { display: flex; flex-direction: column; gap: 5px; width: 100%; }
@@ -11843,10 +11414,6 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
 .fxwb-timeline-regionhead { display: flex; align-items: center; }
 .fxwb-timeline-body { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 
-/* The top bar's single transport core (play · fire · scrub · time) — one transport, not the rail's copy. */
-.fxwb-transportcore { gap: 8px; }
-.fxwb-transportcore .fxwb-scrub { flex: 0 1 150px; min-width: 90px; }
-
 /* ⌘K opener + the timeline collapse toggle. Plain `.fxwb-btn`s, so the global gauntlet cursor rule already
    paints them — NO bare keyword cursor here (CLAUDE.md's custom-cursor rule). */
 .fxwb-cmdk { font-weight: 800; letter-spacing: 0.04em; }
@@ -11939,7 +11506,6 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
    wrapping the whole top bar to a second row. */
 .fxwb-def-top .fxwb-def-nameinput { flex: 0 1 200px; min-width: 130px; width: auto; }
 .fxwb-def-top .fxwb-def-variantwarn,
-.fxwb-def-top .fxwb-seedbake,
 .fxwb-def-top .fxwb-def-note,
 .fxwb-def-top .fxwb-def-err {
   position: absolute; top: 100%; right: 0; margin-top: 4px; max-width: 340px; z-index: 6;
@@ -12035,11 +11601,6 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
   background: color-mix(in srgb, #c8a45c 14%, #241f17); border: 1px solid #c8a45c;
 }
 .fxwb-def-restore-txt { flex: 1 1 auto; min-width: 0; font-size: 11px; font-weight: 700; color: #f0d9a4; }
-.fxwb-def-restore-discard {
-  flex: 0 0 auto; padding: 3px 8px; border-radius: 5px; border: 1px solid #4a4136; background: #16120e;
-  color: #efe7db; font-family: var(--font-ui); font-size: 11px; font-weight: 800; cursor: pointer;
-}
-.fxwb-def-restore-discard:hover { border-color: #f0d9a4; color: #f0d9a4; }
 .fxwb-def-restore-x {
   flex: 0 0 auto; width: 20px; height: 20px; padding: 0; border-radius: 5px; border: 1px solid #4a4136;
   background: #16120e; color: #9a8c74; font-family: var(--font-ui); font-size: 10px; line-height: 1; cursor: pointer;
@@ -12094,19 +11655,6 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
 }
 .fxwb-slotbtn:hover { background: #4a4136; }
 .fxwb-slotbtn.on { background: color-mix(in srgb, #c8a45c 22%, #241f17); border-color: #c8a45c; color: #f0e6ff; }
-/* FX Workbench — the DEF-LEVEL EASE (a curve on the whole composition's clock). Same bordered-cluster
-   treatment as its neighbours so the transport bar keeps reading as a row of labelled clusters.
-   `.fxwb-curve` is `width: 100%` for the Inspector's full-width column, so it is given an explicit width
-   here — otherwise it would try to fill the flex row and push every other cluster off the bar. */
-.fxwb-easegroup {
-  display: flex; align-items: center; padding: 4px 8px; border-radius: 9px;
-  background: #241f17; border: 1px solid #4a4136;
-}
-.fxwb-easegroup .fxwb-curve { width: 104px; gap: 3px; }
-/* The editor's own label is redundant beside the cluster label, and its font is sized for the Inspector's
-   wider column. Kept small and quiet so the cluster stays close to the height of its neighbours. */
-.fxwb-easegroup .fxwb-curve > label, .fxwb-easegroup .fxwb-curve > span { font-size: 10px; }
-.fxwb-easegroup .fxwb-curve > select { font-size: 10px; padding: 1px 2px; }
 /* A muted layer must be unmistakable in the list — otherwise "why is nothing rendering?" is a real trap. */
 .fxwb-layer-row.muted { opacity: 0.55; border-style: dashed; }
 .fxwb-layer-row.muted .fxwb-layer-name { text-decoration: line-through; }
@@ -12314,7 +11862,7 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
 .fxwb-row.fxwb-off > .fxwb-lab > label { color: #7d7397; }
 .fxwb-row.fxwb-off .fxwb-val { color: #8a6fa0; }
 .fxwb-row.fxwb-off input, .fxwb-row.fxwb-off select { opacity: 0.4; cursor: not-allowed; }
-.fxwb-row.fxwb-off .fxwb-curve, .fxwb-row.fxwb-off .fxwb-shape, .fxwb-row.fxwb-off .fxwb-palette { opacity: 0.45; }
+.fxwb-row.fxwb-off .fxwb-curve, .fxwb-row.fxwb-off .fxwb-shape { opacity: 0.45; }
 .fxwb-row.fxwb-off .fxwb-curve-svg { pointer-events: none; }
 .fxwb-row.fxwb-off .fxwb-hsb, .fxwb-row.fxwb-off .fxwb-grad, .fxwb-row.fxwb-off .fxwb-pal { opacity: 0.45; pointer-events: none; }
 
@@ -12952,7 +12500,6 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
 .endmmr.up .endmmr-delta { color: #6fe089; }
 .endmmr.down .endmmr-delta { color: #ff7d7d; }
 .endmmr-label { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255, 246, 228, 0.85); opacity: 1; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); }
-.endplace-practice { display: block; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.6; margin-top: 4px; }
 
 .endplace { display: flex; flex-direction: column; align-items: center; line-height: 0.92; }
 .endplace-num { font-family: var(--font-disp, var(--font-ui)); font-weight: 900;
@@ -13109,27 +12656,22 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
    Kept deliberately SHALLOWER than the game's plaques (2px, not 4–7px): these are dense authoring controls
    packed a few pixels apart, and a 4px edge under a 22px button reads as a rendering fault. Same grammar, depth
    scaled to the object — the rule DESIGN.md already states. */
-.fxwb .fxwb-btn, .fxwb .fxwb-def-load, .fxwb .fxwb-layer-btns button, .fxwb .fxwb-save {
+.fxwb .fxwb-btn, .fxwb .fxwb-def-load, .fxwb .fxwb-layer-btns button {
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
   transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), filter 0.12s ease, box-shadow 0.14s ease;
 }
-.fxwb .fxwb-btn:hover:not(:disabled), .fxwb .fxwb-def-load:hover,
-.fxwb .fxwb-layer-btns button:hover:not(:disabled), .fxwb .fxwb-save:hover:not(:disabled) {
+.fxwb .fxwb-btn:hover:not(:disabled), .fxwb .fxwb-def-load:hover, .fxwb .fxwb-layer-btns button:hover:not(:disabled) {
   filter: brightness(1.1);
 }
 /* `:hover:active` is not redundant — a bare `:active` ties `:hover` on specificity and you are always hovering
    when you click. This file has cost seven defects to that exact tie. */
-.fxwb .fxwb-btn:active, .fxwb .fxwb-btn:hover:active,
-.fxwb .fxwb-def-load:active, .fxwb .fxwb-def-load:hover:active,
-.fxwb .fxwb-layer-btns button:active, .fxwb .fxwb-layer-btns button:hover:active,
-.fxwb .fxwb-save:active, .fxwb .fxwb-save:hover:active {
+.fxwb .fxwb-btn:active, .fxwb .fxwb-btn:hover:active, .fxwb .fxwb-def-load:active, .fxwb .fxwb-def-load:hover:active, .fxwb .fxwb-layer-btns button:active, .fxwb .fxwb-layer-btns button:hover:active {
   transform: translateY(1px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
   filter: brightness(0.95); transition-duration: 0.06s;
 }
 @media (prefers-reduced-motion: reduce) {
-  .fxwb .fxwb-btn, .fxwb .fxwb-def-load, .fxwb .fxwb-layer-btns button, .fxwb .fxwb-save { transition: none; }
-  .fxwb .fxwb-btn:active, .fxwb .fxwb-def-load:active,
-  .fxwb .fxwb-layer-btns button:active, .fxwb .fxwb-save:active { transform: none; }
+  .fxwb .fxwb-btn, .fxwb .fxwb-def-load, .fxwb .fxwb-layer-btns button { transition: none; }
+  .fxwb .fxwb-btn:active, .fxwb .fxwb-def-load:active, .fxwb .fxwb-layer-btns button:active { transform: none; }
 }
 
 /* TYPE — the same four roles as the tuner panels, so the toolset reads as one product: a title, a label/value
@@ -13318,9 +12860,6 @@ body.dragging .herobuffs-tab, body.dragging .herobuffs-body { pointer-events: no
 }
 .uned-card { width: 100%; }
 .uned-stats { display: flex; gap: 6px; }
-.uned-num { display: flex; align-items: center; gap: 4px; flex: 1; }
-.uned-num span { color: #8a7f6d; }
-.uned-num input { width: 100%; min-width: 0; }
 .uned-kw { display: flex; flex-wrap: wrap; gap: 4px; }
 .uned-kwbtn {
   background: #241f17; border: 1px solid #4a4136; color: #8a7f6d;
@@ -14680,11 +14219,6 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .acctxp-num { min-width: 86px; text-align: right; font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; color: rgba(255, 246, 228, 0.8); white-space: nowrap; }
 .acctxp-levelup { text-align: center; font-weight: 900; font-size: 18px; letter-spacing: 0.1em; text-transform: uppercase; color: #8ff0a4; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
   animation: acctxp-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
-.acctxp-titlereveal { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 12px; border-radius: 12px;
-  background: radial-gradient(120% 140% at 50% 0%, rgba(255, 224, 138, 0.22), rgba(255, 224, 138, 0.04) 70%); border: 1.5px solid rgba(232, 200, 119, 0.6);
-  animation: acctxp-pop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
-.acctxp-titlereveal-eyebrow { font-weight: 800; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(232, 200, 119, 0.85); }
-.acctxp-titlereveal-name { font-family: var(--font-disp, var(--font-ui)); font-weight: 900; font-size: 26px; letter-spacing: 0.04em; color: #ffe08a; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
 .acctxp-save { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 10px 12px; border-radius: 12px;
   background: rgba(63, 116, 189, 0.16); border: 1px solid rgba(106, 156, 224, 0.45); animation: acctxp-in 0.35s ease-out both; }
 .acctxp-save-head { font-weight: 900; font-size: 15px; letter-spacing: 0.1em; text-transform: uppercase; color: #cfe3ff; }
@@ -14696,7 +14230,7 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 @keyframes acctxp-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes acctxp-pop { 0% { opacity: 0; transform: scale(0.6); } 60% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {
-  .acctxp, .acctxp *, .acctxp-levelup, .acctxp-titlereveal { animation: none !important; transition: none !important; }
+  .acctxp, .acctxp *, .acctxp-levelup { animation: none !important; transition: none !important; }
 }
 /* Career: the Account Level card sits above Seasonal Ranked in the right column; the title under the name. */
 /* Since 2026-09-28 the card sits INSIDE the Career Stats panel, under the portrait block and above the tiles: a
@@ -14709,8 +14243,6 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .cv2-acctlevel-label { font-family: var(--font-ui); font-weight: 900; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: #fff6e4; }
 .cv2-acctlevel-track { flex: none; width: 100%; }
 .cv2-acctlevel-num { font-family: var(--font-ui); font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; color: rgba(255, 246, 228, 0.8); }
-.cv2-acctlevel-title { font-family: var(--font-ui); font-weight: 800; font-size: 14px; letter-spacing: 0.06em; color: #ffe08a; }
-.cv2-acctlevel-title-l { margin-right: 8px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(232, 200, 119, 0.7); }
 .cv2-acctlevel-save { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(196, 160, 92, 0.25);
   font-family: var(--font-ui); font-weight: 600; font-size: 13px; line-height: 1.35; color: rgba(238, 244, 251, 0.82); }
 .cv2-btn.cv2-btn-sm { padding: 7px 14px; font-size: 12px; }
@@ -14721,7 +14253,7 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
    the opacity of a pre-painted radial gradient). The reveal pieces (lid, burst, reward plate) are one-shot.
    Reduced motion: no float, no shake, no burst; the reward fades in. Buttons take the global gauntlet cursor
    (no cursor rules here). Rarity colour is one custom property per rarity. */
-.crate, .coll-titlerow { --rc: #cfd8e3; --rc-a: rgba(207, 216, 227, 0.45); }
+.crate { --rc: #cfd8e3; --rc-a: rgba(207, 216, 227, 0.45); }
 .r-common { --rc: #cfd8e3; --rc-a: rgba(207, 216, 227, 0.45); }
 .r-rare { --rc: #6fb0ff; --rc-a: rgba(111, 176, 255, 0.5); }
 .r-epic { --rc: #c98bff; --rc-a: rgba(201, 139, 255, 0.55); }
@@ -15103,36 +14635,15 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 }
 
 /* Post-game: "Crate earned" under the XP panel's bar. */
-.acctxp-crates { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(196, 160, 92, 0.25); animation: acctxp-in 0.35s ease-out both; }
-.acctxp-crates-row { display: flex; align-items: center; gap: 12px; }
 .acctxp-crates-icon { flex: none; width: 34px; height: 28px; border-radius: 5px; border: 1.5px solid #2b1707;
   background: linear-gradient(90deg, transparent 22%, #d9b163 22%, #d9b163 32%, transparent 32%, transparent 68%, #d9b163 68%, #d9b163 78%, transparent 78%), linear-gradient(180deg, #a26a34 0 38%, #2b1707 38% 44%, #6b3e18 44%); }
-.acctxp-crates-text { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
-.acctxp-crates-head { font-weight: 900; font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: #ffe08a; }
-.acctxp-crates-sub { font-weight: 600; font-size: 13px; color: rgba(255, 246, 228, 0.72); }
-.acctxp-crates .crate-stage { height: 140px; }
 
 /* Career: the Collection button on the Account Level card. */
 .cv2-acctlevel-coll { align-self: flex-start; }
 .cv2-acctlevel-crates { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #1a1206; color: #ffe08a; font-size: 12px; letter-spacing: 0; }
 
 /* The Collection overlay (below the account panel, 540, so "Create account" opens over it). */
-.coll-sec { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 12px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(196, 160, 92, 0.2); }
-.coll-sec-head { display: flex; align-items: baseline; justify-content: space-between; font-weight: 900; font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: #fff6e4; }
-.coll-count { font-weight: 800; font-size: 12px; letter-spacing: 0.08em; color: rgba(232, 200, 119, 0.85); }
-.coll-empty, .coll-hint { font-weight: 600; font-size: 14px; line-height: 1.35; color: rgba(255, 246, 228, 0.72); }
-.coll-hint { font-size: 12px; }
 .coll-error { font-weight: 700; font-size: 13px; color: #ff9a8a; }
-.coll-titles { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.coll-titlerow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-left: 4px solid var(--rc); }
-.coll-titlerow.worn { background: rgba(232, 200, 119, 0.1); border-color: rgba(232, 200, 119, 0.4); border-left-color: var(--rc); }
-.coll-titlename { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 900; font-size: 16px; color: #fff6e4; }
-.coll-rarity { flex: none; font-weight: 800; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--rc); }
-.coll-equip { flex: none; min-width: 96px; font-family: var(--font-ui); font-weight: 900; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 12px; border-radius: 8px;
-  color: #1a1206; background: linear-gradient(180deg, #f0d089, #c99d4e); border: 1.5px solid #8a6428; }
-.coll-equip.worn { color: #ffe08a; background: rgba(0, 0, 0, 0.35); border-color: rgba(232, 200, 119, 0.6); }
-.coll-equip:disabled { opacity: 0.6; }
-.coll-save { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-weight: 600; font-size: 13px; line-height: 1.35; color: rgba(238, 244, 251, 0.82); }
 
 /* ── UI REFINEMENT 2026-10-16 (the menu screens). Kept ABOVE the portrait-frame section, which its test reads to the
    end of the file and requires to be free of @media / animation. ── */
@@ -15167,13 +14678,6 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 /* Career: the rank is the focal point (crest, then the MMR in large figures). */
 .cv2-ranked .rankbar-caption { font-family: var(--font-ui); font-weight: 900; font-size: 30px; letter-spacing: 0.04em; color: #fff;
   font-variant-numeric: tabular-nums; margin-top: 4px; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55); }
-/* Career trends: MMR is the one big chart; the rest are sparklines (no axis numbers, a thin line). */
-.cv2-trends-head + .cv2-trend .cv2-chart svg { height: 132px; }
-.cv2-trends .cv2-trend + .cv2-trend .cv2-chart { padding-left: 0; }
-.cv2-trends .cv2-trend + .cv2-trend .cv2-chart svg { height: 34px; }
-.cv2-trends .cv2-trend + .cv2-trend .cv2-axis { display: none; }
-.cv2-trends .cv2-trend + .cv2-trend .cv2-chart-empty { inset: 0; font-size: 12px; }
-.cv2-trends .cv2-trend + .cv2-trend .cv2-trend-foot { display: none; }
 
 /* ════════════════════════════════════════════════════════════════════════════════════════════════════════════
    WS-5 THE LEADERBOARD PODIUM (UI refinement, 2026-10-16) — the top three stand as large cards across the top in
@@ -15285,8 +14789,6 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
    (owner 2026-10-16: "remove the sliders"). */
 .cv2-panel.cv2-ranked::after, .cv2-panel.cv2-left::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2;
   border: 32px solid transparent; border-image: url('/frames/compendium-frame.webp') 270 stretch; }
-/* LIST panels stay as they are (navy + thin bronze rim). INSET panels: a darker well with no rim. */
-.cv2-trend { border-top-color: rgba(255, 255, 255, 0.06); }
 
 /* ════════════════════════════════════════════════════════════════════════════════════════════════════════════
    WS-7 MOTION (UI refinement, 2026-10-16) — one-shot, transform + opacity only, under 400 ms, nothing loops.
@@ -15346,7 +14848,7 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .gc-top4 { --band: #55c98a; }
 .gc-lost { --band: #d9666a; }
 .gc.gc.lb-row, .gc.gc.cv2-row { display: block; padding: 0; gap: 0; border-left-width: 1.5px; }
-.gc.lb-row-btn:hover, .gc.cv2-row:hover { transform: translateY(-2px); border-color: rgba(232, 200, 119, 0.6); }
+.gc.cv2-row:hover { transform: translateY(-2px); border-color: rgba(232, 200, 119, 0.6); }
 .gc.cv2-row.focus { border-color: var(--acc); }
 /* ONE ROW (owner 2026-10-16: the board must be one row of up to seven, the card about 180-220px tall). Recent Games:
    placement | hero | board | runes + actions, the meta line under them. The Career column is narrower, so its card
@@ -15388,7 +14890,7 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .gc-board .cv2-row-team { gap: 0; width: 100%; }
 .gc-side { grid-area: side; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 10px; }
 .gc-runes { display: flex; gap: 6px; }
-.gc-runes .cv2-runes, .gc-runes .rg-runes { display: flex; gap: 6px; }
+.gc-runes .cv2-runes { display: flex; gap: 6px; }
 /* Runes on the card are emblems only; the name and text are in each emblem's hover tip. */
 .gc-runes .cv2-rune-name { display: none; }
 .gc .gc-runes .lb-rune-name { display: none; }
@@ -15399,9 +14901,9 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 /* Safety net only: no menu scroller ever scrolls sideways. */
 .lbpage .lbscroll, .cv2-col, .cv2-panel { overflow-x: clip; }
 .gc-runes .cv2-rune { padding: 0; background: none; border: none; box-shadow: none; }
-.rg-norunes, .gc-runes .cv2-norunes { font-family: var(--font-ui); font-weight: 700; font-size: 12px; color: rgba(255, 255, 255, 0.4); padding: 0; }
+.gc-runes .cv2-norunes { font-family: var(--font-ui); font-weight: 700; font-size: 12px; color: rgba(255, 255, 255, 0.4); padding: 0; }
 .gc-actions { display: flex; gap: 8px; align-items: center; }
-.gc-actions .lb-btn, .gc-actions .cv2-btn, .gc-actions .cv2-lobbybtn { margin: 0; font-size: 13px; padding: 8px 14px; display: inline-flex; align-items: center; gap: 6px; }
+.gc-actions .lb-btn, .gc-actions .cv2-btn { margin: 0; font-size: 13px; padding: 8px 14px; display: inline-flex; align-items: center; gap: 6px; }
 .gc-actions svg { width: 15px; height: 15px; }
 .gc-meta { grid-area: meta; min-width: 0; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
 .gc-meta .cv2-row-meta, .gc-meta .lb-facts { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: baseline; gap: 0; margin: 0; }
@@ -15414,12 +14916,11 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .cv2-row-delta.up { color: #7fe8ac; }
 .cv2-row-delta.down { color: #ff9a9a; }
 .gc-meta .cv2-ppills { gap: 8px; }
-.gc .cv2-lobby, .gc .rg-lobby { margin: 0 20px 14px 22px; }
 /* LARGE (the split layout's detail): the board takes the full width under the header. */
 
 /* RECENT GAMES (2026-10-16 redesign): summary strip, hero filter chips, then the layout under trial. */
 @media (prefers-reduced-motion: reduce) {
-  .gc, .gc.lb-row-btn:hover, .gc.cv2-row:hover { transition: none; transform: none; }
+  .gc, .gc.cv2-row:hover { transition: none; transform: none; }
 }
 
 
@@ -15437,14 +14938,14 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
   background: linear-gradient(180deg, #ffe9ad, #e2b458); box-shadow: 0 0 10px rgba(255, 210, 120, 0.55); opacity: 0; will-change: transform; }
 .msb-ind.on { opacity: 1; }
 /* LIST STAGGER: game cards and Career rows arrive 30 ms apart, the whole list inside ~250 ms. */
-.lb-rows > .lb-lazy, .cv2-list > .cv2-lazy { animation: menu-rise 0.22s cubic-bezier(0, 0, 0.2, 1) both; }
-.lb-rows > .lb-lazy:nth-child(2), .cv2-list > .cv2-lazy:nth-child(2) { animation-delay: 0.03s; }
-.lb-rows > .lb-lazy:nth-child(3), .cv2-list > .cv2-lazy:nth-child(3) { animation-delay: 0.06s; }
-.lb-rows > .lb-lazy:nth-child(4), .cv2-list > .cv2-lazy:nth-child(4) { animation-delay: 0.09s; }
-.lb-rows > .lb-lazy:nth-child(5), .cv2-list > .cv2-lazy:nth-child(5) { animation-delay: 0.12s; }
-.lb-rows > .lb-lazy:nth-child(6), .cv2-list > .cv2-lazy:nth-child(6) { animation-delay: 0.15s; }
-.lb-rows > .lb-lazy:nth-child(n+7), .cv2-list > .cv2-lazy:nth-child(n+7) { animation-delay: 0.18s; }
-@media (prefers-reduced-motion: reduce) { .lb-rows > .lb-lazy, .cv2-list > .cv2-lazy { animation: none; } .msb-ind { transition: none !important; } }
+.lb-rows > .lb-lazy { animation: menu-rise 0.22s cubic-bezier(0, 0, 0.2, 1) both; }
+.lb-rows > .lb-lazy:nth-child(2) { animation-delay: 0.03s; }
+.lb-rows > .lb-lazy:nth-child(3) { animation-delay: 0.06s; }
+.lb-rows > .lb-lazy:nth-child(4) { animation-delay: 0.09s; }
+.lb-rows > .lb-lazy:nth-child(5) { animation-delay: 0.12s; }
+.lb-rows > .lb-lazy:nth-child(6) { animation-delay: 0.15s; }
+.lb-rows > .lb-lazy:nth-child(n+7) { animation-delay: 0.18s; }
+@media (prefers-reduced-motion: reduce) { .lb-rows > .lb-lazy { animation: none; } .msb-ind { transition: none !important; } }
 
 /* PERFORMANCE TRENDS WITH DEPTH (careerTrends.tsx, 2026-10-16). Static SVG; the gold is the series, the green / gold /
    red are the placement bands (always paired with a shape); grid and bands stay recessive; text wears text colours. */
@@ -15632,7 +15133,6 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .rg-heroname { flex: 1 1 auto; white-space: nowrap; }
 .rg-heron { flex: none; font-size: 0.9em; font-weight: 800; color: rgba(232, 200, 119, 0.8); white-space: nowrap; }
 .rg-herosel .rg-heron { display: none; }
-.rg-list.lb-rows { gap: 12px; }
 /* The game card on Recent Games: one band. */
 .rg-page .gc .gc-body { grid-template-columns: 104px 300px minmax(0, 1fr); grid-template-areas: 'place hero board' 'place meta board' 'place side board';
   align-items: center; align-content: center; row-gap: 10px; column-gap: 24px; padding: 14px 22px; }
@@ -15716,12 +15216,6 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .titlefoot .titlesecondary { padding-left: 0; }
 .titlefoot .titlesecondary button { font-size: 13px; }
 .titlefoot .titleversion { position: static; font-size: 12px; color: rgba(236, 220, 178, 0.5); }
-
-/* SETTINGS OVER THE MENUS: the close is "Done" on the Gem plate, not the gold Resume (the gold rule, UI pass 2). */
-.escclose.quiet { width: 36%; padding: 13px 12px; font-size: 18px; color: var(--ui-text); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
-  border: 1.5px solid transparent; background: var(--ui-sheen) padding-box, var(--ui-plate) padding-box, var(--ui-edge) border-box;
-  --pr-edge: 3px; --pr-edge-c: #0a1220; --pr-inset: var(--ui-bevel); }
-.escclose.quiet:hover { color: #fff; background: var(--ui-sheen) padding-box, var(--ui-hover-plate) padding-box, var(--ui-hover-edge) border-box; }
 
 /* ════════════════════════════════════════════════════════════════════════════════════════════════════════════
    THE GAME SPLIT (GameSplit.tsx, UI pass 2, 2026-10-16; owner: layout B "was pretty slick", "maybe even do something
@@ -15823,10 +15317,8 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .gc.gc-detail .gc-runes .runtrophy-tip { left: 50%; right: auto; transform: translateX(-50%); }
 .gc.gc-detail .gc-meta { border-top: 1px solid rgba(255, 255, 255, 0.06); padding-top: 12px; }
 .gc.gc-detail .gc-meta .cv2-row-meta, .gc.gc-detail .gc-meta .lb-facts { flex-wrap: wrap; row-gap: 6px; justify-content: center; }
-.gc.gc-detail .cv2-lobby, .gc.gc-detail .rg-lobby { margin: 0 18px 16px 18px; padding-top: 12px; border-top: 1px solid rgba(196, 160, 92, 0.18); }
 /* The standings in ONE column inside the detail card: two columns at this width squeezed the Winner tag into the next row. */
 .gc.gc-detail .mds-list { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
-.gc.gc-detail .cv2-lobby .mds-team .cv2-team { --tw: min(96px, calc((100cqw - 6 * 26px) / 7)); }
 
 /* Recent Games' detail card keeps the shared one-line meta (the old list card's two-column fact grid stays off). */
 .rg-page .gc.gc-detail .gc-meta { border-top: 1px solid rgba(255, 255, 255, 0.06); padding-top: 12px; }
@@ -16331,8 +15823,6 @@ body.playline-preview .playline-guides { display: block; }
 .playline-guide.commit span { left: auto; right: 12px; }
 .playline-guide.spell { --plg: #c08cff; }
 .playline-guide.spell span { left: 50%; transform: translateX(-50%); }
-
-.hero-offer .questcard-art { object-position: center 12%; height: 62%; border-radius: calc(13 * var(--u)) calc(13 * var(--u)) 0 0; }
 
 /* THE CORE'S EFFECTS (R-FX-CORE-GIFTS-01). One-shot, compositor-only: the Mirror Core's glass (coreGlass.ts), what it just learned (coreCard.ts). */
 .coreglass { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; will-change: opacity; background: #59666f; }

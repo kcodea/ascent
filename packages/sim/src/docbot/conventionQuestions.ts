@@ -305,7 +305,7 @@ export function conventionClusters(): { clusters: ConventionCluster[]; parked: P
   // one "when you sell" card, not one per family that happened to own a sell factory.
   const byGroup = new Map<string, { events: Set<string>; factories: Set<string>; families: Set<string> }>();
   const ungrouped = { events: new Set<string>(), factories: new Set<string>(), families: new Set<string>() };
-  for (const [fam, f] of dissolved) {
+  for (const [fam] of dissolved) {
     for (const [key, entry] of Object.entries(PRESENTATION_POLICIES)) {
       const m = /^factory:([^:]+):([^:]+)$/.exec(key);
       if (!m || (entry as { family?: string }).family !== fam) continue;
@@ -697,9 +697,3 @@ export function buildConventionQuestions(): GameRule[] {
   ].sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
-/** The owner's fly-through bar (2026-08-27): "easy to fly through … 2-5s each". A statement longer than
- *  ~30 words cannot be read in that window — this ratchet keeps every future template honest. */
-export function statementWordCount(statement: string): number {
-  const body = statement.split('—')[0] ?? statement; // count the sentence, not the fixed micro-tail
-  return body.trim().split(/\s+/).filter(Boolean).length;
-}

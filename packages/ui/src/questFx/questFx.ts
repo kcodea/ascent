@@ -202,8 +202,6 @@ export function prebuildQuestScenes(): void {
     if (scene) (pool[key] ??= []).push(scene);
   }
 }
-/** How many scenes wait in the pool (tests). */
-export const questScenesPooled = (): number => Object.values(pool).reduce((n, l) => n + l.length, 0);
 
 // ───────────────────────────────────────────── the runner ─────────────────────────────────────────────
 interface Run {

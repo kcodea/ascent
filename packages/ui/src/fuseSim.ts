@@ -50,7 +50,6 @@ const IDLE_TURB = 0.12;
 export class FuseSim {
   private cfg: FuseCfg;
   private rng: FxRandom;
-  private seed: number;
   private ps: FuseParticle[] = [];
   private pool: FuseParticle[] = [];
   private lastCharge = -1;
@@ -65,7 +64,6 @@ export class FuseSim {
 
   constructor(cfg: FuseCfg, seed: number) {
     this.cfg = cfg;
-    this.seed = seed;
     this.rng = makeRng(seed);
     this.t = fieldPhaseOffset(seed, 1);
   }
@@ -78,7 +76,6 @@ export class FuseSim {
   reset(seed: number): void {
     for (const p of this.ps) this.pool.push(p);
     this.ps.length = 0;
-    this.seed = seed;
     this.rng = makeRng(seed);
     this.t = fieldPhaseOffset(seed, 1);
     this.lastCharge = -1;

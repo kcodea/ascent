@@ -1,6 +1,5 @@
 import { CARD_INDEX } from '@game/content';
 import { combatSide, type BoardMinion, type CombatSideState } from '@game/core';
-import { poolOf } from '../cardPool';
 import { alignmentsOf } from '../alignment';
 import { buildPendingCombatQuests, questCombatMods } from '../reducer';
 import { defIsTribe, handCardLocked, rubyStatBonus, spellAttackBonus, spellHealthBonus } from '../recruit';
@@ -153,11 +152,6 @@ function friendlySideOf(s: RunState): Omit<CombatSideState, 'poolIds'> {
  */
 export function friendlyCombatSideOf(run: RunState): FriendlyCombatPrep {
   return { bodies: friendlyBodiesOf(run), side: friendlySideOf(run) };
-}
-
-/** The set's pool ids, as the reducer passes them (`all`, not `buyable`). */
-export function poolIdsOf(run: Pick<RunState, 'setId'>): string[] {
-  return poolOf(run).all.map((c) => c.id);
 }
 
 /** Every `combatSide` key the reducer's `faceOmen` sets today — pinned by `combatContext.test.ts` against the

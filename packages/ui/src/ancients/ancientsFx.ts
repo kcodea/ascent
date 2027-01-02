@@ -60,7 +60,6 @@ export function useAwakenStage(): { stage: AwakenStage; seq: number } {
   return useSyncExternalStore(subscribe, () => stage, () => stage);
 }
 export function requestSkip(): void { skipSeq++; emit(); }
-export function useSkipSeq(): number { return useSyncExternalStore(subscribe, () => skipSeq, () => skipSeq); }
 export function playGateDemo(mode: 'full' | 'reveal' = 'full', hero?: string): void {
   gateDemo = { seq: ++gateDemoSeq, mode, ...(hero ? { hero } : {}), offer: randomDemoOffer() };
   emit();

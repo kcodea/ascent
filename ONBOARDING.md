@@ -1,8 +1,8 @@
 # ASCENT — onboarding (for Mike + Mike's Claude Code)
 
 **Who this is for:** Mike, the second developer on ASCENT, and the Claude Code instance helping him. ASCENT is
-a single-player roguelike auto-battler (Battlegrounds-style shop → build a board → fight a rising curve of
-threat-typed enemy boards). It's a TypeScript monorepo. **Read [`CLAUDE.md`](CLAUDE.md) in full first** — it is
+an asynchronous auto-battler (Battlegrounds-style shop → build a board → fight the other seats of an eight-seat
+elimination lobby). It's a TypeScript monorepo. **Read [`CLAUDE.md`](CLAUDE.md) in full first** — it is
 the shared brain (rules, architecture, what's locked). This file is just the first-15-minutes setup.
 
 > Claude: run the numbered steps below. Anything marked **[Mike]** is a human action (auth, GitHub UI) you
@@ -54,8 +54,9 @@ determinism proof). The full command list is in `CLAUDE.md` → Commands.
 - **Performance is the north star** — the game must feel snappy at all times. See `CLAUDE.md` →
   Performance and [`docs/performance.md`](docs/performance.md). Run `npm run perf` before/after engine or
   render-loop changes.
-- **History + queue:** [`docs/devlog.md`](docs/devlog.md) (what's been done, newest first) and
-  [`docs/roadmap.md`](docs/roadmap.md) (what's next). Keep both current on every commit.
+- **History + queue:** [`docs/devlog/`](docs/devlog/README.md) (one file per entry; `docs/devlog.md` is the closed archive)
+  and [`docs/roadmap.md`](docs/roadmap.md) (what's next).
+- **Bug fixes become rules:** every fix adds or updates an approved rule in `packages/rules` (`CLAUDE.md`, last section).
 
 ## 5. Your lane (the ownership map)
 
@@ -87,7 +88,7 @@ gh pr create --fill                     # open a PR to main
   **Kevin reviews** before merge. **Squash and merge** (one clean commit per feature).
 - Keep PRs small (< ~400 lines of real change) and rebase on `origin/main` daily so you don't drift.
 - Don't do "while I was in there" refactors — propose those as their own PR.
-- Update `docs/devlog.md` + `docs/roadmap.md` + the README summary in the same PR as the change.
+- Update a doc when the thing it describes changes, not on every commit (`CLAUDE.md` → Documentation).
 
 ## 7. When in doubt
 

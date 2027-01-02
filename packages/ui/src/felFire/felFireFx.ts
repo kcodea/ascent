@@ -39,8 +39,6 @@ function release(s: FireStage): void {
   s.unmount();
   if (pool.length < POOL_MAX) pool.push(s); else s.destroy();
 }
-/** How many stages wait in the pool, and how many plays are running (tests, the bench). */
-export const felFirePooled = (): number => pool.length;
 const live = new Set<() => void>();
 export const felFireLive = (): number => live.size;
 

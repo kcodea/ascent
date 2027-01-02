@@ -192,13 +192,6 @@ body:has(.anc-pv) .heropanel .herotip { opacity: 0 !important; transition-delay:
   position: absolute; inset: 0;
   background: var(--forge-scrim);
 }
-.anc-gate-ring {
-  position: absolute; left: var(--gx); top: var(--gy); width: var(--gate-d); height: var(--gate-d); border-radius: 50%;
-  transform: translate(-50%, -50%) scale(0.02); opacity: 0; will-change: transform, opacity;
-  border: 3px solid rgba(255, 236, 190, 0.9);
-  box-shadow: 0 0 24px 6px rgba(255, 210, 120, 0.5), inset 0 0 26px 4px rgba(255, 210, 120, 0.25);
-}
-.anc-gate-flash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at var(--gx) var(--gy), rgba(255, 246, 220, 0.9), rgba(255, 236, 200, 0.25) 45%, transparent 75%); }
 .discover-ov.disc-look.anc-offer.gated { background: transparent; }
 /* The safety-net path (no gate: the hero power never reached the screen) paints the same dark layer itself. */
 .discover-ov.disc-look.anc-offer:not(.gated) { background: var(--forge-scrim); }
@@ -242,12 +235,6 @@ body.ancgate .app { z-index: auto; }
 .anc-erupt-flash {
   position: absolute; width: 60vmin; height: 60vmin; border-radius: 50%; transform: translate(-50%, -50%); opacity: 0; z-index: 3;
   background: radial-gradient(circle, rgba(255, 250, 235, 1) 0%, color-mix(in srgb, var(--anc-seam, #ffd68c) 80%, transparent) 18%, color-mix(in srgb, var(--anc-tglow, #b58cff) 45%, transparent) 40%, transparent 70%);
-}
-.anc-erupt-column {
-  position: absolute; top: 0; width: calc(120 * var(--u)); transform-origin: 50% 100%; transform: translateX(-50%) scaleY(0); opacity: 0; z-index: 3;
-  background:
-    linear-gradient(90deg, rgba(181, 140, 255, 0) 0%, rgba(200, 170, 255, 0.55) 28%, rgba(255, 246, 220, 0.95) 50%, rgba(200, 170, 255, 0.55) 72%, rgba(181, 140, 255, 0) 100%);
-  -webkit-mask-image: linear-gradient(0deg, #000 60%, rgba(0, 0, 0, 0) 100%); mask-image: linear-gradient(0deg, #000 60%, rgba(0, 0, 0, 0) 100%);
 }
 
 /* ── THE SIX PANELS (`AncientPanels`, owner 2026-11-18): the gate's centre beat. Six tall slanted strips, one Ancient

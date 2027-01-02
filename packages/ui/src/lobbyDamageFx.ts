@@ -14,8 +14,6 @@ import { stageHost, yToStage, xToStage } from './stage';
 const HOLD_MS = 900;
 const FADE_MS = 600;
 const RISE_PX = 22;
-/** The whole float, pop to gone (1.5s). */
-export const LOBBY_DMG_FLOAT_MS = HOLD_MS + FADE_MS;
 
 /**
  * Which seats announce a loss this round, and how much: every seat still standing whose last-round `taken` is above

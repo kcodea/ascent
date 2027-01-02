@@ -14,5 +14,3 @@ export const isDawnclaw = (cardId: string | null | undefined): boolean => isCard
  */
 export const WRAP = { call: 90, ringed: 280, hit: 320, again: 480, fade: 420 } as const;
 
-/** How long a play with `calls` calls lasts. */
-export const wrapEndMs = (calls: number): number => Math.max(0, calls - 1) * WRAP.again + WRAP.hit + WRAP.fade;

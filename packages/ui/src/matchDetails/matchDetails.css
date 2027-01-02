@@ -111,15 +111,6 @@
 .rankend-details svg { width: 20px; height: 20px; }
 
 /* ── THE CAREER MATCH CARD'S EXPAND ── */
-.cv2-lobbybtn { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-ui); font-weight: 900; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase;
-  color: #e8c877; background: rgba(0, 0, 0, 0.3); border: 1.5px solid rgba(196, 160, 92, 0.55); padding: 10px 16px; border-radius: 10px; white-space: nowrap; transition: border-color 0.12s, color 0.12s, background-color 0.12s; }
-.cv2-lobbybtn:hover { color: #fff3cf; border-color: #e8c877; background: rgba(196, 160, 92, 0.12); }
-.cv2-lobbybtn:focus-visible { outline: 2px solid #f0d089; outline-offset: 2px; }
-.cv2-lobbybtn svg { width: 18px; height: 18px; transition: transform 0.18s ease; }
-.cv2-lobbybtn[aria-expanded="true"] { color: #1a1206; background: linear-gradient(180deg, #f0d089, #c99d4e); border-color: #8a6428; }
-.cv2-lobbybtn[aria-expanded="true"] svg { transform: rotate(180deg); }
-.cv2-foot-actions { display: flex; align-items: center; gap: 10px; flex: none; }
-.cv2-lobby { padding-top: 14px; border-top: 1px solid rgba(196, 160, 92, 0.18); }
 .cv2-lobby-none { font-family: var(--font-ui); font-weight: 600; font-size: 15px; color: rgba(255, 255, 255, 0.55); padding: 6px 0 2px; }
 
 /* The Card's hover reveal (the full card, portalled at z 460) must float ABOVE this dialog (z 560), or hovering a
@@ -171,16 +162,6 @@ body:has(.mdd-scrim) .cv2-rune-tip { z-index: 580; }
 .mds-team .cv2-team { --tile-gap: 40px; --tw: min(122px, calc((100cqw - 6 * 40px - 40px) / 7)); justify-content: center; flex-wrap: nowrap; padding: calc(var(--tw) * 0.24 + 4px) 20px 30px; }
 .mds-strength-panel { padding: 6px 0 8px; }
 /* The expansion arrives once: the panel fades and rises, the rows follow 25 ms apart. */
-.cv2-lobby { animation: menu-rise 0.22s cubic-bezier(0, 0, 0.2, 1) both; }
-.cv2-lobby .mds-row { animation: menu-rise 0.2s cubic-bezier(0, 0, 0.2, 1) both; }
-.cv2-lobby .mds-row:nth-child(2) { animation-delay: 0.025s; }
-.cv2-lobby .mds-row:nth-child(3) { animation-delay: 0.05s; }
-.cv2-lobby .mds-row:nth-child(4) { animation-delay: 0.075s; }
-.cv2-lobby .mds-row:nth-child(5) { animation-delay: 0.1s; }
-.cv2-lobby .mds-row:nth-child(6) { animation-delay: 0.125s; }
-.cv2-lobby .mds-row:nth-child(7) { animation-delay: 0.15s; }
-.cv2-lobby .mds-row:nth-child(8) { animation-delay: 0.175s; }
-@media (prefers-reduced-motion: reduce) { .cv2-lobby, .cv2-lobby .mds-row { animation: fadein 0.12s ease both; } }
 /* The lobby lives inside the Career's scrolling list; a seat's hover bubble at the right edge must never make that list
    scroll sideways (the stray scrollbar, owner 2026-10-16). */
 .cv2-list:has(.cv2-lobby) { overflow-x: hidden; }

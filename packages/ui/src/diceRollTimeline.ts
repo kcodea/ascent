@@ -71,7 +71,7 @@ export function faceUp(rx: number, ry: number): DieFace {
   for (const f of [1, 2, 3, 4, 5, 6] as DieFace[]) {
     const [x, y, z] = NORMALS[f];
     // rotateY first (rightmost in the CSS transform list), then rotateX.
-    const x1 = cy * x + sy * z, y1 = y, z1 = -sy * x + cy * z;
+    const y1 = y, z1 = -sy * x + cy * z;
     const z2 = sx * y1 + cx * z1;
     if (z2 > bestZ) { bestZ = z2; best = f; }
   }

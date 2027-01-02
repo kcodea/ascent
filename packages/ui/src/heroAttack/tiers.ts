@@ -70,9 +70,4 @@ export function reducedAttackTimeline(leadIn: number, fadeMs: number): { impactA
   return { impactAt, endAt: impactAt + fadeMs + 120 };
 }
 
-/** A per-tier dial read off a config (`t1FlyMs` ... `t4FlyMs`). */
-export function dialsOf<S extends string>(suffixes: readonly S[], tier: TierNum, c: Record<string, unknown>): Record<S, number> {
-  return Object.fromEntries(suffixes.map((s) => [s, Number(c[`t${tier}${s}`])])) as Record<S, number>;
-}
-
 export { clamp };

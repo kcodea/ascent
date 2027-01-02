@@ -7,7 +7,6 @@ import { HERO_ATTACK_TIER_THRESHOLDS, attackTier } from '../tiers';
 import { TIER_K } from './paintPieces';
 
 export const PAINT_TIERS = ['t1', 't2', 't3', 't4'] as const;
-export type PaintTierKey = (typeof PAINT_TIERS)[number];
 
 export interface PaintConfig {
   previewDamage: number; previewParts: number;

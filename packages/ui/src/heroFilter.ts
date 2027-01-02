@@ -17,6 +17,3 @@ export function heroFilterCounts(rows: readonly { heroId?: string | null }[] | n
     .sort((a, b) => b.n - a.n || name(a.id).localeCompare(name(b.id)));
 }
 
-/** The most heroes shown as their own chip before the rest go in the "More" dropdown. The row may show fewer: it keeps
- *  only as many as fit on one line beside "All heroes" and "More". */
-export const HERO_CHIP_CAP = 8;

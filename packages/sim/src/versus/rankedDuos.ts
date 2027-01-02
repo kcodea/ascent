@@ -19,8 +19,6 @@ export type RankedDuosTeam = (typeof RANKED_DUOS_TEAMS)[number];
 export const RANKED_DUOS_LIVE_TEAM: RankedDuosTeam = 'a';
 export const RANKED_DUOS_SERVED_TEAMS: readonly RankedDuosTeam[] = ['b', 'c', 'd'];
 
-/** A team pool starts on 30 Health plus both heroes' Armor (owner 2026-10-26). */
-export const RANKED_DUOS_TEAM_HEALTH = 30;
 /** Not both ready this long past 0:00: the round closes as a timeout (an AFK safeguard, picked 2026-10-26; since
  *  2026-10-27 it also bounds a teammate who readied while the other has not, R-RANKED-DUOS-GATE-02). A teammate who
  *  disconnects goes on auto after the 12 s lease and counts as ready long before this. */

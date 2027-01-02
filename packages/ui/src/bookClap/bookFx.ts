@@ -38,7 +38,6 @@ interface Play { card: HTMLElement; follow: CardFollow; t: number; scale: number
 
 const pool: Scene[] = [];
 const live = new Set<Play>();
-export const booksLive = (): number => live.size;
 function fresh(): Scene {
   const stage = new FireStage(BOOK_FUEL), pages = new PageMesh();
   stage.overBox.addChildAt(pages.mesh, 0); // the light lies on the pages, and both on the card

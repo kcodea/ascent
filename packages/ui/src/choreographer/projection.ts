@@ -263,8 +263,5 @@ export function projectionAt(timeline: CompiledTimeline, ms: number): Presentati
 export const finalProjection = (timeline: CompiledTimeline): PresentationProjection =>
   projectionAt(timeline, Number.POSITIVE_INFINITY);
 
-/** Read helpers the render layer uses instead of scattering `?? 0` at every call site. */
-export const projectedStat = (map: ReadonlyMap<string, StatDelta>, uid: string): StatDelta =>
-  map.get(uid) ?? { attack: 0, health: 0 };
 export const projectedResource = (p: PresentationProjection, resource: string, base: number): number =>
   base + (p.resources.get(resource) ?? 0);

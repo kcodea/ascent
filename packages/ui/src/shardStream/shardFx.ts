@@ -54,7 +54,6 @@ const stages = new Map<Fuel, Stage[]>([[IMP, []], [STARLIGHT, []]]);
 const cuts = new Map<Fuel, CutCard[]>([[IMP, []], [STARLIGHT, []]]);
 const live = new Set<() => void>();
 export const shardStreamsLive = (): number => live.size;
-export const shardStreamsPooled = (): number => [...stages.values()].reduce((n, p) => n + p.length, 0);
 
 // ───────────────────────────────────────────── one play ─────────────────────────────────────────────
 interface Mouth { el: Element; ea: Eater; card: CutCard; x: number; y: number }

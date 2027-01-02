@@ -90,11 +90,6 @@ export function pendingProgressions(): PendingProgression[] {
   return loadQueue().filter((i) => i.userId === userId);
 }
 
-/** The pending item for a run under the current account, if any. */
-export function pendingProgressionFor(runId: string, mode: PendingProgression['mode']): PendingProgression | null {
-  return pendingProgressions().find((i) => i.runId === runId && i.mode === mode) ?? null;
-}
-
 function removeItem(item: PendingProgression): void {
   saveQueue(loadQueue().filter((i) => !sameItem(i, item)));
 }

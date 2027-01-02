@@ -54,6 +54,9 @@
  *   npm run perf:apm -- --per-action         before the burst, one action every 1.2 s: what a buy / play / cast / sell / refresh costs
  *   npm run perf:apm -- --per-action --per-action-trace   the same pass under a trace: each action split into script / style /
  *                                            layout / paint, elements restyled, Recruit and card renders
+ *   npm run perf:apm -- --release-trace      before the burst, 32 actions one at a time under a trace: what runs between letting go of a
+ *                                            card and the first frame after it, by kind, and one typical action of each as a timeline
+ *                                            (main thread and GPU process)
  *   npm run perf:apm -- --screencast <dir>   JPEG frames of five seconds of the burst (a capture to look at, not a measurement)
  *   npm run perf:apm -- --no-priority        do not raise this run's Chrome and driver to High priority (Windows)
  * Exit code: 0 done; 1 the scene could not be built; 2 setup error; 3 the --guard failed.
@@ -225,8 +228,10 @@ async function evaluate(c, expression, ms = 120_000) {
 // ---------------------------------------------------------------------------------------------------------------
 const PROBE = `(() => {
   const cap = 1 << 20;
-  const ft = new Float64Array(cap); let fn = 0;
-  const tick = (now) => { if (fn < cap) ft[fn++] = now; requestAnimationFrame(tick); };
+  const ft = new Float64Array(cap), fc = new Float64Array(cap); let fn = 0;
+  // ft = the frame's own timestamp (its scheduled start, for frame lengths); fc = when its callback really ran, which can be
+  // much later: a frame that came due while a handler was still running is stamped before that handler ended.
+  const tick = (now) => { if (fn < cap) { fc[fn] = performance.now(); ft[fn++] = now; } requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
   const loaf = []; const evt = []; const longtasks = [];
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) loaf.push([e.startTime, e.duration, e.blockingDuration || 0]); }).observe({ type: 'long-animation-frame', buffered: false }); } catch {}
@@ -287,7 +292,7 @@ const PROBE = `(() => {
       });
       try { if (window.__perf) window.__perf.subscribe((bk) => { perfBuckets.push({ t: performance.now(), long: bk.long, jank: bk.jank, worst: bk.worst, timings: bk.timings, counts: bk.counts, longAttrib: bk.longAttrib }); }); } catch {}
     },
-    dump: () => ({ ft: Array.from(ft.subarray(0, fn)), loaf, longtasks, evt, input, marks, storeLog, samples, notes, harness, perfBuckets }),
+    dump: () => ({ ft: Array.from(ft.subarray(0, fn)), fc: Array.from(fc.subarray(0, fn)), loaf, longtasks, evt, input, marks, storeLog, samples, notes, harness, perfBuckets }),
   };
 })();`;
 
@@ -481,7 +486,7 @@ async function oneRun(port, runIdx, dist) {
         kind = 'cast'; from = await rectOf(`[data-zone="hand"] .card[data-uid="${spell[0]}"]`); to = { x: zones.warband.x - 300, y: zones.warband.y - 40 };
       } else if (extra.length) {
         kind = 'play'; const uid = extra[extra.length - 1][0];
-        from = await rectOf(`[data-zone="hand"] .card[data-uid="${uid}"]`); to = { x: zones.warband.right - 60, y: zones.warband.y };
+        from = await rectOf(`[data-zone="hand"] .card[data-uid="${uid}"]`); to = { x: zones.warband.right - W * 0.148, y: zones.warband.y }; // clear of the lobby rail: a seat under the pointer opens its scout card over the last slot, and the next press lands on that
       } else if (s.shop.length) {
         kind = 'buy'; from = await rectOf(`[data-zone="tavern"] .card[data-uid="${s.shop[0]}"]`); to = { x: zones.hand.x, y: zones.hand.y };
       } else {
@@ -490,6 +495,9 @@ async function oneRun(port, runIdx, dist) {
       if (!from) { await ev(`window.__apm.note('nopos', ${JSON.stringify(kind)})`); return null; }
       await ev(`window.__apm.note(${JSON.stringify(kind)})`);
       if (to) await drag(from, to); else await click(from);
+      // A player's hand moves on. Left where the card was dropped, the pointer rests on a lobby seat, whose scout card opens over the
+      // last board slot and takes the next press.
+      if (kind === 'play') await input({ type: 'mouseMoved', x: zones.warband.x, y: (zones.tavern.y + zones.warband.y) / 2 });
       if (flag('debug')) log(`      ${kind} shop ${s.shop.length} hand+${s.hand.length} board ${s.board.length}${hungInputs ? ` hung ${hungInputs}` : ''}`);
       return kind;
     };
@@ -559,6 +567,24 @@ async function oneRun(port, runIdx, dist) {
       }
       if (PAT) { perAction.trace = perActionTrace(patEvents, patWin); patEvents.length = 0; }
       await sleep(3000);
+    }
+
+    // ---- --release-trace: one action every 650 ms under a trace, and what fills the time from the release to its frame ----
+    let release = null;
+    if (flag('release-trace')) {
+      const relEvents = []; let open = true;
+      c.on('Tracing.dataCollected', (p) => { if (open) for (const e of p.value) relEvents.push(e); });
+      await c.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.stack', 'blink.user_timing', 'toplevel', 'gpu', 'viz', 'cc', '__metadata'] } });
+      for (let i = 0; i < 32; i++) {
+        await ev(`performance.mark('apmr:start')`);
+        const kind = await act();
+        await ev(`performance.mark(${JSON.stringify(`apmr:${kind}`)})`);
+        await sleep(650);
+      }
+      const done = new Promise((r) => c.on('Tracing.tracingComplete', r));
+      await c.send('Tracing.end'); await Promise.race([done, sleep(60000)]); open = false;
+      release = releaseTrace(relEvents, dist);
+      await sleep(1500);
     }
 
     // --trace-out <file>: the raw trace (renderer + GPU slices, user-timing marks 'apm:idle' / 'apm:burst' / 'apm:tail' /
@@ -631,7 +657,7 @@ async function oneRun(port, runIdx, dist) {
     // --eval-end <js>: an expression evaluated in the page after the tail; its JSON goes to the log (ad-hoc probes).
     if (arg('eval-end', '')) { try { log('   eval-end: ' + JSON.stringify(await ev(arg('eval-end')), null, 1)); } catch (e) { log('   eval-end failed: ' + e.message); } }
     const dump = await ev(`window.__apm.dump()`);
-    return { gpu, built, dump, dist, hungInputs, machineBusyPct, priority, perAction, metrics: { idle: [m0, m1], burst: [m1, m2], tail: [m2, m3] }, attempted, profile: cpuProfile, traceEvents, final };
+    return { gpu, built, dump, dist, hungInputs, machineBusyPct, priority, perAction, release, metrics: { idle: [m0, m1], burst: [m1, m2], tail: [m2, m3] }, attempted, profile: cpuProfile, traceEvents, final };
   } catch (e) {
     // What was on screen when the run failed (the usual cause: a screen the script did not expect).
     try { fs.mkdirSync(OUT, { recursive: true }); const s = await Promise.race([c.send('Page.captureScreenshot', { format: 'png' }), sleep(8000).then(() => { throw new Error('no screenshot'); })]); fs.writeFileSync(path.join(OUT, `failed-${LABEL || 'run'}-${runIdx}.png`), Buffer.from(s.data, 'base64')); } catch { /* the page is gone */ }
@@ -671,7 +697,7 @@ function analyse(run) {
       const st = d.storeLog.find((s) => s[0] >= up[2] - 0.5 && s[0] < up[2] + 250);
       if (st) {
         a.accepted = true; a.toStore = st[0] - up[1];
-        const f = d.ft.find((x) => x >= st[0]); if (f) a.toFrame = f - up[1];
+        const f = d.fc.find((x) => x >= st[0]); if (f) a.toFrame = f - up[1];
         a.buffEvents = st[5] !== st[7] ? st[6] : 0;
       }
     }
@@ -739,6 +765,7 @@ function analyse(run) {
   if (run.traceEvents.length && flag('trace-style')) out.styleTrace = styleTrace(run.traceEvents, run.dist, bs, ok.length);
   else if (run.traceEvents.length) out.trace = traceSummary(run.traceEvents, bs);
   if (run.perAction) out.perActionCost = run.perAction;
+  if (run.release) out.release = run.release;
   out.final = run.final;
   return out;
 }
@@ -922,6 +949,53 @@ function styleTrace(events, dist, secs, actions) {
 // ---------------------------------------------------------------------------------------------------------------
 // Report
 // ---------------------------------------------------------------------------------------------------------------
+/** --release-trace: for each action, the window from the release handler's start to the next animation frame callback. */
+function releaseTrace(events, dist) {
+  const require_ = createRequire(import.meta.url); const maps = new Map();
+  const mapFor = (url) => { if (maps.has(url)) return maps.get(url); let m = null; try { const file = path.join(dist, new URL(url).pathname + '.map'); if (fs.existsSync(file)) { const { SourceMapConsumer } = require_('source-map-js'); m = new SourceMapConsumer(JSON.parse(fs.readFileSync(file, 'utf8'))); } } catch { /* unnamed */ } maps.set(url, m); return m; };
+  const frame = (f) => { const o = f.url ? mapFor(f.url)?.originalPositionFor({ line: f.lineNumber, column: Math.max(0, (f.columnNumber || 1) - 1) }) : null; return o?.source ? `${o.source.replace(/^.*\//, '')}:${o.line}` : f.functionName || '(anon)'; };
+  const marks = events.filter((e) => typeof e.name === 'string' && e.name.startsWith('apmr:')).sort((a, b) => a.ts - b.ts);
+  if (marks.length < 2) return ['no release trace (no marks)'];
+  const { pid, tid } = marks[0];
+  const gpuPid = events.find((e) => e.name === 'process_name' && e.args?.name === 'GPU Process')?.pid;
+  const gpuTid = events.find((e) => e.pid === gpuPid && e.name === 'thread_name' && e.args?.name === 'CrGpuMain')?.tid;
+  const slices = events.filter((e) => e.ph === 'X' && e.dur > 0).sort((a, b) => a.ts - b.ts);
+  const main = slices.filter((e) => e.pid === pid && e.tid === tid); const gpu = slices.filter((e) => e.pid === gpuPid && e.tid === gpuTid);
+  // The outermost slices only: nested tasks would count twice.
+  const outer = (list) => { const out = []; let end = -1; for (const e of list) if (e.ts >= end) { out.push(e); end = e.ts + e.dur; } return out; };
+  const mainTop = outer(main), gpuTop = outer(gpu);
+  const overlap = (list, a, b) => list.reduce((n, e) => n + Math.max(0, Math.min(b, e.ts + e.dur) - Math.max(a, e.ts)), 0) / 1000;
+  const acts = new Map();
+  for (let i = 0; i + 1 < marks.length; i++) {
+    if (marks[i].name !== 'apmr:start') continue;
+    const kind = marks[i + 1].name.slice(5); if (kind === 'null') continue;
+    const type = kind === 'refresh' ? 'click' : 'pointerup';
+    const up = main.find((e) => e.name === 'EventDispatch' && e.args?.data?.type === type && e.ts > marks[i].ts && e.ts < marks[i + 1].ts + 300_000);
+    const raf = up && main.find((e) => e.name === 'FireAnimationFrame' && e.ts >= up.ts + up.dur);
+    if (!raf) continue;
+    const a = up.ts, b = raf.ts, within = main.filter((e) => e.ts >= a && e.ts < b);
+    const forced = new Map();
+    for (const e of within) { const st = e.args?.beginData?.stackTrace; if ((e.name === 'UpdateLayoutTree' || e.name === 'Layout') && st?.length) { const k = frame(st[0]); forced.set(k, (forced.get(k) || 0) + e.dur / 1000); } }
+    const commit = main.find((e) => e.name === 'Commit' && e.ts >= b);
+    if (!acts.has(kind)) acts.set(kind, []);
+    acts.get(kind).push({ a, b, toRaf: (b - a) / 1000, toCommit: commit ? (commit.ts + commit.dur - a) / 1000 : null, handler: up.dur / 1000, busy: overlap(mainTop, a, b), gpu: overlap(gpuTop, a, b), style: within.filter((e) => e.name === 'UpdateLayoutTree').reduce((n, e) => n + e.dur, 0) / 1000, forced });
+  }
+  const med = (v) => { const x = v.filter((n) => typeof n === 'number').sort((p, q) => p - q); return x.length ? r1(x[x.length >> 1]) : 'n/a'; };
+  const lines = ['| action | n | release -> animation frame | of it: handler | other main-thread work | main thread idle | GPU process busy | style | release -> commit done |', '|---|---|---|---|---|---|---|---|---|'];
+  for (const [k, v] of acts) lines.push(`| ${k} | ${v.length} | ${med(v.map((x) => x.toRaf))} | ${med(v.map((x) => x.handler))} | ${med(v.map((x) => x.busy - x.handler))} | ${med(v.map((x) => x.toRaf - x.busy))} | ${med(v.map((x) => x.gpu))} | ${med(v.map((x) => x.style))} | ${med(v.map((x) => x.toCommit))} |`);
+  for (const [k, v] of acts) {
+    const sum = new Map(); for (const x of v) for (const [f, ms] of x.forced) sum.set(f, (sum.get(f) || 0) + ms / v.length);
+    lines.push('', `**${k}**: forced style and layout, ms per action: ${[...sum].sort((p, q) => q[1] - p[1]).slice(0, 8).map(([f, ms]) => `${f} ${r1(ms)}`).join(', ') || 'none'}`);
+    const x = [...v].sort((p, q) => p.toRaf - q.toRaf)[v.length >> 1]; // one typical action, from the release to one frame after
+    const until = x.a + Math.max(x.toCommit ?? 0, x.toRaf) * 1000;
+    const show = (list, all, floor) => list.filter((e) => e.ts + e.dur > x.a && e.ts < until && e.dur / 1000 >= floor).slice(0, 14).map((e) => {
+      const inner = all.filter((q) => q !== e && q.ts >= e.ts && q.ts + q.dur <= e.ts + e.dur && !/RunTask|ThreadController|SequenceManager|SimpleWatcher|Receive mojo/.test(q.name)).sort((p, q) => q.dur - p.dur).slice(0, 2).map((q) => `${q.name} ${r1(q.dur / 1000)}`);
+      return `+${r1((e.ts - x.a) / 1000)} ${inner.join(' / ') || e.name} (${r1(e.dur / 1000)})`;
+    }).join('; ');
+    lines.push(`- main: ${show(mainTop, main, 0.3) || 'nothing'}`, `- GPU process: ${show(gpuTop, gpu, 0.5) || 'nothing'}`);
+  }
+  return lines;
+}
 function spread(vals) { const v = vals.filter((x) => typeof x === 'number'); if (!v.length) return 'n/a'; const m = median(v); return v.length > 1 ? `${r1(m)} (${r1(Math.min(...v))}-${r1(Math.max(...v))})` : `${r1(m)}`; }
 function report(results) {
   const pick = (f) => spread(results.map(f));
@@ -977,6 +1051,7 @@ function report(results) {
   }
   if (a0.spans) { lines.push(''); lines.push('### In-game monitor spans (run 1, self ms per second of burst)'); lines.push('| label | calls | self ms/s | total ms/s | worst ms |'); lines.push('|---|---|---|---|---|'); for (const s of a0.spans) lines.push(`| ${s.label} | ${s.n} | ${s.selfMsPerSec} | ${s.totalMsPerSec} | ${s.max} |`); lines.push(''); lines.push(`Inside dropped frames: ${a0.longAttrib.map((x) => `${x.label} ${x.ms} ms / ${x.frames} frames`).join('; ')}`); lines.push(`Peak FX counters: ${JSON.stringify(a0.fxCounts)}`); }
   if (a0.profileTop) { lines.push(''); lines.push('### CPU profile, top self time (run 1)'); for (const p of a0.profileTop.top) lines.push(`- ${p.ms} ms (${p.pct}%) ${p.fn}`); lines.push(''); lines.push('### Who called the layout / lookup natives (run 1, self ms)'); for (const p of a0.profileTop.nativeCallers) lines.push(`- ${p.ms} ms (${p.pct}%) ${p.fn}`); }
+  if (a0.release) { lines.push(''); lines.push('### From letting go to the next frame (run 1, --release-trace, medians in ms)'); lines.push(...a0.release); }
   if (a0.styleTrace) { lines.push(''); lines.push('### Style / layout trace (run 1)'); lines.push(...a0.styleTrace); }
   if (a0.trace) { lines.push(''); lines.push('### Trace (run 1)'); lines.push(`Thread busy ms/s: ${a0.trace.threadBusyMsPerSec.map((t) => `${t.thread} ${t.msPerSec}`).join('; ')}`); for (const t of a0.trace.top) lines.push(`- ${t.msPerSec} ms/s x${t.n} ${t.event}`); }
   return lines.join('\n');
@@ -1011,7 +1086,7 @@ async function main() {
         const a = analyse(run);
         if (run.profile) fs.writeFileSync(path.join(OUT, `profile-${LABEL || 'run'}-${i + 1}.cpuprofile`), JSON.stringify(run.profile));
         results.push(a);
-        fs.writeFileSync(path.join(OUT, `raw-${LABEL || 'run'}-${i + 1}.json`), JSON.stringify({ analysis: a, dump: { ...run.dump, ft: undefined }, frames: run.dump.ft.length }));
+        fs.writeFileSync(path.join(OUT, `raw-${LABEL || 'run'}-${i + 1}.json`), JSON.stringify({ analysis: a, dump: { ...run.dump, ft: undefined, fc: undefined }, frames: run.dump.ft.length }));
         log(`   frames burst: mean ${a.frames.burst.mean} p99 ${a.frames.burst.p99} max ${a.frames.burst.max} dropped/s ${a.frames.burst.droppedPerSec} | accepted ${a.input.accepted}/${a.input.attempted} | task ${a.cost.burstPerSec.TaskDuration} ms/s | stale badges ${a.staleBadge.pctOfBurst}% longest ${a.staleBadge.longestMs} ms | machine ${a.machineBusyPct}% busy`);
       } catch (e) { failed = true; log(`   RUN FAILED: ${e.message}`); }
     }

@@ -580,6 +580,7 @@ npm run perf:apm -- --rapid '{"snapStats":false,"dropStale":false,"dedupe":false
                                           # the same bundle with the rapid-input presentation off (A/B without a rebuild)
 npm run perf:apm -- --toggle nofx         # one cost class off: nofx | nofilter | nocardfilter | noanim (what is left without it)
 npm run perf:apm -- --profile             # CPU profile: top self time, and WHO called getBoundingClientRect & co
+npm run perf:apm -- --release-trace       # from letting go of a card to the next frame: the handler, the rest, the GPU process, by kind
 npm run perf:apm -- --trace               # GPU / raster trace summary;  --trace-style: who forced and who dirtied style
 npm run perf:apm -- --screencast <dir>    # JPEG frames of five seconds of the burst (to look at, not to measure)
 ```
@@ -593,7 +594,7 @@ npm run perf:apm -- --screencast <dir>    # JPEG frames of five seconds of the b
   the page cannot keep up with, every build's main thread is saturated. Compare builds on `ms per accepted action`,
   `actions a second` and `release -> the first frame`; compare frames at a rate both builds hold (`--rate 4`).
 - **What it reports**: (a) frame intervals in the burst and the tail; (b) input: press to handler, release to the
-  store, release to the first frame after it, Event Timing's slow interactions, and any action the game did not
+  store, release to when the first frame after it really ran (from 2027-01-02; older numbers used its scheduled time and read wrong), Event Timing's slow interactions, and any action the game did not
   accept; (c) backlog, sampled every 100 ms: stat badges whose printed number is behind the run's real number, live
   effects and particles, paced steps waiting (`fx/shopFxQueue.ts`), live timeouts, DOM nodes; peak against idle,
   growth across the burst, and how long after the LAST input each goes back to idle; (d) main-thread time from CDP

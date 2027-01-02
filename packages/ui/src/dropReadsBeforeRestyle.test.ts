@@ -37,6 +37,11 @@ describe('a drop reads layout before the drag class comes off (Recruit.tsx sourc
     expect(before.includes("document.querySelector<HTMLElement>('.goldpill')?.getBoundingClientRect()")).toBe(true);
   });
 
+  it('measures a bought card BEFORE the class comes off, and the buy takes it from there', () => {
+    expect(RECRUIT.slice(up, classOff).includes('bought: buyDrop ? gildCopyOf(document.querySelector<HTMLElement>(`${LIVE_DRAG} .card`)) : undefined')).toBe(true);
+    expect(RECRUIT.includes('const held = dropRectsRef.current.bought !== undefined ? dropRectsRef.current.bought : gildCopyOf(')).toBe(true);
+  });
+
   it('reads no layout between the class removal and the drop', () => {
     const between = RECRUIT.slice(classOff, apply);
     // The magnetic merge's own target read is inside its `if (magMech ...)` branch, a different (rare) drop.

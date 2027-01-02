@@ -65,6 +65,9 @@ export interface PresenterContext {
   /** …and a gain its own effect delivers (a Grim whose Echo goes off while he stands, R-GRIM-SKULL-01): true = the number is on
    *  its way and nothing else plays. Optional. */
   selfGain?: (uid: string, cardId: string, attack: number, health: number) => boolean;
+  /** Part of this gain is what the minion gave ITSELF because another gained Attack (`own`, Tankerchief: R-TANKERCHIEF-FORGE-01). `rest`:
+   *  something else gave it more on the same beat, and still plays. True = its own effect has it. Optional. */
+  ownGain?: (uid: string, cardId: string, gain: { attack: number; health: number }, rest: boolean) => boolean;
   /** The minion whose Echo this beat repeats, when the beat is one of Sylus's (R-SYLUS-ECHO-AGAIN-01): what the beat gives comes from
    *  THAT minion, in its own effect, not from Sylus. Optional. */
   echoOwner?: (beatId: string) => { uid: string; cardId: string } | undefined;
@@ -168,6 +171,11 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
       if (c.attack <= 0 && c.health <= 0) return;
     }
     if (!c.target.uid) return;
+    // Before anything the beat's source plays: what a minion gave itself never came from that source.
+    if (c.own && c.target.zone === 'board' && c.target.cardId) {
+      const rest = c.attack > c.own.attack || c.health > c.own.health;
+      if (ctx.ownGain?.(c.target.uid, c.target.cardId, { attack: c.attack, health: c.health }, rest) && !rest) return;
+    }
     // A CAST of a spell with its own effect, by a card OR A RUNE (owner rulings 2026-09-24): the effect plays on the
     // cast's beat (`spellResolved`) and replaces every ribbon for the gains it produced, the rail's included.
     if (c.spellId && ctx.spellHasCastFx?.(c.spellId)) return;

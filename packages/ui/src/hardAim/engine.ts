@@ -104,9 +104,10 @@ export class AimEngine {
     else if (this.hit) { this.hit.t += dt; if (this.hit.t >= LOOKS[this.hit.look].fafter) this.hit = null; }
     const shown = this.shot?.aim ?? a ?? this.leaving;
     if (this.ring) { const r = this.ring, v = LOOKS[shown?.look ?? this.hit?.look ?? 'spell']; r.age += dt; r.k += ((shown ? 1 : 0) - r.k) * (1 - Math.exp((-dt * 2.3) / v.markin)); }
-    if (!shown && !this.hit) { this.drawRing(null); this.sleep(); return; }
+    if (!shown && !this.hit) { if (this.ring) this.blank(this.ring); this.sleep(); return; }
     const p = this.shot ? this.shot.t / LOOKS[this.shot.aim.look].ftime : null;
-    this.drawRing(shown); this.draw(shown, this.t, p);
+    if (!shown && this.ring) this.blank(this.ring);
+    this.draw(shown, this.t, p);
   }
 
   /** Put the whole pointer's shapes in the renderer's hands. */
@@ -134,30 +135,30 @@ export class AimEngine {
     return { v, shot: go.shot };
   }
   private draw(a: Aim | null, t: number, p: number | null): void {
-    const h = this.hit, v0 = LOOKS[a?.look ?? h?.look ?? 'spell']; this.gl.begin(eyeOf(v0));
+    const h = this.hit, v0 = LOOKS[a?.look ?? h?.look ?? 'spell'], gl = this.gl, box = a && this.mark(a); gl.begin(eyeOf(v0));
     const b = a ? this.build(a, p) : { v: v0, shot: -999 };
     if (h) { const v = LOOKS[h.look], q = h.t / v.fafter, f = 1 - q, n = v.fsize, { x, y } = h.at;
-      this.gl.dab(this.gl.soft, x, y, 30, (70 + 150 * (1 - f * f)) * n, (70 + 150 * (1 - f * f)) * n, f * f * 0.6, 0.5);
-      this.gl.dab(this.gl.soft, x, y, 4, (150 + 120 * q) * n, (180 + 120 * q) * n, f, 0.65, 3, 0.25 + 0.6 * (1 - f * f * f)); }
-    this.gl.end(b.v, t, b.shot);
+      gl.dab(gl.soft, x, y, 30, (70 + 150 * (1 - f * f)) * n, (70 + 150 * (1 - f * f)) * n, f * f * 0.6, 0.5);
+      gl.dab(gl.soft, x, y, 4, (150 + 120 * q) * n, (180 + 120 * q) * n, f, 0.65, 3, 0.25 + 0.6 * (1 - f * f * f)); }
+    gl.load();
+    if (box) { gl.endMark(b.v, t, b.shot, { x0: box.x, y0: box.y, x1: box.x + box.w, y1: box.y + box.h }); this.copy(this.ring!, box); }
+    gl.end(b.v, t, b.shot);
   }
-  /** Two thin rings on the minion, on the card's own canvas (so they sit under its badges), cleared wherever the line covers them. */
-  private drawRing(a: Aim | null): void {
-    const r = this.ring; if (!r) return;
-    if (!a || r.k < 0.01) { r.ctx.clearRect(0, 0, r.canvas.width, r.canvas.height); return; }
-    this.seat(r); const b = r.box; if (!b) return;
-    const v = LOOKS[a.look], gl = this.gl, q = smooth(0, 1, r.k), far = mix(1.35, 1, q), al = q * v.markglow, T = this.t * v.markspeed, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-    const rx = RING_RX * v.markfit, ry = RING_RY * v.markfit, only = { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h };
-    gl.begin(1e6); // flat on the card: no perspective, so it is centred on any card on the board
+  /** Two thin rings on the targeted minion. They go on the card's own canvas, so they sit under its badges. Where they are, or null for none. */
+  private mark(a: Aim): Ring['box'] {
+    const r = this.ring, gl = this.gl; gl.mark.n = 0; if (!r) return null;
+    if (r.k < 0.01) { this.blank(r); return null; }
+    this.seat(r); const b = r.box; if (!b) return null;
+    const v = LOOKS[a.look], q = smooth(0, 1, r.k), far = mix(1.35, 1, q), al = q * v.markglow, T = this.t * v.markspeed, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    const rx = RING_RX * v.markfit, ry = RING_RY * v.markfit;
     for (let j = 0; j < 2; j++) { const a0 = T * (j ? -0.4 : 0.5), out = rx * (far - 1) + (j ? 10 : 4);
-      gl.band(gl.soft, 61, (i, o) => { const g = a0 + (i / 60) * TAU * 1.03; o[0] = cx + Math.cos(g) * (rx + out); o[1] = cy + Math.sin(g) * (ry + out); o[2] = 0; }, () => (j ? 9 : 17) * v.size, al * (j ? 0.7 : 1.2), 0.36, 5, 520, j); }
-    gl.end(v, this.t, -999, { only }); this.copy(r, b, 'copy');
-    const p = this.shot ? this.shot.t / v.ftime : null; gl.begin(eyeOf(v)); const c = this.build(a, p); gl.end(v, this.t, c.shot, { only, mask: true }); this.copy(r, b, 'destination-out');
+      gl.band(gl.mark, 61, (i, o) => { const g = a0 + (i / 60) * TAU * 1.03; o[0] = cx + Math.cos(g) * (rx + out); o[1] = cy + Math.sin(g) * (ry + out); o[2] = 0; }, () => (j ? 9 : 17) * v.size, al * (j ? 0.7 : 1.2), 0.36, 5, 520, j); }
+    return b;
   }
-  private copy(r: Ring, b: { x: number; y: number; w: number; h: number }, how: GlobalCompositeOperation): void {
-    const cv = this.gl.canvas, n = cv.width / 2 / this.gl.half.x; r.ctx.globalCompositeOperation = how;
+  private blank(r: Ring): void { r.ctx.clearRect(0, 0, r.canvas.width, r.canvas.height); }
+  private copy(r: Ring, b: { x: number; y: number; w: number; h: number }): void {
+    const cv = this.gl.canvas, n = cv.width / 2 / this.gl.half.x; r.ctx.globalCompositeOperation = 'copy';
     r.ctx.drawImage(cv, (b.x + this.gl.half.x) * n, (b.y + this.gl.half.y) * n, b.w * n, b.h * n, 0, 0, r.canvas.width, r.canvas.height);
-    r.ctx.globalCompositeOperation = 'source-over';
   }
 }
 /** The slack the line carries when the pointer whips: a stiff spring, settled within a few frames. */

@@ -81,7 +81,7 @@ if (import.meta.env.DEV) {
 import { relatedCardIds, relatedPickOneIds } from './cardRefs';
 import { nextSpellIdsForCard } from './nextSpell';
 import { countedGoldSpent, countedGoldSpentThisTurn, runeFxAnchor } from '@game/sim'; // Big Spender: the counted Gold every spend mechanic reads
-import { offerBuyStats, openGravePending, UNDEAD_AURA_ROW } from '@game/sim';
+import { offerBuyStats, openGravePending, ownLedger, UNDEAD_AURA_ROW } from '@game/sim';
 import { isRiseHeld } from './fx/riseHold';
 import { RISE_GIVEN } from './riseReturn/riseGiven';
 import { INDY_MINION_ID, ancientIndyEvery } from '@game/sim'; // Pete × Genesis
@@ -365,6 +365,8 @@ import { clearSummons, isSummonDrawn, playSummons } from './drawnSummon/summonFx
 import { pairShopRises, shopRisesAhead } from './riseReturn/shopRises';
 import { askSkull, echoSkull, echoSkullAgain, noteEchoBurst, noteEchoSkull } from './grimSkull/skullFx';
 import { isGrim, SKULL, SKULL_AGAIN_MS } from './grimSkull/skullTiming';
+import { shopForge } from './tankerForge/forgeFx';
+import { isTankerchief } from './tankerForge/forgeTiming';
 import { ECHO_AGAIN } from './sylusEcho/echoTiming';
 import { askHorn, hornAlone } from './captainHorn/hornFx';
 import { bringToHorn, expectHorns, expectingHorns, holdForHorn, hornNumber } from './captainHorn/hornNumber';
@@ -6549,7 +6551,7 @@ export function Recruit() {
     // A Shard's crystal is the whole cue for what it gives the Core (R-FX-CORE-SHARD-01): no burst at the purchase.
     const inCore = shardsInCore(run.board), fedCore = inCore > coreBurstRef.current ? run.board.find((c) => c.core)?.uid : undefined;
     coreBurstRef.current = inCore;
-    const burstable = newly.filter((u) => !rubied(u) && !fxTargets.has(u) && !weldedNow.has(u) && !beamedNow.has(u) && u !== fedCore);
+    const burstable = newly.filter((u) => !rubied(u) && !fxTargets.has(u) && !weldedNow.has(u) && !beamedNow.has(u) && u !== fedCore && !forgedRef.current.has(u));
     // The pulse channel = shop SELF-buffs (a minion buffing itself — Ashscribe): `captureBuffFx` skips them (no
     // source→target pair for a tendril) so they land here rather than in `recruitBuffFx`. Played through the
     // bound self-buff def for the minion's card, via the SAME recruit cue runner rubyLanded/minionBuffed use.
@@ -7229,6 +7231,23 @@ export function Recruit() {
       return { attack: b.attack - a.attack - theirs.attack, health: b.health - a.health - theirs.health };
     }, later);
   }, [run.recruitFxSeq, run.shopFxSeq, run.board]);
+
+  // TANKERCHIEF RAISED HIMSELF IN A SHOP ACTION (R-TANKERCHIEF-FORGE-01): his own row of his buff list grew. After every hold above is
+  // placed (he bursts as the gains that set it off land) and before the first paint. The stock self-buff rings below stay away.
+  const ownCountRef = useSwapRef<Map<string, number> | null>(null, swapped);
+  const forgedRef = useRef<ReadonlySet<string>>(new Set());
+  useLayoutEffect(() => {
+    const was = ownCountRef.current, his = run.board.filter((c) => isTankerchief(c.cardId)), rushed = new Set<string>();
+    ownCountRef.current = new Map(his.map((c) => [c.uid, ownLedger(c).count]));
+    forgedRef.current = rushed;
+    if (!was || inCombat || wipe !== 'idle' || run.phase !== 'recruit') return;
+    for (const c of his) {
+      const p = prevStatsRef.current.get(c.uid), had = was.get(c.uid), o = holdOrigin(c.uid);
+      if (!p || had === undefined || ownLedger(c).count <= had) continue;
+      const gain = o === null || o === 'intrinsic' ? { attack: Math.max(0, c.attack - p.a), health: Math.max(0, c.health - p.h) } : null;
+      if (shopForge(c.uid, gain, run.board.flatMap((x) => (x.uid === c.uid ? [] : [x.uid])), fallLeadMs())) rushed.add(c.uid);
+    }
+  }, [run.board]);
 
   // Shop-phase buff FX: when the sim captured buff-others this action (recruitFxSeq bumped), replay them.
   useEffect(() => {
@@ -9264,6 +9283,12 @@ export function Recruit() {
         const source = br && (br.width > 0 || br.height > 0) ? { x: br.left + br.width / 2, y: br.top + br.height / 2 } : undefined;
         fireBuffFx({ source, target, cardId: '', tribe: 'neutral', sourceless: !source, uids: { source: null, target: uid }, ancient: ancientOfLabel(label, pickedAncientOf(runRef.current)) });
         if (source) sfx.heroPower(heroId);
+      },
+      // TANKERCHIEF, FRESH FROM THE FORGE (R-TANKERCHIEF-FORGE-01): he bursts as the gain that set it off lands, and his number with it.
+      ownGain: (uid, cardId, gain, rest) => {
+        if (!isTankerchief(cardId) || !shopForge(uid, rest ? null : { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) }, runRef.current.board.flatMap((c) => (c.uid === uid ? [] : [c.uid])))) return false;
+        if (!rest) clangHeld = true;
+        return true;
       },
       selfGain: (uid, cardId, attack, health) => isGrim(cardId) && grimGain(uid, restingOf(uid), uid, attack, health),
       selfBuff: (uid, beatId, gain) => {

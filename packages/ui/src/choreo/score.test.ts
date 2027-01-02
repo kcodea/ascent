@@ -825,6 +825,14 @@ describe('fxDef channel — self-buff fan-out', () => {
     expect(mockPlayDef.mock.calls.filter((c) => c[0] === 'self-buff-burst').map((c) => c[2]!.uids!.source)).toEqual(['d']);
   });
 
+  // Tankerchief's forge burst is his whole effect, on a swing or in a wave (R-TANKERCHIEF-FORGE-01).
+  it.each(['buffWave', 'attackExchange'] as const)('draws no rings on Tankerchief on a %s, and still draws them on another self-buffer', (kind) => {
+    const events = [...(kind === 'attackExchange' ? [{ type: 'attack', attacker: 'a', defender: 'b' } as CombatEvent] : []), selfBuff('t'), selfBuff('t6'), selfBuff('u')];
+    const ctx = baseCtx(events, { cardIds: new Map([['t', 'dw3_tankerchief'], ['t6', 's6_dw3_tankerchief'], ['u', 'dw3_kneel']]) });
+    runMomentCues(moment(kind, events), ctx);
+    expect(mockPlayDef.mock.calls.filter((c) => c[0] === 'self-buff-burst').map((c) => c[2]!.uids!.source)).toEqual(['u']);
+  });
+
   // THE case the owner named: a Target Dummy growing as it is hit is ABSORBED into the wind-up and never
   // produces a buffWave moment of its own.
   it('covers a self-buff absorbed into an attack exchange', () => {

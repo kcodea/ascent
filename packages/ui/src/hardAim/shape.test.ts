@@ -39,8 +39,16 @@ describe('the targeting pointers', () => {
   });
   it('the ring on a minion sits over the frame (z3) and under the badges (z6), and every ring is cleared beneath the line', () => {
     expect(/\.aimring \{[^}]*z-index: (\d+)/.exec(src('./hardAim.css'))![1]).toBe('4');
-    expect(src('./engine.ts')).toMatch(/mask: true \}\); this\.copy\(r, b, 'destination-out'\)/);
-    expect(src('./gl.ts')).toMatch(/gl\.ZERO, gl\.ONE_MINUS_SRC_ALPHA\); line\(true\)/);
+    expect(src('./gl.ts')).toMatch(/this\.line\(true\); this\.finish\(box, 0, true\)/);
+    expect(src('./gl.ts')).toMatch(/gl\.ZERO, gl\.ONE_MINUS_SRC_ALPHA\); this\.line\(true\)/);
+  });
+  it('holding an aim is cheap on a slow processor: the line is built and sent once a frame, as one sheet, ring or no ring', () => {
+    const engine = src('./engine.ts'), gl = src('./gl.ts'), count = (s: string, of: RegExp): number => s.match(of)?.length ?? 0;
+    expect(count(engine, /this\.build\(/g)).toBe(1);
+    expect(count(engine, /gl\.load\(\)/g)).toBe(1);
+    expect(count(engine, /\.drawImage\(/g)).toBe(1);
+    expect(count(engine, /this\.copy\(/g)).toBe(1);
+    expect(gl).toMatch(/drawElementsInstanced\([^\n]*LAYERS\)/);
   });
   it('the aim is stored before the clock starts, so the first aim after a rest is not dropped', () => {
     const set = /\n {2}set\(from[^]*?\n {2}\}/.exec(src('./engine.ts'))![0];

@@ -3,7 +3,7 @@ import { ancientRosslerEotExtra, ancientRosslerGenesisLive, ancientRunRosslerGen
 import { DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 import { SEASON1_RUNES, SEASON1_NEUTRAL_EFFECTS, soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, drakkoOfFire, chronosOfFire, echoRepeatSources, SYLUS_ID, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe, takesTargetAway } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
-import { isQuestMinion } from '@game/core'; // Quest / Evolve split (owner 2026-12-19): Questie Discovers Quest minions only
+import { canCopy, isQuestMinion } from '@game/core'; // Quest / Evolve split (owner 2026-12-19): Questie Discovers Quest minions only
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
 import { CASCADES_BEAST_EFFECTS } from '@game/core'; // Cascades Beasts (owner 2026-11-29)
 import { SEASON1_BEAST_EFFECTS, grimKillBonus, deathTallySummon } from '@game/core'; // Season 1 Beasts (set 6)
@@ -3687,6 +3687,7 @@ export function grantMinionToHandOrBoard(state: RunState, def: CardDef, golden: 
   // Dragonflames onto a full hand's board, where they sat in minion slots). With no room in hand it drops, like every full-hand
   // spell grant, unless the reward may over-cap the hand.
   const handOnly = !!def.spell || !!def.ruby;
+  if (!canCopy(def.id)) return card; // a second Core is never placed (R-CORE-NOCOPY-01)
   if (state.hand.length < handCap(state)) state.hand.push(card);
   else if (!handOnly && state.board.length < CONFIG.boardMax) state.board.push(card); // hand full → a minion goes onto the board
   else if (overflow) state.hand.push(card); // quest / rune REWARD cards may over-cap the hand (owner ruling — never lose an earned reward)
@@ -3698,6 +3699,7 @@ export function grantMinionToHandOrBoard(state: RunState, def: CardDef, golden: 
 }
 
 export function conjureToHand(state: RunState, pool: CardDef[], reps: number, overflow = false): void {
+  if (pool.some((d) => !canCopy(d.id))) pool = pool.filter((d) => canCopy(d.id)); // a second Core is never handed out (R-CORE-NOCOPY-01)
   if (pool.length === 0) return;
   // (Rune of the Runic Hoard paid here per COPIED Shop spell until balance 9/23; it now pays per spell CAST —
   // see `fireRunicHoard`.)
@@ -8381,7 +8383,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const picks = [ctx.state.board[i - 1], ...(self.golden ? [ctx.state.board[i + 1]] : [])];
     const defs = picks
       .map((c) => (c ? CARD_INDEX[c.cardId] : undefined))
-      .filter((d): d is CardDef => !!d && !d.spell && !d.ruby);
+      .filter((d): d is CardDef => !!d && !d.spell && !d.ruby && canCopy(d.id));
     if (defs.length === 0) return;
     for (const d of defs) conjureToHand(ctx.state, [d], 1);
   },
@@ -9605,6 +9607,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const target = minion;
     if (!target) return;
     if (ctx.state.hand.length >= handCap(ctx.state)) return; // full hand — the gift fizzles into nothing, like a full-hand conjure
+    if (!canCopy(target.cardId)) return;
     const clone = structuredClone(target);
     clone.uid = `b${ctx.state.uidSeq++}`;
     ctx.state.hand.push(clone);
@@ -11206,7 +11209,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const counts = new Map<string, number>();
     for (const c of ctx.state.board) {
       const d = CARD_INDEX[c.cardId];
-      if (!d || d.spell || d.ruby) continue;
+      if (!d || d.spell || d.ruby || !canCopy(d.id)) continue;
       counts.set(c.cardId, (counts.get(c.cardId) ?? 0) + 1);
     }
     const ids = [...counts.entries()].filter(([, n]) => n === 1).map(([id]) => id);
@@ -11266,7 +11269,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (!due) return;
     const defs = ctx.state.hand
       .map((c) => CARD_INDEX[c.cardId])
-      .filter((d): d is CardDef => !!d && !d.ruby)
+      .filter((d): d is CardDef => !!d && !d.ruby && canCopy(d.id))
       .slice(0, gold(self));
     for (const d of defs) conjureToHand(ctx.state, [d], 1);
   },
@@ -13749,6 +13752,7 @@ function makeContext(state: RunState): RecruitContext {
     state,
     collector: currentCollector(),
     summon: (card, nearUid) => {
+      if (!canCopy(card.id)) return undefined; // a second Core is never placed (R-CORE-NOCOPY-01)
       // A VACATING body (the borrowed minion of Funeral on Loan) sits on the board only so positional Echoes
       // can see it, and is removed the moment its Echo ends. It must not consume a summon slot — otherwise an
       // Echo that summons is silently dead on a 6-body board, which is exactly the reported bug. Exactly one
@@ -16542,7 +16546,7 @@ export function socRuneReplaysOf(state: RunState): SocRuneReplay[] {
   if (f?.runeMirrorMarch) out.push({ id: 'rune_mirror_march', kind: 'rune', label: 'Mirror March', fire: (st) => {
     const lead = st.board[0];
     const def = lead ? CARD_INDEX[lead.cardId] : undefined;
-    if (!lead || !def || st.board.length >= CONFIG.boardMax) return;
+    if (!lead || !def || !canCopy(lead.cardId) || st.board.length >= CONFIG.boardMax) return;
     const copy = makeContext(st).summon(def, lead.uid);
     if (!copy) return;
     copy.attack = lead.attack; copy.health = lead.health;
@@ -16553,7 +16557,7 @@ export function socRuneReplaysOf(state: RunState): SocRuneReplay[] {
   // Combat Prowess / Lasting Cadence replays read the same; a hand-summon, so the Open Hand pays on it.
   if (f?.runeWakingReserve) out.push({ id: 'rune_waking_reserve', kind: 'rune', label: 'Waking Reserve', fire: (st) => {
     if (st.board.length >= CONFIG.boardMax) return;
-    const pool = st.hand.filter((c) => { const d = CARD_INDEX[c.cardId]; return !!d && !d.spell && !d.ruby && !handCardLocked(st, c); });
+    const pool = st.hand.filter((c) => { const d = CARD_INDEX[c.cardId]; return !!d && !d.spell && !d.ruby && canCopy(d.id) && !handCardLocked(st, c); });
     if (pool.length === 0) return;
     const top = pool.reduce((a, b) => (b.attack + b.health > a.attack + a.health ? b : a));
     const def = CARD_INDEX[top.cardId];
@@ -17352,7 +17356,7 @@ export function summonTokenShop(state: RunState, cardId: string, nearUid: string
 export function summonCopyFromHandShop(state: RunState, uid: string, near: BoardCard | undefined, ward: boolean): BoardCard | undefined {
   const h = state.hand.find((c) => c.uid === uid);
   const def = h ? CARD_INDEX[h.cardId] : undefined;
-  if (!h || !def || def.spell) return undefined;
+  if (!h || !def || def.spell || !canCopy(def.id)) return undefined;
   if (handCardLocked(state, h)) return undefined; // a locked card can't reach the board by any route
   if ((state.handCopiedThisTurn ?? []).includes(uid)) return undefined;
   if (state.board.length >= CONFIG.boardMax) return undefined;

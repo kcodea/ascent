@@ -1,5 +1,5 @@
 import { CARD_INDEX, equipmentOf } from '@game/content';
-import type { CardDef, Tribe } from '@game/core';
+import { canCopy, type CardDef, type Tribe } from '@game/core';
 import { equipmentState, tuneUpEquipment } from './equipment';
 import { conjureToHand, gainGold, isTribe } from './recruit';
 import type { BoardCard, RunState } from './state';
@@ -96,6 +96,6 @@ export function againCast(target: BoardCard | undefined): void {
 
 export function mirrorImageCast(state: RunState, target: BoardCard | undefined): void {
   const def: CardDef | undefined = target ? CARD_INDEX[target.cardId] : undefined;
-  if (!def || def.spell || def.ruby) return;
+  if (!def || def.spell || def.ruby || !canCopy(def.id)) return;
   conjureToHand(state, [def], 1);
 }

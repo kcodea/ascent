@@ -580,6 +580,7 @@ npm run perf:apm -- --rapid '{"snapStats":false,"dropStale":false,"dedupe":false
                                           # the same bundle with the rapid-input presentation off (A/B without a rebuild)
 npm run perf:apm -- --toggle nofx         # one cost class off: nofx | nofilter | nocardfilter | noanim (what is left without it)
 npm run perf:apm -- --profile             # CPU profile: top self time, and WHO called getBoundingClientRect & co
+npm run perf:apm -- --release-trace       # from letting go of a card to the next frame: the handler, the rest, the GPU process, by kind
 npm run perf:apm -- --trace               # GPU / raster trace summary;  --trace-style: who forced and who dirtied style
 npm run perf:apm -- --screencast <dir>    # JPEG frames of five seconds of the burst (to look at, not to measure)
 ```

@@ -8926,7 +8926,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'A drop reads its rects before the drag\x27s body class comes off, and an action renders the Shop once',
     statement:
       'The release handler of a drag reads every rect the drop\x27s own presentation needs (the played card\x27s plate, the Gold '
-      + 'pill a sale sprays coins from) together with its row snapshot, BEFORE it removes `body.dragging`. Removing that class '
+      + 'pill a sale sprays coins from, a bought card in case it completes a triple) together with its row snapshot, BEFORE it removes `body.dragging`. Removing that class '
       + 'dirties style for the whole page, so a rect read after it forces that restyle inside the handler. And one player '
       + 'action renders the Shop screen once: a played Shout writes the medallion-pulse state only when a card takes the '
       + 'pulse, and a sale\x27s Gold float is unmounted in the next sale\x27s own commit (one sweep follows the last sale) instead '
@@ -8938,8 +8938,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (onUp: dropRectsRef before the class removal; applyDrop and the sold presenter read it; setBattlecryUids guard; SELL_FLOAT_MS sweep)' },
     ],
     example: 'CPU profile of `npm run perf:apm` on main, 2026-11-18: the plate read cost 90 ms over about 20 plays and the Gold pill read 101 ms over about 20 sales, each a whole-page restyle forced inside pointerup. The Shop screen rendered 256 times for 164 actions: one extra render per played Shout and one per sale.',
-    currentBehaviour: 'Conforms from 2026-11-18 (perf/apm-engine).',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/dropReadsBeforeRestyle.test.ts'], lastVerifiedAt: '2026-11-18' },
+    currentBehaviour: 'Conforms from 2026-11-18 (perf/apm-engine). The triple braid added a read of the bought card after the class removal, on every buy; it reads with the others again from 2027-01-02.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/dropReadsBeforeRestyle.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-PROG-AETHER-06',

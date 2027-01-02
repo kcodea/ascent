@@ -65,7 +65,7 @@
 .fr-draw { position: absolute; top: calc(22 * var(--q)); transform: translateX(-50%); white-space: nowrap; font-weight: 600; font-size: calc(17 * var(--q)); line-height: calc(22 * var(--q)); color: #c3d0ec; text-shadow: 0 1px calc(6 * var(--q)) #000; animation: fr-fade 0.3s ease 1360ms both; }
 .fr-clash { position: absolute; top: calc(10 * var(--q)); width: 0; height: 0; pointer-events: none; }
 .fr-burst { position: absolute; left: calc(-170 * var(--q)); top: calc(-80 * var(--q)); width: calc(340 * var(--q)); height: calc(160 * var(--q)); opacity: 0;
-  background: radial-gradient(closest-side, rgba(255, 250, 230, 0.95), rgba(255, 222, 150, 0.4) 30%, transparent); animation: fr-burst 0.6s ease-out 1300ms both; }
+  background: radial-gradient(closest-side, rgba(255, 250, 230, 0.95), rgba(255, 222, 150, 0.4) 30%, transparent); animation: fr-burst 0.6s ease-out 1300ms forwards; }
 .fr-spark { position: absolute; left: 0; top: -1px; width: calc(16 * var(--q)); height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #ffe2a0); opacity: 0; animation: fr-spark var(--st) cubic-bezier(0.1, 0.7, 0.4, 1) 1300ms forwards; }
 
 /* What you keep, in the free space under the bar. Nothing above moves for it. */

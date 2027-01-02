@@ -83,7 +83,7 @@ const Gain = memo(function Gain({ art, icon, label, chip, next, land, out }: {
         {art ? <img decoding="sync" src={art} alt="" draggable={false} /> : <Icon name={icon ?? 'star'} />}
       </div>
       <div className="fr-gain-text" aria-hidden="true">
-        <b className={chip.length > 8 ? 'long' : undefined}>{chip}</b>
+        <b className={chip.length > 8 || !chip.startsWith('+') ? 'long' : undefined}>{chip}</b>
         <span>{label}</span>
       </div>
       <i className="fr-gain-light" aria-hidden="true" />

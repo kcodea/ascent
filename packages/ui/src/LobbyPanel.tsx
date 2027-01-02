@@ -1069,7 +1069,7 @@ function ScoutRuneSocket({ as: Tag = 'div', className, runeId, src, children }: 
 }): JSX.Element {
   const [open, setOpen] = useState(false);
   return (
-    <Tag className={className}
+    <Tag className={className} data-refs={runeId ? `rune:${runeId}` : undefined}
       onPointerEnter={runeId ? () => setOpen(true) : undefined}
       onPointerLeave={runeId ? () => setOpen(false) : undefined}>
       {children}
@@ -1223,7 +1223,7 @@ function ScoutCard({ lobby, seat, intel, at, pinned, hp, compact, run, teams }: 
         const qart = questArt(def.id);
         const c = def.tribe === 'neutral' ? 'var(--t-neutral)' : `var(--t-${def.tribe})`;
         return (
-          <div className="questbadge" style={{ '--c': c } as React.CSSProperties} key={`q:${id}`}>
+          <div className="questbadge" style={{ '--c': c } as React.CSSProperties} key={`q:${id}`} data-refs={`quest:${id}`}>
             {qart
               ? <img decoding="sync" className="questbadge-art" src={qart} alt="" aria-hidden />
               : <span className="questbadge-emblem" aria-hidden><Icon name="star" /></span>}

@@ -1,5 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react';
-import { fitRefPopup } from './refPreviewPlacement';
+import { fitRefPopup, refPopupFitScale } from './refPreviewPlacement';
 import { stageViewport, toStage } from './stage';
 
 /** An open hover-preview popup's placement, plus the anchor it was opened against (all STAGE px). */
@@ -19,6 +19,10 @@ export interface RefPopupPos {
   prefTop: number;
   /** Opened from outside the Compendium: it stays under one that is open (`offBook`). */
   offBook?: boolean;
+  /** The chain starts with the hovered card itself (board, Shop, Discover), so lying over it hides nothing. */
+  holdsSelf?: boolean;
+  /** The hovered card is on the left of its offer: open that way first (`refAnchor`). */
+  leftFirst?: boolean;
   /** Set once the measured pass has run, so the popup is measured ONCE per open, never again. */
   fitted?: boolean;
 }
@@ -38,12 +42,14 @@ export function useFitRefPopup<P extends RefPopupPos>(
   useLayoutEffect(() => {
     const el = popRef.current;
     if (!pos || pos.fitted || !el) return;
-    const r = el.getBoundingClientRect();
+    let r = el.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) return;
     const vp = stageViewport();
+    const k = pos.holdsSelf ? 1 : refPopupFitScale({ anchorLeft: pos.anchorLeft, anchorRight: pos.anchorRight, w: toStage(r.width), viewportW: vp.w });
+    if (k < 1) { el.style.setProperty('--ref-fit', String(k)); r = el.getBoundingClientRect(); }
     const fit = fitRefPopup({
       anchorLeft: pos.anchorLeft, anchorRight: pos.anchorRight, prefTop: pos.prefTop,
-      w: toStage(r.width), h: toStage(r.height), viewportW: vp.w, viewportH: vp.h,
+      w: toStage(r.width), h: toStage(r.height), viewportW: vp.w, viewportH: vp.h, leftFirst: pos.leftFirst,
     });
     // Unchanged → leave state alone (no extra render); the effect only re-runs when `pos` changes anyway.
     if (Math.abs(fit.left - pos.left) <= 0.5 && Math.abs(fit.top - pos.top) <= 0.5 && fit.origin === pos.origin) return;

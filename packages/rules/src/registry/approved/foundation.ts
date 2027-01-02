@@ -23918,9 +23918,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-23 (approving the proposed previews)', quote: 'build the previews' },
       { kind: 'code', ref: 'packages/ui/src/refViews.ts; packages/ui/src/Inspect.tsx; packages/ui/src/RuneInspect.tsx; packages/ui/src/RuneCard.tsx; packages/ui/src/cardRefs.ts (pickOnePoolFor); packages/content/src/index.ts (referencedCardIds)' },
     ],
-    currentBehaviour: 'PARTIAL since 2026-12-23 (feat/phone-card-previews): cards and offered runes conform. Runes you own still open a text tip on touch, and hero powers and Equipment name cards without previewing them.',
+    currentBehaviour: 'Conforms since 2027-01-01. Cards and offered runes from 2026-12-23; the runes you own, hero powers and Equipment, which only named their cards, from R-REFS-EVERYWHERE-01.',
     example: 'Tap Angie with your Imps grown by +6/+7: a 7/8 Imp stands beside it.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refViews.test.tsx', 'packages/content/src/refPreview.test.ts', 'packages/content/src/runePreview.test.ts'], lastVerifiedAt: '2026-12-23' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refViews.test.tsx', 'packages/content/src/refPreview.test.ts', 'packages/content/src/runePreview.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
   {
     id: 'R-PHONE-SPECTATE-END-01',

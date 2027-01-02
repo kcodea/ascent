@@ -33,7 +33,7 @@ export const SeatPower = memo(function SeatPower({ heroId, ancient, who }: { her
   const label = `${who}'s hero power: ${power.name}${def ? `, with the ${def.name}` : ''}`;
   return (
     // A focusable plate (not a button: it does nothing), so the tip opens from the keyboard too. No title= tooltip.
-    <span className="rgp-power" tabIndex={0} aria-label={label}>
+    <span className="rgp-power" tabIndex={0} aria-label={label} data-refs={`hero:${powerId}${anc ? ` ancient:${powerId}:${anc.id}` : ''}`}>
       <span className="heropowerbtn rgp-power-disc" aria-hidden="true">
         <span className="hpb-artwrap">{art && <img decoding="sync" className="hpb-art" src={art} alt="" draggable={false} />}</span>
         {anc && <AncientSplitStatic id={anc.id} />}

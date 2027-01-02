@@ -62,7 +62,7 @@ export const RailScoutShowcase = memo(function RailScoutShowcase({ name, heroId,
             </span>
           </div>
           {power && (
-            <div className={`rsc-power${pw ? ' has-art' : ''}`}>
+            <div className={`rsc-power${pw ? ' has-art' : ''}`} data-refs={`hero:${powerId}${anc ? ` ancient:${powerId}:${anc.id}` : ''}`}>
               {pw && (
                 // The in-game power disc (`.heropowerbtn`), display-only, so the Ancient crack is the live button's own.
                 <span className="heropowerbtn passive rsc-disc" aria-hidden="true">

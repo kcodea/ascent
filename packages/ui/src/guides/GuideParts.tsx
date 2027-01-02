@@ -6,6 +6,7 @@ import type { RunState } from '@game/sim';
 import { Card, type CardView } from '../Card';
 import { toView } from '../MinionBook';
 import { relatedCardIds, relatedPickOneIds } from '../cardRefs';
+import { equipmentViewsFor } from '../refViews';
 import { stabilizeRefMap, stabilizeViewMap } from '../cardViewEqual';
 import { artFor } from '../art';
 import { FadeImg } from '../FadeImg';
@@ -83,6 +84,7 @@ export function useGuideViews(ids: readonly string[], run: RunState | undefined)
       if (!d) continue; // not a card: never reaches relatedCardIds / relatedPickOneIds, which index plain objects
       views.set(id, toView(d, false, run));
       const r = [
+        ...equipmentViewsFor(id, false, run),
         ...relatedCardIds(id).map(def).filter((x): x is CardDef => !!x).map((x) => toView(x, false, run)),
         ...relatedPickOneIds(id).map(def).filter((x): x is CardDef => !!x).map((x) => ({ ...toView(x, false, run), refPick: true })),
       ];

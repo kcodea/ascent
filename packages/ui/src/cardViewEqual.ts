@@ -19,7 +19,7 @@ import type { CardView } from './Card';
 /** Every scalar (primitive-comparable) `CardView` field. */
 const SCALAR_KEYS = [
   'name', 'cardId', 'tribe', 'tribe2', 'universalTribe', 'attack', 'health', 'text', 'goldenText',
-  'stepEphemeral', 'cost', 'costChanged', 'castMult', 'golden', 'tier', 'spell', 'ruby', 'target', 'refPick',
+  'stepEphemeral', 'cost', 'costChanged', 'castMult', 'golden', 'tier', 'spell', 'ruby', 'target', 'refPick', 'denied',
   'baseAttack', 'baseHealth', 'floorAttack', 'floorHealth', 'chosenOption', 'chooseBothKey', 'artUrl', 'skinArt', 'starform', 'riseTint', 'heroPowerOf', 'becomes', 'textBefore', 'onLoanKey', 'whisperKey', 'whisperGilded',
   // Reference-compared on purpose: grantedTriggers.ts hands out ONE shared frozen array per shape.
   'grantedTriggers',

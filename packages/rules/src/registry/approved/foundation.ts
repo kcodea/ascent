@@ -24748,6 +24748,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Since 2027-01-02. Before, the gem was painted into the bronze: hovering lit it, and a press swapped it for a cracked one. The frame cost on a real graphics card has not been measured.',
     example: 'You point at Freeze and the gem slides up a little. You press: it knocks against the floor of its socket, then sits sunk with its light out while the Shop is frozen. Press again and it comes back up, lit.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/gemFeel/gemSpring.test.ts', 'packages/ui/src/skipDiamond.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
   {
     id: 'R-DISCOVER-RETURN-01',
     title: 'The button that brings a hidden offer back glows while the offer waits, and shakes when the Shop refuses a press because of it',

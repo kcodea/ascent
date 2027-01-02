@@ -10,7 +10,7 @@ import { isLook, type Look, type LookId, LOOKS } from '../moveFx/looks';
 import { tribeColour } from '../moveFx/combatLooks';
 import { type Colour, nearestColour } from '../moveFx/moveMesh';
 import { gearEnds } from '../moveFx/gearFx';
-import { type LookEnd, MAX_SPEED, playLook, travels } from '../moveFx/moveFx';
+import { drawLooksOnce, type LookEnd, MAX_SPEED, playLook, travels } from '../moveFx/moveFx';
 import { sfx } from '../sfx';
 import { fxSlowRate } from '../replay/replayRate';
 import { type CoinPay, payCoins, printedGold } from '../aleSigns/coinFx';
@@ -536,7 +536,7 @@ function settlePrewarmWaiters(): void {
 export function whenFxPrewarmed(): Promise<void> {
   return new Promise<void>((resolve) => {
     const check = (): void => {
-      if (pixiFx.rendererFor('over') && prewarmsRunning === 0) void whenLinksDrained().then(resolve);
+      if (pixiFx.rendererFor('over') && prewarmsRunning === 0) void whenLinksDrained().then(drawLooksOnce).catch(() => undefined).then(resolve);
       else prewarmWaiters.push(check);
     };
     void ensureDefsReady().then(() => {

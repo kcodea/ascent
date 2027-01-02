@@ -597,8 +597,6 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       </button>}
       {/* DESKTOP AUTO-UPDATE: "Update vX downloaded", under START while the main screen is up (R-UPDATE-NOTICE-SEEN-01). */}
       <UpdateReadyNotice />
-      {/* THE PHONE APP: a newer game is available / downloading / ready, same plate and spot (R-MOBILE-UPDATE-01). */}
-      <MobileUpdateNotice />
       <div className="ph-side ph-side-r">
         {/* On a phone the side panel is a drawer: the mode's settings are one press from START. */}
         {phone && !sideNav && !friendsOpen && modeHasSettings(modeId) && <PhButton size="s" onClick={openModeDrawer}>Options</PhButton>}
@@ -881,6 +879,8 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
           ? <div className={vh.rowClass} key={mode.id}>{vh.row}</div>
           : <div className={rowClass} key={mode.id}>{row}</div>}
         {actions}
+        {/* THE PHONE APP: a newer game is out / downloading / ready, a big bar along the foot (R-MOBILE-UPDATE-BIG-01). */}
+        <MobileUpdateNotice />
       </main>
 
       {!phone && side}

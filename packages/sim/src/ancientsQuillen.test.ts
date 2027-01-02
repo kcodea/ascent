@@ -102,9 +102,19 @@ describe('Quillen × FORTUNE: "Archive grants +1 Max gold as well."', () => {
 
 describe('Quillen × WAR: "Get a Paragon."', () => {
   it('the pick gets a Paragon', () => {
-    const s = picked('war');
+    const s = picked('war', { setId: 'set2' });
     expect(s.hand.filter((c) => c.cardId === 'n2_paragon').length).toBe(1);
     expect(heroPowerText(s)).toBe(`${BASE} You got a **Paragon** when this awakened.`);
+  });
+});
+
+describe('Quillen × WAR in Season 1', () => {
+  it("gives the season's own Paragon, in all three places", () => {
+    for (const setId of ['set7', 'set8', 'set9'] as const) {
+      const s = picked('war', { setId });
+      expect(s.hand.map((c) => c.cardId), setId).toContain('s6_n2_paragon');
+      expect(s.hand.map((c) => c.cardId), setId).not.toContain('n2_paragon');
+    }
   });
 });
 

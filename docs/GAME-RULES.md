@@ -1372,8 +1372,8 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   in it pops that card up once and keeps it up while the hand is on it or on the popped card (it never flickers), so
   the popped card can be grabbed (R-VERSUS-HAND-HOVER-01).
 - **Open rooms on the menus** (owner 2026-10-17, R-VERSUS-OPEN-ROOMS-01). While a room is Open that the player could
-  join (a member seen in the last 2 minutes, the player's version, not the player's own room), the Mode screen's Versus
-  tile glows with "N open" and Play (title and side menu) carries a count badge; the hover reads "N Versus rooms open".
+  join (a member seen in the last 2 minutes, the player's version, not the player's own room), the home's
+  Versus tab and Play in the top bar of every menu page say "N open".
   Nothing shows at 0 or offline. One count call (`versus_open_rooms`, supabase/migrations/2026-10-17-versus-open-rooms.sql)
   every 45 s, shared with the Live Games count, only while a menu is on screen.
 - **The lobby screens, 1:1** (owner 2026-10-14). A match is played on the ordinary lobby UI: the shop, the rail,

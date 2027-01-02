@@ -56,6 +56,23 @@ describe('Flint × every Ancient has a written pairing', () => {
   });
 });
 
+describe('one purchase spends one free buy (R-FREE-BUY-ONE-01)', () => {
+  const rich = (): RunState => picked('fortune', { nextCardFree: 1, embers: 40 });
+  it('a non-Dwarf on the armed free card leaves the free first Dwarf', () => {
+    const s = buyFromRow(rich(), OTHER);
+    expect([s.embers, s.nextCardFree ?? 0]).toEqual([40, 0]);
+    expect(offerBuyPrice(s, { cardId: D(0) }).cost).toBe(0);
+    expect(buyFromRow(s, D(0)).embers).toBe(40);
+  });
+  it('a Dwarf on the free first Dwarf leaves the armed free card', () => {
+    const s = buyFromRow(rich(), D(0));
+    expect([s.embers, s.nextCardFree]).toEqual([40, 1]);
+    const t = buyFromRow(s, OTHER);
+    expect([t.embers, t.nextCardFree ?? 0]).toEqual([40, 0]);
+    expect(buyFromRow(t, OTHER).embers, 'both are spent: the third buy is paid').toBeLessThan(40);
+  });
+});
+
 describe('Flint × DEATH: "Avenge (4): get a random Dwarf."', () => {
   it('Shop: the 4th friendly death puts a Dwarf of your Shop tier or lower in hand', () => {
     let s = picked('death', { board: [card('d', OTHER)] });

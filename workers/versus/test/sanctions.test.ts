@@ -62,6 +62,11 @@ describe('lobby chat', () => {
 describe('wiring', () => {
   it('the Worker stamps the mute on both lobby chat routes, and both hosts carry it to the sender', () => {
     expect(src('index.ts').match(/headers\.set\(MUTED_HEADER, caller\.muted \? '1' : '0'\)/g)?.length).toBe(2);
+    // Games hosted on the friends hub reach the same chat through its own door: it must stamp both headers too, from the
+    // verified token, so a client's own header never survives (a muted player could chat there until 2027-01-01).
+    const hub = src('hubWorker.ts');
+    expect(hub).toContain("fwd.set(MUTED_HEADER, caller?.muted ? '1' : '0')");
+    expect(hub.match(/set\(GUEST_HEADER/g)?.length).toBe(hub.match(/set\(MUTED_HEADER/g)?.length);
     for (const f of ['room.ts', 'liveHost.ts']) {
       const s = src(f);
       expect(s).toContain("muted: req.headers.get(MUTED_HEADER) === '1'");

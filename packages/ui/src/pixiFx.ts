@@ -1042,6 +1042,11 @@ class FxController {
     // exists. A no-op in a session that never loaded the primitives (see `fxRuntime.ts` for why this is a
     // registry call rather than a direct import — the GLSL must stay out of the entry chunk).
     resetFxPools();
+    // WHAT IS STILL MOUNTED BELONGS TO ITS EFFECT, NOT TO THIS STAGE (R-FX-DETACH-KEEP-01). About 45 code-drawn effects
+    // keep their own pool of containers; destroying the apps with `children: true` destroyed those too, the effect's own
+    // end then filed the dead stage back into its pool, and its next play threw on it. Taken off the stage first, each one
+    // ends on its own clock and plays again on the next Application (Pixi uploads its resources per renderer).
+    for (const l of [this.layer, this.underLayer, this.aboveLayer]) l?.removeChildren();
     this.app.ticker.remove(this.update);
     this.app.ticker.remove(this.renderUnder);
     this.app.ticker.remove(this.renderAbove);

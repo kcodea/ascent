@@ -17,6 +17,11 @@
    NON-inherited, a write restyles the card alone. The initial value equals every `var(--x, 0px)` fallback, so nothing
    renders differently. Do not read one of these from a descendant: it would see the initial value, not the card's. */
 @property --hand-glide { syntax: '<length>'; inherits: false; initial-value: 0px; }
+/* Two more a script writes on every card of a row, and only the card itself reads (R-PERF-OWN-VAR-01): its layer among its
+   neighbours (badgeOrder.ts) and where its deal starts (shopDeal.ts). Inherited, one write restyled all ~35 elements of each
+   card. `*` keeps them plain text: no default of their own, so each `var()` fallback still counts, and no second zoom. */
+@property --bz { syntax: '*'; inherits: false; }
+@property --deal-dx { syntax: '*'; inherits: false; }
 
 :root {
   /* THE RUNEFORGE'S DARK LAYER: the near-opaque scrim behind the forge, shared with the Ancient awakening's pick

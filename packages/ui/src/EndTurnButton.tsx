@@ -303,7 +303,7 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
             whose bars move on transform / opacity only. */}
         <span ref={gem.ride} className="gemride">
           <span className="etb-sheen"><span className="etb-sheen-bar" /></span>
-          {skipReady && <span className="etb-arrows"><img src={publicArt(`frames/gem_chevron.webp`)} alt="" draggable={false} /><img src={publicArt(`frames/gem_chevron.webp`)} alt="" draggable={false} /></span>}
+          {skipReady && <span className="etb-arrows"><img decoding="sync" src={publicArt(`frames/gem_chevron.webp`)} alt="" draggable={false} /><img decoding="sync" src={publicArt(`frames/gem_chevron.webp`)} alt="" draggable={false} /></span>}
         </span>
       </span>
       <span className="etb-tip" aria-live={note ? 'polite' : undefined}>{note ?? tipRef.current}{note ? <CountdownTail /> : null}</span>

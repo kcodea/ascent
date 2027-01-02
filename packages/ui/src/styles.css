@@ -1371,7 +1371,7 @@ body.dragging .etbwrap { pointer-events: none; } /* a card dragged across it dro
 .etbwrap .etb-gem { transition: filter 0.16s ease; }
 .etbwrap:disabled:not(.pressed) .etb-gem { filter: grayscale(0.4) brightness(0.8); }
 /* THE LIGHT ROUND A GEM THAT WANTS A PRESS (R-GEM-STATES-01): yellow to fast forward, vivid blue to go back to the Shop, green while a
-   Versus player is ready. Behind the bronze. The box fades in and out; the light inside it breathes, on opacity. */
+   Versus player is ready. Yellow and green stand behind the bronze; blue lies over it, under the gem. The box fades in and out; the light inside it breathes, on opacity. */
 .gemlight {
   position: absolute; z-index: 1; pointer-events: none; aspect-ratio: 1; width: 150%; translate: -50% -50%;
   left: calc(50% + var(--etb-gem-x, -1) * var(--u)); top: calc(50% + var(--etb-gem-y, -2.25) * var(--u));
@@ -1383,6 +1383,9 @@ body.dragging .etbwrap { pointer-events: none; } /* a card dragged across it dro
 }
 .gemlight.fast { --gl: 255 190 20; --gl-core: 255 236 120; }
 .gemlight.back { --gl: 28 128 255; --gl-core: 110 200 255; }
+/* Over the bronze the blue hugs the gem and thins toward the rim, so the frame keeps its shape. */
+.gemlight.back { z-index: 2; }
+.gemlight.back > i { background: radial-gradient(closest-side, rgb(70 180 255 / 0.95) 0 34%, rgb(30 140 255 / 0.72) 44%, rgb(20 110 255 / 0.42) 56%, rgb(20 100 255 / 0.2) 72%, rgb(20 100 255 / 0.07) 86%, rgb(20 100 255 / 0) 100%); }
 .gemlight.ready { --gl: 60 214 104; --gl-core: 150 246 170; }
 .etbwrap.skip .gemlight.fast, .etbwrap.live .gemlight.back, .etbwrap.readyon .gemlight.ready { opacity: 0.9; }
 .etbwrap.skip .gemlight.fast > i, .etbwrap.live .gemlight.back > i, .etbwrap.readyon .gemlight.ready > i { animation: gembreathe 3s ease-in-out infinite; }
@@ -1399,9 +1402,8 @@ body.dragging .etbwrap { pointer-events: none; } /* a card dragged across it dro
   32% { transform: translateX(52%); opacity: 0.8; }
   42%, 100% { transform: translateX(110%); opacity: 0; }
 }
-/* BACK TO THE SHOP: wisps turn round the gem behind the bronze, motes rise in front of it. Mounted only while the gem is blue. */
+/* BACK TO THE SHOP: wisps turn round the gem and motes rise, all in front of the bronze. Mounted only while the gem is blue. */
 .etbwrap .etb-livefx { animation: sumgem-aura-in 0.6s ease both; }
-.etbwrap .etb-gembox.etb-livefx:has(.etb-wisp) { z-index: 1; }
 /* The Summary gem's motes, in blue. Their sizes are in --ccw: the width that makes the gem box the shield's 0.26 card widths. */
 .etbwrap .etb-aura {
   position: absolute; inset: 0; pointer-events: none;

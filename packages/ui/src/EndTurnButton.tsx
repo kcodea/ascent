@@ -85,6 +85,9 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
   /** The gem is spent and a press does nothing. */
   const locked = pressed && disabled && !skipReady && !readyOn;
   const look: GemLook = skipReady ? 'fast' : live ? 'back' : readyOn && !combatReady ? 'ready' : pressed ? 'wait' : 'shop';
+  // A gem that just locked keeps the words it had while its tip fades out, never the next press's.
+  const tipRef = useRef('');
+  if (!locked || !tipRef.current) tipRef.current = skipReady ? 'Skip Combat' : combatReady ? 'End combat and go back to shop' : label ?? 'End your turn and start combat';
   const gem = useGemFeel(wrapRef, { look, next: NEXT, enabled: !disabled, refused: () => !pressedRef.current && shopWaits('endTurn') });
 
   /** END COMBAT (replay done): no strike sfx/vfx. The gem is pushed in, with the soft pulse, as the shop fades
@@ -284,14 +287,15 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
     >
       <canvas ref={canvasRef} className="etb-bolts" aria-hidden="true" />
       <span ref={gem.house} className="gemhouse" aria-hidden="true">
-        {/* THE LIGHT ROUND A GEM THAT WANTS A PRESS (R-GEM-STATES-01), behind the bronze so the frame keeps its own colour: yellow to fast
-            forward, blue to go back, green while ready. Always mounted so it fades; only the lit one breathes, on opacity. */}
+        {/* THE LIGHT ROUND A GEM THAT WANTS A PRESS (R-GEM-STATES-01): yellow to fast forward and green while ready, behind the
+            bronze; blue to go back, in front of it (below). Always mounted so it fades; only the lit one breathes, on opacity. */}
         <span className="gemlight fast"><i /></span>
-        <span className="gemlight back"><i /></span>
         <span className="gemlight ready"><i /></span>
-        {live && <span className="etb-gembox etb-livefx"><span className="etb-wisp"><i /></span><span className="etb-wisp back"><i /></span></span>}
         {/* The bronze, with an empty socket. It never dims (board furniture). */}
         <img decoding="sync" className="etb-base" src={publicArt(`frames/end_button_base.webp`)} alt="" draggable={false} />
+        {/* The blue one stands IN FRONT of the bronze (owner 2027-01-02), with its wisps, and the gem on top of both. */}
+        <span className="gemlight back"><i /></span>
+        {live && <span className="etb-gembox etb-livefx"><span className="etb-wisp"><i /></span><span className="etb-wisp back"><i /></span></span>}
         {live && <span className="etb-gembox etb-livefx"><GemAura className="etb-aura" glow={false} /></span>}
         {/* The gem. Every look is its own picture, drawn on this canvas (`gemFeel/`). `--etb-gem-*` seat it in the socket. */}
         <span className="etb-gembox etb-seat"><canvas ref={gem.canvas} className="etb-gem gemcanvas" data-look={look} /></span>
@@ -302,7 +306,7 @@ export const EndTurnButton = memo(function EndTurnButton({ onEndTurn, disabled, 
           {skipReady && <span className="etb-arrows"><img src={publicArt(`frames/gem_chevron.webp`)} alt="" draggable={false} /><img src={publicArt(`frames/gem_chevron.webp`)} alt="" draggable={false} /></span>}
         </span>
       </span>
-      <span className="etb-tip" aria-live={note ? 'polite' : undefined}>{note ?? (skipReady ? 'Skip Combat' : combatReady ? 'End combat and go back to shop' : label ?? 'End your turn and start combat')}{note ? <CountdownTail /> : null}</span>
+      <span className="etb-tip" aria-live={note ? 'polite' : undefined}>{note ?? tipRef.current}{note ? <CountdownTail /> : null}</span>
     </button>
   );
 });

@@ -24716,7 +24716,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'The End Turn diamond always shows whether it can be pressed. Raised and lit, it can be pressed; sunk and dark, it cannot. It is yellow and glowing, with two arrows of light running across it, while the fight can be fast forwarded. Whenever it is spent and a press would do '
       + 'nothing (Skip has been pressed, the hero strike is playing, the turn is ending, or a Versus player has already pressed it) it is grey, still and sunk in its socket. The moment '
-      + 'End Combat opens it rises back out in vivid blue, with a blue glow, wisps of light turning round it and motes rising. The looks never mix. A Versus player who is ready sees it green. '
+      + 'End Combat opens it rises back out in vivid blue, with a blue glow, wisps of light turning round it and motes rising, all of it in front of the bronze and under the gem. While the gem is locked its hover label never offers the next press. The looks never mix. A Versus player who is ready sees it green. '
       + 'Every loop moves only opacity or transform and runs only while the gem is blue; with reduced motion the blue glow stays and nothing moves.',
     domain: 'foundation',
     status: 'approved',
@@ -24724,6 +24724,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: "can we have it glow like the vivid blue when it's returned to shop, and maybe we add some like swirls of energy and motion? ... let's have it glow yellow when it's fast forwardable. But when clicking it, let's have the gem almost gray out, so we know it's not interactable until the return to shop moment happens." },
       { kind: 'code', ref: 'packages/ui/src/EndTurnButton.tsx (look, live, locked); packages/ui/src/gemFeel/gemDraw.ts GEM_LOOKS; packages/ui/src/SummaryGem.tsx GemAura; packages/ui/src/styles.css .gemlight, .etb-arrows, .etb-wisp' },
       { kind: 'owner-chat', ref: 'Michael, gem buttons thread 2027-01-02, on the page that shows these looks on the new gems', quote: "I'm looking at everything in the artifact and it all looks perfect. Can we build this into the game?" },
+      { kind: 'owner-chat', ref: 'Michael, gem buttons thread 2027-01-02', quote: 'The only thing I see that can be improved is the back to shop glow is behind the gem socket. I think it would look better if it was in front.' },
     ],
     currentBehaviour: 'Since 2027-01-02. Before, the gem was the same cracked blue while locked and when End Combat was ready. Grey on the End Turn press itself is our reading of the same ask. The frame cost on a real graphics card has not been measured.',
     example: 'The fight starts and the gem is yellow. You press it: it greys while the fight races and your hero swings. The hit ends and the gem turns bright blue with light circling it: press it to go back to the Shop.',

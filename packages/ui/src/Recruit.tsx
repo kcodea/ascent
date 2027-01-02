@@ -6139,6 +6139,7 @@ export function Recruit() {
       e.stopImmediatePropagation();
       disarm();
     };
+    document.body.classList.add('aimpower'); // the hover preview is the one card while this is on (R-AIM-PREVIEW-01)
     window.addEventListener('pointerdown', press, true);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -6147,6 +6148,7 @@ export function Recruit() {
     return () => {
       if (raf) cancelAnimationFrame(raf);
       rects.dispose();
+      document.body.classList.remove('aimpower');
       window.removeEventListener('pointerdown', press, true);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);

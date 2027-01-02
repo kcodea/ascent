@@ -524,4 +524,17 @@ export const TARGETING_RULES: GameRule[] = [
     currentBehaviour: "Conforms from 2027-01-01 on machines with a graphics card. Phones, tablets and machines without WebGL 2 keep the earlier flat lines (blue, and red for Rubies). A spectator sees the watched player's aim end on the target's middle (R-SPECTATE-AIM-01), not at their exact cursor.",
     enforcement: { kind: "scenario", refs: ["packages/ui/src/hardAim/shape.test.ts"], lastVerifiedAt: "2027-01-01" },
   },
+  {
+    id: "R-AIM-PREVIEW-01",
+    title: "While a hero power or Equipment is aimed, a hover shows the one card and never hides the pointer",
+    statement: "While a hero power or Equipment is being aimed, hovering a minion previews that card alone: its picture, text and stats. The cards it names and the keyword boxes stay away until the aim ends and the card is hovered again, and the pointer is drawn over the preview.",
+    domain: "targeting",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Michael 2027-01-01", quote: "when hovering a card, you cant even see the pointer if theres enough stuff showing. can we make it so when using the pointer, it just shows the card preview and card stats? not all of the other associated cards? like ruby and whatnot for kobold" },
+      { kind: "code", ref: "packages/ui/src/Card.tsx (refSolo); packages/ui/src/styles.css (body.aimpower); packages/ui/src/Recruit.tsx (the power and Equipment aim sets the flag); packages/ui/src/hardAim/hardAim.css" },
+    ],
+    currentBehaviour: "Conforms from 2027-01-01. Leaving out the keyword boxes too is the builder's reading of \"just ... the card preview and card stats\". Drawing over the preview covers the new gold pointer only, not the plain line used on phones and without WebGL 2. Other aims show no hover preview at all (R-AIM-HOVER-01).",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/aimHover.test.ts"], lastVerifiedAt: "2027-01-01" },
+  },
 ];

@@ -9,3 +9,5 @@
 - One reused canvas, asleep unless aiming, and only the box the pointer covers is cleared, drawn and blurred. About 1 ms of script a frame in a cloud browser.
   Speed on a real graphics card was not measured here.
 - Trap: a gsap ticker that has dozed off runs a new listener inside `ticker.add`. Store state before adding, or the first frame finds nothing and sleeps again.
+- While a hero power or Equipment is aimed, a hover previews the one card: no supporting cards, no keyword boxes, and the gold pointer is drawn over it
+  (R-AIM-PREVIEW-01). `body.aimpower` marks the aim; the popup remembers it was opened under one (`.solo`), or the extra cards would pop in on the click.

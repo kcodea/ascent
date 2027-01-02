@@ -54,6 +54,7 @@ export class AimEngine {
 
   set(from: Pt, to: Pt, look: AimLook): void {
     if (!this.awake) this.fit();
+    if (this.gl.canvas.dataset.look !== look) this.gl.canvas.dataset.look = look; // gold goes over the hover preview (hardAim.css)
     const A = this.world(from), B = this.world(to), a = this.aim;
     if (a && a.look === look) { a.A = A; a.B = B; } else this.aim = { look, A, B, gather: 0, lag: { ...B }, vel: { x: 0, y: 0 } };
     this.wake();

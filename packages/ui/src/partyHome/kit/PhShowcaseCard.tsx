@@ -17,6 +17,7 @@
  * Static paint: no loops, the hover lift is a one-shot transform. No native tooltip (aria-label only), no own cursor (the
  * gauntlet rule paints it). The medallion is not a control; the whole card is one press target.
  */
+import { FadeImg } from '../../FadeImg';
 import { memo, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import type { RankPosition } from '@game/sim';
 import { RankCrest } from '../../rank/RankBar';
@@ -121,7 +122,7 @@ export const PhShowcaseCard = memo(function PhShowcaseCard({
       style={{ '--i': index } as CSSProperties}>
       <Press label={label} onClick={press} haspopup={haspopup} expanded={expanded}>
         <span className="phs-art" aria-hidden="true">
-          {art && <img src={art} alt="" draggable={false} decoding="sync" />}
+          {art && <FadeImg src={art} alt="" draggable={false} decoding="sync" />}
         </span>
         {art && <img className="phs-wash" src={art} alt="" aria-hidden="true" draggable={false} decoding="sync" />}
         {badge && <span className="phs-badge">{badge}</span>}

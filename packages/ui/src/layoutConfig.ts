@@ -235,6 +235,7 @@ function loadLayoutStrings(): LayoutStrConfig {
   return cfg;
 }
 function applyLayoutStrings(cfg: LayoutStrConfig): void {
+  if (typeof document === 'undefined') return;
   const root = document.documentElement.style;
   for (const v of LAYOUT_STR_VARS) {
     const s = cfg[v.key] ?? v.def;
@@ -280,6 +281,7 @@ function saveLayout(cfg: LayoutConfig): void {
 
 /** Push every value onto `:root` as its CSS custom property. Defaults produce a no-op (×1 / 0px). */
 export function applyLayout(cfg: LayoutConfig): void {
+  if (typeof document === 'undefined') return; // imported where there is no page (a unit test)
   const root = document.documentElement.style;
   for (const v of LAYOUT_VARS) {
     const n = cfg[v.key] ?? v.def;

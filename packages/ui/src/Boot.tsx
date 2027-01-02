@@ -5,6 +5,10 @@ import { preloadBootArt, startBackgroundArt } from './preloadPlan';
 import { artMemoryStats, setArtConcurrency, whenArtReady } from './artPreload';
 import { applyPhoneCssArt, LITE_ART } from './phoneArt';
 import { useGame } from './store';
+import { cosmeticOf } from '@game/progression';
+import { gameArtUrls } from './gameArt';
+import { useProgression } from './progression/progressionStore';
+import { skinArtOf } from './skins/skinArt';
 import { crumb } from './crashLog';
 import { bootWarm } from './bootWarm';
 import { popInEnabled, startPopIn } from './popInFlag';
@@ -64,6 +68,19 @@ function savedRunSets(): SetId[] {
   } catch { return []; }
 }
 
+/** The pictures only this player needs at launch: the skins they own (as last seen on this device), the saved run's whole
+ *  table, and their backdrop (`gameArtUrls` names it). A device that has never signed in knows none: the game waits then. */
+function ownArt(): ReadonlySet<string> {
+  const out = new Set<string>();
+  try {
+    const { savedRun, run } = useGame.getState();
+    for (const u of gameArtUrls(savedRun ?? run)) out.add(u);
+    const mirror = useProgression.getState().mirror;
+    for (const id of mirror?.cosmetics ?? []) { const u = skinArtOf(cosmeticOf(id)); if (u) out.add(u); }
+  } catch { /* unknown: nothing extra to wait for */ }
+  return out;
+}
+
 /**
  * Paint gate progress onto the splash bar: `transform: scaleX(p)` on the fill (compositor-only; index.html gives it
  * a short transform transition so steps glide) and a small count under it. Coalesced to one write per frame.
@@ -121,7 +138,7 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
     // art switches to its phone copy here, before anything paints it.
     applyPhoneCssArt();
     if (typeof window !== 'undefined') (window as unknown as { __artMem?: unknown }).__artMem = artMemoryStats;
-    const gate = preloadBootArt(savedRunSets());
+    const gate = preloadBootArt(savedRunSets(), LITE_ART, ownArt());
     setArtConcurrency(GATE_CONCURRENCY);
     const painter = progressPainter();
     // Behind the desktop launcher the same progress also goes to the launcher's loading row (throttled, timer-driven).

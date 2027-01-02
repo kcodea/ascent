@@ -18,7 +18,7 @@
 .fr-panel > :not(.fr-shadow):not(.fr-pour) { position: relative; }
 
 /* The stone, in one gold line with cut corners. It pours out of the gem: a circle opening from it. */
-.fr-shadow { position: absolute; inset: calc(14 * var(--q)) calc(4 * var(--q)) calc(-8 * var(--q)); border-radius: calc(30 * var(--q)); background: #0a0812; box-shadow: 0 0 calc(40 * var(--q)) calc(14 * var(--q)) rgba(6, 5, 14, 0.8); animation: fr-fade 0.5s ease 0.25s both; }
+.fr-shadow { position: absolute; inset: calc(14 * var(--q)) calc(4 * var(--q)) calc(2 * var(--q)); border-radius: calc(30 * var(--q)); background: #0a0812; box-shadow: 0 0 calc(40 * var(--q)) calc(14 * var(--q)) rgba(6, 5, 14, 0.8); animation: fr-fade 0.5s ease 0.25s both; }
 .fr-pour { position: absolute; inset: 0; animation: fr-pourin 0.82s cubic-bezier(0.2, 0.7, 0.3, 1) 40ms backwards; }
 .fr-edge { position: absolute; inset: 0; --c: calc(20 * var(--q)); background: var(--fr-gold);
   clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c)); }
@@ -81,7 +81,7 @@
 .fr-gain.next .fr-gain-text b { color: #bcd2ff; }
 .fr-gain-text span { font-weight: 500; font-size: calc(17 * var(--q)); line-height: calc(21 * var(--q)); max-width: calc(150 * var(--q)); overflow: hidden; text-overflow: ellipsis; }
 /* seven or more: a size down */
-.fr-gains.many { gap: calc(8 * var(--q)) calc(16 * var(--q)); padding: calc(4 * var(--q)) 0 calc(10 * var(--q)); }
+.fr-gains.many { gap: calc(8 * var(--q)) calc(16 * var(--q)); padding: calc(6 * var(--q)) 0 calc(22 * var(--q)); }
 .many .fr-gain { gap: calc(7 * var(--q)); width: calc(154 * var(--q)); }
 .many .fr-gain-pic { width: calc(38 * var(--q)); height: calc(38 * var(--q)); }
 .many .fr-gain-text b { font-size: calc(19 * var(--q)); line-height: calc(20 * var(--q)); }

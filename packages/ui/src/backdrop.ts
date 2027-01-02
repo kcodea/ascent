@@ -16,6 +16,8 @@
  * To add a backdrop: drop the image in apps/web/public (a painted one also needs its 1600x900 `-sm` phone copy), add
  * it to `BACKDROP_TEXTURES` (layoutConfig.ts) and a preset here, then tune it in the Background Tuner.
  */
+import { artSettled, requestArt, whenArtReady } from './artPreload';
+import { LITE_ART } from './phoneArt';
 import { BACKDROP_TEXTURES, backdropFit, backdropSmallUrl } from './layoutConfig';
 import savedTuning from './backdrop-tuning.json';
 
@@ -259,7 +261,11 @@ export function setBackdrop(id: BackdropId): void {
   if (!isBackdropId(id)) return;
   current = id;
   try { localStorage.setItem(BACKDROP_KEY, id); } catch { /* ignore */ }
-  apply(id);
+  // Launch loads only the backdrop in use, so a new pick is fetched first and the old one stays up until it can paint.
+  const url = BACKDROP_TEXTURES[BACKDROPS[id].texture]?.url;
+  if (LITE_ART || !url || artSettled(url)) { apply(id); return; }
+  requestArt(url, 'now');
+  void whenArtReady([url]).then(() => { if (current === id) apply(id); });
 }
 
 /** DEV (Background Tuner): change one knob of one backdrop, live. Shown at once when it is the backdrop on screen. */

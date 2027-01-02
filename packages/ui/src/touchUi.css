@@ -349,6 +349,8 @@ html[data-touch-ui][data-touch-small][data-phone-zoom] .frzwrap .frz-pill { tran
   html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.disc-full:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-panel { translate: 0 calc(var(--lvh, 100dvh) * 0.206); }
   html[data-touch-ui][data-touch-small][data-phone-zoom]:has(.discover-ov:not(.anc-offer):not(.forge-ov) .disc-slot .card.plated) .disc-toggle.disc-peek:not(.inspect-act):not(.anc-peek):not(.forge-peek) { --pk: 1.45; top: 50%; left: calc(100% - 8% - var(--safe-r, 0px)); }
   html[data-touch-ui][data-touch-small][data-phone-zoom]:has(.discover-ov:not(.anc-offer):not(.forge-ov) .disc-slot .card.plated) .disc-toggle.disc-peek:not(.inspect-act):not(.anc-peek):not(.forge-peek) .disc-peek-label { max-width: 4.6em; white-space: normal; line-height: 1.15; text-align: center; }
+  html[data-touch-ui][data-touch-small][data-phone-zoom]:has(.discover-ov:not(.anc-offer):not(.forge-ov) .disc-slot .card.plated) .disc-ret:not(.anc-peek) .disc-ret-body { height: auto; min-height: calc(66 * var(--ps)); padding: calc(20 * var(--ps)) calc(26 * var(--ps)) calc(22 * var(--ps)); }
+  html[data-touch-ui][data-touch-small][data-phone-zoom]:has(.discover-ov:not(.anc-offer):not(.forge-ov) .disc-slot .card.plated) .disc-ret:not(.anc-peek) .disc-ret-plate { border-radius: calc(36 * var(--ps)); }
 }
 /* The round summary's buttons: finger-sized hit areas on a zoomed phone. */
 html[data-touch-ui][data-phone-zoom] .fr-btn::after { content: ''; position: absolute; inset: calc(-8 * var(--u)) calc(-4 * var(--u)); }
@@ -642,3 +644,8 @@ html[data-touch-ui] .autoadv b { color: #8f9dc4; font-weight: 800; }
 html[data-touch-ui] .autoadv.on { border-color: #f0c869; background: #1b2f63; }
 html[data-touch-ui] .autoadv.on b { color: #ffd76a; }
 html[data-touch-ui] .autoadv:active { filter: brightness(0.85); }
+
+/* THE PEEK / RETURN BUTTON on a phone (R-DISCOVER-RETURN-01): its gold socket is taller than the old pill, so the phone's
+   sizes are taken down to keep it clear of the cards. Where it wraps beside whole cards, the socket grows with the words. */
+html[data-touch-ui][data-touch-small] .disc-toggle.disc-peek.disc-ret:not(.inspect-act), html[data-touch-ui][data-phone-layout] .disc-toggle.disc-peek.disc-ret:not(.inspect-act) { --pr: 0.72; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek.disc-ret.anc-peek { margin-top: 0; }

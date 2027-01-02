@@ -9,3 +9,6 @@
 - **One hit.** Each aura on an arriving minion is its own buff event, and the replay read them as separate triggers, 160 ms apart each. `coreGreets` counts the Core's as one.
   Those events carry the summoner's card stamp, so the Core is recognised by a gift it gave earlier in the log.
 - **Look.** "Born in crystal" (`coreShell.ts`), a small canvas on the card for about 0.6 s. Its sounds are the concept page's own.
+- **Pink.** Kevin: "Make the gem animation pink too so it matches, and make the buffs it grants pink when the core is boundless." The looks are unchanged; `Pen.tint` paints a
+  whole play in one set (`rose`). A fight finds Boundless Cores in the log, so the Echo is pink after the Core has died; the Shop reads `data-awake` on the card.
+- **The Shard's art was redone.** Kevin, on the first pictures: "The shards don't look too exciting or different to me, any way to make it a bit more unique". The Burst geode is in provisionally, until he picks from four new ones.

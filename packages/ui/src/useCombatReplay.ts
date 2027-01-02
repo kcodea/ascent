@@ -191,7 +191,7 @@ import { deathWaitHoldMs } from './choreo/deathWait';
 import { combatHeld } from './combatHold';
 import { cancelClatters } from './hitClatter/clatterPlayer';
 import { leadCorner, playMomentClatter } from './hitClatter/playMoment';
-import { fightBodies } from './fightRoster';
+import { boundlessCores, fightBodies } from './fightRoster';
 import { useStableValue } from './combatRun';
 import { eventsOfType, makePrefixFold, type PrefixFoldSpec } from './choreo/prefixFold';
 import { COMBAT_BUFF_FOLD, COMBAT_PREVIEW_FOLD, type CombatBuffDelta, type CombatPreviewFold } from './runBuffs';
@@ -3175,6 +3175,7 @@ export function useCombatReplay(
     for (const b of fightBodies(combat)) m.set(b.uid, b.side); // + every tagIn body (R-DUOS-FX-01)
     return m;
   }, [combat]);
+  const roseCores = useMemo(() => (combat ? boundlessCores(combat) : new Set<string>()), [combat]);
   // GRIM'S SKULL BREAKS (R-GRIM-SKULL-01): every time his Echo goes off this fight, and the masks already up. Worked out here,
   // during render and before the frame below is drawn, which keeps his slot by it.
   const grimFires = useMemo(() => planGrimFires(events, cardIds, unitSides), [events, cardIds, unitSides]);
@@ -3379,14 +3380,14 @@ export function useCombatReplay(
   }, [events, cardIds]);
   /** The two ends of a tribe buff (R-TRIBE-BUFF-01), each at its SLOT: a giver mid-lunge keeps its place in the row, and one that has
    *  fallen gives from its last place. */
-  const tribeEnds = useCallback((source: string, target: string): { speed: number; enemy: boolean; from: TribeEnd; to: TribeEnd } => {
+  const tribeEnds = useCallback((source: string, target: string): { speed: number; enemy: boolean; rose: boolean; from: TribeEnd; to: TribeEnd } => {
     const end = (uid: string): TribeEnd => {
       const el = findEl(uid), was = lastRectRef.current.get(uid), r = el ? layoutRectOf(el) : null;
       const up = r && r.w > 0 && el?.isConnected && !el.matches('.dying') ? r : null;
       return { uid, el: up ? el : null, x: (up ?? was)?.cx ?? 0, y: (up ?? was)?.cy ?? 0 };
     };
-    return { speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, enemy: (unitSides.get(source) ?? 'player') === 'enemy', from: end(source), to: end(target) };
-  }, [findEl, unitSides]);
+    return { speed: combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, enemy: (unitSides.get(source) ?? 'player') === 'enemy', rose: roseCores.has(source), from: end(source), to: end(target) };
+  }, [findEl, unitSides, roseCores]);
 
   // `rolls: false` = draw the FX only and leave the numbers to the caller (`fireBuffChain`, which steps them per tick).
   const fireBuffCasts = useCallback((casts: BuffCast[], rolls = true, intensity = 1): void => {

@@ -24694,14 +24694,16 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-FX-CORE-BORN-01',
-    title: 'A minion the Boundless Core was waiting for arrives inside a crystal',
+    title: 'The Boundless Core gives in pink, and a minion it was waiting for arrives inside a pink crystal',
     statement:
-      'When a minion arrives after the Boundless Core\'s Echo or Rally, it arrives inside a closed blue and green crystal. The crystal opens once and its numbers go up as it opens, with the whole total in one hit however many Rallies there were. '
-      + 'Nothing leaves the Core and nothing waits on the table between arrivals. The crystal never covers an Attack or a Health, goes wherever the card goes, and looks the same on both sides.',
+      'When a minion arrives after the Boundless Core\'s Echo or Rally, it arrives inside a closed pink crystal. The crystal opens once and its numbers go up as it opens, with the whole total in one hit however many Rallies there were. '
+      + 'Nothing leaves the Core and nothing waits on the table between arrivals. The crystal never covers an Attack or a Health, goes wherever the card goes, and looks the same on both sides. '
+      + 'Every buff the Boundless Core gives is pink to match its Shard: its Echo, its Rally and its End of Turn, in every phase, also after it has died. Any other Core keeps its own colours.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Project thread, 2027-01-02, after the concept page with looks A to D', quote: 'the idea is strong. Build it with new art' },
+      { kind: 'owner-chat', ref: 'Project thread, 2027-01-02, on the built clip', quote: 'Make the gem animation pink too so it matches, and make the buffs it grants pink when the core is boundless.' },
       { kind: 'code', ref: 'packages/ui/src/tribeBuff/coreShell.ts; packages/ui/src/tribeBuff/looks/core.ts (coreBorn); packages/ui/src/choreo/hitReactions.ts (coreGreets)' },
     ],
     example: 'The Core has died. Your next Pup arrives in a crystal as a 1/1; it opens and the Pup is 17/17.',

@@ -24,6 +24,7 @@ const SETS: Readonly<Record<(typeof TRIBE_SETS)[number], Ramp>> = {
   crimson: ['#3d0610', '#b3142c', '#ff4a52', '#ffa79c', '#fff3f0'],
   sapphire: ['#04185c', '#0a52dc', '#2fb0ff', '#b8eeff', '#ffffff'],
   silver: ['#1c242b', '#66747f', '#b9c8d2', '#eef6fa', '#ffffff'],
+  rose: ['#4a0528', '#c41672', '#ff5fa8', '#ffc4e0', '#fff8fc'], // the Boundless Shard's own pink
   blood: ['#270308', '#a10c1f', '#ff3344', '#ff9d88', '#fff1e8'], // Red Rake: damage to your own minions (R-FX-RED-RAKE-01)
 };
 const RAMPS: readonly Ramp[] = TRIBE_SETS.map((k) => SETS[k]);
@@ -92,6 +93,8 @@ export class Pen {
   buf!: FireBuf;
   /** The colour set (`setOf`). */
   set = 0;
+  /** One colour set for everything drawn, whatever `set` a look asks for; null: the look's own. */
+  tint: number | null = null;
   readonly pts = new Float32Array(PTS * 4);
   private readonly fade = new Float32Array(PTS * 2);
   private n = 0;
@@ -103,7 +106,7 @@ export class Pen {
   /** What is drawn next runs between the cards of the row, and stays attached to each. */
   along(X: Row): void { this.buf.along([X.S, ...X.T].sort((a, b) => a.x - b.x)); }
   q(kind: number, x: number, y: number, w: number, h: number, rot: number, heat: number, alpha: number, add: number, seed = 0, p0 = 0, p1 = 1, p2 = 0): void {
-    this.buf.q(kind, x, y, w, h, rot, heat, alpha, add, (seed % RAMP_STEP) + this.set * RAMP_STEP, p0, p1, p2);
+    this.buf.q(kind, x, y, w, h, rot, heat, alpha, add, (seed % RAMP_STEP) + (this.tint ?? this.set) * RAMP_STEP, p0, p1, p2);
   }
   /** Start a ribbon, then `pt` its points, then `rib` or `thread` draws it (as often as wanted: `wide` scales its width). */
   start(): void { this.n = 0; this.faded = false; }
@@ -121,7 +124,7 @@ export class Pen {
     if (this.n < 2 || alpha <= 0.004) return;
     if (wide !== 1) for (let i = 0; i < this.n; i++) this.pts[i * 4 + 2]! *= wide;
     const from = this.buf.n;
-    this.buf.ribbon(kind, this.pts, this.n, heat, alpha, add, (seed % RAMP_STEP) + this.set * RAMP_STEP, p1, p2, this.faded ? this.fade : null);
+    this.buf.ribbon(kind, this.pts, this.n, heat, alpha, add, (seed % RAMP_STEP) + (this.tint ?? this.set) * RAMP_STEP, p1, p2, this.faded ? this.fade : null);
     if (p0 !== 0) for (let i = from; i < this.buf.n; i++) { this.buf.v[i * 20 + 7] = p0; this.buf.v[i * 20 + 9] = p0; }
     if (wide !== 1) for (let i = 0; i < this.n; i++) this.pts[i * 4 + 2]! /= wide;
   }

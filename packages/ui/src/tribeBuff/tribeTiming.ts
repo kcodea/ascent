@@ -90,10 +90,12 @@ const TAIL: Readonly<Record<TribeLook, number>> = {
 };
 export const tribeEndAt = (look: TribeLook, lastHit: number): number => lastHit + TAIL[look];
 
-/** The colours an ally is lit in by an all-types giver: its own tribe's. `blood` is no tribe's: damage to your own minions (`redRake/`). The last three are
+/** The colours an ally is lit in by an all-types giver: its own tribe's. `blood` is no tribe's: damage to your own minions (`redRake/`). The last four are
  *  the Core's (`looks/core.ts`). */
-export const TRIBE_SETS = ['gold', 'demon', 'spirit', 'mech', 'neutral', 'beast', 'dragon', 'kobold', 'undead', 'celestial', 'blood', 'crimson', 'sapphire', 'silver'] as const;
+export const TRIBE_SETS = ['gold', 'demon', 'spirit', 'mech', 'neutral', 'beast', 'dragon', 'kobold', 'undead', 'celestial', 'blood', 'crimson', 'sapphire', 'silver', 'rose'] as const;
 export const BLOOD_SET = TRIBE_SETS.indexOf('blood');
+/** Everything the Boundless Core gives (R-FX-CORE-BORN-01). */
+export const ROSE_SET = TRIBE_SETS.indexOf('rose');
 export const setOf = (tribe: Tribe): number => Math.max(0, tribe === 'dwarf' ? 0 : TRIBE_SETS.indexOf(tribe));
 
 /** Gains that belong to one buff arrive within this long of each other (ms) and share one play. Later ones are a new play over it. */

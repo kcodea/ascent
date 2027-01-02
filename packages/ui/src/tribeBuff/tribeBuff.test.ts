@@ -32,7 +32,8 @@ import { sourceBuffDefFor } from '../choreo/bindings';
 import { groupBuffCasts } from '../choreo/channels/buffCast';
 import type { Moment } from '../choreo/compile';
 import { chainTickCount } from '../choreo/hitReactions';
-import { FireBuf } from '../felFire/fireMesh';
+import { boundlessCores } from '../fightRoster';
+import { FireBuf, RAMP_STEP } from '../felFire/fireMesh';
 import { heldFor, releaseStat } from '../fx/statHold';
 import { drawCoreShell } from './coreShell';
 import { TRIBE_ART } from './tribeDraw';
@@ -40,7 +41,7 @@ import { askTribe, clearTribeBuffs, FULL, lightGiver, MAX_OVER, MAX_PICTURES, MO
 import type { Node, Row } from './tribeKit';
 import { MOST_NUMBERS, noLight, Pen } from './tribeMesh';
 import { PILE_MAX, SAME_MS, TRIBE_MIX, tribeLevel } from './tribeMix';
-import { CARD_LOOK, CORE_LOOK, TRIBE_SETS, lookOf, TRIAL_LOOK, TRIBE_LATEST_MS, TRIBE_LOOK, tribeEndAt, tribeHitAt, type TribeLook } from './tribeTiming';
+import { CARD_LOOK, CORE_LOOK, ROSE_SET, TRIBE_SETS, lookOf, TRIAL_LOOK, TRIBE_LATEST_MS, TRIBE_LOOK, tribeEndAt, tribeHitAt, type TribeLook } from './tribeTiming';
 
 const LOOKS: TribeLook[] = ['dwarf', 'demon', 'spirit', 'mech', 'neutral', 'paragon', 'uncoil', 'softBreath', 'packRun', 'greenLights', 'soulDive', 'coreWave', 'coreRally', 'coreEcho', 'coreGlass', 'coreMirror', 'coreGiant', 'coreBorn'];
 const tick = (dt: number): void => { for (const fn of [...fx.ticks]) fn(dt); };
@@ -144,6 +145,21 @@ describe('who plays which (R-TRIBE-BUFF-01)', () => {
     expect(tribeLookFor('nexuscore', { fight: true, arrived: true, core: 'rally' }), 'a Rally now keeps its own').toBe('coreRally');
     const seen = (b: number): number => { let n = 0; const g = { addColorStop: () => {} }, pen = new Proxy({}, { get: (_, k) => (k === 'createLinearGradient' ? () => g : () => { if (k === 'fill') n += 1; }), set: () => true }); drawCoreShell(pen as never, b, 380); return n; };
     expect([seen(200) > 0, seen(500) > 0, seen(620)]).toEqual([true, true, 0]);
+  });
+  it('everything the Boundless Core gives is pink, whatever colours the look has; another Core keeps its own (R-FX-CORE-BORN-01)', () => {
+    const body = (uid: string, awake?: string[]): never => ({ uid, ...(awake ? { core: { awake } } : {}) }) as never;
+    expect([...boundlessCores({ initial: { player: [body('a', ['boundless']), body('b')], enemy: [body('c', ['mirror']), body('d', ['boundless'])] }, events: [] } as never)]).toEqual(['a', 'd']);
+    const row: Row = { S: { x: 400, y: 500, k: 1, i: 9, hit: 0, d: 1, gap: 0, set: 0 }, T: [200, 600].map((x, i) => ({ x, y: 500, k: 1, i, hit: 300, d: i ? 1 : -1, gap: 200, set: 0 })), ln: -1, lite: false, key: 0 };
+    const sets = (look: TribeLook, tint: number | null): Set<string> => {
+      const p = new Pen(), q = vi.spyOn(FireBuf.prototype, 'q'), rib = vi.spyOn(FireBuf.prototype, 'ribbon');
+      p.buf = new FireBuf(MAX_PICTURES); p.set = TRIBE_ART[look].set; p.tint = tint;
+      for (const t of [200, 350, 500]) { TRIBE_ART[look].draw(p, t, row); TRIBE_ART[look].over?.(p, t, row); }
+      const out = new Set([...q.mock.calls.map((c) => c[9] as number), ...rib.mock.calls.map((c) => c[6] as number)].map((v) => TRIBE_SETS[Math.floor(v / RAMP_STEP)]!));
+      q.mockRestore(); rib.mockRestore();
+      return out;
+    };
+    for (const look of ['coreWave', 'coreRally', 'coreEcho', 'coreBorn'] as const) expect([...sets(look, ROSE_SET)], look).toEqual(['rose']);
+    expect([...sets('coreWave', null)].sort()).toEqual(['crimson', 'gold']);
   });
   it('End of Turn is amber to the left and red to the right', () => {
     expect([-1, 1].map((d) => TRIBE_SETS[TRIBE_ART.coreWave.side!(d)])).toEqual(['gold', 'crimson']);

@@ -188,14 +188,14 @@ export const coreGiant: TribeArt = {
 };
 
 // ───────────── Boundless: a minion summoned after the Echo or Rally ─────────────
-/** One ring in the Rally's blue and one in the Echo's green, as the crystal opens. */
+/** Two rings, one for the Rally and one for the Echo, as the crystal opens. */
 export const coreBorn: TribeArt = {
-  set: SET.sapphire,
+  set: SET.rose,
   draw(e, t, X) {
     for (const c of X.T) {
       e.on(c);
-      e.set = SET.sapphire; calm(e, t - c.hit, c, 0.9, 1.42);
-      e.set = SET.beast; calm(e, t - c.hit - 60, c, 0.8, 1.28);
+      calm(e, t - c.hit, c, 0.9, 1.42);
+      calm(e, t - c.hit - 60, c, 0.8, 1.28);
     }
   },
   ally(l, b) { lift(l, b); },

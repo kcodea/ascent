@@ -1,5 +1,5 @@
 /**
- * BORN IN CRYSTAL (R-FX-CORE-BORN-01): a minion the Boundless Core's Echo and Rally were waiting for arrives inside a closed blue and green
+ * BORN IN CRYSTAL (R-FX-CORE-BORN-01): a minion the Boundless Core's Echo and Rally were waiting for arrives inside a closed pink
  * crystal. It opens as the numbers go up, and the pieces fade as they part. It lies on the card itself, over the frame and under the Attack
  * and Health, so it goes wherever the card goes. One small canvas per arriving card, for half a second.
  */
@@ -20,7 +20,8 @@ const seg = (t: number, a: number, b: number): number => clamp((t - a) / (b - a)
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const mix = (c: C3, d: C3, u: number): C3 => [Math.round(lerp(c[0], d[0], u)), Math.round(lerp(c[1], d[1], u)), Math.round(lerp(c[2], d[2], u))];
 const css = (c: C3, a: number): string => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
-const BLUE: readonly C3[] = [[11, 69, 200], [33, 155, 255], [165, 226, 255]], GREEN: readonly C3[] = [[15, 122, 42], [63, 224, 90], [185, 255, 176]];
+/** Pale rose at the top to deep magenta at the foot: dark, main, light. */
+const TOP: readonly C3[] = [[196, 40, 122], [255, 112, 178], [255, 208, 230]], FOOT: readonly C3[] = [[112, 8, 74], [226, 40, 138], [255, 150, 204]];
 
 /** One cut face: its corners, which way it leaves, and how the light falls on it. */
 interface Facet { at: readonly P[]; dx: number; dy: number; deep: C3; col: C3; lite: C3; table: boolean }
@@ -29,7 +30,7 @@ const FACETS: readonly Facet[] = (() => {
   const mid = (i: number): P => { const a = ((i + 0.5) / K) * TAU - TAU / 4, r = 0.6 + 0.05 * (((i % 2) + 2) % 2); return [Math.cos(a) * W * r, Math.sin(a) * H * r - 4]; };
   const face = (at: readonly P[], i: number, table: boolean): Facet => {
     const mx = at.reduce((a, p) => a + p[0], 0) / at.length, my = at.reduce((a, p) => a + p[1], 0) / at.length, d = Math.hypot(mx, my) || 1, u = clamp(my / 150 + 0.5);
-    const deep = mix(BLUE[0]!, GREEN[0]!, u), main = mix(BLUE[1]!, GREEN[1]!, u), lite = mix(BLUE[2]!, GREEN[2]!, u);
+    const deep = mix(TOP[0]!, FOOT[0]!, u), main = mix(TOP[1]!, FOOT[1]!, u), lite = mix(TOP[2]!, FOOT[2]!, u);
     const li = table ? 0.45 : clamp(0.5 + 0.5 * ((-mx * 0.6 - my * 0.8) / d) * (i % 2 ? 0.7 : 1) + (((i * 7) % 10) / 10 - 0.45) * 0.3);
     return { at, dx: table ? 0 : mx / d, dy: table ? 0 : my / d, deep, col: li < 0.5 ? mix(deep, main, li * 2) : mix(main, lite, li * 2 - 1), lite, table };
   };

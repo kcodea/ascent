@@ -34,6 +34,13 @@ export function fightBodies(combat: FightLike, events: readonly CombatEvent[] = 
   return out;
 }
 
+type CoreBody = Pick<MinionSnapshot, 'uid' | 'core'>;
+/** The Boundless Cores of a fight, either side: everything they give is pink, after they have died too (R-FX-CORE-BORN-01). */
+export function boundlessCores(combat: { initial: { player: readonly CoreBody[]; enemy: readonly CoreBody[] }; events: readonly CombatEvent[] }): Set<string> {
+  const from = [...combat.initial.player, ...combat.initial.enemy, ...combat.events.flatMap((e) => (e.type === 'summon' ? [e.minion] : e.type === 'tagIn' ? e.minions : []))];
+  return new Set(from.filter((m) => m.core?.awake.includes('boundless')).map((m) => m.uid));
+}
+
 /** uid -> cardId for the whole fight. */
 export function fightCardIds(combat: FightLike): Map<string, string> {
   const m = new Map<string, string>();

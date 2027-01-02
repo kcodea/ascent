@@ -1367,13 +1367,17 @@ interface QuestEventAcc {
   mine: Set<string>;
   friendlyDamage: number; clearanceStacks: number; friendlyDeaths: number; freeRefreshes: number; rallyFires: number;
   swapCharges: number; capSpent: number; shoutFires: number; ewAvengeFired: number; attackGifts: number; handsomeFires: number; charmingFires: number; avengeDeaths: number; shopSpellTally?: number;
+  core?: string; coreRallies?: number; coreDead?: true; // the Shard Weaver's Core: its body, its attacks so far, and whether it is down
 }
 const QUEST_EVENT_FOLD: PrefixFoldSpec<QuestEventAcc, ReturnType<typeof emptyQuestDelta>, readonly MinionSnapshot[] | undefined> = {
   init: (board) => ({
     mine: new Set((board ?? []).map((m) => m.uid)),
+    core: board?.find((m) => m.cardId === 'nexuscore')?.uid,
     friendlyDamage: 0, clearanceStacks: 0, friendlyDeaths: 0, freeRefreshes: 0, rallyFires: 0, swapCharges: 0, capSpent: 0, shoutFires: 0, ewAvengeFired: 0, attackGifts: 0, handsomeFires: 0, charmingFires: 0, avengeDeaths: 0,
   }),
   step: (d, e) => {
+    if (d.core && e.type === 'attack' && e.attacker === d.core) d.coreRallies = (d.coreRallies ?? 0) + 1;
+    else if (d.core && e.type === 'death' && e.target === d.core && !e.rise) d.coreDead = true;
     if (e.type === 'summon') { if (e.side === 'player') d.mine.add(e.minion.uid); }
     else if (e.type === 'dmg' && e.source && e.amount > 0 && d.mine.has(e.source)) d.friendlyDamage += e.amount;
     else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_CLEARANCE_STACK_FLAG) d.clearanceStacks += 1;
@@ -1398,6 +1402,7 @@ const QUEST_EVENT_FOLD: PrefixFoldSpec<QuestEventAcc, ReturnType<typeof emptyQue
     ...emptyQuestDelta(),
     friendlyDamage: d.friendlyDamage, clearanceStacks: d.clearanceStacks, friendlyDeaths: d.friendlyDeaths, freeRefreshes: d.freeRefreshes,
     ...(d.shopSpellTally !== undefined ? { shopSpellTally: d.shopSpellTally } : {}),
+    ...(d.coreRallies ? { coreRallies: d.coreRallies } : {}), ...(d.coreDead ? { coreDead: d.coreDead } : {}),
     rallyFires: d.rallyFires, swapCharges: d.swapCharges, capSpent: d.capSpent, shoutFires: d.shoutFires, ewAvengeFired: d.ewAvengeFired, attackGifts: d.attackGifts, handsomeFires: d.handsomeFires, charmingFires: d.charmingFires, avengeDeaths: d.avengeDeaths,
   }),
 };

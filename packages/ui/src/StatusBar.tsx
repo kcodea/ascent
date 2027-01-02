@@ -47,6 +47,8 @@ import { playQuestComplete } from './questFx/questFx';
 import { AncientCounterView } from './PowerCounters';
 import { StoryLog, storyLog } from './StoryLog';
 import { EquipTip } from './EquipTip';
+import { CorePowerFace, CorePowerFoot, CorePowerRows } from './CorePower';
+import { useCoreLook } from './corePowerLook';
 import { PowerTipFoot, powerKindLabel } from './PowerTipFoot';
 import { runeTally } from './runeTally';
 import { QUEST_INDEX, RUNE_INDEX } from '@game/content';
@@ -283,6 +285,8 @@ export function StatusBar() {
   const combatAvengeDeaths = useGame((s) => s.combatQuestDelta?.avengeDeaths);
   // The hero-slot rune (Runesmith / Guardian forge) prints its CURRENT value like a rack rune (R-RUNE-LIVE-TEXT-01).
   const runeLive = usePlayerRuneLive();
+  const coreRallies = useGame((s) => s.combatQuestDelta?.coreRallies ?? 0), coreDead = useGame((s) => !!s.combatQuestDelta?.coreDead);
+  const corePowerLook = useCoreLook().look; // dev builds only; 'today' in the player build
   const combatShopSpellTally = useGame((s) => s.combatQuestDelta?.shopSpellTally); // TOBIN × FORTUNE
   const heroPowerLive = useMemo(() => ({ attacks: combatAttacks, shopSpellTally: combatShopSpellTally, summons: combatSummons, friendlyDamage, clearanceStacks, friendlyDeaths: combatFriendlyDeaths, freeRefreshes: combatFreeRefreshes, rallyFires: combatRallyFires, swapCharges: combatSwapCharges, shoutFires: combatShoutFires, ewAvengeFired: combatEwAvenge, attackGifts: combatAttackGifts, capSpent: combatCapSpent, handsomeFires: combatHandsome, charmingFires: combatCharming, avengeDeaths: combatAvengeDeaths }), [combatShopSpellTally, combatCharming, combatAttacks, combatSummons, friendlyDamage, clearanceStacks, combatFriendlyDeaths, combatFreeRefreshes, combatRallyFires, combatSwapCharges, combatShoutFires, combatEwAvenge, combatAttackGifts, combatCapSpent, combatHandsome, combatAvengeDeaths]);
   // ANCIENT TRIGGER PROCS (R-FX-ANCIENT-PROC-01): an event-fired Ancient bursts the hero-power button with the rune-trigger
@@ -934,6 +938,7 @@ export function StatusBar() {
     const r = heroQuestDone && was === `${run.seed}:false` ? powerBtnRef.current?.getBoundingClientRect() : undefined;
     if (r && r.width > 0) playQuestComplete('hero-power', { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height }, { card: powerBtnRef.current });
   }, [run.seed, heroQuestDone]);
+  const powerCore = corePowerLook !== 'today' && power.kind === 'feedCore' ? [...run.board, ...run.hand].find((c) => c.core)?.core : undefined;
   const powerCenter = heroPowerCenterOf(power, run, combatEnemyDeaths); // (a hero Avenge is a tally in the header stack now)
   // ROSSLER's Handsome Avenge (3) on the shared tally (R-TEXT-AVENGE-TALLY-01): deaths since the last fire, filling up,
   // then the reset after the heal. Null once both fires are spent (the pill dims instead).
@@ -1205,6 +1210,7 @@ export function StatusBar() {
           className={`heropanel${isPassive ? ' passive' : heroArmed ? ' armed' : canHero ? ' ready' : ''}${passiveReady ? ' ready' : ''}${gratitude === 'armed' ? ' gratitude-waiting' : ''}`}
           data-refs={powerRefs} data-refs-mine=""
           data-hat={hat ? (hat.active ? 'active' : hat.capped ? 'capped' : 'counting') : undefined}
+          data-core-look={powerCore ? corePowerLook : undefined}
         >
           <div className="hpwrap">
             <button
@@ -1287,6 +1293,7 @@ export function StatusBar() {
                 onRetire={() => setDieRoll(null)}
               />
             )}
+            {powerCore && <CorePowerFace core={powerCore} look={corePowerLook} name={power.name} fighting={run.phase === 'combat'} dead={coreDead} fired={coreRallies + (coreDead ? 1 : 0)} />}
             {/* CENTRE READOUT — a live magnitude printed ON the power art, distinct from the small pill above
                 it (which carries the countdown). Odelle's Exhibition is the first: the grant she is giving
                 RIGHT NOW. Suppressed while the Gambler's die owns the centre, so two heroes can never both
@@ -1415,6 +1422,7 @@ export function StatusBar() {
               </div>
               {/* `**word**` = a keyword reference → renders BOLD (mdBold), never raw asterisks. */}
               {adventure ? <><span className="herotip-rule">{adventure.name}</span><StoryLog log={adventure} /></>
+                : powerCore ? <CorePowerRows core={powerCore} />
                 : <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(tipRuleShown) }} />}
               {slotRuneTip?.liveLine && <NextSpellLine note={{ text: slotRuneTip.liveLine, ...(slotRuneTip.liveCardId ? { cardId: slotRuneTip.liveCardId } : {}) }} />}
               {powerReward && (
@@ -1458,7 +1466,8 @@ export function StatusBar() {
                   <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(renameTerms(powerParts.ancient)) }} />
                 </span>
               )}
-              <PowerTipFoot
+              {powerCore && <CorePowerFoot core={powerCore} />}
+              {!powerCore && <PowerTipFoot
                 kind={powerParts ? '' : grantQuestDef ? 'Quest' : grantRuneDef ? 'Rune' : powerKindLabel(power)}
                 countdown={powerCountdown}
                 lock={diceLock > 0}
@@ -1466,7 +1475,7 @@ export function StatusBar() {
                 name={grantRuneDef?.name ?? power.name}
                 ancient={powerParts && pickedAncient ? { color: ancientTextColor(pickedAncient), texts: powerParts.live.map(renameTerms) } :
                   pickedAncient && ancientCounterList.length > 0 ? { color: ancientTextColor(pickedAncient), texts: ancientCounterList.map((c) => (c.kind === 'tally' ? `Avenge ${c.have}/${c.need}` : c.kind === 'xy' ? `Pummel ${c.now}/${c.of}` : `${c.left} left`)) } : null}
-              />
+              />}
               {/* The Ancient meter, until the pick (owner 2026-12-22, R-ANCIENT-PLATE-02). */}
               <AncientTipBar run={run} />
             </div>

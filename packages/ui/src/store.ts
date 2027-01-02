@@ -120,6 +120,9 @@ export interface CombatQuestDelta {
   shopSpellTally?: number;
   /** Every friendly death so far this fight, Rise / Rebirth deaths included (the simulator's Avenge ticks), live. */
   avengeDeaths?: number;
+  /** The Shard Weaver's Core this fight: its attacks so far (each is a Rally), and whether it is down. */
+  coreRallies?: number;
+  coreDead?: true;
 }
 import { onPlayed, onTouchdown } from './freeFall';
 import { sfx } from './sfx';

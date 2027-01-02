@@ -4,22 +4,29 @@
  */
 import { useEffect, useState } from 'react';
 import { CORE_AWAKENINGS } from '@game/content';
+import { type CoreLook, setCoreLook, useCoreLook } from './corePowerLook';
 import { useGame } from './store';
+
+/** The looks the hero power can wear, by the letters on the concept page. */
+const LOOKS: readonly (readonly [CoreLook, string])[] = [['number', 'C: Number'], ['fan', 'D: Fan out'], ['today', 'Today']];
 
 export function CoreDev(): JSX.Element | null {
   const dispatch = useGame((s) => s.dispatch);
-  const mine = useGame((s) => s.run.heroId === 'nexus' && s.run.phase === 'recruit');
+  const played = useGame((s) => s.run.heroId === 'nexus' && !s.showTitle), shop = useGame((s) => s.run.phase === 'recruit'), mine = played && shop;
+  const worn = useCoreLook();
   const awake = useGame((s) => s.run.board.find((c) => c.core)?.core?.awake[0]);
   const has = useGame((s) => s.run.board.some((c) => c.core));
   const busy = useGame((s) => !!s.run.discover || !!s.run.questOffer);
   const [open, setOpen] = useState(false);
   useEffect(() => { if (!mine || !has) setOpen(false); }, [mine, has]);
-  if (!mine || !has) return null;
+  if (!played || !has) return null;
   return (
     <div className="fabledev" role="group" aria-label="Core test buttons">
       <b>Dev</b>
-      <button className="btn" disabled={busy} onClick={() => { setOpen(false); dispatch({ type: 'devCoreAwaken' }); }}>Offer Awakening</button>
-      <button className="btn" disabled={busy} aria-expanded={open} onClick={() => setOpen(!open)}>Awaken into</button>
+      {LOOKS.map(([look, label]) => <button key={look} className="btn corelook" aria-pressed={worn.look === look} onClick={() => setCoreLook({ look })}>{label}</button>)}
+      {shop && <button className="btn" aria-pressed={worn.row} onClick={() => setCoreLook({ row: !worn.row })}>{worn.row ? 'Hide Shards under Core' : 'Show Shards under Core'}</button>}
+      {shop && <button className="btn" disabled={busy} onClick={() => { setOpen(false); dispatch({ type: 'devCoreAwaken' }); }}>Offer Awakening</button>}
+      {shop && <button className="btn" disabled={busy} aria-expanded={open} onClick={() => setOpen(!open)}>Awaken into</button>}
       {open && (
         <div className="fabledev-list">
           {CORE_AWAKENINGS.map((a) => (

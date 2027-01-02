@@ -1,0 +1,55 @@
+/* THE SHARD WEAVER'S POWER HOLDS THE CORE'S VALUES (CorePower.tsx). Dev builds only until the owner picks a look. Loops: none. */
+.cpgem { position: relative; flex: none; display: block; box-sizing: border-box; width: calc(40 * var(--u)); height: calc(40 * var(--u)); border-radius: 50%; border: calc(2 * var(--u)) solid var(--ui-edge-main, #c9a45a); }
+.cpgem img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.cpgem > .cpgem-n { position: absolute; right: calc(-8 * var(--u)); bottom: calc(-6 * var(--u)); box-sizing: border-box; min-width: calc(20 * var(--u)); padding: calc(2 * var(--u)) calc(4 * var(--u)); border-radius: 99px; background: #e0a63f; color: #1b1206; font: 900 calc(15 * var(--u)) / 1 var(--font-ui); text-align: center; box-shadow: 0 0 0 calc(1.5 * var(--u)) #1b1206; }
+
+/* C, the number that matters now: round, over the power's own art. */
+.hpwrap > .cpnum { position: absolute; inset: 0; z-index: 5; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: #0a1122; pointer-events: auto; }
+body.dragging .hpwrap > .cpnum { pointer-events: none; }
+.cpnum:focus { outline: none; }
+.cpnum:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+.cpnum-in { position: absolute; inset: 0; animation: cpturn 220ms ease-out; }
+.cpnum-in::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 42%, rgba(5, 9, 20, 0.88) 74%); }
+.cpnum-in img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cpnum-in strong { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(19 * var(--u)); text-align: center; font: 900 calc(41 * var(--u)) / 1 var(--font-ui); font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 calc(3 * var(--u)) #000, 0 calc(2 * var(--u)) calc(4 * var(--u)) #000; animation: hpbfacepop 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.cpnum-in strong.mid { bottom: calc(21 * var(--u)); font-size: calc(35 * var(--u)); }
+.cpnum-in strong.long { bottom: calc(23 * var(--u)); font-size: calc(28 * var(--u)); }
+@keyframes cpturn { from { opacity: 0; transform: scale(1.08); } }
+.cpring { position: absolute; left: 50%; top: 50%; z-index: 4; width: calc(160 * var(--u)); height: calc(160 * var(--u)); transform: translate(-50%, -50%); pointer-events: none; }
+.cpring path { fill: none; stroke: #0a1122; stroke-width: 9; opacity: 0.85; }
+.cpring path.on { stroke: #62e887; stroke-width: 7; opacity: 1; }
+.cpdots { position: absolute; left: 0; right: 0; bottom: calc(6 * var(--u)); z-index: 6; display: flex; justify-content: center; gap: calc(6 * var(--u)); pointer-events: none; }
+.cpdots i { width: calc(8 * var(--u)); height: calc(8 * var(--u)); border-radius: 50%; background: #0a1122; box-shadow: 0 0 0 calc(1.5 * var(--u)) #b9975a; }
+.cpdots i.on { background: #ffd98a; }
+/* One light pulse: a Shard is in, or the Core's Rally or Echo went off. */
+.cpbeat { position: absolute; inset: calc(-6 * var(--u)); z-index: 7; border-radius: 50%; pointer-events: none; opacity: 0; box-shadow: 0 0 0 calc(3 * var(--u)) #b9ffca, 0 0 calc(24 * var(--u)) calc(8 * var(--u)) #62e887; animation: cpbeat 850ms ease-out; }
+@keyframes cpbeat { 0% { opacity: 0; transform: scale(0.97); } 30% { opacity: 0.85; } 100% { opacity: 0; transform: scale(1.1); } }
+
+/* C's mouseover: one line for each thing the Core gives. */
+.cprows { display: flex; flex-direction: column; margin: -0.25em 0; }
+.cprow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.9em; padding: 0.32em 0; white-space: nowrap; text-align: left; }
+.cprow + .cprow { border-top: 1px solid var(--atip-divider); }
+.cprow-gems { display: flex; gap: calc(9 * var(--u)); }
+.cprow > strong { color: var(--atip-hl); font-size: 1.15em; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* D, fan out: placed from the power's middle; each comes out of it. Takes the tooltip's place. */
+.cpfan { position: absolute; left: 50%; top: 50%; z-index: 8; width: 0; height: 0; pointer-events: none; visibility: hidden; }
+.cpfan-one { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(130 * var(--u)); margin: calc(-39 * var(--u)) 0 0 calc(-65 * var(--u)); text-align: center; opacity: 0; transform: translate(calc(var(--x) * -1 * var(--u)), calc(var(--y) * -1 * var(--u))) scale(0.2); }
+.heropanel:hover .cpfan, .heropanel.tt-on .cpfan { visibility: visible; }
+.heropanel:hover .cpfan-one, .heropanel.tt-on .cpfan-one { opacity: 1; transform: none; transition: transform 260ms cubic-bezier(0.2, 1.2, 0.4, 1) calc(var(--i) * 28ms), opacity 160ms ease calc(var(--i) * 28ms); }
+.cpfan-gems { display: flex; justify-content: center; }
+.cpfan-gems.two .cpgem { margin: 0 calc(-6 * var(--u)); }
+.cpfan-gems.two .cpgem:first-child { z-index: 1; }
+.cpfan-gems.two .cpgem:first-child > .cpgem-n { right: auto; left: calc(-7 * var(--u)); }
+.cpfan .cpgem { width: calc(78 * var(--u)); height: calc(78 * var(--u)); border: calc(3 * var(--u)) solid #e3ae4b; box-shadow: 0 calc(5 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, 0.65); }
+.cpfan .cpgem > .cpgem-n { right: calc(-13 * var(--u)); bottom: calc(4 * var(--u)); min-width: calc(27 * var(--u)); font-size: calc(19 * var(--u)); }
+.cpfan-say { position: relative; left: 50%; display: block; width: max-content; min-width: calc(102 * var(--u)); margin-top: calc(3 * var(--u)); padding: calc(5 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u)); box-sizing: border-box; border-radius: calc(10 * var(--u)); border: calc(1.5 * var(--u)) solid var(--ui-edge-main, #c9a45a); background: #0d1a38; font-family: var(--font-ui); line-height: 1.1; transform: translateX(-50%); }
+.cpfan-say em { display: block; font-style: normal; font-size: calc(16 * var(--u)); font-weight: 600; color: #e7d9b8; white-space: nowrap; }
+.cpfan-say strong { font-size: calc(23 * var(--u)); font-weight: 800; color: #fff; white-space: nowrap; }
+.heropanel[data-core-look='fan'] .herotip { display: none; }
+@media (prefers-reduced-motion: reduce) { .cpnum-in, .cpnum-in strong, .cpbeat { animation: none; } .heropanel .cpfan-one { transition: none; } }
+
+/* The test switch: no row of Shards under the Core. Hidden, not gone, so a bought Shard still knows where to land. */
+html[data-core-row-off] .coreshards { visibility: hidden; }
+/* The look that is on, in the test switch. */
+.fabledev .btn[aria-pressed='true'].corelook { background: #ffd98a; }

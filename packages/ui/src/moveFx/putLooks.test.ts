@@ -8,10 +8,10 @@ import { FireBuf } from '../felFire/fireMesh';
 
 const at = vi.hoisted(() => ({ tick: null as ((ms: number) => void) | null, over: null as unknown }));
 vi.mock('../pixiFx', () => ({ pixiFx: { renderer: {}, rendererFor: () => null, getTimeScale: () => 1, onRendererReady: () => {}, addUpdater: (f: (ms: number) => void) => { at.tick = f; return () => { at.tick = null; }; } } }));
-vi.mock('../felFire/fireStage', async () => {
+vi.mock('../felFire/fireStage', () => ({ moveCard: () => null }));
+vi.mock('./lookStage', async () => {
   const { FireBuf: Buf } = await import('../felFire/fireMesh');
-  const layer = (): object => ({ buf: new Buf(4000), commit() {} });
-  return { moveCard: () => null, FireStage: class { over = layer(); under = layer(); overBox = { children: [], addChildAt() {} }; constructor() { at.over = this.over; } mount() {} unmount() {} lift() {} destroy() {} } };
+  return { LookStage: class { over = { buf: new Buf(4000) }; under = { buf: new Buf(4000) }; overBox = { children: [], addChildAt() {} }; constructor() { at.over = this.over; } begin() { this.over.buf.reset(); this.under.buf.reset(); } commit() {} mount() {} unmount() {} lift() {} destroy() {} } };
 });
 vi.mock('./lights', () => ({ lightCard: () => null, lightPicture: () => null, lightPictures: () => null }));
 const { playLook } = await import('./moveFx');

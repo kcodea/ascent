@@ -21,3 +21,13 @@ export function onRefusedAction(f: () => void): () => void {
   listeners.add(f);
   return () => { listeners.delete(f); };
 }
+
+/** The Shop's own buttons (`data-spec`), which a waiting hero offer or quest greys out. */
+const GREYED = ['refresh', 'freeze', 'upgrade', 'endturn'].map((s) => `button[data-spec="${s}"]:disabled`).join(',');
+
+/** A press on a greyed-out Shop button. It sends no action, so the store never hears it. Returns the unsubscribe. */
+export function onGreyedShopPress(f: () => void): () => void {
+  const press = (e: PointerEvent): void => { if (e.button === 0 && e.target instanceof Element && e.target.closest(GREYED)) f(); };
+  document.addEventListener('pointerdown', press, true);
+  return () => document.removeEventListener('pointerdown', press, true);
+}

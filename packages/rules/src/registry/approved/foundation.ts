@@ -24671,11 +24671,11 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-DISCOVER-RETURN-01',
-    title: 'The button that brings a hidden offer back glows while the offer waits, and flares when the Shop refuses a press because of it',
+    title: 'The button that brings a hidden offer back glows while the offer waits, and shakes when the Shop refuses a press because of it',
     statement:
-      'While a peeked offer waits (a Discover, a hero offer, the Ancients), its Return button stands in the board\'s own gold socket with the navy and lettering of the other pills, '
+      'While a peeked offer waits (a Discover, a hero offer, the Ancients), its Return button stands in the board\'s own socket, in the same gold as the board\'s rails, with the navy and lettering of the other pills, '
       + 'and warm light breathes behind it, each breath sending one soft pulse out from its edge. It shows no count of the options. The breathing is silent. '
-      + 'A Shop action the game refuses because the offer is still waiting makes the button flare once, with a sound. Peek at board, the same button while the offer is open, wears the same look and is still. '
+      + 'A Shop action the game refuses because the offer is still waiting makes the button shake and flare once, with a sound, and so does a press on a Shop button the offer has greyed out. Peek at board, the same button while the offer is open, wears the same look and is still. '
       + 'The loops move opacity and transform only.',
     domain: 'foundation',
     status: 'approved',
@@ -24684,12 +24684,14 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on the first concepts', quote: 'You can remove the \u201c3 options\u201d text cause it\u2019s redundant' },
       { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on the black and gold pill', quote: 'Can you make the ui of it match the rest of our ui better though?' },
       { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, picking from the five concepts', quote: 'Breathing gold looks good. Build it' },
+      { kind: 'owner-chat', ref: 'Lemon, a player, 2027-01-02, on the built button, passed on by Kevin', quote: 'discover looks great! could the bronze match the gold/bronze of the play board instead?' },
+      { kind: 'owner-chat', ref: 'Lemon, a player, 2027-01-02, passed on by Kevin', quote: 'maybe we have th ebutton shake when th eplayer attempts anything that cant be done until they finish the discover/w/e' },
       { kind: 'code', ref: 'packages/ui/src/discoverEntrance/DiscoverPeekToggle.tsx; discoverEntrance.css (.disc-ret); offerNudge.ts; packages/ui/src/store.ts (noteRefusedAction)' },
     ],
     currentBehaviour:
-      'Built 2027-01-02. Before, a small still black and gold pill with a "3 options" chip, and a refused press did nothing at all. The flare was part of the concept Kevin picked, not a separate ruling. '
-      + 'PARTIAL: with a hero offer waiting, Refresh, the Tier upgrade, Freeze and End Turn are greyed out, so pressing those gives no flare; a drag does. The Runeforge keeps its own button.',
-    example: 'Ann hides a Discover to read her board and then presses Refresh. Nothing is spent, and Return to Discover flares gold.',
+      'Built 2027-01-02. Before, a small still black and gold pill with a "3 options" chip, and a refused press did nothing at all. The flare was part of the concept Kevin picked; the shake and the rail gold came from Lemon\'s notes. '
+      + 'With reduced motion it flares without shaking. The Runeforge keeps its own button.',
+    example: 'Ann hides a Discover to read her board and then presses Refresh. Nothing is spent, and Return to Discover shakes and flares gold.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/discoverEntrance/DiscoverPeekToggle.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
 ];

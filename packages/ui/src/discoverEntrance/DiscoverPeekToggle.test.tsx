@@ -43,6 +43,29 @@ describe('the Discover peek toggle', () => {
     pulse.mockRestore();
   });
 
+  it('R-DISCOVER-RETURN-01: the answer is a shake, and a greyed-out Shop button sets it off only for an offer that greys the Shop', () => {
+    const pulse = vi.spyOn(sfx, 'pulse').mockImplementation(() => {});
+    const moves: unknown[] = [];
+    const proto = Element.prototype as unknown as { animate?: unknown };
+    const real = proto.animate;
+    proto.animate = function (this: Element, k: unknown) { if (this.classList.contains('disc-ret-body')) moves.push(k); };
+    const shop = document.body.appendChild(document.createElement('div'));
+    shop.innerHTML = '<button data-spec="refresh" disabled><i></i></button><button data-spec="freeze"></button><button disabled></button>';
+    const press = (el: Element): void => { act(() => { el.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 })); }); };
+    m = mount(<DiscoverPeekToggle minimized onToggle={() => {}} />);
+    press(shop.querySelector('i')!); // a plain Discover greys nothing: this one only lacks the Gold
+    expect(pulse).not.toHaveBeenCalled();
+    m.unmount();
+    m = mount(<DiscoverPeekToggle minimized greysShop onToggle={() => {}} />);
+    press(shop.children[1]!); press(shop.children[2]!);
+    expect(pulse).not.toHaveBeenCalled();
+    press(shop.querySelector('i')!);
+    expect(pulse).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(moves)).toContain('translateX(-');
+    expect(moves.length).toBe(1);
+    shop.remove(); proto.animate = real; pulse.mockRestore();
+  });
+
   it('R-DISCOVER-RETURN-01: the store reports a Shop action the run refused behind a waiting Discover, and only that', () => {
     const heard = vi.fn();
     const off = onRefusedAction(heard);

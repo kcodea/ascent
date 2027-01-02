@@ -12855,7 +12855,7 @@ const QuestOverlay = memo(function QuestOverlay({ overlaysHeld, questOffer, ques
     if (overlaysHeld || !settled) return null;
     return (
       <>
-        <DiscoverPeekToggle minimized={questMin} onToggle={() => setQuestMin((m) => !m)} noun={hero.noun} className={hero.adventures ? 'sc-peek' : 'ho-peek'} />
+        <DiscoverPeekToggle minimized={questMin} onToggle={() => setQuestMin((m) => !m)} greysShop noun={hero.noun} className={hero.adventures ? 'sc-peek' : 'ho-peek'} />
         {!questMin && hero.adventures && <StoryScrolls title={hero.title} cards={hero.cards} captions={hero.captions} adventures={hero.adventures} occasion={hero.occasion} speed={replaySpeed}
           pingKeyOf={(i) => questOfferKey(questOffer[i]!) ?? ''} onPick={(i) => dispatch({ type: 'buyQuest', index: i })} />}
         {!questMin && !hero.adventures && <DiscoverDialog className="hero-choice" title={hero.title} label={hero.title} ids={questOffer} cards={hero.cards} captions={hero.captions} refs={hero.refs} occasion={hero.occasion} speed={replaySpeed}
@@ -12918,7 +12918,7 @@ const PowerOverlay = memo(function PowerOverlay({ overlaysHeld, run, occasion, p
           power drawn as a full spell card (`powerCardView`). The pick is still mandatory: Peek only hides the
           offer to read the board, and the reducer blocks everything else until a power is chosen. */}
       {!overlaysHeld && powerOffer && (
-        <DiscoverPeekToggle minimized={powerMin} onToggle={() => setPowerMin((m) => !m)} />
+        <DiscoverPeekToggle minimized={powerMin} onToggle={() => setPowerMin((m) => !m)} greysShop />
       )}
       {!overlaysHeld && powerOffer && !powerMin && (
         <DiscoverDialog

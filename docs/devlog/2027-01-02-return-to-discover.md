@@ -7,6 +7,8 @@
 - It is the one shared toggle, so a hero offer, the Ancients and the story scrolls get it too. The Runeforge keeps its own. The inspect sheets' Buy and Pick still wear the
   older black and gold `.disc-peek` rules.
 - While an offer waits the reducer refuses every Shop action by returning the same run, and nothing on screen said so. The store now reports a refused player action
-  (`offerNudge.ts`) and the button flares with the `pulse` sound. End Turn commits by its own path (`commitPresentationAction`), so it reports there as well.
+  (`offerNudge.ts`) and the button shakes and flares with the `pulse` sound. End Turn commits by its own path (`commitPresentationAction`), so it reports there as well.
 - Four small loops, opacity and transform only, and only while an offer is hidden.
 - Phones draw the button smaller (`--pr` in `touchUi.css`), and where it wraps beside whole cards the socket grows with the words.
+- The Refresh socket is the board's redder, shaded end, so next to the rails it read as copper (Lemon). Its metal is toned to the top rail's own colors.
+- A hero offer or quest greys out Refresh, Freeze, the upgrade and End Turn, and those send no action. `onGreyedShopPress` listens for the press itself.

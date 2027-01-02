@@ -26,7 +26,10 @@ import { type Colour, colourAt, cssAt, MIST } from './moveMesh';
 
 /** Above this playback speed (a Skip) nothing is drawn. */
 export const MAX_SPEED = 8;
-const POOL_MAX = 3;
+/** How many drawing stages are kept for the next play. One rune that buffs a full board plays at least one look per minion at once, and a stage past this
+ *  is thrown away and built again for the next one, in the middle of play (R-PERF-FX-STAGE-REUSE-01). Only stages a play has used are kept;
+ *  none is built ahead. About 0.25 MB each, so a phone keeps 3. */
+export const POOL_MAX = LITE_ART ? 3 : 16;
 /** One thing shows at most this many plays of a look at once; the oldest leaves. */
 const PER_THING = 2;
 /** One keyframe of a thing's own move every this many ms. */
@@ -227,6 +230,12 @@ function poseKeys(el: HTMLElement, steps: readonly Step[], on: Step['on'], end: 
   });
 }
 
+/** Whether any step is drawn behind the cards: the same choice of layer as `playLook` makes for each picture. */
+export const drawsBehind = (steps: readonly Step[], front = false): boolean => !front && steps.some((s) => {
+  const m = MOVES[s.move] as Move;
+  return !s.p.over && (m.kind === 'run' || (m.kind === 'draw' && !m.over));
+});
+
 const pool: LookStage[] = [];
 /** The same for the canvas above a window. Its own: a surface stays with the canvas it was first drawn on. */
 const poolAbove: LookStage[] = [];
@@ -251,7 +260,7 @@ export function playLook(id: LookId, c: LookCall): (() => void) | null {
   const mine = steps.filter((s) => s.on === 'S'), theirs = steps.filter((s) => s.on !== 'S');
   const stage = idle.pop() ?? new LookStage();
   const front = look.front || look.above === true || c.front, wait = Math.max(0, c.wait ?? 0);
-  stage.mount(1, !!look.above);
+  stage.mount(1, !!look.above, drawsBehind(steps, front));
   const addSprite: Parameters<typeof lightCard>[2] = (s) => { stage.overBox.addChildAt(s, stage.overBox.children.length - 1); };
   const T = c.to.map((e) => thingOf(look, e, scale, colour, theirs, addSprite));
   const S = c.from ? thingOf({ ...look, el: look.fromSize ? undefined : look.from ?? LOOKS.refresh.el, size: look.fromSize ?? (c.from.card ? look.size : PLACE_SIZE) }, c.from, 1, colour, mine, addSprite) : null;

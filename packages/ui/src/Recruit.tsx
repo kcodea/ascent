@@ -101,7 +101,7 @@ import { MinionSkins, heroPortrait, opponentSkins, seatCosmetics, useCombatFoeSk
 import { PortraitFrame, frameIdOf, usePortraitFrame } from './portraitFrame/PortraitFrame';
 import { resolvePortraitFrame } from './portraitFrame/portraitFrameConfig';
 import { beginDragTrace, cancelDragTrace, endDragTrace, sampleDragTrace } from './replay/dragTrace';
-import { SYM_KINDS } from './choreo/channels/float';
+import { CombatFloats, CombatShake } from './CombatFloats';
 import { cardViewEqual, stabilizeViewMap, stabilizeRefMap, stabilizeView } from './cardViewEqual';
 import { buildShopViews, type ShopViewCacheEntry } from './shopViewCache';
 import { boardDropZone, deriveDragDecision, dragDecisionEqual, computeCastingSpell, handDragLines, handMinionCommits, handReleaseKind, NO_DRAG_DECISION, INSERT_FRAC, indexFromSlots, reorderIndexFromSlots, type DragGeo, type DragDecision } from './dragDecision';
@@ -376,6 +376,8 @@ import { isUndeadCard, soulsInShop } from './choreo/undeadAura';
 import { GRIN } from './impGrin/grinDraw';
 import { BREATH } from './dragonBreath/breathDraw';
 import { SEED, isGrowth } from './growthSeeds/seedDraw';
+import { playAimed } from './hardAim';
+import { HERO_AIM_DEF_ID } from './hardAim/looks';
 import { playsRubyAim } from './rubyAim';
 import { STAR } from './riftStars/starDraw';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
@@ -434,7 +436,7 @@ const SELF_DAMAGE_ROLL_MS = 320;
 /** A Red Rake's cut in the Shop (R-FX-RED-RAKE-01): the Health stays down at least this long after the cut lands. */
 const RAKE_DIP_MS = 220;
 import { fodderGainHolds, type FodderGain } from './fx/fodderGains';
-import { applyFloatSpeed, splashTilt, splashImgSrc } from './floatConfig';
+import { applyFloatSpeed } from './floatConfig';
 import gsap from 'gsap';
 import { DiceRoll } from './DiceRoll';
 import { diceCosmetics, diceSeed, type DieFace } from './diceRollTimeline';
@@ -3810,6 +3812,8 @@ export function Recruit() {
   // that commit was a drag decision that never re-rendered `Recruit`. The refs above are theirs to write.
 
   const replay = useCombatReplay(run.lastCombat, { active: fighting, findEl, combatSpeed, paused: overlayOpen || versusPaused || combatHalted, rampEnabled });
+  /** The screen's root: the board shake is an attribute on it (`CombatShake`). */
+  const appRef = useRef<HTMLDivElement>(null);
   // (PHONES. Desktop skips the play, see below: its layers are held canvases.)
   // THE VISTA'S WARM-UP (R-PRESENT-36; wipeMachine.ts `vistaWarmClassFor`): the moment a fight's replay ends, while it
   // still sits on screen (End Combat only opens now), the return trip's hold and dive play once, unseen, behind the
@@ -6058,7 +6062,7 @@ export function Recruit() {
       if (!pt) return;
       const target = minionAt(pt.x, pt.y);
       const uid = target?.uid ?? null;
-      pixiFx.setAimLine({ x: ox, y: oy }, { x: pt.x, y: pt.y }, !!target, getAimFxConfig());
+      pixiFx.setAimLine({ x: ox, y: oy }, { x: pt.x, y: pt.y }, !!target, getAimFxConfig(), HERO_AIM_DEF_ID); // gold: it comes from your hero, not a card
       if (uid !== lastUid) {
         lastUid = uid;
         dragStore.set({ aimTargetUid: uid }); // rare — only when you cross onto/off a different minion
@@ -6084,8 +6088,10 @@ export function Recruit() {
           setEquipFirstUid(target.uid);
           return;
         }
-        if (equipArmed) dispatch(equipFirst !== null ? { type: 'activateEquipment', targetUid: equipFirst, targetUid2: target.uid } : { type: 'activateEquipment', targetUid: target.uid });
-        else dispatch({ type: 'heroPower', uid: target.uid, slot: useGame.getState().heroArmedSlot }); // Void: fire the ARMED slot's power
+        playAimed(target.uid, () => useGame.getState().run, () => {
+          if (equipArmed) dispatch(equipFirst !== null ? { type: 'activateEquipment', targetUid: equipFirst, targetUid2: target.uid } : { type: 'activateEquipment', targetUid: target.uid });
+          else dispatch({ type: 'heroPower', uid: target.uid, slot: useGame.getState().heroArmedSlot }); // Void: fire the ARMED slot's power
+        });
         // The authored 'hero-power-target' FX at the targeted unit (owner ask 2026-08-14). Feed the click
         // point to source/target AND cursor — the def anchors on `cursor`, which is ORIGIN if unsupplied.
         const p = { x: e.clientX, y: e.clientY };
@@ -6134,6 +6140,7 @@ export function Recruit() {
       e.stopImmediatePropagation();
       disarm();
     };
+    document.body.classList.add('aimpower'); // no card preview while this is on (R-AIM-PREVIEW-01)
     window.addEventListener('pointerdown', press, true);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -6142,6 +6149,7 @@ export function Recruit() {
     return () => {
       if (raf) cancelAnimationFrame(raf);
       rects.dispose();
+      document.body.classList.remove('aimpower');
       window.removeEventListener('pointerdown', press, true);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
@@ -6253,7 +6261,7 @@ export function Recruit() {
       const target = minionAt(e.clientX, e.clientY);
       if (target) {
         const before = useGame.getState().run;
-        dispatch({ type: 'battlecryTarget', targetUid: target.uid });
+        playAimed(target.uid, () => useGame.getState().run, () => dispatch({ type: 'battlecryTarget', targetUid: target.uid }));
         const cast = castByChoice(before, useGame.getState().run); // a Choose One spell is cast here, not when it was dropped (R-FX-CHOICE-CAST-01)
         if (cast) presentAction({ kind: 'cast', ...cast, at: { x: e.clientX, y: e.clientY }, targetUid: target.uid });
         return;
@@ -10669,7 +10677,7 @@ export function Recruit() {
       // nothing plays and the card goes home, like a drop on a bad target (R-FX-SPELL-REFUSED-01).
       const cast = (targetUid?: string): boolean => {
         const before = useGame.getState().run, play = (): void => { dispatch({ type: 'play', uid: d.uid, ...(targetUid ? { targetUid } : {}) }); };
-        if (CORE_SPELL_IDS.has(d.view.cardId)) dealRefresh(play); else play(); // her own spells deal their Shards in as Refresh does
+        playAimed(targetUid, () => useGame.getState().run, () => { if (CORE_SPELL_IDS.has(d.view.cardId)) dealRefresh(play); else play(); }); // her own spells deal their Shards in as Refresh does
         const after = useGame.getState().run;
         if (after !== before && CORE_SPELL_IDS.has(d.view.cardId)) lightDealtShards(before.shop, after, d.view.cardId === MATCHING_CUT);
         return after !== before;
@@ -10834,11 +10842,13 @@ export function Recruit() {
     // Every card below reads the run on screen (R-DUOS-VIEW-NOREMOUNT-01): see `ScreenContext`.
     <ScreenContext.Provider value={screenId}>
     <div
-      className={`app${run.lobby ? ' lobby' : ''}${compactCards ? ' compactui' : ''}${inCombat ? ' combat' : ''}${combatBgShown ? ' staged' : ''}${fighting ? ' fighting' : ''}${replay.shaking ? ' shaking' : ''}${replay.critShaking ? ' shaking-crit' : ''}${
+      className={`app${run.lobby ? ' lobby' : ''}${compactCards ? ' compactui' : ''}${inCombat ? ' combat' : ''}${combatBgShown ? ' staged' : ''}${fighting ? ' fighting' : ''}${
         inCombat && replay.done ? ` done ${replay.result}` : ''
       }${combatOutro === 'out' ? ' combatout' : combatOutro === 'in' ? ' combatin' : ''}${viewing ? ' viewing' : ''}${spectatorOn ? ' spectating' : ''}`}
+      ref={appRef}
       onPointerDown={onBoardPointerDown}
     >
+      <CombatShake fx={replay.fx} app={appRef} />
       {/* Board art on a full-viewport layer behind the 16:9 stage — extends into the margins on off-16:9 monitors
           (see `.boardbg` in styles.css) rather than letterboxing to black. */}
       <div className="boardbg" aria-hidden="true"><div className="boardbg-tex" /><div className="boardbg-shade" />
@@ -11088,45 +11098,7 @@ export function Recruit() {
           onRetire={() => setGambleDie((d) => (d && d.key === gambleDie.key ? null : d))}
         />
       )}
-      {fighting &&
-        createPortal(
-          <>
-            {replay.floats.map((f) => {
-              const sym = SYM_KINDS.has(f.kind);
-              const tilt = f.kind === 'dmg' ? splashTilt(String(f.id)) : undefined;
-              const splashStyle = tilt ? ({ '--dmg-splash-rot': tilt } as CSSProperties) : undefined;
-              return (
-                <div
-                  key={`float-${f.id}`}
-                  className={`floatanchor${sym ? ' symanchor' : ''}`}
-                  style={{ ...f.sv, left: xToStage(f.x), top: yToStage(f.y), width: toStage(f.w), height: toStage(f.h) } as CSSProperties}
-                  aria-hidden="true"
-                >
-                  <span className={`float ${f.kind}${sym ? ' sym' : ''}${f.climb ? ' climb' : ''}`} style={splashStyle}>
-                    {/* `.dmgbody`: the number + its burst on ONE static box that carries the drop-shadow, so the float's
-                        pop / rise / fade (on the span above) moves a rastered shadow instead of re-blurring it every
-                        frame (R-PERF-DMG-SHADOW-01). */}
-                    {f.kind === 'dmg'
-                      ? <span className="dmgbody"><img className="dmgsplash" src={splashImgSrc(f.atkTier)} alt="" aria-hidden draggable={false} decoding="sync" />{f.text}</span>
-                      : f.text}
-                  </span>
-                </div>
-              );
-            })}
-            {/* Killing-blow numbers for units that died this beat — never inside the unit (which collapses +
-                is removed), so the number reads + lingers at the spot the minion fell. */}
-            {replay.deathFloats.map((f) => (
-              <div key={`death-${f.id}`} className="deathfloat" style={{ ...f.sv, left: xToStage(f.x), top: yToStage(f.y) } as CSSProperties} aria-hidden="true">
-                <span className={`float ${f.kind}`}>
-                  {f.kind === 'dmg'
-                    ? <span className="dmgbody"><img className="dmgsplash" src={splashImgSrc(f.atkTier)} alt="" aria-hidden draggable={false} decoding="sync" />{f.text}</span>
-                    : f.text}
-                </span>
-              </div>
-            ))}
-          </>,
-          stageHost(),
-        )}
+      {fighting && <CombatFloats fx={replay.fx} />}
 
       {/* Gold gained from a sale, floating at the spot the minion was released (the actual sell value).
           Deliberately NOT portalled with the combat numbers above: this is the shop, where the only thing on

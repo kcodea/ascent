@@ -279,6 +279,39 @@ html[data-pks-navaway] .ph-navhost { opacity: 0; pointer-events: none; transitio
 .wipevista.shoptrip.dive .wipevista-doordark { animation: vistashopdoordark var(--shop-door-ms, 300ms) ease-out both; }
 @keyframes vistashopdoordark { 0% { opacity: 0; } 100% { opacity: 1; } }
 
+/* WAITING OUTSIDE (R-PROG-PACK-47): the trip holds at the cottage until the shop is ready. The land takes the pointer meanwhile,
+   so nothing under it is pressed. Once the usual hold is over, the clouds and the meadow drift a little round the
+   cottage (which never moves: the dive lands on its doorway) and soft lights float up, gone again before the dive. `waited`
+   stays on after the wait, paused, so the land never jumps back as the dive starts. Transform and opacity only. `leave`: the trip turns back, and the land fades. */
+.wipevista.shoptrip.in { pointer-events: auto; }
+.wipevista.shoptrip.leave { opacity: 0; pointer-events: none; transition: opacity 0.25s ease-out; }
+.shoptrip-motes { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 0.45s ease-out, visibility 0s 0.45s; }
+.shoptrip.waiting .shoptrip-motes { opacity: 1; visibility: visible; transition: opacity 0.9s ease-out; }
+.shoptrip-motes i { position: absolute; border-radius: 50%; opacity: 0; background: radial-gradient(circle, #fffdf0 0%, rgba(255, 244, 190, 0.95) 16%, rgba(255, 214, 110, 0.5) 36%, rgba(255, 190, 80, 0) 70%);
+  animation: shoptripmote 7s ease-in-out infinite both paused; }
+.shoptrip.waiting .shoptrip-motes i { animation-play-state: running; }
+@keyframes shoptripmote {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  25% { transform: translate(14px, -46px) scale(1); opacity: 0.95; }
+  50% { transform: translate(-6px, -96px) scale(0.85); opacity: 0.6; }
+  75% { transform: translate(12px, -148px) scale(1); opacity: 0.85; }
+  100% { transform: translate(-4px, -200px) scale(0.5); opacity: 0; }
+}
+.wipevista.shoptrip.waited .wipevista-sky { animation: vistapushsky 1.7s cubic-bezier(.25, .6, .35, 1) both, shoptripsway 16s ease-in-out infinite; --sway: -1.3%; }
+.wipevista.shoptrip.waited .wipevista-far { animation: vistapushfar 1.7s cubic-bezier(.25, .6, .35, 1) both, shoptripsway 16s ease-in-out infinite; --sway: -0.5%; }
+.wipevista.shoptrip.waited .wipevista-fore { animation: vistapushfore 1.7s cubic-bezier(.25, .6, .35, 1) both, shoptripsway 8s ease-in-out infinite; --sway: 0.7%; }
+.wipevista.shoptrip.waited:not(.waiting) :is(.wipevista-sky, .wipevista-far, .wipevista-fore) { animation-play-state: running, paused; }
+@keyframes shoptripsway { 0%, 50%, 100% { translate: 0 0; } 25% { translate: var(--sway) 0; } 75% { translate: calc(var(--sway) * -1) 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .shoptrip-motes { display: none; }
+  .wipevista.shoptrip.waited :is(.wipevista-sky, .wipevista-far, .wipevista-fore) { --sway: 0%; }
+}
+/* a long wait says so, with the way back */
+.shoptrip-slow { position: absolute; left: 50%; bottom: 56px; translate: -50% 0; display: flex; align-items: center; gap: 20px;
+  padding: 14px 16px 14px 24px; border-radius: 14px; background: rgba(8, 14, 26, 0.86); color: #fff; animation: shoptripslow 0.35s ease-out both; }
+.shoptrip-slow p { margin: 0; font-size: 19px; font-weight: 700; }
+@keyframes shoptripslow { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
 /* THE SERVER'S SHOP (PackShopEntry.tsx `ServerPackShop`): the failed state, one line and the way out; and the sign-in gate a
    guest's spend opens, lifted over the shop (the gate's own scrim sits under the shop's layer by default). Static paint. */
 .pks-failed { display: grid; place-content: center; justify-items: center; gap: 18px; background: rgba(4, 8, 16, 0.86); }

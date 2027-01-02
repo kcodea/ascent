@@ -737,7 +737,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
         is a scroll container and would clip anything placed outside its box. `.lobbyrailhead` is absolutely
         positioned off the rail's own `right` / `top` / `width` (styles.css), so it takes no layout space and
         moves nothing. */}
-    <div className={`lobbyrailhead${railMods}${vMod}${dock?.wrap ? ' lrv-wrap' : ''}`} style={{
+    <div className={`lobbyrailhead${railMods}${vMod}${dock?.wrap ? ' lrv-wrap' : ''}${staged ? ' railaway' : ''}`} style={{
       ...(dock ? {
         left: dock.head.x, top: dock.head.y, width: dock.head.w, height: dock.head.h, '--dk-s': dock.s, '--mx': `${dock.head.midX}px`,
         ...(dock.wrap ? { '--tah': `${dock.wrap.topH}px`, '--bx': `${dock.wrap.bandX}px` } : {}),
@@ -783,7 +783,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
       stageHost(),
     )}
     {/* `--lby-n`: the seat count, so the Gem rail can hold exactly the height Classic sizes to (lobbyRail.css). */}
-    <div ref={railRef} className={`lobbyrail${railMods}${vMod}`} style={{
+    <div ref={railRef} className={`lobbyrail${railMods}${vMod}${staged ? ' railaway' : ''}`} style={{
       '--lby-n': railRows,
     } as React.CSSProperties}>
       <div className="lobbyhead">

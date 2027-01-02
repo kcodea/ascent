@@ -170,6 +170,7 @@ import { getCardPlateConfig, plateTextBucket } from './cardPlateConfig';
 import { rectToStage, stageHost, stageViewport } from './stage';
 import { trackCardName } from './cardNameFilter';
 import { SunArc } from './sunWave/SunArc';
+import { AimRing } from './hardAim/AimRing';
 
 /** Card-minted hand spells (Tower Shield, Clue): they read as a Shop Spell with the Shop spell medallion, never a Gift
  *  (owner 2026-12-02: "keep it as a shop spell but give it the shop spell name and icon"). */
@@ -997,6 +998,7 @@ export const Card = memo(function Card({
     if (refTimer.current) window.clearTimeout(refTimer.current);
     if (refPool.length > 1) setPickIdx(Math.floor(Math.random() * refPool.length)); // presentation only — never the sim's RNG
     refTimer.current = window.setTimeout(() => perfMonitor.measure('input:hover-preview', () => {
+      if (document.body.classList.contains('aimpower')) return; // aiming a hero power or Equipment opens no preview (R-AIM-PREVIEW-01)
       // All placement math in STAGE px (stage.ts): the result is written as the portalled popup's CSS left/top.
       const r = rectToStage(el.getBoundingClientRect());
       const vp = stageViewport();
@@ -1522,6 +1524,8 @@ export const Card = memo(function Card({
             <span className="cframe-tint" aria-hidden="true" />
           </>
         )}
+        {/* The ring while an aim is on it: over the frame, under the badges (R-AIM-POINTER-01). */}
+        {targeted && <AimRing />}
         {/* REBIRTH (`RB`): the ember it comes back from, lit at the foot of the card (z4, over the frame and under the numbers and gems). */}
         {card.keywords.includes('RB') && <RebirthAura shield={tauntShown} />}
         {/* Golden (tripled) marker — authored gilded badge PNG (was a CSS gold-circle + crown glyph); pairs with
@@ -1639,7 +1643,7 @@ export const Card = memo(function Card({
           Safe for `.card.plated`'s `isolation: isolate` — the popup is portalled to <body>, so it's never
           the element a combat lunge is transforming. */}
       {refPos && hasPopup && createPortal(
-        <div className={`cardref${offBookClass(refPos)}`} ref={popRef} style={{ left: refPos.left, top: refPos.top } as CSSProperties}>
+        <div className={`cardref ofcard${offBookClass(refPos)}`} ref={popRef} style={{ left: refPos.left, top: refPos.top } as CSSProperties}>
           <div className="cardref-shadow"><div className="cardref-inner" style={{ transformOrigin: `${refPos.origin} center` } as CSSProperties}>
             {/* When the reveal opens LEFT (flipped, origin 'right'), the cards sit nearest the hovered tile and
                 the defs go on the far (outward) side, so the column never laps back over the source. Opening

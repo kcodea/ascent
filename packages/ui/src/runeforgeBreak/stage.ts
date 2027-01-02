@@ -43,6 +43,8 @@ const SMALL_SPOT = { cards: [805, 384] } as const;
 const CLOCK = [627, 973, 68] as const;
 /** Room between the bar and a pill (scene px): the pill's gold stud stands 9 out of its end. */
 const PILL_GAP = 20;
+/** The two pills under the title's small line: their middle, and the room between them (scene px). */
+const PILLS = { y: 808, gap: 44 } as const;
 const SLOT_R = 0.3525;
 
 let failed = false;
@@ -182,9 +184,7 @@ class Stage {
       for (const e of [root, toggle]) e?.style.setProperty('--rfb-k', toStage(k).toFixed(4));
       const small = document.documentElement.hasAttribute('data-touch-small'), spot = small ? { ...SPOT, ...SMALL_SPOT } : SPOT;
       put(root, 'cards', spot.cards); put(root, 'title', SPOT.title);
-      // each pill stands clear of its end of the clock's bar, wherever the page has it: the inner end is the fixed one
-      const bar = document.querySelector('.statcell.time')?.getBoundingClientRect(), [bl, br, bm] = bar?.width ? [(bar.left - x) / k, (bar.right - x) / k, (bar.top + bar.height / 2 - y) / k] : CLOCK;
-      put(root, 'reroll', [bl - PILL_GAP, bm]); put(toggle, 'look', [br + PILL_GAP, bm]);
+      this.placePills();
       if (row && card?.offsetWidth) {
         const cw = card.offsetWidth, ch = card.offsetHeight;
         // on a phone the cards grow past the hole: their words must read
@@ -198,6 +198,28 @@ class Stage {
     }
     this.aimSlot();
     this.findRows();
+  }
+  /** Re-roll is spent, so Inspect stands alone. Read only while Inspect is faded out: it never slides under the pointer. */
+  private lone = false;
+  /**
+   * The pills sit under "Choose one rune to keep", centred as a pair (a lone Inspect takes the middle). While you look at the board your
+   * hand is there, so Back to the runes stands beside the clock's bar instead, clear of its end wherever the page has it. A window that
+   * ends under the title (a phone) has no room below: there both pills stand either side of the clock.
+   */
+  private placePills(): void {
+    const root = this.root, toggle = document.querySelector<HTMLElement>('.rfb-toggle'), pill = root?.querySelector<HTMLElement>('.forge-reroll');
+    if (!root?.isConnected || this.dir !== 0) return; // on its way to or from the board: Inspect is still fading where it was
+    const { x, y, k } = this.map, put = (e: HTMLElement | null, name: string, sx: number, sy: number): void => {
+      const r = rectToStage({ left: x + sx * k, top: y + sy * k, width: 0, height: 0 });
+      e?.style.setProperty(`--rfb-${name}-x`, `${r.left.toFixed(2)}px`); e?.style.setProperty(`--rfb-${name}-y`, `${r.top.toFixed(2)}px`);
+    };
+    if (!this.up) this.lone = !!pill?.classList.contains('forge-reroll-spent');
+    const u = toStage(k), a = (pill?.offsetWidth ?? 0) / u, b = (toggle?.offsetWidth ?? 0) / u, left = SPOT.title[0] - (a + PILLS.gap + b) / 2;
+    const below = y + (PILLS.y + (toggle?.offsetHeight ?? 0) / u / 2 + 8) * k <= window.innerHeight;
+    const bar = document.querySelector('.statcell.time')?.getBoundingClientRect(), [bl, br, bm] = bar?.width ? [(bar.left - x) / k, (bar.right - x) / k, (bar.top + bar.height / 2 - y) / k] : CLOCK;
+    if (below) put(root, 'reroll', left, PILLS.y); else put(root, 'reroll', bl - PILL_GAP - a, bm);
+    if (!below || this.real.k >= 1) put(toggle, 'look', br + PILL_GAP, bm);
+    else put(toggle, 'look', this.lone ? SPOT.title[0] - b / 2 : left + a + PILLS.gap, PILLS.y);
   }
   /** The free rune socket the pick will land in (its own hero-power slot for a hero's forge). */
   private aimSlot(): void {
@@ -413,7 +435,7 @@ class Stage {
   private up = false;
   private say(on: boolean, up = false): void {
     if (on !== this.words) { this.words = on; document.body.classList.toggle('rfb-words', on); }
-    if (up !== this.up) { this.up = up; document.body.classList.toggle('rfb-up', up); }
+    if (up !== this.up) { if (up) this.placePills(); this.up = up; document.body.classList.toggle('rfb-up', up); }
   }
   private hush(ms: number): void { for (const h of this.sounds) h.stop(ms); this.sounds = []; }
   private sound(k: keyof typeof SOUND): void {
@@ -464,7 +486,7 @@ class Stage {
     if (this.phase === 'opening' && real.o >= READY_MS && this.s.now.length >= this.offer.length && !this.toPaint.length && !this.upload.length) this.tell('choosing');
     const held = this.phase === 'choosing' && real.k === 0 && this.dir === 0 && (real.r < 0 || real.r >= REROLL_READY_MS) && !this.unturned.size;
     if (this.phase !== 'picking' && !(real.k >= 1 && !this.dir)) this.cover(!held);
-    this.say(s.p < 0 && wordsAlpha(s) > 0.02 && this.dir !== 1, s.p < 0 && s.o >= 1760);
+    this.say(s.p < 0 && wordsAlpha(s) > 0.02 && this.dir !== 1, s.p < 0 && s.o >= 1760 && this.dir === 0 && (real.r < 0 || real.r >= REROLL_READY_MS)); // Inspect fades out before it moves
     if (this.pickInfo && s.p >= 690) { const f = this.pickInfo; this.pickInfo = null; f.onSlam(); }
     if (this.busy && real.p >= BOARD_BACK_MS) this.cover(false);
     if (this.busy && real.p >= MINIONS_BACK_MS) { this.busy = false; this.tell('picking'); }

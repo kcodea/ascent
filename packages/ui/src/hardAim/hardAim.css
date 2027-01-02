@@ -1,0 +1,7 @@
+/* The hard light pointers (R-AIM-POINTER-01). Its box is the stage's, the same as the FX canvas it stands beside (.pixifx z110). */
+.hardaim { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 111; pointer-events: none; }
+/* Over the card's frame (z3), under its gilded star (z5), tier (z6), medallion (z7) and stat badges. */
+.aimring { position: absolute; left: 50%; top: 50%; width: 190%; height: 210%; transform: translate(-50%, -50%); z-index: 4; pointer-events: none; }
+/* The ring says "this one": the old outline glow in the tribe's color steps aside. The card's small lift stays. */
+:root[data-hard-aim] .card.targeted { box-shadow: 0 3px 0 var(--shadow); }
+:root[data-hard-aim] .card.compact.taunt.targeted, :root[data-hard-aim] .card.compact.stdframe.targeted, :root[data-hard-aim] .card.compact.spellframe.targeted { --tglow: transparent; }

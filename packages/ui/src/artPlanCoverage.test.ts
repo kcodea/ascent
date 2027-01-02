@@ -58,6 +58,10 @@ const EXEMPT_PUBLIC: readonly [RegExp, string][] = [
   [/^opp-rune-slot-\d\.webp$/, 'an old opponent rune socket nothing mounts'],
 ];
 
+/** The boot list, worked out once: it scans the whole UI source for every public picture, which takes a while. */
+let bootList: string[] | undefined;
+const publicList = (): string[] => (bootList ??= publicArtList(join(WEB, 'public'), [UI, join(WEB, 'src')]));
+
 describe('every image in the game is in the preload plan or explicitly exempt', () => {
   it('bundled art: every image file under packages/ui/src', () => {
     calls.length = 0;
@@ -72,11 +76,17 @@ describe('every image in the game is in the preload plan or explicitly exempt', 
   it('public art: every image file in apps/web/public is named by the source or exempt', () => {
     // Plates are named from a constant the source scan cannot read: the plan reaches them through `CARD_PLATE_LOOKS`.
     const plates = Object.values(CARD_PLATE_LOOKS).flatMap(plateLookUrls).map((u) => u.replace(/^\.?\//, ''));
-    const named = new Set([...publicArtList(join(WEB, 'public'), [UI, join(WEB, 'src')]), ...plates]);
+    const named = new Set([...publicList(), ...plates]);
     const files = walk(join(WEB, 'public')).filter((f) => IMG.test(f)).map((f) => rel(join(WEB, 'public'), f));
     expect(files.length).toBeGreaterThan(200);
     const unknown = files.filter((f) => !named.has(f) && !EXEMPT_PUBLIC.some(([re]) => re.test(f)));
     expect(unknown, `no source names these, so the plan skips them: ${unknown.join(', ')}`).toEqual([]);
+  });
+
+  it('public art: no picture a game fetches by itself is in the boot list (R-PERF-PRELOAD-SCOPE-01)', () => {
+    const listed = publicList();
+    expect(listed.length).toBeGreaterThan(200);
+    expect(listed.filter((f) => f.startsWith('locations/'))).toEqual([]);
   });
 
   it('headers: every public image has a Cache-Control rule (no rule = a server round trip on every mount)', () => {

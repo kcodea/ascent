@@ -657,7 +657,7 @@ pinpoint the fix.
 
 **First, always test the packed/prod build, not the dev server.** `npm run dev` runs unminified through Vite
 with HMR *and* React **StrictMode**, which double-invokes every render and effect. The packed zip
-(`npm run package:itch`, or `npm run build:web && npm run preview -w apps/web`) is dramatically smoother and
+(`npm run package:desktop`, or `npm run build:web && npm run preview -w apps/web`) is dramatically smoother and
 is what players actually run. Always confirm a "slow" report against the prod build before chasing it — it's
 often partly the dev overhead.
 
@@ -893,7 +893,7 @@ The rules:
 - **Cache headers are part of the fix** (public art rules revised 2026-11-04, see §3n). `apps/web/public/_headers` makes `/assets/*` (hashed)
   `immutable` for a year and `index.html` `no-cache`. Without it Netlify sends `max-age=0, must-revalidate`, so a
   returning player's browser re-asks the server about every image (722 revalidations in one measured warm
-  visit) before it may use its own copy. `npm run release:web` refuses a build without it.
+  visit) before it may use its own copy.
 - **The boot splash is a LOADING GATE (2026-09-30).** Owner: *"i think id rather load everything. i dont want
   blurry images, i wanna stop pop in."* `Boot` holds the splash until everything a session on the live set can
   show is fetched AND decoded (`preloadBootArt` returns the list, `whenArtReady` waits on it), and the splash bar
@@ -1362,6 +1362,19 @@ Numbers: `docs/devlog/2026-12-16-static-tier-glow.md` (R-TIER-AURA-01).
   two breathing glows, took the late-game Shop from 12.2% late frames to 18.9%. Holding the light still gave nearly all of it back.
 - **Count animations times cards on screen.** One moving copy (the Summary gem) is fine; a copy per card is not (§3p).
 - `tierAura.test.tsx` fails if a card's glow rule gets an `animation` or `will-change`.
+
+## 3u. Code review pass, 2027-01-01: loops, root classes, idle canvases
+
+- **The `filter` on a looping element hides in plain sight** (§3f says why it costs). The lit Tier pips (two shadows and a mask, one copy per
+  pip, all Shop phase long), the triple arrows and the Versus Ready gem each animated the element that held their paint. Loop a plain
+  wrapper, keep the paint on a still child, and give the wrapper the SAME box as the child: a wrapper without the child's padding moved
+  the pips' halo by a fraction of a pixel (up to 21/255). R-PERF-LOOP-STATIC-PAINT-01.
+- **`:where()` and `:not()` do not hide a class from the style engine.** `:where(.app:not(.combat) .row) > *` has no weight, but `.combat`
+  on `.app` still restyled all 160 elements of a test page (5 after). Same for `.app.staged .lobbyrail *`. Put the class on the subject's own
+  parent, or drop it. R-PERF-APP-CLASS-01; `bodyClassRestyle.test.ts` reads inside the functions.
+- **An equal custom-property write costs nothing in Chromium.** `setProperty('--x', sameValue)` on `<html>` restyled 0 elements (a changed
+  value: all of them), so a guard in front of it saves only the string.
+- **An empty box on an extra canvas is a full-screen clear and present every frame.** R-PERF-FX-UNDER-IDLE-01.
 
 ## 4. Established anti-patterns (don't reintroduce these)
 

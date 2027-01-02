@@ -672,7 +672,7 @@ export interface DuosTeamOfRow { teamId: string; name: string | null; partner: D
 /**
  * The game's adapter: the Versus Worker, and nothing else (owner 2026-10-29: "why are we using supabase for versus instead
  * of cloudflare? stop doing that"; R-VERSUS-CF-ONLY-01). The Worker is the one the pack baked in (`VITE_VERSUS_CF_URL`,
- * set by `npm run release:web`) when it is this build's own engine, else the deployed Worker named after this build's
+ * set by the release build) when it is this build's own engine, else the deployed Worker named after this build's
  * engine. A dev build does the same: the DEPLOYED Worker of its own engine, as a pack (R-VERSUS-DEV-DEPLOYED-01, owner
  * 2026-10-31: Versus "Create room" and Ranked Duos on the dev server both showed "Connection problem. Try again."; a dev
  * build with no pick used to target local `wrangler dev`, which nothing served). Only a dev tab that PICKED a Worker

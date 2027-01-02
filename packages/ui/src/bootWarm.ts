@@ -29,6 +29,7 @@ import { whenFxPrewarmed } from './fx/playDef';
 import { warmDiscoverFxNow } from './pixiFx';
 import { wipeFx } from './wipeFx';
 import { gateFx } from './rankedGate/gateFx';
+import { warmHardAim } from './hardAim';
 
 /** The longest the splash waits on the warm-up. Measured warm-ups take 0.4-1.0 s; past this the GPU is the problem. */
 export const BOOT_WARM_CAP_MS = 4000;
@@ -47,6 +48,7 @@ export function bootWarm(capMs = BOOT_WARM_CAP_MS): Promise<void> {
     wipeFx.ready(),
     gateFx.ready(),
     warmMedallion(),
+    warmHardAim(),
     // Since the sim worker (R-PERF-SIM-WORKER-01) boards are scored there and the worker loads its own copy of the
     // reference, so the page no longer evaluates it at all. Only where there is no worker is it still warmed here.
     prewarmSimWorker() ? Promise.resolve() : loadStrengthReference(activeSet().id),

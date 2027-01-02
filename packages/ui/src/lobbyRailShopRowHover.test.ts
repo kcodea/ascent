@@ -31,6 +31,7 @@ describe('R-RAIL-SCOUT-SHOP-ROW-01: the Shop row never covers the opponent rail'
   it('the Shop row lets the pointer through its empty box; its cards still take it', () => {
     expect(decls(css, ROW)).toMatch(/pointer-events:\s*none/);
     // The children come back at zero weight, so a child's own pointer-events rule still decides for it.
-    expect(decls(css, `:where(${ROW}) > *`)).toMatch(/pointer-events:\s*auto/);
+    // Not keyed on `.combat` (R-PERF-APP-CLASS-01): in a fight the row takes the pointer, so this changes nothing there.
+    expect(decls(css, ":where(.app .zone[data-zone='tavern'] .row) > *")).toMatch(/pointer-events:\s*auto/);
   });
 });

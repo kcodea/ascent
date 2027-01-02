@@ -8,12 +8,12 @@ import { useSpectate } from './versus/spectate';
  * have to click return to shop every time after a combat ends"). Phones only: a switch under the combat diamond. While it
  * is on, a finished fight presses End Combat by itself, through the diamond's own click, so nothing about leaving differs.
  *
- * It waits for the fight to be OVER on screen, not just for the gem: a win's gem is ready while your hero is still
- * swinging. Then a beat to read the result. Anything the player has open over the fight (the summary, a card, the menu)
+ * It waits for the fight to be OVER on screen, the hero strike included (the gem waits for it too, R-STRIKE-NOSKIP-01).
+ * Then a beat to read the result. Anything the player has open over the fight (the summary, a card, the menu)
  * holds it until they close it.
  */
 export const AUTO_ADVANCE_KEY = 'ascent.autoadvance.v1';
-/** The beat after the hero's strike has landed, and the longer one where none has been seen (a draw; a win's strike has yet to start). */
+/** The beat after the hero's strike has landed, and the longer one where there is none (a draw, a fight reopened after it settled). */
 export const AUTO_ADVANCE_MS = 1300;
 export const AUTO_ADVANCE_NO_STRIKE_MS = 2200;
 const RECHECK_MS = 400;

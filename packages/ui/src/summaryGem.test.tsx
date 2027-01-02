@@ -95,6 +95,6 @@ describe('the Summary gem', () => {
     expect(css).not.toMatch(/\.combatsummary\b/);
     const recruit = readFileSync(join(__dirname, 'Recruit.tsx'), 'utf8');
     expect(recruit).not.toContain('combatsummary');
-    expect(recruit).toContain('{inCombat && combatBgShown && <SummaryGem ready={replayDone} onSummary={onSummary} />}');
+    expect(recruit).toContain('{inCombat && combatBgShown && <SummaryGem ready={combatGateOpen} onSummary={onSummary} />}');
   });
 });

@@ -4214,9 +4214,9 @@ export function Recruit() {
   const endCombat = useCallback((): void => {
     if (wipeExitRef.current) return; // already leaving — ignore a double-click
     // THE HARD STOP (R-COMBAT-HARDSTOP-01, owner 2026-10-30: "absolutely everything stops the moment that gem is
-    // clicked"). The hero strike (a WIN's gem is ready while your hero is still swinging) is cancelled with its
-    // voices, DOM and Pixi scene; the replay's clock freezes; then `hardStopCombat` cuts every sound the fight started,
-    // retires its FX and HOLDS new combat sounds / FX until the shop is shown (released at full cover, below). The
+    // clicked"). A hero strike still playing (only when Versus opens the next shop over it; the gem itself waits for the
+    // strike, R-STRIKE-NOSKIP-01) is cancelled with its voices, DOM and Pixi scene; the replay's clock freezes; then
+    // `hardStopCombat` cuts every sound the fight started, retires its FX and HOLDS new combat sounds / FX until the shop is shown (released at full cover, below). The
     // blow that never landed is still settled by `resolveCombat` (it settles first when `combatSettled` is false).
     stopFightNow();
     // A COURSE THAT ENDS ON A CARD (Learn Ancients): its last End combat fades to the card, not back to a Shop. The
@@ -11406,22 +11406,22 @@ const ShopControls = memo(function ShopControls({
           tray, owner direction 2026-07-16). Mounted through BOTH phases: the lit gem during recruit, the
           pressed (dim) gem from the click all the way through the combat screen. Keyed off `inCombat` (the
           phase itself), NOT `fighting` (which waits for the intro), so the art swap is IMMEDIATE on the
-          click. Once the replay finishes it doubles as END COMBAT (a loss holds it until the loss-damage
-          blast lands, same as the old button) — clicking relights it with a clean shine, no strike. */}
+          click. Once the replay finishes and the winner's hero strike has played out it doubles as END COMBAT — clicking relights it with a clean shine, no strike. */}
       {/* SUMMARY — the diamond painted on the combat board's top rail (R-SUMMARY-GEM-01, owner 2026-12-02, replacing the
-          Summary pill). Mounted with the combat board; it glows yellow and takes the click once the fight is over. */}
-      {inCombat && combatBgShown && <SummaryGem ready={replayDone} onSummary={onSummary} />}
+          Summary pill). Mounted with the combat board; it glows yellow and takes the click once the fight is over, the hero strike included
+          (R-STRIKE-NOSKIP-01: the recap would cover the blow). */}
+      {inCombat && combatBgShown && <SummaryGem ready={combatGateOpen} onSummary={onSummary} />}
       {/* RIFT — the purple swirling plaque directly above the diamond, mounted only while this run has a
           pinned rift and only in the SHOP phase (in combat that slot belongs to the Summary pill). Reads
           the run's pinned rift, never the live registry, so a replayed run still shows the rift it was played under. */}
       {!fightShown && rift && (
         <RiftButton rift={rift} />
       )}
-      {/* A LOSS normally holds End Combat until the loss-damage blast has landed (`lossPhase === 'done'`).
+      {/* A WIN or a LOSS holds End Combat until the hero strike has played out (`lossPhase === 'done'`, R-STRIKE-NOSKIP-01).
           In a sandbox REPLAY that sequence never runs at all — it early-returns on `run.combatSettled`,
           which is `true` throughout a replay by design — so `lossPhase` stays null forever and the gate
           below would leave no enabled way out of the phase (Skip unmounts once the replay is done).
-          Nothing is being waited on, so nothing is held. The same holds for a loss that was ALREADY SETTLED
+          Nothing is being waited on, so nothing is held. The same holds for a fight that was ALREADY SETTLED
           when the screen mounted (a finished fight reopened by Continue after a reload, bug 2026-09-28): the
           sequence early-returns on `combatSettled` there too. The rule lives in `endCombatReady`. */}
       <EndTurnButton

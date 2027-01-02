@@ -57,4 +57,12 @@ describe('R-PERF-LOOP-STATIC-PAINT-01: a loop never carries its own filter or ma
     }
     expect(new Set(glows.map((g) => g.style.animationDuration)).size).toBe(3);
   });
+
+  it('the End Combat gem\'s wisps turn on a plain wrapper; the gradient and its mask sit still inside', () => {
+    const l = props('.etbwrap .etb-wisp'), still = props('.etbwrap .etb-wisp > i');
+    expect(l.get('animation')).toContain('infinite');
+    for (const p of l.keys()) expect(p).not.toMatch(/filter|mask|background|blend-mode|clip-path/);
+    expect(still.get('mask-image')).toContain('radial-gradient(');
+    for (const p of still.keys()) expect(p).not.toMatch(/^(animation|transition)/);
+  });
 });

@@ -1427,6 +1427,46 @@ body.etb-glow-preview .etbwrap:not(.pressed):not(:disabled) .etb-gem {
   filter: sepia(1) saturate(4.5) hue-rotate(8deg) brightness(1.75)
     drop-shadow(0 0 calc(12 * var(--u)) rgba(255, 236, 120, 1)) drop-shadow(0 0 calc(38 * var(--u)) rgba(255, 210, 70, 1));
 }
+/* THE COMBAT GEM'S OTHER TWO LOOKS (R-GEM-STATES-01, owner 2027-01-02: "the vivid blue when it's returned to shop ... some
+   like swirls of energy and motion", "when clicking it, let's have the gem almost gray out").
+   LOCKED: a press does nothing, so the spent gem is grey and its sheen stops. */
+.etbwrap:is(.locked, .live) .etb-gem { filter: grayscale(1) brightness(0.62); transition-duration: 0.35s; } /* still grey under the blue as it fades in */
+.etbwrap.locked .etb-sheen { opacity: 0; }
+.etbwrap.locked .etb-skipglow { transition-duration: 0.3s; }
+/* LIVE: back to the Shop. The glow is the Skip glow's recipe in blue: a lit copy of the gem, STATIC tint + halo, opacity only. */
+.etbwrap .etb-liveglow {
+  position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; pointer-events: none;
+  opacity: 0;
+  filter: saturate(1.35) brightness(1.3)
+    drop-shadow(0 0 calc(8 * var(--u)) rgba(130, 215, 255, 1)) drop-shadow(0 0 calc(26 * var(--u)) rgba(30, 130, 255, 0.95));
+  transition: opacity 0.45s ease, filter 0.16s ease;
+}
+.etbwrap.live .etb-liveglow { opacity: 1; }
+.etbwrap.live:hover .etb-liveglow {
+  filter: saturate(1.35) brightness(1.6)
+    drop-shadow(0 0 calc(10 * var(--u)) rgba(170, 230, 255, 1)) drop-shadow(0 0 calc(34 * var(--u)) rgba(60, 155, 255, 1));
+}
+.etbwrap .etb-livefx { animation: sumgem-aura-in 0.6s ease both; }
+/* The Summary gem's aura, in blue. Its sizes are in --ccw: the width that makes the gem box the shield's 0.26 card widths. */
+.etbwrap .etb-aura {
+  position: absolute; inset: 0; pointer-events: none;
+  --ccw: calc(128 * var(--u) * 0.58 * var(--etb-gem-s, 1.03) / 0.26);
+  --ta-body: rgb(40 140 255); --ta-core: rgb(214 242 255); --ta-mote: rgb(130 215 255);
+  --ta-lo: 0.22; --ta-hi: 0.5; --ta-breath: 3s; --ta-reach: -62%; --ta-mo: 1;
+}
+/* The wisps: long soft arcs of light turning round the gem, two layers in opposite directions. The wrapper turns
+   (transform only); the gradient and its mask sit still on the child (R-PERF-LOOP-STATIC-PAINT-01). */
+.etbwrap .etb-wisp { position: absolute; left: 50%; top: 50%; width: 232%; aspect-ratio: 1; margin: -116% 0 0 -116%; will-change: transform; animation: riftswirl 7s linear infinite; }
+.etbwrap .etb-wisp.back { width: 196%; margin: -98% 0 0 -98%; animation: riftswirl 11s linear infinite reverse; }
+.etbwrap .etb-wisp > i {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0deg, rgb(70 165 255 / 0.25) 40deg, rgb(190 235 255 / 0.95) 112deg, transparent 126deg,
+    transparent 180deg, rgb(70 165 255 / 0.2) 220deg, rgb(150 220 255 / 0.8) 292deg, transparent 306deg);
+  -webkit-mask-image: radial-gradient(closest-side, transparent 66%, rgb(0 0 0 / 0.35) 76%, #000 84%, rgb(0 0 0 / 0.3) 90%, transparent 99%);
+  mask-image: radial-gradient(closest-side, transparent 66%, rgb(0 0 0 / 0.35) 76%, #000 84%, rgb(0 0 0 / 0.3) 90%, transparent 99%);
+}
+.etbwrap .etb-wisp.back > i { scale: -1 1; opacity: 0.7; }
+@media (prefers-reduced-motion: reduce) { .etbwrap .etb-wisp { animation: none; } }
 /* LIVE READY (R-VERSUS-READY-02, owner 2026-10-27: "maybe we modify the end turn gem for 'live' games where it is a
    'ready' status that the player can toggle on/off"). In a live Versus / Ranked Duos game End Turn is a READY toggle:
    while I am ready and the round is open the gem stays LIT (not the spent crack, which now means "the round closed, the
@@ -3193,8 +3233,8 @@ html[data-msnum-edge] .badge:not([data-milestone='0']) > .value {
 /* x2 (owner 2026-12-02: "amplify the glow effects by 100% on tiers 5 6 7"): a second, ADDITIVE copy of the glow, so
    the light doubles even where the glow's opacity is already 1. */
 .tieraura .ta-boost { mix-blend-mode: plus-lighter; }
-/* THE SUMMARY GEM's copy breathes (one element, only on a finished fight). */
-.sumgem-aura .ta-glow, .sumgem-aura .ta-boost {
+/* THE SUMMARY GEM's copy breathes, and the End Combat diamond's (one element each, only on a finished fight). */
+:is(.sumgem-aura, .etb-aura) :is(.ta-glow, .ta-boost) {
   opacity: var(--ta-lo); will-change: opacity;
   animation: tieraura-breathe var(--ta-breath) ease-in-out infinite;
 }
@@ -3269,7 +3309,7 @@ html[data-msnum-edge] .badge:not([data-milestone='0']) > .value {
   inset: calc(var(--ccw) * (var(--ta-reach-v) - 0.02)) calc(var(--ta-reach-h) - 6%);
   opacity: var(--ta-still);
 }
-@media (prefers-reduced-motion: reduce) { .sumgem-aura .ta-glow, .sumgem-aura .ta-boost, .sumgem-aura .ta-mote { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sumgem-aura .ta-glow, .sumgem-aura .ta-boost, .sumgem-aura .ta-mote, .etb-aura > i { animation: none; } }
 /* ON A BOARD THERE IS NO TIER BADGE (R-TIER-BADGE-BOARD-01, owner 2026-12-01: "these tier badges do not need to show
    when the unit is played on the board, for both shop and combat phase"). A board minion renders this instead: an
    empty, unpainted box with the shield's size on the shield's seat. Nothing is drawn, but it still has a place on

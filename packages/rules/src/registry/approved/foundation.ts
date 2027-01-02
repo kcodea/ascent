@@ -8926,7 +8926,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'A drop reads its rects before the drag\x27s body class comes off, and an action renders the Shop once',
     statement:
       'The release handler of a drag reads every rect the drop\x27s own presentation needs (the played card\x27s plate, the Gold '
-      + 'pill a sale sprays coins from) together with its row snapshot, BEFORE it removes `body.dragging`. Removing that class '
+      + 'pill a sale sprays coins from, a bought card in case it completes a triple) together with its row snapshot, BEFORE it removes `body.dragging`. Removing that class '
       + 'dirties style for the whole page, so a rect read after it forces that restyle inside the handler. And one player '
       + 'action renders the Shop screen once: a played Shout writes the medallion-pulse state only when a card takes the '
       + 'pulse, and a sale\x27s Gold float is unmounted in the next sale\x27s own commit (one sweep follows the last sale) instead '
@@ -8938,8 +8938,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/Recruit.tsx (onUp: dropRectsRef before the class removal; applyDrop and the sold presenter read it; setBattlecryUids guard; SELL_FLOAT_MS sweep)' },
     ],
     example: 'CPU profile of `npm run perf:apm` on main, 2026-11-18: the plate read cost 90 ms over about 20 plays and the Gold pill read 101 ms over about 20 sales, each a whole-page restyle forced inside pointerup. The Shop screen rendered 256 times for 164 actions: one extra render per played Shout and one per sale.',
-    currentBehaviour: 'Conforms from 2026-11-18 (perf/apm-engine).',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/dropReadsBeforeRestyle.test.ts'], lastVerifiedAt: '2026-11-18' },
+    currentBehaviour: 'Conforms from 2026-11-18 (perf/apm-engine). The triple braid added a read of the bought card after the class removal, on every buy; it reads with the others again from 2027-01-02.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/dropReadsBeforeRestyle.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-PROG-AETHER-06',
@@ -24711,6 +24711,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms since 2027-01-02. Before, the panel listed the spell, Gold, Undead, Imp, Fodder and per-minion gains only, and its layout moved with them. It no longer shows the foe\x27s portrait and name, the round, the average '
       + 'damage or the Upset and Heartbreaker tag. Growth of a rune\x27s own number (Beastial Swarm, Packcraft) is still not listed.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/FightRecap.test.tsx', 'packages/ui/src/fightRecapData.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-PERF-OWN-VAR-01',
+    title: 'A variable a script writes on a card for that card alone does not inherit',
+    statement:
+      'When a script writes a CSS variable on a card or a unit and only that element\x27s own rule reads it, the variable is '
+      + 'registered with `inherits: false`. An inherited variable restyles everything inside the card on every write, and a row '
+      + 'written after it was measured is styled again, whole, for the next measurement. A variable registered this way is never '
+      + 'read from inside the card.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01 (performance sweep)', quote: 'i want to make sure we know what may be causing issues to performance' },
+      { kind: 'fix-pr', ref: 'PR #3489' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (@property --bz, --deal-dx, --hand-glide); writers badgeOrder.ts, shopDeal.ts' },
+    ],
+    example: 'A Refresh deals seven cards. Each card\x27s deal start and its medallion layer were inherited, so the same 232 elements were styled three times in one press. Now the two later writes stop at the card itself.',
+    currentBehaviour: 'Conforms from 2027-01-02 for `--hand-glide`, `--bz` and `--deal-dx`. Other variables scripts write on cards have not been audited.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ownVarRestyle.test.ts', 'packages/ui/src/combatSpeedRestyle.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-DISCOVER-RETURN-01',

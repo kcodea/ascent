@@ -104,8 +104,25 @@ export interface StoredFxDef {
    * terms as `slot`/`ease`/`loopMode` — a def that never opts in saves the exact JSON it saved before.
    */
   followSource?: boolean;
+  /** When the effect lands and how long it reads, for an effect now drawn by code (`moveFx/looks.ts` and friends): its old
+   *  drawing is gone from the def, which keeps its sounds and these times. Absent = worked out from the layers. */
+  marks?: FxMarks;
   layers: StoredFxLayer[];
 }
+
+/** Times in ms from the start of the play. An absent one is 0 (`readMs`: the def's `duration`). */
+export interface FxMarks {
+  /** The last travelling layer's arrival (`defArrivalMs`). */
+  arriveMs?: number;
+  /** The last landing on the target (`defImpactMs`). */
+  impactMs?: number;
+  /** The end of everything drawn (`defReadMs`). */
+  readMs?: number;
+  /** When an Ancient's tendril lands, and how much later for each next minion (`ancientTendrilLandingMs`). */
+  landMs?: number;
+  landStagger?: number;
+}
+const MARKS = ['arriveMs', 'impactMs', 'readMs', 'landMs', 'landStagger'] as const;
 
 export type SaveResult = { ok: true; path: string } | { ok: false; error: string };
 
@@ -279,6 +296,11 @@ export function coerceDef(raw: unknown): StoredFxDef | null {
   // Only a literal `true` opts in; absent/typo'd/anything-else means "don't follow", expressed as an omission
   // so an untouched def round-trips byte-identically (same discipline as `slot`/`loopMode`).
   if (raw.followSource === true) def.followSource = true;
+  if (isRecord(raw.marks)) {
+    const marks: FxMarks = {};
+    for (const k of MARKS) { const v = finite(raw.marks[k]); if (v !== null && v > 0) marks[k] = v; }
+    def.marks = marks;
+  }
   return def;
 }
 
@@ -325,11 +347,12 @@ export function parseDef(json: string): StoredFxDef | null {
  * they must not resurrect as empty fields. `tags` is COPIED, never aliased — `prior` is normally the live
  * registry entry, and handing the new def the same array would let a later mutation of one edit the other.
  */
-function carriedMeta(id: string, prior: StoredFxDef | undefined): Pick<StoredFxDef, 'label' | 'tags'> {
+function carriedMeta(id: string, prior: StoredFxDef | undefined): Pick<StoredFxDef, 'label' | 'tags' | 'marks'> {
   if (prior === undefined || prior.id !== id) return {};
-  const meta: Pick<StoredFxDef, 'label' | 'tags'> = {};
+  const meta: Pick<StoredFxDef, 'label' | 'tags' | 'marks'> = {};
   if (typeof prior.label === 'string' && prior.label.trim() !== '') meta.label = prior.label;
   if (Array.isArray(prior.tags) && prior.tags.length > 0) meta.tags = [...prior.tags];
+  if (prior.marks) meta.marks = { ...prior.marks }; // what draws it is still the code
   return meta;
 }
 

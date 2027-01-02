@@ -536,6 +536,7 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
                   ref={(el) => { cardRefs.current[i] = el; }}
                   className={`herocard big${swapHere ? ' hcswapping' : ''}${mateTaken === id ? ' hctaken' : ''}`}
                   disabled={active}
+                  data-refs={`hero:${hero.id}`}
                   {...(mateTaken === id ? { 'aria-label': `${hero.name}, your teammate's pick` } : {})}
                   onClick={onPick(id, i)}
                 >

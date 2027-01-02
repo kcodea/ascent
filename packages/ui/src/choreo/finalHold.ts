@@ -99,6 +99,7 @@ export function defReadMs(id: string): number {
   const def = getDef(id);
   if (!def) return 0;
   let end = Number.isFinite(def.duration) && def.duration > 0 ? def.duration : 0;
+  if (def.marks) return Math.max(end, def.marks.readMs ?? 0);
   for (const layer of def.layers) {
     if (layer.primitive === 'sound') continue;
     const at = Number.isFinite(layer.at) && layer.at > 0 ? layer.at : 0;

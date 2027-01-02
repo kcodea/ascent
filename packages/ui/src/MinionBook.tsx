@@ -11,6 +11,7 @@ import { Card, inspectViewOf, type CardView } from './Card';
 import { chooseBothText } from './cardText';
 import { rubyLiveText } from './instView';
 import { relatedCardIds, relatedPickOneIds } from './cardRefs';
+import { equipmentViewsFor } from './refViews';
 import { QuestCard } from './QuestCard';
 import { RuneCard } from './RuneCard';
 import { CompendiumSetPicker, type SetPickerOption } from './CompendiumSetPicker';
@@ -271,6 +272,7 @@ export function toView(c: CardDef, gilded = false, run?: RunState): CardView {
  *  PRINTED stats, or the run's live ones while the book shows the run's set. */
 function refViewsFor(id: string, liveRun?: RunState): CardView[] | undefined {
   const views = [
+    ...equipmentViewsFor(id, false, liveRun),
     ...relatedCardIds(id).map((rid) => CARD_INDEX[rid]).filter((d): d is CardDef => !!d).map((d) => toView(d, false, liveRun)),
     ...relatedPickOneIds(id).map((rid) => CARD_INDEX[rid]).filter((d): d is CardDef => !!d).map((d) => ({ ...toView(d, false, liveRun), refPick: true })),
   ];
@@ -335,7 +337,7 @@ const PhHeroTile = memo(function PhHeroTile({ h, onOpen }: { h: (typeof HEROES)[
           </span>
         </div>
       </div>
-      <div className="phh-power">
+      <div className="phh-power" data-refs={`hero:${h.id}`}>
         <div className="phh-pwhead">
           {pw && <img className="phh-pwart" decoding="sync" src={pw} alt="" draggable={false} />}
           <span className="phh-pwname">{h.power.name}</span>
@@ -1171,7 +1173,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
                           <Icon name="heart" />{h.resolve}
                           {h.armor > 0 && <span className="bookhero-armor" aria-description="Starting Armor">+{h.armor}</span>}
                         </div>
-                        <div className="bookhero-pw"><b>{h.power.name}</b> · <RosslerRuleText text={h.power.text} /></div>
+                        <div className="bookhero-pw" data-refs={`hero:${h.id}`}><b>{h.power.name}</b> · <RosslerRuleText text={h.power.text} /></div>
                         {h.power.unlockWave && h.power.unlockWave > 1 && (
                           <div className="bookhero-lock">Unlocks turn {h.power.unlockWave}</div>
                         )}

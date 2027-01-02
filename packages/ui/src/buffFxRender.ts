@@ -107,8 +107,10 @@ const TENDRIL_TRIBES =new Set<Tribe>(['beast', 'celestial', 'demon', 'dragon', '
 /** The ms into `defId` at which it reaches its TARGET: the largest `at` among its target-anchored layers (the same
  *  reading combat's `projectileImpactMs` takes). 0 when the def is unknown or has no target layer. */
 export function defImpactMs(defId: string): number {
+  const def = getDef(defId);
+  if (def?.marks) return def.marks.impactMs ?? 0;
   let at = 0;
-  for (const l of getDef(defId)?.layers ?? []) if (l.anchor === 'target') at = Math.max(at, l.at ?? 0);
+  for (const l of def?.layers ?? []) if (l.anchor === 'target') at = Math.max(at, l.at ?? 0);
   return at;
 }
 

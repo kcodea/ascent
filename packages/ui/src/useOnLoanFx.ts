@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { playDef } from './fx/playDef';
-import { getDef } from './fx/fxDefs';
-import { isSelectorPart, partPointFromRects, partsUsedByLayers } from './fx/anchorParts';
+import { partPointFromRects } from './fx/anchorParts';
 import type { FxAnchorPart } from './fx/def';
 
 /**
@@ -20,18 +19,8 @@ import type { FxAnchorPart } from './fx/def';
 export const ON_LOAN_FX_CAP = 1;
 
 
-/**
- * WHERE ON THE CARD the smoke sits. The owner authors that in the workbench as the layer's anchor PART (the
- * 2026-10-13 save moved it to `bottom`), but a FOLLOWING play hands the engine ONE live point that replaces every
- * anchor, parts included, so the part would be silently ignored and the smoke would sit on the card's centre
- * whatever the def says. So the hook honours it itself: when the def's layers name exactly one EDGE of the card
- * (`top` / `bottom` / `left` / `right`), the followed point is that edge of the card's rect. No part, a part
- * that names a child element, or layers that disagree: the centre, as before.
- */
-export function onLoanFollowPart(): FxAnchorPart {
-  const parts = partsUsedByLayers(getDef('funeral-on-loan')?.layers ?? []);
-  return parts.length === 1 && !isSelectorPart(parts[0]!) ? parts[0]! : 'card';
-}
+/** The smoke rises from the card's bottom edge (where the owner set it, 2026-10-13). */
+export const ON_LOAN_PART: FxAnchorPart = 'bottom';
 
 /** How many frames `sync` will wait for a card to paint before giving up on marking it. See `sync`. */
 export const ON_LOAN_RETRY_FRAMES = 10;
@@ -71,17 +60,15 @@ export function useOnLoanFx(keys: readonly string[]): void {
       for (const [k, dispose] of map) {
         if (!want.has(k)) { dispose(); map.delete(k); }
       }
-      const part = onLoanFollowPart(); // read once per sync, never per frame
       for (const k of want) {
         if (map.has(k)) continue;
-        // The live point on THIS card's rect (its centre, or the edge the def is authored on: see
-        // `onLoanFollowPart`), or null while it is being dragged / not in the DOM. Matched by
+        // The live point on THIS card's rect (`ON_LOAN_PART`), or null while it is being dragged / not in the DOM. Matched by
         // dataset rather than a selector built out of run data. The hand card comes first in the DOM, ahead of
         // its drag copy, so the copy (which carries the same key) is never the one followed.
         const at = (): { x: number; y: number } | null => {
           const el = [...document.querySelectorAll<HTMLElement>('[data-on-loan]')].find((n) => n.dataset.onLoan === k);
           if (!el || el.classList.contains('dragsrc')) return null;
-          return partPointFromRects(el.getBoundingClientRect(), part, null);
+          return partPointFromRects(el.getBoundingClientRect(), ON_LOAN_PART, null);
         };
         const start = at();
         if (!start) { unmounted = true; continue; }

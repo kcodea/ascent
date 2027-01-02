@@ -12,3 +12,5 @@ export const POWER_MEDALLION_SRC = `${import.meta.env.BASE_URL}medallions/power.
  *  the spell shard. Lives under `frames/` (not `medallions/`, which the preload plan puts on the chrome lane) so it is
  *  not preloaded while Set 4 is disabled. */
 export const WHISPER_MEDALLION_SRC = publicArt(`frames/whisper-medallion.webp`);
+/** An Equipment shown as a card (R-REFS-EVERYWHERE-01) wears the badge its Equip minion wears. */
+export const EQUIPMENT_MEDALLION_SRC = `${import.meta.env.BASE_URL}medallions/equip.webp`;

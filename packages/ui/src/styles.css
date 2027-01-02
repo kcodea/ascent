@@ -3868,7 +3868,7 @@ body.modalup .app { z-index: auto; }
    showRefTip folds the same factor into its placement so the bigger popup still lands on-screen. */
 /* `--inspect-zoom` is the device base (1 desktop, 1.3 mobile, set in Game.tsx); `--z-inspect-s` is the Layout
    Lab's live size dial for the hover/inspect preview (owner ask 2026-08-11) — they multiply. */
-.cardref-inner { display: flex; gap: calc(8 * var(--u)); zoom: calc(var(--inspect-zoom, 1) * var(--z-inspect-s, 1.52)); }
+.cardref-inner { display: flex; gap: calc(8 * var(--u)); zoom: calc(var(--inspect-zoom, 1) * var(--z-inspect-s, 1.52) * var(--ref-fit, 1)); }
 /* The plate overhangs the card box by half its extra width on each side, and that overhang is invisible to
    flex — so with a referenced card trailing alongside, the two plates ate straight through the gap and
    overlapped. Reserve the overhang as margin: footprint becomes exactly --ccw × --plate-scale, the flex gap
@@ -3905,7 +3905,7 @@ body.modalup .app { z-index: auto; }
 @keyframes castprevout { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-8px); } }
 @keyframes cardreffloat {
   0%, 100% { translate: 0 0; }
-  50% { translate: 0 calc(-4px * var(--inspect-zoom, 1) * var(--z-inspect-s, 1.52)); }
+  50% { translate: 0 calc(-4px * var(--inspect-zoom, 1) * var(--z-inspect-s, 1.52) * var(--ref-fit, 1)); }
 }
 /* Choose One — two big option buttons */
 /* (`.chooseone-opts` / `.chooseopt` — the old cream text-button Choose One prompt — removed 2026-07-24 when
@@ -5702,6 +5702,12 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   --m-scolor: var(--smed-power-shadow-color, rgba(0, 0, 0, 1));
   --m-gsize: var(--smed-power-glow-size, 6px); --m-gcolor: var(--smed-power-glow-color, rgba(53, 242, 154, 0.29));
 }
+/* EQUIPMENT shown as a card (R-REFS-EVERYWHERE-01): the Equip badge, seated where the other spell badges sit. */
+.spellmed[data-med='equipment'] {
+  --m-size: 0.8; --m-dx: 4px; --m-dy: 2px;
+  --m-sx: 0px; --m-sy: 4.5px; --m-sblur: 6.5px; --m-scolor: rgba(0, 0, 0, 1);
+  --m-gsize: 2px; --m-gcolor: rgba(0, 0, 0, 0);
+}
 .card .ctype.spell.spellmed .spellmed-img {
   position: absolute; left: 50%; top: 50%;
   width: calc(var(--ccw) * 0.36); height: calc(var(--ccw) * 0.36);
@@ -6054,7 +6060,17 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
 .card.plated .plate-tribe.spellkind[data-kind='ruby'], .card.compact.showtext .drawer .dtribe.spellkind[data-kind='ruby'] { color: #ff6b6b; }
 .card.plated .plate-tribe.spellkind[data-kind='gift'], .card.compact.showtext .drawer .dtribe.spellkind[data-kind='gift'] { color: #d08cff; }
 /* A hero power's line (the hero's name) is green, after its emerald-helm medallion (owner ask 2026-10-12). */
+.card.plated .plate-tribe.spellkind[data-kind='equipment'], .card.compact.showtext .drawer .dtribe.spellkind[data-kind='equipment'] { color: #e0b36a; }
 .card.plated .plate-tribe.spellkind[data-kind='power'], .card.compact.showtext .drawer .dtribe.spellkind[data-kind='power'] { color: #5fe6a2; }
+/* NOT GRANTED (R-REFS-DENIED-01, owner 2027-01-01): a previewed card the rule says you do not get. It fades to grey and a red
+   band crosses its art. Static paint. */
+.card.refdenied > :not(.refdenied-tag) { filter: grayscale(0.9) brightness(0.55); }
+.card.refdenied .refdenied-tag {
+  position: absolute; z-index: 12; left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-8deg);
+  padding: 0.3em 0.8em; border: 1.5px solid #ff8a8a; border-radius: 5px; background: #8f1420; color: #fff;
+  font-weight: 800; font-size: calc(var(--ccw) * 0.115); line-height: 1.1; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.6); pointer-events: none;
+}
 /* STEP COUNTER on a PLATED card (the hover / full preview): the plate reaches far below the card box, so the
    compact rule's `bottom: -44px` lands right on the NAME line (owner report 2026-09-14 — Aspect's "2/3" over
    "Aspect"; every tribe did it, Guel included). Ride the plate instead: pinned just under its bottom gem, on the

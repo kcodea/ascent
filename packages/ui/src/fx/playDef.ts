@@ -652,7 +652,7 @@ export function playDef(id: string, anchors: FxAnchors, opts: PlayDefOptions = {
   // …and KING OONA'S BANANA (R-OONA-BANANA-01): it tumbles end over end from her cannon and bursts on the Beast.
   if (id === 'oona-banana' && !opts.soundOnly) return perfMonitor.measure(`fx:${id}`, () => playBanana(anchors, opts) ?? playDefInner(id, anchors, opts));
   // …and GOLDEN ALE (R-FX-GOLDEN-ALE-01): the sign on its mug pays out in coins that fly to the Gold counter.
-  if (id === 'coin-ale') return perfMonitor.measure(`fx:${id}`, () => playPayout(anchors, opts) ?? playDefInner(id, anchors, opts));
+  if (id === 'coin-ale') return perfMonitor.measure(`fx:${id}`, () => playPayout(anchors, opts));
   // …and THE BOARD'S OWN EFFECTS (R-FX-BOARD-LOOKS-01): the Shop's buttons, Gold, the clock and the pointer.
   if (isLook(id) && !opts.soundOnly) return perfMonitor.measure(`fx:${id}`, () => (sameMoment(id, opts) ? null : playBoardLook(id, anchors, opts) ?? playDefInner(id, anchors, opts)));
   return perfMonitor.measure(`fx:${id}`, () => playDefInner(id, anchors, opts));
@@ -679,7 +679,7 @@ function playBoardLook(id: LookId, anchors: FxAnchors, opts: PlayDefOptions): ((
   // Who sends it, for a look that travels or moves its giver. A giver standing where it lands sends nothing.
   const by = opts.origin ?? (src ? { ...src, uid: opts.uids?.source } : null);
   const from = by && travels(id) && Math.hypot(by.x - at.x, by.y - at.y) > 4 ? { x: by.x, y: by.y, card: card(by.uid) } : undefined;
-  // A Skip races the effects' clock: the look keeps up with it, cards included. Too fast to see: nothing is drawn, the old effect neither. One that lasts outlives a Skip and keeps its own time.
+  // A Skip races the effects' clock: the look keeps up with it, cards included. Too fast to see: nothing is drawn. One that lasts outlives a Skip and keeps its own time.
   const speed = (opts.speed ?? 1) * (fxSlowRate() || 1) * (opts.realTime || look.lasts ? 1 : pixiFx.getTimeScale());
   if (speed > MAX_SPEED && pixiFx.renderer !== null) { opts.onDone?.(); return () => {}; }
   const gear = gearEnds(id, anchors.source, opts.reach);
@@ -701,7 +701,7 @@ function playBoardLook(id: LookId, anchors: FxAnchors, opts: PlayDefOptions): ((
   return cancel;
 }
 
-/** Golden Ale's coins, from where it was cast. Null when they cannot be drawn: the authored def plays instead. */
+/** Golden Ale's coins, from where it was cast. Null when they cannot be drawn. */
 function playPayout(anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
   const at = anchors.source ?? anchors.cursor ?? anchors.camera;
   const cancel = at ? payCoins(at, opts.coins ?? { gold: printedGold('wo_mine') }, (opts.speed ?? 1) * (fxSlowRate() || 1)) : null;
@@ -746,7 +746,7 @@ function playSeeds(anchors: FxAnchors, opts: PlayDefOptions): (() => void) | nul
   return cancel;
 }
 
-/** King Oona's banana, from her to the Beast, with the def's own three sounds. Null when it cannot be drawn: the def's layers play instead. */
+/** King Oona's banana, from her to the Beast, with the def's own three sounds. Null when it cannot be drawn: then only the sounds play. */
 function playBanana(anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
   const { source, target } = anchors;
   if (!source || !target || typeof document === 'undefined') return null;

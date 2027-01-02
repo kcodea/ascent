@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * RUNEBIND'S OWN EFFECT, PRESENTATION HALF (owner 2026-10-14): "runebind effect. this should play at all casts of it,
- * when it casts from whaloo, or on whisp etc." The owner's FX Workbench export is the `runebind` def (two cyan/violet
- * shard bursts + a shockwave ring, 900 ms, every layer anchored `target`), bound on Runebind's card the Dragonflame way:
+ * when it casts from whaloo, or on whisp etc." The owner's FX Workbench export is the `runebind` def (drawn by
+ * `moveFx/` since 2026-12-28), bound on Runebind's card the Dragonflame way:
  * `buffedOn` for both its `spellCast` row (the player's cast from hand, a rune's / minion's cast, End of Turn) and its
  * `buffWave` row (a combat buff absorbed into a swing). Every Runebind cast lands exactly one buff on its target, so
  * the def plays ON the target once per cast, from every source (the sim tags are pinned in
@@ -23,12 +23,10 @@ const mockPlayDef = vi.mocked(playDef);
 beforeEach(() => { mockPlayDef.mockClear(); resetSpellCastSoundGate(); });
 
 describe('Runebind\'s FX def is bound and plays on the target of every cast', () => {
-  it('the def is the owner\'s export: 900 ms, two shard bursts + a shockwave, all on the target', () => {
+  it('the def is committed, 900 ms', () => {
     const here = dirname(fileURLToPath(import.meta.url));
-    const def = JSON.parse(readFileSync(join(here, 'defs', 'runebind.json'), 'utf8')) as { id: string; duration: number; layers: { primitive: string; anchor: string }[] };
+    const def = JSON.parse(readFileSync(join(here, 'defs', 'runebind.json'), 'utf8')) as { id: string; duration: number };
     expect([def.id, def.duration]).toEqual(['runebind', 900]);
-    expect(def.layers.map((l) => l.primitive)).toEqual(['burst', 'burst', 'shockwave']);
-    expect(def.layers.every((l) => l.anchor === 'target')).toBe(true);
   });
 
   it('bound `buffedOn` on both rows (Dragonflame\'s shape): no single play at the cast, one play per buff', () => {

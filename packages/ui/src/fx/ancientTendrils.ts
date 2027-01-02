@@ -66,7 +66,7 @@ export function ancientOfLabel(label: string | null | undefined, sidePicked?: An
 export function ancientTendrilDef(id: AncientId | null | undefined): StoredFxDef | undefined {
   if (!id || !hasPrimitives()) return undefined;
   const def = getDef(ancientTendrilDefId(id));
-  return def && def.layers.length > 0 ? def : undefined;
+  return def && (def.marks || def.layers.length > 0) ? def : undefined;
 }
 
 /**
@@ -77,6 +77,7 @@ export function ancientTendrilDef(id: AncientId | null | undefined): StoredFxDef
  * by its own workbench Stagger × `index`, so a staggered minion's stat rolls when ITS tendril lands, not the first one's.
  */
 export function ancientTendrilLandingMs(def: StoredFxDef, fallbackMs: number, index = 0): number {
+  if (def.marks?.landMs !== undefined) return def.marks.landMs + (def.marks.landStagger ?? 0) * index;
   const ribbon = def.layers.find((l) => l.primitive === 'ribbon' && typeof l.travelMs === 'number');
   if (ribbon?.travelMs !== undefined) return ribbon.travelMs + (ribbon.stagger ?? 0) * index;
   const landing = def.layers.find((l) => l.anchor === 'target' && typeof l.at === 'number');

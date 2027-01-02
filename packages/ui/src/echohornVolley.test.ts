@@ -9,7 +9,6 @@ import { spawnFloats } from './choreo/channels/float';
 import { ralliesFiredIn, rallyLeadMs } from './choreo/channels/rallyFired';
 import { bindingFor } from './choreo/bindings';
 import { RALLY_PAUSE_MS } from './choreo/engine';
-import sparkle from './fx/defs/echohorn-target-sparkle.json';
 import { echoWaves, parkedVolleys, projectileImpactMs, rallyLaunchDelayMs, ralliedVolleys, midSwingRally, echoDeliveryLead } from './useCombatReplay';
 
 /**
@@ -129,8 +128,7 @@ it.each([['plain', false, false], ['Sylus', false, true], ['Gilded', true, false
   expect(laterDeaths, 'the case is covered').toBeGreaterThan(5);
 });
 
-it('the signal is one ring, and a rallier with no effect of its own keeps the skull', () => {
-  expect(sparkle.layers.filter((l) => l.primitive === 'shockwave').map((l) => l.params.rings)).toEqual([1]);
+it('a rallier with no effect of its own keeps the skull', () => {
   const { events, beats, k } = rally(false, 'player');
   expect(spawnFloats(beats[k]!, events, () => ({ cx: 0, cy: 0, w: 1, h: 1 }), null).floats.filter((f) => f.kind === 'rally')).toHaveLength(1);
 });

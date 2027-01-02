@@ -69,6 +69,14 @@ export function cancelHeld(d: ShopDrag): DropAction {
   return 'none';
 }
 
+/**
+ * NEVER MISS A GRAB (R-PROG-PACK-49): a pack on its way home, or to its place on the counter, never holds up the next one.
+ * `sinceMs`: since it was let go. The short gap only drops the double contact of a worn mouse button.
+ */
+export const GRAB_GAP_MS = 40;
+export const canGrabNext = (phase: DragPhase, sinceMs: number): boolean =>
+  phase === 'idle' || ((phase === 'toShelf' || phase === 'toHand' || phase === 'toHandBack') && sinceMs >= GRAB_GAP_MS);
+
 export function arrived(d: ShopDrag): void {
   d.phase = 'idle';
   d.id = null;

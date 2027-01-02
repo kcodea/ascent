@@ -59,6 +59,7 @@ const sceneFactory: NonNullable<PackOpenerProps['sceneFactory']> = (_host, _look
     setLit: (on) => { f.calls.push('lit:' + on); },
     aetherFlow: (_from, to, progress) => { f.calls.push(`flow:${to.x},${to.y}`); progress(1, true); },
     aetherBurst: () => undefined,
+    nextPack: () => undefined, handOffStack: () => null, lightCard: () => undefined, // (a whole stack's: StackOpener.test.tsx)
     setSpeed: (m) => { f.calls.push('speed:' + m); },
     destroy: () => { f.calls.push('destroy'); },
   };

@@ -6,6 +6,7 @@ import { isPhone } from '../../deviceClass';
 import { rectToStage, stageHost, stageViewport, type StageRect } from '../../stage';
 import { prefersReducedMotion } from '../CrateOpener';
 import { PackOpener, type PackOpenOutcome, type PackQueueItem } from '../packOpening/PackOpener';
+import { StackOpener } from '../packOpening/StackOpener';
 import type { PackEquip } from '../packOpening/packEquip';
 import { AetherTally, type AetherTallyHandle } from '../packOpening/AetherTally';
 import { packRarityLabel, rarityIconSrc } from '../packOpening/packRarity';
@@ -19,7 +20,9 @@ import { SHOP_PLAY_CHARGE_MS, SHOP_PLAY_PULSE_MS, createShopScene, type ScreenRe
 
 export { SHOP_PLAY_CHARGE_MS, SHOP_PLAY_PULSE_MS };
 import { createShopSounds, type ShopSounds } from './shopSounds';
-import { isLoopRack, shopLayout } from './shopLayout';
+import { handPoseInto, isLoopRack, shopLayout } from './shopLayout';
+import { handFanInto } from './shopMotion';
+import { glowShort } from '../../refusedDrop';
 import { setNavAether } from '../../partyHome/shell/shellStore';
 import { NO_ROOM_NOTE, buyKey, buyableIds, counterHasRoom, counterSplit, ownedCount, packGuarantee, packOddsRows, packTag, shelfOffers, srLine, startIndex } from './shopModel';
 import '../packOpening/packOpening.css';
@@ -280,6 +283,17 @@ export function PackShop(props: PackShopProps) {
   const shownHand = useMemo(() => shownHandOf(hand, bought, opened, basesRef.current), [hand, bought, opened]);
   const [pending, setPending] = useState(false);
   const [announce, setAnnounce] = useState('');
+  /** The line is a refusal: spoken, never shown (R-PROG-PACK-48, owner 2027-01-01: "I would not want the actual message to show up"). */
+  const [quiet, setQuiet] = useState(false);
+  /** The red glow over the Aether count, placed on it at each refusal. */
+  const shortRef = useRef<HTMLDivElement | null>(null);
+  /**
+   * A WHOLE STACK BEING OPENED (R-PROG-PACK-51): its type and how many packs it holds. The first goes up to the pedestal as
+   * any pack does, then `StackOpener` plays them all by itself.
+   */
+  const [run, setRunState] = useState<{ key: string; of: number } | null>(null);
+  const runRef = useRef(run);
+  const setRun = useCallback((r: { key: string; of: number } | null): void => { runRef.current = r; setRunState(r); }, []);
   /** The refund's "+N" floating up beside the wallet's gem (owner 2026-11-27: "when the aether is refunded and you return to shop, the ticker goes up, but i want to see the flat +N number float up too, signifying how much was refunded from that entire pack"): the pack's whole refund, at the gem's stage spot. */
   const [refundFloat, setRefundFloat] = useState<{ n: number; key: number; x: number; y: number } | null>(null);
   const [hover, setHover] = useState<{ id: string; rect: StageRect } | null>(null);
@@ -491,18 +505,30 @@ export function PackShop(props: PackShopProps) {
     applyBalance(aether);
   }, [aether, applyBalance]);
 
-  const say = useCallback((text: string): void => { setAnnounce(text); }, []);
+  const say = useCallback((text: string, unseen = false): void => { setAnnounce(text); setQuiet(unseen); }, []);
   /**
-   * A pack the wallet cannot cover was asked for (a carried pack let go below the line, or its Buy pressed): the wallet
-   * pulses once and the shortfall is said (spec 4.4). A sold-out pack only says so.
+   * ONE CLEAR NO (R-PROG-PACK-48): a pack that cannot be bought was asked for (a carried pack let go below the line, or its Buy
+   * pressed). What is in the way answers: the stacks of a full counter hop and glow red, or the Aether count pulses and glows red. The
+   * reason is spoken for a screen reader, never shown.
    */
   const refuseShort = useCallback((offer: PackOffer): void => {
-    if (offer.soldOut) { say('Sold out'); return; }
-    if (!counterHasRoom(shownHandRef.current, offer.look)) { say(NO_ROOM_NOTE); return; }
+    if (offer.soldOut) { say('Sold out', true); return; }
+    // (the hand read fresh: a purchase a moment ago may not have rendered yet)
+    if (!counterHasRoom(shownHandOf(handRef.current, boughtRef.current, openedRef.current, basesRef.current), offer.look)) {
+      sceneRef.current?.hopFull(offer.look);
+      say(NO_ROOM_NOTE, true);
+      return;
+    }
     const short = aetherShort(offer, balanceRef.current);
     if (short <= 0) return;
     gulp();
-    say(`Need ${short} more Aether`);
+    const el = shortRef.current, box = navRef.current?.querySelector('.ph-coin') ?? walletRef.current;
+    if (el && box) {
+      const r = rectToStage(box.getBoundingClientRect()); // measured once, on the refusal
+      el.style.left = `${r.left}px`; el.style.top = `${r.top}px`; el.style.width = `${r.width}px`; el.style.height = `${r.height}px`;
+      glowShort(el);
+    }
+    say(`Need ${short} more Aether`, true);
   }, [say, gulp]);
   /**
    * A price_changed answer whose new quote has not arrived yet (the offer, and the price it was bought at): "The price
@@ -632,7 +658,7 @@ export function PackShop(props: PackShopProps) {
     // what the server would refuse and the shop can already see: nothing is bought (owner 2026-11-26 for the counter)
     // (the hand read fresh: a purchase a moment ago may not have rendered yet)
     const handNow = shownHandOf(handRef.current, boughtRef.current, openedRef.current, basesRef.current);
-    if (!counterHasRoom(handNow, offer.look)) { if (viaScene) sceneRef.current?.buySettled(false); setAnnounce(NO_ROOM_NOTE); return; }
+    if (!counterHasRoom(handNow, offer.look)) { if (viaScene) sceneRef.current?.buySettled(false); refuseShort(offer); return; }
     if (offer.soldOut || aetherShort(offer, balanceRef.current) > 0) { if (viaScene) sceneRef.current?.buySettled(false); refuseShort(offer); return; }
     const key = buyKey(offer);
     let requestId = idsRef.current.get(key);
@@ -770,6 +796,7 @@ export function PackShop(props: PackShopProps) {
       sceneRef.current?.setVisible(false, SHOP_HANDOFF_MS);
       // ONE pack at a time (owner 2026-11-25: "remove the open next button for now"): the opener is handed only the pack
       // played, so its end screen offers only the way back to the shop
+      // (a whole stack starts here too, with its first pack: `StackOpener` asks for the rest)
       setOpening([first]);
     };
     // Only a drop on the pedestal makes the scene carry a pack (and no scene, no travel): every other path goes at once.
@@ -904,6 +931,7 @@ export function PackShop(props: PackShopProps) {
   const openerGone = useCallback((): void => {
     setOpening(null);
     openingRef.current = null;
+    setRun(null); // (only now: it is what keeps `StackOpener` mounted while it fades out)
     setLeaving(false);
     setLeaveOpener(false);
     leaveOpenerRef.current = false;
@@ -919,6 +947,30 @@ export function PackShop(props: PackShopProps) {
   const purchaseRef = useRef(purchase); purchaseRef.current = purchase;
   const refuseShortRef = useRef(refuseShort); refuseShortRef.current = refuseShort;
   const playRef = useRef(play); playRef.current = play;
+  /** The next pack of the stack being opened: one of its type, paid for, not opened yet. */
+  const runNext = useCallback((): string | null => {
+    const r = runRef.current;
+    if (!r) return null;
+    return shownHandOf(handRef.current, boughtRef.current, openedRef.current, basesRef.current)
+      .find((x) => lookKey(x.look) === r.key && !isProvisional(x.packId))?.packId ?? null;
+  }, []);
+  /** A stack's duplicates have paid: the wallet under the run follows, and lands on the parent's balance at the end. */
+  const runPaid = useCallback((paid: number): void => {
+    showcaseAetherRef.current.landed = true;
+    setTally(showcaseAetherRef.current.base + paid);
+  }, [setTally]);
+  const runLanded = useCallback((r: PackOpenResult): void => setSession((s) => [r, ...s]), []);
+  /** Open every pack of `packId`'s stack, one after another. The first goes up to the pedestal as a clicked pack does. */
+  const openStack = useCallback((packId: string, of: number): void => {
+    if (openingRef.current || playTimerRef.current !== null || runRef.current) return;
+    const pack = shownHandRef.current.find((p) => p.packId === packId);
+    if (!pack) return;
+    const went = sceneRef.current ? sceneRef.current.playFromCounter(packId) : null;
+    if (sceneRef.current && went === null) return; // (the scene is busy)
+    showcaseAetherRef.current = { base: tallyTargetRef.current, landed: false };
+    setRun({ key: lookKey(pack.look), of });
+    if (!playRef.current(went ?? packId, went !== null)) { setRun(null); if (went !== null) sceneRef.current?.setVisible(true, SHOP_HANDOFF_MS); }
+  }, [setRun]);
 
   useEffect(() => {
     if (reduced) return;
@@ -954,6 +1006,7 @@ export function PackShop(props: PackShopProps) {
         // a pack waiting on the pedestal for its purchase is put down by any new pick-up (the scene unparks it): it no
         // longer opens by itself
         playAfterRef.current = null;
+        setRun(null); // (nor does the rest of a stack being opened)
         chargeReadyRef.current = null; // (the scene stops its charge itself)
         setCharging(false);
         setSel(null);
@@ -1006,6 +1059,12 @@ export function PackShop(props: PackShopProps) {
   }, [reduced]);
 
   useEffect(() => () => { soundsRef.current?.dispose(); soundsRef.current = null; }, []);
+  // THE MENU BEHIND THE SHOP RESTS (R-PROG-PACK-52): its floating lights cannot be seen here, so they stop (packShop.css).
+  useEffect(() => {
+    const html = document.documentElement;
+    html.setAttribute('data-pks-up', '');
+    return () => html.removeAttribute('data-pks-up');
+  }, []);
 
   useEffect(() => { sceneRef.current?.setShelf(shelf); }, [shelf]);
   useEffect(() => { sceneRef.current?.setHand(split.counter); }, [split]);
@@ -1099,9 +1158,23 @@ export function PackShop(props: PackShopProps) {
   const lineWords = heldOffer ? (() => {
     const t = packTag(heldOffer, balance);
     if (t.soldOut) return 'Sold out';
+    if (!counterHasRoom(shownHand, heldOffer.look)) return null; // (the counter is what is in the way, and it answers: R-PROG-PACK-48)
     // (the price itself is not repeated here: owner 2026-11-26, "when buying a card, this pops up. remove it")
     return t.short > 0 ? `Need ${t.short} more Aether` : null;
   })() : null;
+
+  // OPEN A WHOLE STACK (R-PROG-PACK-51): a button at the head of every counter stack of two or more, placed from the scene's own layout.
+  const stacks = useMemo(() => {
+    const by = new Map<string, { key: string; packId: string; name: string; n: number; x: number; y: number }>();
+    for (const p of split.counter) {
+      const key = lookKey(p.look), s = by.get(key);
+      if (s) s.n++; else by.set(key, { key, packId: p.packId, name: p.look.name, n: 1, x: 0, y: 0 });
+    }
+    const all = [...by.values()], vp = stageViewport(), L = shopLayout(vp.w, vp.h, isPhone());
+    const fan = handFanInto({ places: 0, shown: 0, piled: 0 }, all.length, 0), pose = { x: 0, y: 0, h: 0, rot: 0, alpha: 0 };
+    all.forEach((s, j) => { const q = handPoseInto(pose, L, j, fan.places); s.x = q.x; s.y = Math.min(q.y + q.h * 0.5, vp.h - 42); }); // (at the foot of the screen, off a pack standing up under the pointer)
+    return all.filter((s) => s.n > 1);
+  }, [split]);
 
   // The tag: the hovered pack, else the selected / focused one.
   const tagFor = hover && (!sel || sel.id !== hover.id) ? { kind: 'shelf' as const, id: hover.id, rect: hover.rect, armed: false } : sel;
@@ -1373,12 +1446,19 @@ export function PackShop(props: PackShopProps) {
                      aria-hidden="true" decoding="sync" draggable={false} />
                 <span className="pks-owned-name">{p.look.name}</span>
                 <button type="button" className="crate-btn crate-btn-quiet pressable pks-open" onClick={() => play(p.packId)}>Open</button>
+                {stacks.filter((s) => s.packId === p.packId).map((s) => (
+                  <button key={s.key} type="button" className="crate-btn crate-btn-quiet pressable pks-open" onClick={() => openStack(s.packId, s.n)}>{`Open all ${s.n}`}</button>
+                ))}
               </li>
             ))}
           </ul>
         </div>
       )}
 
+      {!reduced && !opening && !run && !showcase && !charging && !held && stacks.map((s) => (
+        <button key={s.key} type="button" className="crate-btn crate-btn-quiet pressable pks-openall" style={{ left: s.x, top: s.y }}
+                aria-label={`Open all ${s.n}, ${s.name}`} onClick={() => openStack(s.packId, s.n)}>{`Open all ${s.n}`}</button>
+      ))}
       {split.waiting.length > 0 && (
         <div className="pks-waiting">
           <div className="pks-waiting-words">Open packs to clear space for your other packs</div>
@@ -1394,7 +1474,7 @@ export function PackShop(props: PackShopProps) {
       )}
       <SessionDeck ref={deckRef} session={session} open={sessionOpen} onOpen={() => setSessionOpen(true)} onClose={() => setSessionOpen(false)}
                    equip={equip} reduced={reduced} pulse={deckPulse} />
-      <div className="pks-live" role="status">{announce}</div>
+      <div className={`pks-live${quiet ? ' pks-sr' : ''}`} role="status">{announce}</div>
       {/* Under the main menu's nav there is no Close: the nav's own tabs (and Escape) leave the shop (owner 2026-11-28: 'we can remove the close button in the top right as well, and shieft the epic pack unlock section over') */}
       {!navH && <button type="button" className="crate-btn crate-btn-quiet pressable pks-close" disabled={pending} onClick={() => onClose?.()}>Close</button>}
     </div>
@@ -1411,8 +1491,15 @@ export function PackShop(props: PackShopProps) {
         stageHost(),
       )}
       {inside && <PackContents look={inside} owned={props.owned ?? NOTHING_OWNED} reducedMotion={reduced} navH={navH} onClose={closeInside} />}
-      {opening && (
-        <PackOpener queue={opening} open={open} reducedMotion={reducedMotion} onOpened={(r) => { pendingResultRef.current = r; onOpened(r.packId); }} entryFadeMs={SHOP_HANDOFF_MS} doneLabel="Return to shop" equip={equip}
+      {createPortal(<div className="pks-short" ref={shortRef} aria-hidden="true" />, stageHost())}
+      {opening && run && (
+        <StackOpener look={opening[0]!.look} count={run.of} next={runNext} open={open} reducedMotion={reducedMotion}
+                     onOpened={(id, r) => { onOpened(r.packId); onOpened(id); }} onLanded={runLanded}
+                     aether={showcaseAetherRef.current.base} onAether={runPaid} session={session}
+                     entryFadeMs={SHOP_HANDOFF_MS} exitFadeMs={SHOP_HANDOFF_MS} onClose={openerLeaving} onClosed={openerGone} />
+      )}
+      {opening && !run && (
+        <PackOpener key={opening[0]!.packId} queue={opening} open={open} reducedMotion={reducedMotion} onOpened={(r) => { pendingResultRef.current = r; onOpened(r.packId); onOpened(opening[0]!.packId); }} entryFadeMs={SHOP_HANDOFF_MS} doneLabel="Return to shop" equip={equip}
                     showcase={reduced ? undefined : { start: showcaseStart, aetherTo: showcaseAetherTo, aether: showcaseAether, leave: leaveOpener, deckAt, landed: showcaseLanded }}
                     exitFadeMs={SHOP_HANDOFF_MS} onClose={openerLeaving} onClosed={openerGone} />
       )}

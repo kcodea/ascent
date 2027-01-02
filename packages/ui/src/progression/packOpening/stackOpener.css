@@ -1,0 +1,43 @@
+/* A WHOLE STACK PLAYS ITSELF (StackOpener.tsx, R-PROG-PACK-51). The theatre, the run line and the holographic light are
+   packOpening.css's; the wallet and the deck are packShop.css's. Every movement here is a one-shot transform / opacity.
+   A cell is laid out at the face's 480 x 720 and scaled to the row; `.so-move` carries it (the fan, the step forward, the
+   flight); the back and the face each turn their own half. */
+.so-rows { position: absolute; inset: 0; } /* (it takes the pointer, so the scene under it never reacts to one) */
+.so-row { position: absolute; inset: 0; }
+.so-cell { position: absolute; width: 480px; height: 720px; }
+.so-cell.so-top { z-index: 3; }
+.so-cell .pkf-hover { pointer-events: none; }
+.so-move { position: absolute; inset: 0; transition: transform 0.26s cubic-bezier(0.3, 0, 0.2, 1); }
+.so-move.so-up { transform: scale(var(--so-lift, 1)); }
+.so-fan > .so-move { animation: so-fan var(--so-fan, 240ms) cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--so-i) * var(--so-gap, 18ms)) backwards; }
+@keyframes so-fan { from { transform: translate(var(--so-fx), var(--so-fy)) scale(var(--so-fs)); } }
+.so-stow > .so-move { transform: translate(var(--so-sx), var(--so-sy)) scale(0.45); opacity: 0;
+  transition: transform var(--so-stow, 320ms) cubic-bezier(0.55, 0, 0.3, 1) var(--so-sd, 0ms),
+    opacity calc(var(--so-stow, 320ms) * 0.3) ease-in calc(var(--so-sd, 0ms) + var(--so-stow, 320ms) * 0.7); }
+/* (the big word stands where the small tag would be) */
+.so-up .pkf-new-holo { opacity: 0; }
+.so-back, .so-face { position: absolute; inset: 0; }
+.so-back img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
+.so-back .so-seal { inset: auto; left: 25%; top: 50%; width: 50%; height: auto; }
+.so-away { animation: so-away calc(var(--so-turn) / 2) cubic-bezier(0.5, 0.1, 0.9, 0.7) forwards; }
+.so-face { animation: so-face calc(var(--so-turn) / 2) cubic-bezier(0.1, 0.4, 0.4, 1) calc(var(--so-turn) / 2) both; }
+/* a duplicate's face is gone once it has flashed: the next pack rises through where it stood, and only its Aether lingers */
+.so-face.so-melt { animation: so-dim 0.18s ease-in 0.2s forwards; }
+@keyframes so-away { from { transform: perspective(1920px) rotateY(0deg); } to { transform: perspective(1920px) rotateY(90deg); } }
+@keyframes so-face { from { transform: perspective(1920px) rotateY(-90deg); } to { transform: none; } }
+/* (the rarity's light would show at the edge of a card still edge-on) */
+.so .pkop-run { z-index: 2; }
+.so-stopping { font-size: 16px; opacity: 0.8; }
+.so .so-wallet { position: absolute; top: 28px; right: 40px; }
+.so .pks-deck { pointer-events: none; }
+.so .pks-deck-words { visibility: hidden; } /* (nothing to click until the shop is back) */
+/* the packs still to come, in the corner the next one rises from */
+.so-waiting { position: absolute; left: 90px; bottom: 54px; height: 190px; pointer-events: none; }
+.so-waiting img { position: absolute; left: calc(var(--so-i) * 30px); bottom: 0; height: 168px; filter: none; }
+.so-waiting-n { position: absolute; left: 0; top: -14px; white-space: nowrap; font-size: 20px; font-weight: 800; color: var(--pk-text); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8); }
+/* reduced motion, or no scene: a back gives way to its face by opacity, and nothing travels */
+.so-still .so-move { transition: none; transform: none; }
+.so-still .so-stow > .so-move { transform: none; opacity: 0; transition: opacity 0.2s ease-out; }
+.so-still .so-away { animation: so-dim 0.2s ease-out forwards; }
+.so-still .so-face { animation: so-dim 0.2s ease-out reverse both; }
+@keyframes so-dim { to { opacity: 0; } }

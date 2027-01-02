@@ -556,7 +556,7 @@ describe('the handoff', () => {
   let events: PackSceneEvents | null = null;
   const sceneFactory: NonNullable<PackOpenerProps['sceneFactory']> = (_h, _l, _n, _s, ev) => {
     events = ev;
-    return { setBacks: () => undefined, flipTop: () => true, onTopCard: () => true, quickOpen: () => undefined, resetSealed: () => undefined,
+    return { setBacks: () => undefined, flipTop: () => true, onTopCard: () => true, quickOpen: () => undefined, resetSealed: () => undefined, nextPack: () => undefined, handOffStack: () => null, lightCard: () => undefined,
       setInputEnabled: () => undefined, showSummary: () => undefined, setLit: () => undefined, faceTurnStarted: () => undefined, aetherFlow: () => undefined, aetherBurst: () => undefined, setSpeed: () => undefined, destroy: () => undefined };
   };
   beforeEach(() => { events = null; });

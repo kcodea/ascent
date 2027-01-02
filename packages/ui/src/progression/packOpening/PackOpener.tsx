@@ -130,7 +130,7 @@ const STOW_SETTLE_MS = 500;
 /** Reveal all: how often to retry a flip the scene refused (one still in flight). */
 const REVEAL_ALL_RETRY_MS = 40;
 
-const cardText = (c: PackCard): string => {
+export const cardText = (c: PackCard): string => {
   const name = rewardPreview(c.rewardId).label.name;
   const rarity = packRarityLabel(c.rarity);
   if (c.holo) return `${name}, ${rarity}, holographic version`;

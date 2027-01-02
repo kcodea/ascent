@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { shopLayout } from './shopLayout';
-import { arrived, buySettled, cancelHeld, moveHeld, newDrag, pickUp, release, zoneAt } from './shopDrag';
+import { GRAB_GAP_MS, arrived, buySettled, canGrabNext, cancelHeld, moveHeld, newDrag, pickUp, release, zoneAt } from './shopDrag';
 
 describe('shopDrag', () => {
   it('starts idle', () => {
@@ -106,6 +106,17 @@ describe('shopDrag', () => {
     expect(d.phase).toBe('buying'); expect(pickUp(d, 'shelf', 'b')).toBe(false); expect(pickUp(d, 'hand', 'p')).toBe(false);
     buySettled(d, true); expect(d.phase).toBe('toHand'); expect(pickUp(d, 'shelf', 'b')).toBe(false);
     arrived(d); expect(pickUp(d, 'shelf', 'b')).toBe(true);
+  });
+
+  it('a pack still on its way never holds up the next grab, 40 ms after it was let go (R-PROG-PACK-49)', () => {
+    expect(GRAB_GAP_MS).toBe(40);
+    for (const p of ['toShelf', 'toHand', 'toHandBack'] as const) {
+      expect(canGrabNext(p, 39)).toBe(false);
+      expect(canGrabNext(p, 40)).toBe(true);
+    }
+    expect(canGrabNext('idle', 0)).toBe(true);
+    // a pack in hand, one being bought and one being played are never dropped for another
+    for (const p of ['heldShelf', 'heldHand', 'buying', 'toPedestal'] as const) expect(canGrabNext(p, 9999)).toBe(false);
   });
 
   it('a pack that cannot be afforded never lights the line and always returns', () => {

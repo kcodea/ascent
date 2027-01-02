@@ -388,6 +388,7 @@ import { evolveCardElement, playEvolve, playQuestComplete, type QuestFxBox } fro
 import { NO_EVOLVE_KW, NO_QUEST_REWARD_HOLD, NO_QUEST_STAMPS, QUEST_REWARD_AT_MS, evolveKeywordHold, heldEvolveKeywords, mergeQuestRewardHolds, questRewardHold, type QuestStamp } from './questFx/questRewardHold';
 import { getDragFeel } from './dragFeel';
 import { isStrayPress, type LastDrop } from './strayPress';
+import { REFUSED_DROP, glowGoldShort, refusedForGold, shakeRefused } from './refusedDrop';
 import { getLayout } from './layoutConfig';
 import { getFlipConfig } from './flipConfig';
 import { commitFlipDeltas, type CommitSweep } from './commitFlip';
@@ -4849,7 +4850,7 @@ export function Recruit() {
   /** The last card let go, for the stray-press check on the next press (R-STRAY-PRESS-SELL-01). */
   const lastDropRef = useRef<LastDrop | null>(null);
   /** The latest `applyDrop` (a per-render closure) for the session's drop handler — the `runRef` pattern. */
-  const applyDropRef = useRef<(d: DragState, zone: Zone | null, x: number, y: number) => boolean>(() => false);
+  const applyDropRef = useRef<(d: DragState, zone: Zone | null, x: number, y: number) => boolean | 'refused'>(() => false);
   // Cached board/shop card rects for spell targeting — populated at drag-start (the board is static
   // during a spell drag: a spell doesn't open an insertion gap), so boardUidAt/shopUidAt hit-test
   // arithmetic instead of calling elementFromPoint every frame. Null outside a spell drag.
@@ -5919,7 +5920,8 @@ export function Recruit() {
         return;
       }
 
-      const acted = applyDropRef.current(d, zone, e.clientX, e.clientY);
+      const dropped = applyDropRef.current(d, zone, e.clientX, e.clientY);
+      const acted = dropped === true;
       dropRectsRef.current = NO_DROP_RECTS; // this drop's reads are spent: a spectator's replayed action measures for itself
       // Route drag-drop commits through the manual per-card FLIP (see `handPlaySnapRef`) instead of the
       // whole-row Flip.from, which would replay the dragged card's move after the drop. Covers a played hand
@@ -5937,7 +5939,15 @@ export function Recruit() {
           placePendingRef.current = { uid: d.uid, sel: flipZoneSel, from: { x: b.left, y: b.top, w: b.width, h: b.height } };
         }
       }
-      if (acted || d.view.spell || d.view.ruby) {
+      if (dropped === 'refused') {
+        // A refused buy or play (R-REFUSED-DROP-01): a slower glide home, then a small shake in the slot.
+        publish({ ...d, x: d.startX - d.grabOx + d.w / 2, y: d.startY - d.grabOy + d.h / 2 }, null, { snapping: true, refused: true });
+        window.setTimeout(() => {
+          if (dragSessionSeq.current !== token) return; // another card was picked up meanwhile
+          endSession();
+          requestAnimationFrame(() => shakeRefused(d.uid)); // after the slot shows its card again
+        }, REFUSED_DROP.glideMs);
+      } else if (acted || d.view.spell || d.view.ruby) {
         // a spell / Ruby that misses just ends — it was never lifted from the hand
         endSession();
       } else {
@@ -10631,7 +10641,7 @@ export function Recruit() {
   };
   useEffect(() => setActionPresenter((a) => presentRef.current(a)), []);
 
-  const applyDrop = (d: DragState, zone: Zone | null, x: number, y: number): boolean => {
+  const applyDrop = (d: DragState, zone: Zone | null, x: number, y: number): boolean | 'refused' => {
     // Insertion uses the dragged card's centre (not the raw drop pointer), matching the live preview.
     const cx = x - d.ox + d.w / 2;
     if (d.source === 'shop' && zone === 'hand') {
@@ -10643,10 +10653,14 @@ export function Recruit() {
       const triples0 = s0.triplesMade ?? 0;
       // As it is let go: the dispatch takes it away. Read before the drag's body class came off (`dropRectsRef`, R-PERF-APM-03).
       const held = dropRectsRef.current.bought !== undefined ? dropRectsRef.current.bought : gildCopyOf(document.querySelector<HTMLElement>(`${LIVE_DRAG} .card`));
-      dispatch({ type: 'buy', uid: d.uid });
+      dispatch({ type: 'buy', uid: d.uid }); // a refusal plays the deny sound (`actionSfx`)
       const s1 = useGame.getState().run;
+      if (s1 === s0) {
+        if (refusedForGold(s0, { type: 'buy', uid: d.uid })) glowGoldShort();
+        return 'refused';
+      }
       const added = s1.hand.find((c) => !before.has(c.uid));
-      /* Nothing added = the buy was refused (Gold, hand full).
+      /* Nothing added = a buy that puts no card in hand (a Shard, the Starform).
          Triples ticked = this buy COMPLETED A TRIPLE, and `checkTriples` runs inside the same `buy` action:
          the copy you bought was consumed on the spot and the only new hand card is the GILDED one. Sliding
          that card would hand the gild's own card two owners — and worse, the slide's `opacity: 1 !important`
@@ -10785,8 +10799,8 @@ export function Recruit() {
     if (d.source === 'hand' && !d.view.spell && !d.view.ruby) {
       // Released UP in the play area (the reorder case, y ≥ play floor, is handled above) → PLAY it if there's
       // room. You needn't hit the warband row exactly; land where the preview's gap was last rendered
-      // (WYSIWYG) so neighbours don't rebound. Board full → snap back.
-      if (run.board.length >= CONFIG.boardMax) return false;
+      // (WYSIWYG) so neighbours don't rebound. Board full → refused (R-REFUSED-DROP-01).
+      if (run.board.length >= CONFIG.boardMax) { sfx.deny(); return 'refused'; }
       const to = prevWarbandGapRef.current >= 0 ? prevWarbandGapRef.current : warbandIndexAt(cx);
       // The plate is measured on the LIVE drag card (`applyDrop` runs before `setDrag(null)`, so it is still mounted).
       // (read with the drop's row snapshot, before the drag's body class came off: `dropRectsRef`, R-PERF-APM-03)
@@ -12329,7 +12343,7 @@ const RowFlip = memo(function RowFlip({ strikes, slotOpenMs, rowsKey, shopFxSeq,
 });
 
 const selectOverlayDrag = (s: DragSnapshot) => ({
-  drag: s.drag, castingSpell: s.castingSpell, snapping: s.snapping, magSlide: s.magSlide, passOver: s.passOver,
+  drag: s.drag, castingSpell: s.castingSpell, snapping: s.snapping, refused: s.refused, magSlide: s.magSlide, passOver: s.passOver,
   wouldMagnetize: s.decision.wouldMagnetize, castTargetUid: s.decision.castTargetUid,
   willCommit: s.decision.willCommit, overZone: s.overZone, sellTop: s.sellTop, buyTop: s.buyTop, touch: s.touch,
 });
@@ -12343,7 +12357,7 @@ const selectOverlayDrag = (s: DragSnapshot) => ({
 const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, hasPendingTarget }: {
   timeUp: boolean; heroArmed: boolean; equipArmed: boolean; hasPendingTarget: boolean;
 }) {
-  const { drag, castingSpell, snapping, magSlide, passOver, wouldMagnetize, castTargetUid, willCommit, overZone, sellTop, buyTop, touch } = useDragSlice(selectOverlayDrag);
+  const { drag, castingSpell, snapping, refused, magSlide, passOver, wouldMagnetize, castTargetUid, willCommit, overZone, sellTop, buyTop, touch } = useDragSlice(selectOverlayDrag);
   // A viewer (replay / spectator) aims nothing of their own (R-SPECTATE-AIM-01).
   const viewing = useGame((st) => !!st.replaySession || st.replaying);
   // Weighted-drag motion: the floating .dragcard lags slightly behind the cursor and tilts toward its
@@ -12549,7 +12563,7 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
               : snapping
                 ? dragTransform(getDragFeel().perspective, toStage(drag.x - drag.ox), toStage(drag.y - drag.oy), 0, 0, getDragFeel().scale, getDragFeel().staticRotate)
                 : undefined,
-            transitionDuration: magSlide ? `${getDragFeel().magSlideMs}ms` : snapping ? `${getDragFeel().snapMs}ms` : undefined,
+            transitionDuration: magSlide ? `${getDragFeel().magSlideMs}ms` : snapping ? `${refused ? REFUSED_DROP.glideMs : getDragFeel().snapMs}ms` : undefined,
             // accelerate + fade fully out as it shrinks in, so it vanishes cleanly into the Mech
             opacity: magSlide ? 0 : 1,
           }}

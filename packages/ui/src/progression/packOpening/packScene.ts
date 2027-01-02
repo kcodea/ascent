@@ -23,7 +23,7 @@
  *    (Epic and up; Common / Rare glows are static), big-pull burst or pack aura still fading) and restarts on input, `flipTop`, `setBacks`, `quickOpen` and `resetSealed`.
  *  - No allocation per frame in the tear / sleeve loops: pooled flecks, reused points and in-place geometry buffers.
  */
-import { Application, type Texture, type Ticker } from 'pixi.js';
+import { Application, Graphics, type Texture, type Ticker } from 'pixi.js';
 import type { CrateRarity, PackLook } from '@game/progression';
 import { stageScale } from '../../stage';
 import { detachPixiDomEvents } from '../../pixiNoDomEvents';
@@ -40,6 +40,7 @@ import { getPackFeel, PACK_BASE_SIZE, type PackFeel } from './packFxConfig';
 import { CARD_GLOW_TIERS, PACK_GLOW_TIERS, glowAlphaAt, packGlowRarity, type GlowTier } from './packGlow';
 import { bindRelief, flatRelief } from './packRelief';
 import type { PackSounds } from './packSounds';
+import { SLEEVE_CUE, sleeveCueInto } from './sleeveCue';
 import {
   teaseAt, teaseAuraLevel, teaseBeatFrames, teaseFrames, teaseGlowAlpha, teaseGlowFade, teaseGlowPop, teasePop, teaseRarityAt, teaseTremble,
   type TeaseAt,
@@ -53,6 +54,7 @@ import {
 import { PILE_LEAN_PX, PILE_LEAN_RAD, PILE_RISE_PX, newPile, pileAtRest, pileEase, pileScale, type PileState } from './packPile';
 import { cardRestX, cardRestY } from './packViews';
 import { COSMETIC_RARITIES } from '@game/progression';
+import { STACK_RUN } from './stackRun';
 import { ANCIENT_GLOW_STOPS, BACK_LOGO, BURST_TEX, PACK_GEOM, TEX_RES, rarityTint } from './packTextures';
 import { AURA_BURST, BURST, FACE_AMBIENT, FACE_PLATE_H, FLIP_CHARGE, bigPullTier, burstPoseAt, type BigPullTier, type BurstPose } from './bigPull';
 import { holoShiftInto, packHoloStrength } from './packHolo';
@@ -109,6 +111,18 @@ export interface PackScene {
   resetSealed(): void;
   setInputEnabled(on: boolean): void;
   /**
+   * A WHOLE STACK (StackOpener.tsx, R-PROG-PACK-51): the next pack of the same type comes up from the foot of the screen,
+   * sealed, over `STACK_RUN.riseMs`. The Aether still in the air flies on.
+   */
+  nextPack(): void;
+  /**
+   * The shell takes the cards over: the stack leaves the scene (the sleeve goes on falling) and its place is given, in
+   * SCREEN px, so the DOM row can fan out from it. Null with no scene to ask.
+   */
+  handOffStack(): { left: number; top: number; width: number; height: number } | null;
+  /** Light one card of the row as its face shows: its aura bursts and, for a Legendary or an Ancient, the big pull's light. Null: it dies away. */
+  lightCard(spot: SummarySpot | null, settle?: number): void;
+  /**
    * The end of the pack: the pack, the pile and the flip go, the stage stays lit, and an aura burns behind each given
    * card of the row (at most two: the best pulls), bursting once as it lights. `x` / `y` are a card's centre and `h` its
    * visible height, in SCREEN px. Call it with no spots first (the row is still dealing), then with them once it settled.
@@ -139,6 +153,9 @@ export interface PackScene {
   /** Safe at any moment, including before the async init resolves. */
   destroy(): void;
 }
+
+/** How long a lit card takes to step back, in scene frames (`.so-move`'s 0.26 s at the stack's scene speed). */
+const LIT_BACK_FRAMES = 14;
 
 /** One card of the summary row to light: its centre and visible height (screen px), and its rarity. */
 export interface SummarySpot { x: number; y: number; h: number; rarity: CrateRarity }
@@ -290,6 +307,11 @@ class PackSceneImpl implements PackScene {
   // input (pack base units)
   private tearHeld = false;
   private sleeveHeld = false;
+  /** The cue on a wrapper left alone (sleeveCue.ts): since it was last touched (ms), the cue now, its eased dip (base units) and its arrow. */
+  private sleeveIdle = 0;
+  private readonly cue = { dip: 0, arrow: 0 };
+  private cueDip = 0;
+  private cueArrow: Graphics | null = null;
   private pointerId = -1;
   private hasCursor = false;
   private readonly cursor: Pt = { x: 0, y: 0 };
@@ -333,6 +355,8 @@ class PackSceneImpl implements PackScene {
   private auraPile: Aura | null = null;
   private auraFace: Aura | null = null;
   private faceAmbient = 0;
+  /** A whole stack's lit card (`lightCard`): its place, and its light's way back down with it (frames; -1 = not on its way). */
+  private readonly cardLit = { x: 0, y: 0, h: 0, to: 1, t: -1, out: 0 };
   private pileAmbient = 0; // the second aura's level on the summary (it lights the second-best pull)
   private summaryOn = false;
   /** The guaranteed seal's stamp, 0..1 (1 = down on the card). */
@@ -376,6 +400,8 @@ class PackSceneImpl implements PackScene {
   private readonly quick = { active: false, t: 0, tearDur: 1, sleeveDur: 1, T0: 0.5, sleeveStart: 0, dy0: 0, want: 0 };
   // resetSealed's fade
   private readonly reset = { active: false, t: 0, swapped: false };
+  /** The next pack of a stack coming up (`nextPack`). */
+  private readonly rise = { active: false, t: 0, dur: 1 };
   /** The big-pull light burst (bigPull.ts): its tier and its clock (ms, slow-mo scaled). */
   private readonly burst = { active: false, ms: 0, tier: 'legendary' as Exclude<BigPullTier, 'none'> };
   private readonly burstPose: BurstPose = { alpha: 0, scale: 1, rotation: 0, live: false };
@@ -489,6 +515,12 @@ class PackSceneImpl implements PackScene {
       vw.pack.addChildAt(this.spill.mesh, vw.pack.getChildIndex(vw.sleeveFront));
     }
     this.sheen = makeSheen(webgl);
+    this.cueArrow = new Graphics();
+    for (const [w, color, alpha] of [[34, 0x1a1030, 0.35], [19, 0xffffff, 1]] as const) {
+      this.cueArrow.moveTo(0, -44).lineTo(0, 44).moveTo(-34, 12).lineTo(0, 46).lineTo(34, 12).stroke({ width: w, color, alpha, cap: 'round', join: 'round' });
+    }
+    this.cueArrow.visible = false;
+    vw.pack.addChild(this.cueArrow); // over the wrapper
     if (this.sheen) { vw.cardsC.addChild(this.sheen.mesh); vw.cardsC.addChild(vw.backLogo); }
 
     const canvas = app.canvas;
@@ -1067,6 +1099,78 @@ class PackSceneImpl implements PackScene {
     this.wake();
   }
 
+  nextPack(): void {
+    if (this.destroyed) return;
+    this.backs = null;
+    if (!this.v) return; // still sealed
+    this.releaseHolds();
+    this.reset.active = false;
+    this.v.root.alpha = 1;
+    this.resetState(true);
+    this.tiltLocked = true;
+    const r = this.rise;
+    r.active = true; r.t = 0; r.dur = Math.max(1, STACK_RUN.riseMs / FRAME_MS);
+    this.riseStep(0);
+    this.wake();
+  }
+
+  handOffStack(): { left: number; top: number; width: number; height: number } | null {
+    const v = this.v, app = this.app;
+    if (!v || !app || this.destroyed) return null;
+    this.cacheRect();
+    if (!this.rect.valid) return null;
+    const sx = this.rect.w / app.screen.width, sy = this.rect.h / app.screen.height, k = v.root.scale.x, s = v.cardsC.scale.x * k;
+    const w = CARD_W * s * sx, h = CARD_H * s * sy;
+    const cx = this.rect.l + (v.root.x + v.cardsC.x * k) * sx, cy = this.rect.t + (v.root.y + v.cardsC.y * k) * sy;
+    v.cardsC.visible = false; v.flipLayer.visible = false;
+    this.summaryOn = true; // the stage's light spreads to the whole row
+    return { left: cx - w / 2, top: cy - h / 2, width: w, height: h };
+  }
+
+  lightCard(spot: SummarySpot | null, settle = 1): void {
+    const v = this.v, app = this.app, a = this.auraFace;
+    if (!v || !app || this.destroyed) return;
+    if (!spot) {
+      this.faceAmbient = 0;
+      if (!a || this.cardLit.h <= 0) return;
+      // stepping back, the light is gone before the card leaves; leaving, it goes at once: none stays where a card stood
+      this.cardLit.out = settle < 1 ? 0.08 : 0.35;
+      if (settle < 1) { this.cardLit.to = settle; this.cardLit.t = 0; }
+      return;
+    }
+    this.cardLit.h = 0;
+    this.cacheRect();
+    if (!this.rect.valid) return;
+    const sx = app.screen.width / this.rect.w, sy = app.screen.height / this.rect.h, k = v.root.scale.x;
+    const x = ((spot.x - this.rect.l) * sx - v.root.x) / k, y = ((spot.y - this.rect.t) * sy - v.root.y) / k;
+    if (a) {
+      a.setRarity(spot.rarity);
+      a.tier = Math.max(0, COSMETIC_RARITIES.indexOf(spot.rarity));
+      Object.assign(this.cardLit, { x, y, h: (spot.h * sy) / k, to: 1, t: -1, out: 0 });
+      a.place(x, y, this.cardLit.h);
+      a.level = FLIP_CHARGE[spot.rarity]; // it gathered behind the card as it turned
+      this.faceAmbient = FACE_AMBIENT[spot.rarity];
+      a.fireBurst(AURA_BURST[spot.rarity]);
+    }
+    const tier = bigPullTier(spot.rarity);
+    if (tier !== 'none') this.startBurst(tier, x, y);
+    this.wake();
+  }
+
+  /** The next pack on its way up: from where the waiting ones stand, growing to its own size, flat by the end. */
+  private riseStep(dt: number): void {
+    const r = this.rise, v = this.v, app = this.app;
+    if (!r.active || !v || !app) return;
+    this.layout(); // (its resting place, whatever the size of the host is now)
+    r.t += dt;
+    const p = Math.min(1, r.t / r.dur), e = 1 - (1 - p) * (1 - p) * (1 - p);
+    if (p >= 1) { r.active = false; return; }
+    const w = app.screen.width, h = app.screen.height, rest = v.root.scale.x, s = rest * (0.3 + 0.7 * e);
+    const cx = w * (0.11 + 0.39 * e), cy = h * (0.87 - 0.37 * e) - Math.sin(Math.PI * e) * h * 0.05;
+    v.root.scale.set(s);
+    v.root.position.set(cx - (W / 2) * s, cy - (PACK_BASE_SIZE.h / 2) * s);
+  }
+
   setInputEnabled(on: boolean): void {
     this.inputOn = on;
     if (!on) this.releaseHolds();
@@ -1075,7 +1179,7 @@ class PackSceneImpl implements PackScene {
   // ---------------------------------------------------------------- state
 
   /** Back to a fresh sealed pack (init and resetSealed's swap). */
-  private resetState(): void {
+  private resetState(keepAether = false): void {
     const v = this.v;
     if (!v) return;
     this.phase = 'peel';
@@ -1107,6 +1211,7 @@ class PackSceneImpl implements PackScene {
     if (this.spill) this.spill.mesh.visible = false;
     if (this.sheen) this.sheen.mesh.visible = false;
     v.backLogo.visible = false;
+    this.cardLit.h = 0; this.cardLit.t = -1; this.cardLit.out = 0;
     this.faceAmbient = 0; this.land.active = false;
     this.pilePressed = false;
     const pl = this.pile; pl.lift = 0; pl.press = 0; pl.lx = 0; pl.ly = 0; pl.beat = 0;
@@ -1142,7 +1247,7 @@ class PackSceneImpl implements PackScene {
     this.bodyKey.rx = NaN; // the body meshes are rewritten (with the current tilt) on the next frame
     this.writeBody(false);
     v.flecks.clear();
-    this.aether?.clear();
+    if (!keepAether) this.aether?.clear();
     v.flipper.visible = false;
     v.flipRibbon.visible = false;
     v.fade.visible = false;
@@ -1431,6 +1536,19 @@ class PackSceneImpl implements PackScene {
       }
     }
 
+    if (this.rise.active) this.riseStep(dt);
+    if (this.cardLit.out > 0 && this.auraFace) {
+      const a = this.auraFace, keep = Math.max(0, 1 - this.cardLit.out * dt);
+      a.level *= keep; a.burstK *= keep;
+      if (!a.live) this.cardLit.out = 0;
+    }
+    if (this.cardLit.t >= 0 && this.auraFace) { // the card steps back: its light comes down to its size with it, never a box round it
+      const l = this.cardLit;
+      l.t = Math.min(LIT_BACK_FRAMES, l.t + dt);
+      const e = l.t / LIT_BACK_FRAMES, k = e * e * (3 - 2 * e);
+      this.auraFace.place(l.x, l.y, l.h * (1 + (l.to - 1) * k));
+      if (e >= 1) l.t = -1;
+    }
     this.tiltStep(dt, feel);
     if (this.quick.active) this.quickStep(dt, feel);
     if (this.phase === 'peel' && !this.flying) this.peelStep(dt, feel);
@@ -1546,10 +1664,25 @@ class PackSceneImpl implements PackScene {
     if (flap.alpha <= 0) { this.flying = false; flap.visible = false; v.lining.visible = false; }
   }
 
+  /** The torn wrapper, left alone: it dips and an arrow points down (R-PROG-PACK-50). Transform and opacity only. */
+  private cueStep(dt: number): void {
+    const v = this.v!, a = this.cueArrow;
+    if (!a) return;
+    const waiting = this.phase === 'sleeve' && !this.sleeveHeld && !this.sleeve.falling && !this.quick.active && this.inputOn;
+    this.sleeveIdle = waiting ? this.sleeveIdle + dt * FRAME_MS : 0;
+    const c = sleeveCueInto(this.cue, this.sleeveIdle);
+    const dip = (c.dip * SLEEVE_CUE.dipPx) / Math.max(0.05, v.root.scale.x); // stage px into pack units
+    // (taken mid-dip, it eases out of it under the hand)
+    this.cueDip = waiting ? dip : Math.abs(this.cueDip) < 0.05 ? 0 : this.cueDip * Math.pow(0.7, dt);
+    a.visible = c.arrow > 0;
+    if (a.visible) { a.alpha = c.arrow * 0.95; a.position.set(W / 2, H + this.sleeve.dy + BODY_H * 0.62 + this.cueDip * 1.6); }
+  }
+
   /** The sleeve (model step + the body deform), its drop, and the stack's zoom spring. */
   private sleeveStep(dt: number, feel: PackFeel): void {
     const v = this.v!;
     const sl = this.sleeve;
+    this.cueStep(dt);
     if (this.phase === 'sleeve') {
       const inp = this.sleeveInput;
       inp.held = this.sleeveHeld;
@@ -1567,7 +1700,7 @@ class PackSceneImpl implements PackScene {
         if (a <= 0) { this.phase = 'zoom'; v.sleeveFront.visible = false; v.sleeveBack.visible = false; }
       } else this.sounds.slide(this.sleeveHeld && sl.freed ? Math.abs(r.speed) : 0);
       this.writeBody(true);
-      v.sleeveFront.y = sl.dy; v.sleeveBack.y = sl.dy;
+      v.sleeveFront.y = sl.dy + this.cueDip; v.sleeveBack.y = sl.dy + this.cueDip;
       v.sleeveFront.rotation = this.sleeveRot; v.sleeveBack.rotation = this.sleeveRot;
       v.cardsC.y = CARDS_Y + sl.card;
     }

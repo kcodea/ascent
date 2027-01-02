@@ -9,6 +9,7 @@ import { act } from 'react';
 import { COSMETIC_RARITIES, RARITY_LABELS, rarityPackOdds, type BuyPackOutcome, type OwnedPack, type PackOffer, type PackShelf } from '@game/progression';
 import { mount, type Mounted } from '../../renderedText.mount';
 import type { PackOpenerProps } from '../packOpening/PackOpener';
+import type { StackOpenerProps } from '../packOpening/StackOpener';
 
 vi.hoisted(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']; });
 
@@ -20,6 +21,10 @@ vi.mock('./shopSounds', () => ({
 }));
 
 let openerProps: PackOpenerProps | null = null;
+let stackProps: StackOpenerProps | null = null;
+vi.mock('../packOpening/StackOpener', () => ({
+  StackOpener: (p: StackOpenerProps) => { stackProps = p; return <div data-testid="fake-stack" />; },
+}));
 vi.mock('../packOpening/PackOpener', () => ({
   PackOpener: (p: PackOpenerProps) => {
     openerProps = p;
@@ -72,6 +77,8 @@ const sceneFactory: NonNullable<PackShopProps['sceneFactory']> = (_host, events)
     setAffordable: (s) => { f.calls.push('setAffordable:' + [...s].join(',')); },
     scrollBy: (n) => { f.calls.push('scrollBy:' + n); },
     buySettled: (ok) => { f.calls.push('buySettled:' + ok); },
+    hopFull: (look) => { f.calls.push('hopFull:' + look.id); },
+    playFromCounter: (id) => { f.calls.push('playFromCounter:' + id); return id; },
     rectOf: () => R,
     gainAether: (_to, progress) => { f.calls.push('gain'); progress(1, true); },
     payAether: (_from, id, progress) => {
@@ -381,6 +388,10 @@ describe('PackShop', () => {
     expect(gulps.n).toBe(2);
     expect(live()).toBe('Need 350 more Aether');
     expect(buys).toHaveLength(0);
+    // the reason is spoken, never shown, and the red glow stands ready over the count (R-PROG-PACK-48)
+    expect(document.querySelector('.pks-live')!.classList.contains('pks-sr')).toBe(true);
+    expect(document.querySelector('.pks-short')).not.toBeNull();
+    expect(fake().calls.some((c) => c.startsWith('hopFull'))).toBe(false);
     // a sold-out pack only says so
     render({ aether: 150, offers: [offer('rare', 'Rare Pack', 100, { soldOut: true }), ...OFFERS.slice(1)] });
     fire((e) => { e.onPickUp('shelf', 'rare'); e.onDrop('return', 'rare', R); e.onShort('rare'); });
@@ -427,6 +438,79 @@ describe('PackShop', () => {
     render({ onClose, modalAbove: false });
     key('Escape');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('a full counter is what answers, not the wallet, even when the Aether is short too (R-PROG-PACK-48)', () => {
+    const hand = ['a', 'b', 'c', 'd', 'e'].map((t): OwnedPack => ({ packId: t, look: look(t, t) }));
+    render({ hand, aether: 10 });
+    fire((e) => { e.onPickUp('shelf', 'epic'); });
+    expect(document.querySelector('.pks-line-words')).toBeNull(); // the Aether is not what is in the way
+    fire((e) => { e.onDrop('return', 'epic', R); e.onShort('epic'); });
+    expect(fake().calls.at(-1)).toBe('hopFull:epic');
+    expect(gulps.n).toBe(0);
+    expect(live()).toBe(NO_ROOM_NOTE);
+    expect(document.querySelector('.pks-live')!.classList.contains('pks-sr')).toBe(true);
+  });
+
+  it('marks the page while the shop is up, so the menu behind it rests (R-PROG-PACK-52)', () => {
+    render();
+    expect(document.documentElement.hasAttribute('data-pks-up')).toBe(true);
+    m!.unmount(); m = null;
+    expect(document.documentElement.hasAttribute('data-pks-up')).toBe(false);
+  });
+
+  describe('opening a whole stack (R-PROG-PACK-51)', () => {
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+    const running = (): boolean => document.querySelector('[data-testid="fake-stack"]') !== null;
+    const all = (): HTMLButtonElement | undefined => [...document.querySelectorAll<HTMLButtonElement>('.pks-openall')][0];
+    const epic = (packId: string): OwnedPack => ({ packId, look: look('epic', 'Epic Pack') });
+    const open1 = (packId: string): void => { act(() => { stackProps!.onOpened(packId, { packId, pack: look('rare', 'Rare Pack'), cards: [] }); }); };
+    const leave = (): void => { act(() => { stackProps!.onClose(); }); expect(running()).toBe(true); act(() => { stackProps!.onClosed(); }); };
+    const begin = (): void => {
+      render({ hand: [owned('h1'), epic('x'), owned('h2'), owned('h3')] });
+      click(all()!);
+      act(() => { vi.advanceTimersByTime(OPEN_MS); });
+    };
+
+    it('offers it only on a stack of two or more', () => {
+      render({ hand: [owned('h1'), epic('x')] });
+      expect(all()).toBeUndefined();
+      render({ hand: [owned('h1'), epic('x'), owned('h2')] });
+      expect(all()!.textContent).toBe('Open all 2');
+    });
+
+    it('hands the run every pack of that type, one at a time, and no other; the shop comes back after it', () => {
+      begin();
+      expect(fake().calls).toContain('playFromCounter:h1');
+      expect(running()).toBe(true);
+      expect(document.querySelector('[data-testid="fake-opener"]')).toBeNull();
+      expect(stackProps!.count).toBe(3);
+      for (const id of ['h1', 'h2', 'h3']) { expect(stackProps!.next()).toBe(id); open1(id); }
+      expect(stackProps!.next()).toBeNull();
+      leave();
+      expect(running()).toBe(false);
+      expect(handLabels()).toEqual(['Epic Pack, Open']);
+    });
+
+    it('the packs a stopped run left sealed stay on the counter', () => {
+      begin();
+      open1('h1');
+      leave();
+      expect(running()).toBe(false);
+      expect(handLabels()).toHaveLength(3);
+      expect(all()!.textContent).toBe('Open all 2');
+    });
+
+    it('what the run opens joins the session deck, and its duplicates reach the wallet', () => {
+      begin();
+      open1('h1');
+      const r = { packId: 'h1', pack: look('rare', 'Rare Pack'), cards: [{ rewardId: 'x', rarity: 'common' as const, guaranteed: false, duplicate: null }] };
+      act(() => { stackProps!.onLanded(r); stackProps!.onAether(20); });
+      expect(stackProps!.session).toEqual([r]);
+      leave();
+      expect(document.querySelector('[data-testid="pks-deck"]')!.getAttribute('aria-label')).toContain('View all 1 rewards');
+    });
   });
 
   describe('playing a hand pack', () => {

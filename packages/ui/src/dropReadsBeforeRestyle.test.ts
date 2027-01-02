@@ -20,7 +20,7 @@ const RECRUIT = readFileSync(join(__dirname, 'Recruit.tsx'), 'utf8');
 describe('a drop reads layout before the drag class comes off (Recruit.tsx source contract)', () => {
   const up = RECRUIT.indexOf("const onUp = (e: PointerEvent): void => perfMonitor.measure('input:pointerup', () => {");
   const classOff = RECRUIT.indexOf("document.body.classList.remove('dragging'); // cursor reverts on release", up);
-  const apply = RECRUIT.indexOf('const acted = applyDropRef.current(d, zone, e.clientX, e.clientY);', up);
+  const apply = RECRUIT.indexOf('const dropped = applyDropRef.current(d, zone, e.clientX, e.clientY);', up);
 
   it('finds the release handler, the class removal and the drop', () => {
     expect(up).toBeGreaterThan(-1);

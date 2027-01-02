@@ -427,3 +427,19 @@ export function warpRingInto(out: WarpRing, u: number): WarpRing {
 export function roomFadeTo(played: boolean, chargeOn: boolean, pulseU: number): 0 | 1 {
   return played && !(chargeOn && pulseU < 0) ? 0 : 1;
 }
+
+// ---------------------------------------------------------------- a refused pack (R-PROG-PACK-48)
+
+/** The refused glide home at `ms`: 0..1, quick off the mark and soft into its place, home at `glideMs`. */
+export const refusedGlide = (ms: number, glideMs: number): number => {
+  const u = Math.min(1, Math.max(0, ms / glideMs));
+  return 1 - (1 - u) ** 3;
+};
+/** The full counter's answer: each stack in the way hops (canvas px) and glows, one a moment after the other. */
+export const HOP_PX = 14;
+export const HOP_MS = 300;
+export const HOP_STEP_MS = 35;
+/** How high a hopping stack is `ms` into its hop (0..1). */
+export const hopAt = (ms: number): number => (ms <= 0 || ms >= HOP_MS ? 0 : Math.sin((ms / HOP_MS) * Math.PI));
+/** How strongly it glows `ms` into it, over `glowMs` (0..1). */
+export const hopGlowAt = (ms: number, glowMs: number): number => (ms <= 0 || ms >= glowMs ? 0 : Math.sin((ms / glowMs) * Math.PI));

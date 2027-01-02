@@ -16,7 +16,6 @@
  *
  * Bundle-safe: pure siblings + `boardSide` (core + content).
  */
-import { makeRng } from '@game/core';
 import { seatCombatSide } from '../boardSide';
 import type { BoardSnapshot } from '../snapshot';
 import type { PreparedCombatSide } from '../state';

@@ -16,7 +16,7 @@ import {
   applySeedHygiene, type GameRule, type RetiredRule,
 } from '@game/rules';
 import {
-  HEROES, PHASE_EXCUSED, PLAY_EXCUSED, SPELL_POWER_EXCUSED, WATCHER_EXCUSED,
+  HEROES, PHASE_EXCUSED, SPELL_POWER_EXCUSED, WATCHER_EXCUSED,
   combatModScan, combatScan, createRun, heroPowerText, heroScan, playScan, runeSwallowScan,
 } from '@game/sim';
 
@@ -29,7 +29,6 @@ interface Pending {
 const plain = (t?: string): string => (t ?? '').replace(/\*\*/g, '');
 const cname = (id: string): string => CARD_INDEX[id]?.name ?? RUNE_INDEX[id]?.name ?? id;
 const ctext = (id: string): string => plain(CARD_INDEX[id]?.text ?? (RUNE_INDEX[id] as { text?: string } | undefined)?.text);
-const effectsOf = (id: string): string => (CARD_INDEX[id]?.effects ?? []).map((e) => `${e.on}:${e.do}`).join(', ');
 /** Cards that carry a given effect factory — so a factory-level question names the cards it decides. */
 const usersOf = (factory: string): string[] =>
   Object.values(CARD_INDEX).filter((c) => c?.effects.some((e) => e.do === factory)).map((c) => c!.id);

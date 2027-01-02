@@ -695,26 +695,3 @@ html[data-touch-ui][data-touch-small][data-page-scale] :is(.cv2-page, .rg-page) 
 /* ── FRIENDS ─────────────────────────────────────────────────────────────────────────────────────────────────────────
    The guest card uses the ladder pages' empty state (above). A friend is one 52 pt row: portrait, name and status, then
    its buttons; the section headings and the Add field at phone sizes. */
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .lbtopbar { gap: calc(10 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-add { gap: calc(6 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-input.acctinput { width: calc(170 * var(--pt)); font-size: calc(14 * var(--pt)); min-height: calc(36 * var(--pt)); padding: 0 calc(10 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page :is(.fr-addbtn, .fr-chip) { font-size: calc(12 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-flash { margin: 0 calc(16 * var(--pt)) calc(6 * var(--pt)); padding: calc(6 * var(--pt)) calc(10 * var(--pt)); font-size: calc(12 * var(--pt)); border-radius: calc(8 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-section { margin-bottom: calc(12 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-sh { gap: calc(8 * var(--pt)); margin: calc(2 * var(--pt)) calc(2 * var(--pt)) calc(6 * var(--pt)); font-size: calc(12 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-sub { font-size: calc(11 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-count { min-width: calc(18 * var(--pt)); height: calc(18 * var(--pt)); font-size: calc(10.5 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .lb-rows { gap: calc(6 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-row.lb-row { grid-template-columns: calc(42 * var(--pt)) minmax(0, 1fr) auto; gap: calc(10 * var(--pt)); min-height: calc(52 * var(--pt)); padding: calc(5 * var(--pt)) calc(12 * var(--pt)); border-radius: calc(10 * var(--pt)); border-width: 1.5px; }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-row .lb-heroframe { --ring: calc(40 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-row .lb-heroframe .hero { width: calc(40 * var(--pt)); height: calc(40 * var(--pt)); padding: calc(2 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-who { gap: calc(2 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-name { font-size: calc(14 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-status { gap: calc(6 * var(--pt)); font-size: calc(11.5 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-game { gap: calc(3 * var(--pt)) calc(4 * var(--pt)); font-size: calc(10.5 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-gamehero .lb-heroframe .hero { width: calc(18 * var(--pt)); height: calc(18 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-gamechip { padding: 0 calc(5 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-vitals svg { width: calc(10 * var(--pt)); height: calc(10 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-detail { gap: calc(2 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-dot { width: calc(8 * var(--pt)); height: calc(8 * var(--pt)); }
-html[data-touch-ui][data-touch-small][data-page-scale] .fr-page .fr-actions { gap: calc(6 * var(--pt)); }

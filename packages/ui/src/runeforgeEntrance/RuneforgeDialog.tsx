@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { RUNE_INDEX } from '@game/content';
 import { Icon } from '../Icon';
-import { RuneCard, runeAccentTribe } from '../RuneCard';
+import { RuneCard } from '../RuneCard';
 import { LITE_ART } from '../phoneArt';
 import { forgeKey } from '../pings/pingKeys';
 import { prefersReducedMotion, runEntrance, type EntranceHandle } from './entrance';

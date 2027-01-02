@@ -119,9 +119,6 @@ let inspectTrail: InspectEvent[] = [];
 let inspectTimers: ReturnType<typeof setTimeout>[] = [];
 /** The recording's free-cursor trail (2026-09-19), same clock as the frames. Empty on older recordings. */
 let cursorTrail: CursorSample[] = [];
-export function replayCursorTrail(): readonly CursorSample[] {
-  return cursorTrail;
-}
 /**
  * THE RECORDED SPECTATOR STREAM IS PLAYING (R-REPLAY-PLAYBACK-01): the recording carries `stream`, so the hand, the held
  * card and its drop gap, the aim, the hovers, the overlays and Skip play through the watch screen's own pipeline
@@ -129,7 +126,6 @@ export function replayCursorTrail(): readonly CursorSample[] {
  * carried the card there) and the old cursor trail is not drawn. False for an older recording: everything as before.
  */
 let streamOn = false;
-export const replayStreamOn = (): boolean => streamOn;
 
 // ── Viewer toggles (2026-09-19): shop sounds + the cursor sprite. Persisted per browser, default ON. ──────
 const SOUNDS_KEY = 'ascent.replay.sounds';
@@ -278,9 +274,6 @@ export function replayEffectiveTimes(): readonly number[] {
  * O(n) pass in a component that re-renders on the playback clock.
  */
 let frameWaves: number[] = [];
-export function replayFrameWaves(): readonly number[] {
-  return frameWaves;
-}
 
 /**
  * The [first, last] frame index of the round containing `index` — the transport bar's span.

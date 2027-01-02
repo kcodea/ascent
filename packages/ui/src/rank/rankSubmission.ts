@@ -155,7 +155,3 @@ export function installRankRetryTriggers(onSettled: RankSettleListener): void {
   window.addEventListener('online', () => { void flushPendingRanks(onSettled); });
 }
 
-/** Test seam: wipe the queue. */
-export function clearPendingRanks(): void {
-  try { localStorage.removeItem(QUEUE_KEY); } catch { /* ignore */ }
-}

@@ -57,8 +57,6 @@ export function roomJoin(r: Pick<VersusRoomSummary, 'status' | 'players' | 'maxP
   return { label: r.status === 'open' ? 'Join' : 'Watch', as: free ? 'player' : 'spectator', primary: free };
 }
 
-export const ROOM_STATUS: Record<string, string> = { open: 'Open', sealed: 'Starting', in_game: 'In game' };
-
 /** OFFLINE (critic round 4): the one friendly line when the room list cannot be read (no game server, no connection).
  *  The same words as the party home's Versus offline message (shell builder, coordinated via the lead). */
 export const VERSUS_OFFLINE_TEXT = 'Versus is offline right now.';

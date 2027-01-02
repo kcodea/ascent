@@ -18,6 +18,22 @@ const step = (msg) => console.log(`
 const run = (cmd, cwd, env = process.env) => { console.log(`  $ ${cmd}`); execSync(cmd, { cwd, stdio: 'inherit', env }); };
 const WORKER_URL = /https:\/\/ascent-versus-v(\d+)-([0-9a-z]+)\.team-ascent\.workers\.dev/;
 
+/**
+ * Does the live Worker `name` already hold `secret`? ONLY a list that came back answers that (R-SHIP-KEY-CHECK-01): a failed
+ * list (a network blip) is tried again, then stops the ship. Reading it as "missing" would put a new key on a live server,
+ * and the database refuses that server's writes until someone runs the new key's SQL line.
+ */
+function hasSecret(name, secret, workerDir) {
+  for (let i = 1; i <= 3; i++) {
+    try {
+      return execSync(`npx wrangler secret list --name ${name}`, { cwd: workerDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).includes(secret);
+    } catch (e) {
+      console.log(`  could not read the keys on ${name} (try ${i} of 3): ${String(e.stderr || e.message).trim().split('\n')[0]}`);
+    }
+  }
+  return die(`could not check the writer key on ${name}, so nothing was changed on it. Check the connection and run the same command again`);
+}
+
 /** Run writer-secret.mjs as release-web always did (its output reaches the console) and return the SQL lines it printed. */
 function runWriterSecret(name, workerDir, writerKey = '') {
   const cmd = `node scripts/writer-secret.mjs ${name}`;
@@ -65,9 +81,7 @@ export async function deployServers({ wt, persist, writerKey = '' }) {
     console.log(`  ✓ friends hub live: ${hubUrl} ${hubNote}`);
     if (persist) {
       const workerDir = path.join(wt, 'workers', 'versus');
-      let secrets = '';
-      try { secrets = execSync('npx wrangler secret list --name ascent-hub', { cwd: workerDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch { /* treated as missing */ }
-      if (secrets.includes('HUB_WRITER_SECRET')) console.log('  ✓ hub writer secret already set');
+      if (hasSecret('ascent-hub', 'HUB_WRITER_SECRET', workerDir)) console.log('  ✓ hub writer secret already set');
       else {
         console.log('  the hub has no writer secret yet: setting one (run the SQL line it prints, or messages are refused)');
         newSecrets.push(...runWriterSecret('ascent-hub', workerDir));
@@ -112,9 +126,7 @@ export async function deployServers({ wt, persist, writerKey = '' }) {
     if (persist) {
       const name = `ascent-versus-v${m[1]}-${m[2]}`;
       const workerDir = path.join(wt, 'workers', 'versus');
-      let secrets = '';
-      try { secrets = execSync(`npx wrangler secret list --name ${name}`, { cwd: workerDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch { /* treated as missing */ }
-      if (secrets.includes('VERSUS_WRITER_SECRET')) console.log('  ✓ result writer secret already set on this Worker');
+      if (hasSecret(name, 'VERSUS_WRITER_SECRET', workerDir)) console.log('  ✓ result writer secret already set on this Worker');
       else {
         console.log('  this Worker has no result writer secret yet: setting one (run the SQL line it prints BEFORE uploading the zip)');
         newSecrets.push(...runWriterSecret(name, workerDir, writerKey));

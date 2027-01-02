@@ -32,3 +32,18 @@ describe('the CI test groups', () => {
     expect(names.sort()).toEqual(onDisk.sort());
   });
 });
+
+/** R-CI-FLAKE-01: a red run must mean something broke, never that the machine was busy, and never be hidden by a second try. */
+describe('a red run means something broke', () => {
+  const options = (mode: string) => (config as unknown as (e: { mode: string; command: 'serve' }) => { test: { testTimeout?: number; hookTimeout?: number; retry?: number } })({ mode, command: 'serve' }).test;
+
+  it('every group gives a test and its setup at least a minute, and never tries a failed test again', () => {
+    for (const mode of ['test', 'light', 'heavy-0', 'nightly']) {
+      const t = options(mode);
+      expect(t.testTimeout, mode).toBeGreaterThanOrEqual(60_000);
+      expect(t.hookTimeout, mode).toBeGreaterThanOrEqual(60_000);
+      expect(t.retry, mode).toBeUndefined();
+    }
+    expect(ci).not.toMatch(/--retry/);
+  });
+});

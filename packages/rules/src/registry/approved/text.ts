@@ -1456,4 +1456,116 @@ export const TEXT_RULES: GameRule[] = [
     contentIds: ['s6_n2_conductor', 's6_n_symphony', 's6_n_phil'],
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/runBuffsPanel.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
+  {
+    id: 'R-MEDAL-ECHO-RISE-01',
+    title: 'Echo outranks Rise on the medallion',
+    statement:
+      'When one body has both an Echo and Rise, printed or granted, the medallion shows the Echo skull, whatever the '
+      + 'text order: Rise already shows as the aura around the body. The Echo takes the Rise\'s place in the usual '
+      + 'precedence, so a badge that already beat the Rise still wins, and a Watcher eye still outranks the Echo '
+      + '(R-MEDAL-EYE-01). A body with Rise and no other badge shows the Rise hand.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (screenshot of Harry wearing the Rise hand)', quote: 'harry should have the echo medallion over rise' },
+      { kind: 'code', ref: 'packages/ui/src/mechIcon.ts (MEDALLION_OUTRANKS in resolveMech)' },
+    ],
+    contentIds: ['s6_k_harry', 'u3_noggin', 's6_u3_rodrick'],
+    currentBehaviour:
+      'Conforms as of 2026-12-31. The owner named Harry; the rule is written for every body with both, so Noggin and '
+      + 'Keeper Rodrick, whose text also opens with Rise, moved from the hand to the skull with it.',
+    example: 'Harry ("Ward. Rise. Echo: cast a Ruby on a friendly minion.") shows the Echo skull; Rising Pup ("Taunt. Rise.") keeps the hand.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/mechIcon.test.ts'],
+      lastVerifiedAt: '2026-12-31',
+    },
+  },
+  {
+    id: 'R-MEDAL-QUEST-01',
+    title: 'A Quest minion and an Evolve minion wear the scroll and quill',
+    statement:
+      'Every Quest minion (it prints "Quest: ... Reward: ...") shows the scroll and quill at the base of its frame, in the '
+      + 'Shop, hand, board, combat and the Compendium. It races under the usual precedence, so another badge its text '
+      + 'mentions first would win. An Evolve minion wears the same scroll (owner 2026-12-31), but only the picture is shared: '
+      + 'it is still not a Quest minion for anything else (R-EVOLVE-NOT-QUEST-01). On a normal card the scroll reads as silver, '
+      + 'like the other medallions; on a Gilded card it keeps its gold.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31', quote: 'do we have a quest medallion? what exists that we may be able to use?' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (picking from four shown: A scroll and quill, B goal flag, C map trail, D treasure chest)', quote: 'A' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (his medallion picks)', quote: 'lets change the medallion from the chart to the quill and paper scroll for evolve' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (the scroll on cards)', quote: 'can you make the color a bit more silver? its a bit tan' },
+      { kind: 'code', ref: 'packages/ui/src/mechanics.ts (the quest entry), packages/ui/src/mechMedallion.ts mechMedallionDesatVar, apps/web/public/medallions/quest.webp' },
+    ],
+    contentIds: ['s6_dw_piggy', 's6_k_rookieminer', 's6_eugie', 'n2_whitebeltwalter'],
+    currentBehaviour: 'Conforms as of 2026-12-31. Before, Quest and Evolve minions showed no medallion at all. Evolve is its own mechanic in code and borrows the art.',
+    example: 'Piggy ("Quest: Sell 5 minions. Reward: +1 max Gold.") shows the scroll, and so does Earphones ("When you trigger 4 Shouts, Evolve into Earwing.").',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/mechIcon.test.ts', 'packages/ui/src/mechMedallion.test.ts'],
+      lastVerifiedAt: '2026-12-31',
+    },
+  },
+  {
+    id: 'R-MEDAL-WATCHER-02',
+    title: 'A unit that reacts to somebody else wears the Watcher eye',
+    statement:
+      'A minion whose effect answers another minion (its death, its stat gain), an attack made on it, or something the player does shows the Watcher eye, however the engine wires it. It never shows the Echo skull unless something happens when IT dies.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (picks pasted from the medallion review page)', quote: 'Backdraft: Echo to Watcher' },
+      { kind: 'code', ref: 'packages/ui/src/mechanics.ts, packages/ui/src/mechIcon.ts, packages/ui/src/epicMedallion.ts' },
+    ],
+    contentIds: ['dm_backdraft', 'n2_echomimic', 'n2_huntsman', 's6_dm_isaac', 's6_b_twotusk', 'dw_vaultlord', 'b2_griff', 'k_hothands', 'd2_flashover_lit', 's6_u_waster', 'n2_ninefold'],
+    currentBehaviour: 'PARTIAL as of 2026-12-31: the units listed conform. The effects are named one by one (REACTIVE_DO), so a new passive reaction must be added there.',
+    example: 'Backdraft ("When a friendly Demon dies, deal 3 damage to a random enemy.") shows the eye.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/mechIcon.test.ts'],
+      lastVerifiedAt: '2026-12-31',
+    },
+  },
+  {
+    id: 'R-MEDAL-KEYWORD-LAST-01',
+    title: 'A standing combat keyword gives way to what the unit does',
+    statement:
+      'When a minion has Rise with a Start of Combat, Cleave with a Rally, or Critical Strike with a Spend or Watcher effect, the medallion shows the effect, not the keyword, whatever the text order. A minion with only the keyword still shows it.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (picks pasted from the medallion review page)', quote: 'Kong: Cleave to Rally' },
+      { kind: 'code', ref: 'packages/ui/src/mechanics.ts, packages/ui/src/mechIcon.ts, packages/ui/src/epicMedallion.ts' },
+    ],
+    contentIds: ['b2_kong', 'dm_chosenfiend', 'd2_warflame', 'dw_mountainbond', 's6_u_quote'],
+    currentBehaviour: 'Conforms as of 2026-12-31. Kennelmaster keeps the Avenge fist by the same picks.',
+    example: 'Kong ("Flurry. Cleave. Rally: give your Beasts +8/+8.") shows the Rally flag; Broad-Axe Brakka ("Cleave.") shows Cleave.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/mechIcon.test.ts'],
+      lastVerifiedAt: '2026-12-31',
+    },
+  },
+  {
+    id: 'R-MEDAL-MULTIPLIER-01',
+    title: 'A unit that makes something happen extra times wears the multiplier gem',
+    statement:
+      'A minion whose standing effect makes a trigger, cast or charge happen additional times wears the multiplier gem in place of any other medallion. The list is curated by card id.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (picks pasted from the medallion review page)', quote: 'Suulomades: No badge to Multiplier gem' },
+      { kind: 'code', ref: 'packages/ui/src/mechanics.ts, packages/ui/src/mechIcon.ts, packages/ui/src/epicMedallion.ts' },
+    ],
+    contentIds: ['s6_suulomades', 'd3_morro', 's6_n2_grandarchitect', 's6_k_danny'],
+    currentBehaviour: 'Conforms as of 2026-12-31 for the units in EPIC_UNITS; a new multiplier must be added there by hand.',
+    example: 'Suulomades ("Your targeted spells cast on Dragons from hand cast an additional time.") wears the gem Yazzus wears.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/mechIcon.test.ts'],
+      lastVerifiedAt: '2026-12-31',
+    },
+  },
 ];

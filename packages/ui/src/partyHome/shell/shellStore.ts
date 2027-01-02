@@ -116,7 +116,6 @@ export function pressRail(id: RailId): void {
   }
   usePhShell.setState({ rail: s.rail === id ? null : id });
 }
-export const openRail = (id: RailId): void => { if (usePhShell.getState().rail !== id) usePhShell.setState({ rail: id }); };
 export const closeRail = (): void => { if (usePhShell.getState().rail !== null) usePhShell.setState({ rail: null }); };
 /** Is the home's side panel on screen, so the rail docks on it (and shows MODE)? Only on a desktop home with nothing over it:
  *  a page, the Compendium and the Pack Shop all cover it (R-PH-RAIL-04). */

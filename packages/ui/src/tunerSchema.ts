@@ -380,20 +380,3 @@ export function assertGroupRuns<K extends string>(panelId: string, controls: Tun
   }
 }
 
-/**
- * Build controls from a config module's existing `_RANGES` / `_DESC` maps plus a label table. This is the
- * migration shim: it lets a panel move onto the schema without its 40-odd ranges being retyped by hand, so the
- * risky mechanical step and the careful language step stay separate commits.
- */
-export function controlsFrom<K extends string>(
-  ranges: Record<K, [number, number, number]>,
-  labels: Record<K, string>,
-  extra?: Partial<Record<K, Pick<TunerControl<K>, 'hint' | 'unit' | 'group' | 'kind'>>>,
-  order?: K[],
-): TunerControl<K>[] {
-  const keys = order ?? (Object.keys(ranges) as K[]);
-  return keys.map((key) => {
-    const [min, max, step] = ranges[key];
-    return { key, label: labels[key], min, max, step, ...(extra?.[key] ?? {}) };
-  });
-}

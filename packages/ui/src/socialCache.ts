@@ -53,9 +53,6 @@ export function loadSocial<T>(key: string, fetcher: () => Promise<T>, opts: { ma
   return p;
 }
 
-/** Is a request for `key` in flight right now? */
-export const socialLoading = (key: string): boolean => inflight.has(key);
-
 const subscribe = (l: () => void): (() => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 const snapshot = (): number => version;
 

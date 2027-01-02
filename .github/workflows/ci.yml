@@ -73,6 +73,7 @@ jobs:
         env:
           # The UI's hero-attack folders push this tsc past Node's default heap on the runner (OOM, exit 134 on #2681/#2685).
           NODE_OPTIONS: --max-old-space-size=6144
+      - run: npm run typecheck:worker  # the Cloudflare Versus Worker (wrangler strips types, so nothing else checks it)
       - run: npm run lint        # eslint (incl. the Math.random ban in core/content/sim/tools)
       - run: npm run build:web   # vite build MUST succeed = the game compiles
       - run: npm run typecheck:site

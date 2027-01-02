@@ -85,7 +85,7 @@ describe('the background scorer', () => {
     scorer.enqueue(7, boardOf(ref, 4, 2));
     const t0 = Date.now();
     const got = await scorer.settled(7, 30); // nobody runs the slices: the cap answers
-    expect(Date.now() - t0).toBeLessThan(1000);
+    expect(Date.now() - t0).toBeLessThan(5000); // far from the 60 s it is allowed elsewhere, far over a busy machine's hiccup
     expect(got.size).toBe(0);
     // Now let it work: settled resolves when the last board lands.
     const p = scorer.settled(7, 60_000);

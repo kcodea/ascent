@@ -32,8 +32,6 @@ export const SWORD_H = 720;
 export const SWORD_TIP_Y = 700;
 export const SWORD_TOP_Y = 12;
 export const SWORD_LEN_PX = SWORD_TIP_Y - SWORD_TOP_Y;
-/** Where the crossguard sits along the sword, as a fraction of the length from the tip (for the glint and dissolve). */
-export const SWORD_GUARD_FROM_TIP = (SWORD_TIP_Y - 188) / SWORD_LEN_PX;
 
 export interface SwordPalette { gold: string; deep: string; sky: string; core: string }
 

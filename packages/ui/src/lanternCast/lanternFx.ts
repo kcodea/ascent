@@ -48,7 +48,6 @@ interface Play { key: string; t: number; t0: number; delay: number; scale: numbe
 
 const pool: FireStage[] = [];
 const live = new Set<Play>();
-export const lanternsLive = (): number => live.size;
 const fresh = (): FireStage => new FireStage(LANTERN_FUEL);
 
 let kick: Keyframe[] | null = null;

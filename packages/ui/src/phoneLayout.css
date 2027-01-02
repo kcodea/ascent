@@ -181,10 +181,6 @@ html[data-phone-layout] .escpanel .escnote { font-size: 21px; line-height: 1.3; 
 html[data-phone-layout] .escpanel :is(.ebl, .evl, .escselect-value) { font-size: 23px; }
 html[data-phone-layout] .escpanel .escmute { font-size: 18px; padding: 10px 22px; min-height: 64px; }
 html[data-phone-layout] .escpanel button.pressable:not(.escmute) { min-height: 64px; }
-/* Its Resume / Done stays in view at the panel's foot while the rest scrolls behind it (a visible close). */
-html[data-phone-layout] .escpanel .escclose { position: sticky; bottom: 0; z-index: 3; min-height: 84px; }
-/* …full width, on a band of the panel's own ground (an outline), so rows scrolling under it do not show round it. */
-html[data-phone-layout] .escpanel .escclose { width: 100%; outline: 30px solid rgb(10, 16, 31); outline-offset: 0; }
 
 /* ── Finger-sized controls (primary >= 44 pt, secondary >= 32 pt on an iPhone) ─────────────────────────────────── */
 html[data-phone-layout] .disc-toggle.disc-peek.inspect-act { --pk: 3.8; left: 79%; bottom: calc(14% + var(--safe-b, 0px)); }

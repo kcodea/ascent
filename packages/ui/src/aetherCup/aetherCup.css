@@ -53,7 +53,6 @@
   .cup-rank.pop { animation: cup-pop 0.6s var(--ph-spring) 0.5s both; }
   .cup-gain { animation: cup-gain 1.6s ease-out 0.6s both; }
 }
-@keyframes cup-in { from { opacity: 0; transform: translateY(calc(-8 * var(--phu))) scaleX(0.96); } to { opacity: 1; transform: none; } }
 @keyframes cup-rise { from { opacity: 0; transform: translateY(calc(6 * var(--phu))); } to { opacity: 1; transform: none; } }
 @keyframes cup-float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(calc(-3 * var(--phu))) rotate(4deg); } }
 @keyframes cup-sweep { 0%, 62% { transform: translateX(-120%) skewX(-12deg); opacity: 0; } 66% { opacity: 1; } 86% { transform: translateX(460%) skewX(-12deg); opacity: 1; } 90%, 100% { transform: translateX(460%) skewX(-12deg); opacity: 0; } }

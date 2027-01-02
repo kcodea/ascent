@@ -27,9 +27,6 @@ export const PERF_DOM_CONTAINERS: Readonly<Record<string, string>> = {
   portals: '#stage > :not(#root), body > :not(#root):not(#stage):not(script):not(style):not(link)',
 };
 
-/** The remainder key — nodes outside every named container. */
-export const OTHER_CONTAINER = 'other';
-
 /** How one container's node count moved across a run. */
 export interface ContainerGrowth {
   name: string;

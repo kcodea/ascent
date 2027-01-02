@@ -20,8 +20,8 @@ describe('isEpicUnit', () => {
     expect(isEpicUnit('taurus')).toBe(false);
     expect(isEpicUnit('nonsense')).toBe(false);
   });
-  it('exposes the curated set (13) + a BASE_URL-relative art path', () => {
-    expect(EPIC_UNITS.size).toBe(13);
+  it('exposes the curated set (17) + a BASE_URL-relative art path', () => {
+    expect(EPIC_UNITS.size).toBe(17);
     expect(EPIC_MEDALLION_SRC).toMatch(/medallions\/epic\.webp$/);
   });
 });

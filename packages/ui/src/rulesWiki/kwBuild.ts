@@ -488,6 +488,15 @@ export const ENTRIES: readonly WikiEntry[] = [
     covers: [{ keyword: 'bounce', fp: '26e4712f' }],
   },
   {
+    id: 'quest-minion',
+    topic: 'keywords',
+    q: 'What does Quest on a minion mean?',
+    a: 'A Quest minion counts one thing toward a goal and pays its **Reward** when it gets there. It counts only **while it is on your board**, in the Shop and in fights, and the count shows under the card. Progress **carries over** between turns. Once it has paid, it pays nothing more until the Quest **starts over at the start of your next turn**. Each copy keeps its own count, and playing the minion does not count toward its own Quest.',
+    aliases: ['quest minion', 'quest', 'quests', 'reward', 'scroll'],
+    seeAlso: ['evolve'],
+    covers: [{ keyword: 'quest', fp: '46d1a461' }],
+  },
+  {
     id: 'evolve',
     topic: 'keywords',
     q: 'What does Evolve do?',

@@ -443,48 +443,49 @@ export const ORDERING_RULES: GameRule[] = [
   },
   {
     id: 'R-FX-WARD-SNAP-01',
-    title: 'A Ward grows out of its minion with its ring, too big, then snaps down into place; a broken Ward bursts away from the blow',
+    title: 'A Ward gathers out of swirling light, fills tile by tile, and snaps down into place; a broken Ward melts into mist, blown away from the hit',
     statement:
-      'Gaining Ward from anything but the minion itself (R-FX-WARD-OWN-01) is one move: the shield grows out of the minion with its ring of light already on the edge, gets too '
-      + 'big, ripples, hangs for a blink, then snaps down into place in about a twentieth of a second. The flash fades '
-      + 'out softly and one soft wave of light rolls off it. When another minion gives the Ward, two white hot motes leave the '
-      + 'giver, swing wide and meet in the receiver, shedding magic that drifts and dies behind them. Breaking a Ward: the '
-      + 'shield holds white for a blink where the blow landed, then its plates burst away from that point. A Resilient Ward does '
+      'Gaining Ward is one move, whoever gives it: streams of light swirl in from all around, two lights climb the rim, and the glass fills in '
+      + 'tile by tile behind them, clear enough that the art is never covered. It grows a little too big, then snaps down into place 400 ms after it began, with a '
+      + 'flash that fades out softly. When something else gives the Ward, two white hot motes leave the '
+      + 'giver first, swing wide and meet in the receiver. Breaking a Ward: the '
+      + 'glass swells white hot for a blink with a light where the blow landed, then melts away in torn patches while curls of mist and glowing motes are blown off '
+      + 'the far side. The glass stays on its minion; the mist and motes stay where they came off it and always play to their end, apart from a skipped fight. The minion gives a little, away from the blow. A Resilient Ward does '
       + 'the same in orange, and drops to a plain blue Ward on its first hit (R-RWARD-01). It is the same in the Shop, at '
-      + 'End of Turn and in combat, on both sides of the table. Gaining Ward never pushes a minion, moves the target or '
+      + 'End of Turn and in combat, on both sides of the table. The card may swell a little; gaining Ward never pushes a minion, moves the target or '
       + 'shakes the table. The minion wears its own standing Ward from the moment the shield snaps down. If the Ward '
-      + 'breaks, the minion falls or the fight is skipped part way, the effect and the rest of its sound stop and nothing is left behind.',
+      + 'breaks, the minion falls or the fight is skipped part way, the effect and the rest of its sound stop and nothing is left behind. A sale is R-FX-WARD-HELD-01.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Owner, 2026-12-22, Ward concept page, concept A "Twin Shot, one big move"', quote: 'That ward animation looks great' },
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01, Ward project thread (his build from the concept page)', quote: 'Ward look, started from E. Swirl and tiles' },
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01 10:17 PM ET, Ward project thread (his build of the break, then "build this into the game")', quote: 'Ward break, started from D. Blown to mist' },
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01, Ward project thread', quote: 'I like gathered light the most so far, but can we try to emulate what happens today and also have like this like big swirling light gathering effect?' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-21, Ward concept page', quote: 'i dont want minions being pushed around from application, dial that down and dial up the loss of ward slightly' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-21, Ward concept page', quote: 'the glare on the minion needs an eased fade though cause its jarring when it goes away' },
       { kind: 'code', ref: 'packages/ui/src/fx/wardSnapClock.ts; packages/ui/src/fx/wardSnapDraw.ts; packages/ui/src/fx/primitives/wardSnap.ts; packages/ui/src/fx/wardSnapLive.ts; packages/ui/src/fx/wardMix.ts' },
     ],
     contentIds: ['n2_lastlight'],
-    currentBehaviour: 'Conforms from 2026-12-22 (feat/ward-twin-shot). The sounds are the page\x27s default mix, which the owner did not name; WARD_MIX in wardMix.ts swaps in the other one.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2026-12-22' },
+    currentBehaviour: 'Conforms from 2027-01-01; the big Ward of 2026-12-22 and its break into plates are replaced. A minion that already has Ward and gets a Resilient one only turns orange, and a minion summoned with Ward on it arrives wearing it: neither plays the forming effect.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
   {
     id: 'R-FX-WARD-OWN-01',
-    title: 'A minion that gives itself Ward forms a calm one: two lights run up its rim',
+    title: 'A minion that gives itself Ward forms the same one, with no lights flying in first and a quieter sound',
     statement:
-      'When a minion gives itself Ward (Oathshield Orin, Gem Bastion, Black Ice, Foamguard), two small lights run up both '
-      + 'sides of the card and meet at the top, and the glass fills in behind them. The shield is never bigger than its seat, '
-      + 'and there is no ring, wave of light, sparks or movement of the card. One faint glint ends it. Its sound is the '
-      + 'Ward sound, quieter. A Ward that comes from another minion, a spell, a rune or a hero power keeps the big one '
-      + '(R-FX-WARD-SNAP-01), and every Ward breaks the same way. It is the same in the Shop and in combat, on both sides.',
+      'When a minion gives itself Ward (Oathshield Orin, Gem Bastion, Black Ice, Foamguard), the Ward forms the same way as any other '
+      + '(R-FX-WARD-SNAP-01), but at once: nothing flies in from a giver. Its sound is the Ward sound, quieter. It breaks the same way too. '
+      + 'It is the same in the Shop and in combat, on both sides.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23', quote: 'the ward animation is a bit too much for minions like oatshield - can we open a concept page for that animation to improve it?' },
-      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-23, calmer Ward concept page', quote: 'i like round the rim' },
-      { kind: 'code', ref: 'packages/ui/src/choreo/channels/wardGiven.ts (OWN_WARD_EFFECTS); packages/ui/src/fx/wardGivenLaunch.ts; packages/ui/src/fx/wardSnapDraw.ts (drawRim); packages/ui/src/fx/defs/ward-gain-rim.json' },
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01, Ward project thread (his build, tuned on Oathshield Orin)', quote: 'Ward look, started from E. Swirl and tiles' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/channels/wardGiven.ts (OWN_WARD_EFFECTS); packages/ui/src/fx/wardGivenLaunch.ts; packages/ui/src/fx/wardMix.ts' },
     ],
     contentIds: ['dw_orin'],
-    currentBehaviour: 'Conforms from 2026-12-23. The split between a minion\x27s own Ward and one it is given was proposed on the page, and the sound is the page\x27s default; the owner named neither.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2026-12-23' },
+    currentBehaviour: 'Conforms from 2027-01-01. Michael\x27s build replaces the calm Ward Kevin picked on 2026-12-23 ("round the rim"); its two climbing lights live on in the new one. Michael sent one build, and that it serves both kinds is the build\x27s reading.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
   {
     id: 'R-FX-EPIC-FIRE-01',
@@ -501,7 +502,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'code', ref: 'feat/fx-ward-given-epic-watchers: packages/core/src/types.ts epicFire event; packages/sim/src/recruit.ts stampEpicFire; packages/ui/src/choreo/replayOrder.ts epicFiresOf' },
     ],
     contentIds: ['drummer', 'sylus', 'chronos'],
-    currentBehaviour: 'PARTIAL from 2026-11-04 (feat/fx-ward-given-epic-watchers): every Epic card except Edward Keg-hands (his own Ale effect, R-FX-KEGHANDS-WATCH-01) and the archived Constellation Prime. In combat, Drakko can also pulse when he repeats a Shout-less trigger.',
+    currentBehaviour: 'PARTIAL from 2026-11-04 (feat/fx-ward-given-epic-watchers): every Epic card except Edward Keg-hands (his own Ale effect, R-FX-KEGHANDS-WATCH-01) and the archived Constellation Prime. In combat, Drakko can also pulse when he repeats a Shout-less trigger. Since 2026-12-31 Suulomades, Queen Morro, Grand Architect and Danny wear the medallion and are bound to the effect. Suulomades plays it; Queen Morro and Danny do not yet, because the engine sends no epicFire for their extra casts, and Grand Architect adds Equipment charges, which has no fire to mark.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/epicFire.test.ts', 'packages/ui/src/choreo/epicFireReplay.test.ts'], lastVerifiedAt: '2026-11-04' },
   },
   {
@@ -2465,7 +2466,7 @@ export const ORDERING_RULES: GameRule[] = [
     title: 'What a minion set off plays to its end after the minion is sold',
     statement:
       'Selling a minion never cuts off what it has set off. Effects already playing finish, and the parts still to come (a later wave, its Shout going off again, a beam that has not left yet, an Equipment\'s spark) play when they would have, from the spot where the minion stood. '
-      + 'It holds for buying, playing and selling a minion within one second too. A look the minion wears, like its Ward, leaves with it.',
+      + 'It holds for buying, playing and selling a minion within one second too. A look the minion wears, like its Ward, leaves with it (R-FX-WARD-HELD-01).',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -2537,5 +2538,24 @@ export const ORDERING_RULES: GameRule[] = [
       'From 2026-12-31. Before, the replay knew each minion only by the card it started the fight with, so a Smolder that evolved '
       + 'mid-fight never lit a fuse, and Flashover\'s own gain was sorted as a self-buff and drew nothing. Other effects looked up by card still read the starting card.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/flashoverFuse/fuse.test.ts'], lastVerifiedAt: '2026-12-31' },
+  },
+  {
+    id: 'R-FX-WARD-HELD-01',
+    title: 'A Ward goes with its minion into the hand, there is only ever one, and it melts into light on the sale',
+    statement:
+      'A Ward that is still forming follows its minion wherever it goes, also when it is picked up, and finishes on it there. The held card never shows a finished Ward '
+      + 'while another is still forming. When the minion is sold, its Ward turns to light and fades where it was let go, and light already in the air plays to its end. '
+      + 'Nothing is left on the table.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, 2026-12-31, Ward project thread', quote: 'one thing i noticed was the ward deploy animation looks weird when buying and selling quickly' },
+      { kind: 'owner-chat', ref: 'Michael, 2027-01-01, Ward project thread (his build)', quote: 'When you sell it: Melts into light' },
+      { kind: 'code', ref: 'packages/ui/src/fx/primitives/wardSnap.ts (ride, lift, letGo); packages/ui/src/fx/wardGivenLaunch.ts (meltSoldWard); packages/ui/src/Card.tsx (copyOf)' },
+    ],
+    contentIds: ['dw_orin'],
+    currentBehaviour: 'Conforms from 2027-01-01. Before, the held copy wore a finished Ward at once while the forming one went on building over the empty spot, and stopped in one frame on the sale. The tests pin the sale, the melt and the held copy\x27s wiring; the following was checked on film.',
+    example: 'Play Oathshield Orin, grab him at once and sell him: the light follows him into your hand, the glass closes around him, and it melts as he is sold.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardSnap.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
 ];

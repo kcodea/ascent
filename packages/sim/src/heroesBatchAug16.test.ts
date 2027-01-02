@@ -62,6 +62,17 @@ describe('Underdweller — Soulkeeper', () => {
     expect(after.embers, '2 Gold charged').toBe(8);
   });
 
+  it('Rune of the Wishbone: the second Discover is from the same dead, each offered once (R-SOULKEEPER-REPEAT-01)', () => {
+    const s = at({
+      heroId: 'underdweller', embers: 10, heroReady: true, hand: [], runeWishbone: true, tier: 6,
+      lastCombat: combat([{ uid: 'p1', cardId: 'stray' }, { uid: 'p2', cardId: 'alley' }, { uid: 'p3', cardId: 'stray' }]) as never,
+    });
+    const first = reduce(s, { type: 'heroPower' } as never);
+    const second = reduce(first, { type: 'discover', index: 0 } as never);
+    expect(second.discover, 'the second Discover opened').toBeTruthy();
+    expect([...second.discover!].sort()).toEqual(['alley', 'stray']);
+  });
+
   it('reaches BOTH sides of the board (the owner ruling)', () => {
     const s = at({
       heroId: 'underdweller', embers: 10, heroReady: true, hand: [],

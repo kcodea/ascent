@@ -382,7 +382,6 @@ const store = configStore<HeroWarhostConfig>({
 export const heroWarhostStore = store;
 export const getHeroWarhostConfig = store.get;
 export const clampHeroWarhostValue = store.clamp;
-export const sanitizeHeroWarhostConfig = store.sanitize;
 export const heroWarhostConfigJson = store.json;
 /** The preview speed hook (Recruit + the Collection read one per style). Always 1. */
 export function heroWarhostPreviewSpeed(): number { return 1; }

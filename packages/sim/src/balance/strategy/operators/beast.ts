@@ -33,8 +33,8 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  *  - Pivot: no Echohorn / Hawkus / Kennelmaster / Beardsley / Spots by wave 7 → the strategist takes over.
  */
 import { CARD_INDEX } from '@game/content';
-import type { BotCardView, BotVisibleState } from '../../../productionBots/types';
-import { isTribe, stats, wantOf, type CardRole, type LineOperator, type Want } from './types';
+import type { BotCardView } from '../../../productionBots/types';
+import { isTribe, stats, type CardRole, type LineOperator, type Want } from './types';
 
 const R = (want: Want, note: string, extra: Partial<CardRole> = {}): CardRole => ({ want, note, ...extra });
 
@@ -145,5 +145,3 @@ export const BEAST_OPERATOR: LineOperator = {
   },
 };
 
-export function beastEchoRank(c: BotCardView): number { return echoRank(c); }
-export const beastWant = (cardId: string, v: BotVisibleState): Want => wantOf(BEAST_OPERATOR, cardId, v);

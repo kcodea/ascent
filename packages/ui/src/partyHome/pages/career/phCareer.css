@@ -9,10 +9,6 @@ html[data-ph-shell] .phc-page .phc-pg > .phk-pagebody { overflow: hidden; paddin
 html[data-ph-shell] .phc-page .phk-pagetitle { flex: 0 1 auto; min-width: calc(160 * var(--phu)); }
 html[data-ph-shell] .phc-page .phk-pagetitle h1 { max-width: calc(520 * var(--phu)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* The equipped title beside the name: the rarity colour on a small cut chip (the shell's chip shape). */
-html[data-ph-shell] .phc-page .phc-titlechip { transform: none; height: calc(28 * var(--phu)); display: inline-flex; align-items: center; padding: 0 calc(12 * var(--phu)); border-radius: 0;
-  border-radius: var(--ph-r); font-family: var(--ph-font); font-size: var(--ph-t1); letter-spacing: 0.14em; }
-
 .phc-state { flex: 1; display: grid; place-items: center; min-height: calc(240 * var(--phu)); background: var(--ph-plate); box-shadow: var(--ph-gild-s); border-radius: var(--ph-r); }
 
 .phc-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -97,7 +93,6 @@ html[data-ph-shell] .phc-page .phc-achview .ach-tile { border-radius: var(--ph-r
 html[data-ph-shell] .phc-page .phc-achview .ach-cat { border-radius: var(--ph-r); }
 
 html[data-ph-shell] .phc-page .phc-splitview .rgp-item { min-height: calc(76 * var(--phu)); }
-html[data-ph-shell] .phc-page .phc-splitview .rgp-itemend { gap: calc(2 * var(--phu)); }
 
 /* ── THE PROFILE STRIP (owner 2026-11-03: "the career page should probably be a bit cleaner"): Recent Games' strip, one plate
    across the page. Who, the rank (and the best Duos team), the career numbers; thin rules, no boxes. The history gets the
@@ -106,10 +101,6 @@ html[data-ph-shell] .phc-page .phc-splitview .rgp-itemend { gap: calc(2 * var(--
 .phc-who { flex: 0 0 calc(272 * var(--phu)); box-shadow: none; }
 /* The words sit on the navy; the art only fades in at the far right, behind a scrim, so nothing reads over it. */
 .phc-who .rgp-mostart { width: 40%; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 80%); mask-image: linear-gradient(90deg, transparent 0%, #000 80%); }
-.phc-xprow { display: flex; align-items: center; gap: calc(8 * var(--phu)); margin-top: calc(4 * var(--phu)); }
-.phc-xp { position: relative; display: block; flex: none; width: calc(72 * var(--phu)); height: calc(6 * var(--phu)); overflow: hidden; border-radius: 999px; background: rgba(0, 0, 0, 0.5); box-shadow: inset 0 0 0 calc(1 * var(--phu)) var(--ph-hair); }
-.phc-xpnum { font-size: var(--ph-t1); color: var(--ph-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.phc-xp > i { position: absolute; inset: 0; transform-origin: left; border-radius: inherit; background: var(--ph-metal-gold); }
 .phc-cell { flex: 0 0 auto; display: flex; align-items: center; gap: calc(16 * var(--phu)); min-width: 0; padding: calc(8 * var(--phu)) calc(24 * var(--phu)); box-shadow: inset calc(1 * var(--phu)) 0 0 var(--ph-hair); }
 .phc-cell .rankcrest-row { --ring: calc(56 * var(--phu)); }
 .phc-cell .rankbar { gap: calc(12 * var(--phu)); }
@@ -122,11 +113,6 @@ html[data-ph-shell] .phc-page .phc-splitview .rgp-itemend { gap: calc(2 * var(--
 /* The season's name under the MMR (owner 2026-12-14, R-RANK-SEASON-01). */
 .phc-season { margin-top: calc(4 * var(--phu)); font-family: var(--ph-font); font-weight: 700; font-size: var(--ph-t1); letter-spacing: 0.02em; color: var(--ui-title, #ffd98a); text-shadow: var(--ph-shadow); white-space: nowrap; }
 .phc-wait { width: calc(56 * var(--phu)); height: calc(56 * var(--phu)); border-radius: 50%; box-shadow: inset 0 0 0 calc(2 * var(--phu)) var(--ph-hair); }
-.phc-duosteam { display: flex; flex-direction: column; min-width: 0; max-width: calc(168 * var(--phu)); }
-.phc-duosteam > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t2); color: var(--ph-ink); text-shadow: var(--ph-shadow); }
-.phc-duosteam > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ph-t1); color: var(--ph-muted); }
-.phc-duosnext { flex: none; display: grid; place-items: center; width: calc(32 * var(--phu)); height: calc(32 * var(--phu)); padding: 0; margin: 0; border: 0; border-radius: 50%; background: none; color: var(--ph-muted); font-size: var(--ph-t3); }
-.phc-duosnext:hover { color: var(--ph-ink); }
 html[data-ph-shell] .phc-page .phc-strip .rgp-stats { flex: 1; justify-content: space-evenly; min-width: 0; padding: 0 calc(8 * var(--phu)); box-shadow: inset calc(1 * var(--phu)) 0 0 var(--ph-hair); }
 html[data-ph-shell] .phc-page .phc-strip .rgp-stats .phk-stat { min-width: 0; padding: calc(8 * var(--phu)) calc(12 * var(--phu)); }
 html[data-ph-shell] .phc-page .phc-strip .rgp-stats .phk-statval { font-size: calc(23 * var(--phu)); white-space: nowrap; }
@@ -138,7 +124,6 @@ html[data-ph-shell] .phc-page .phc-strip .rgp-stats .phk-statlbl { font-size: va
 html[data-ph-shell] .phc-page :is(.phc-titlechip, .phc-achview .ach-chip) { border-radius: 999px; }
 /* A row with a rank, a rating change and a date needs its third line. */
 html[data-ph-shell] .phc-page .phc-splitview .rgp-item { min-height: calc(76 * var(--phu)); }
-html[data-ph-shell] .phc-page .phc-splitview .rgp-itemend { gap: calc(2 * var(--phu)); }
 
 /* PHONE (landscape): the strip wraps to two lines (who + rank, then the numbers) and the page scrolls; the open view keeps
    a screen's height so its list and detail still scroll on their own. Tap targets at least 40 pt. */
@@ -152,7 +137,6 @@ html[data-ph-shell][data-touch-small] .phc-main.fit .phc-view, html[data-ph-shel
 html[data-ph-shell][data-touch-small] .phc-main.fit .phc-state { min-height: 0; }
 html[data-ph-shell][data-touch-small] .phc-main.fit .phk-empty { padding: calc(24 * var(--phu)); }
 html[data-ph-shell][data-touch-small] .phc-page :is(.rgp-bannerbtns .phk-btn, .phc-achview .ach-chip, .phc-duosnext, .phc-toolbar .phk-segbtn, .phk-pagetabs .phk-tab, .phc-filter .phk-btn, .phk-pageactions .phk-btn) { min-height: calc(40 * var(--pt, 1px)); }
-html[data-ph-shell][data-touch-small] .phc-duosnext { min-width: calc(40 * var(--pt, 1px)); }
 html[data-ph-shell][data-touch-small] .phc-herogrid { grid-template-columns: repeat(auto-fill, minmax(calc(200 * var(--phu)), 1fr)); }
 /* Desktop too: an empty view is a plate its message's size. */
 .phc-main.fit .phc-view { flex: none; }
@@ -168,7 +152,6 @@ html[data-ph-shell][data-touch-small] .phc-herogrid { grid-template-columns: rep
 .phc-trendsghost { min-height: calc(360 * var(--phu)); }
 .phc-main.fadein > .phc-view { animation: lp-swap 0.22s cubic-bezier(0, 0, 0.2, 1) both; }
 .phc-achview .ach-tab.fadein { animation: lp-swap 0.22s cubic-bezier(0, 0, 0.2, 1) both; }
-html[data-ph-shell] .phc-page .phc-achview .ach-ghost :is(.ach-cat, .ach-tile, .ach-chip) { opacity: 0.35; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .phc-main.fadein > .phc-view, .phc-achview .ach-tab.fadein { animation: none; } }
 /* A clickable match row wears the open gauntlet, as a Lobby tile does. */
 .phc-page .rgp-item:not(.rgp-rowghost) { cursor: var(--cursor-open), pointer; }
@@ -324,11 +307,6 @@ html[data-ph-shell] .phc-page .phc-strip .phc-who .rgp-mostart { width: calc(380
 /* Trends: every chart is a full hover chart in its own panel (owner 2026-11-06: "make them all interactable make each one
    bigger"). Three across; the charts keep their own aspect (no stretched SVG). */
 html[data-ph-shell] .phc-page .phc-trends.phc-trends { display: flex; flex-direction: column; gap: calc(16 * var(--phu)); }
-html[data-ph-shell] .phc-page .phc-trends .ct-allgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(16 * var(--phu)); }
-html[data-ph-shell] .phc-page .phc-trends .ct-panel { position: relative; min-width: 0; display: flex; flex-direction: column; gap: calc(8 * var(--phu)); padding: calc(14 * var(--phu)) calc(16 * var(--phu)); border-radius: var(--ph-r); background: var(--ph-well); box-shadow: var(--ph-gild-s); }
-html[data-ph-shell] .phc-page .phc-trends .ct-panel .ct-mmr-head { margin: 0; }
-html[data-ph-shell] .phc-page .phc-trends .ct-panel .ct-mmr svg { height: auto; max-height: none; }
-html[data-ph-shell] .phc-page .phc-trends .ct-panel .ct-empty { flex: 1; display: grid; place-items: center; min-height: calc(160 * var(--phu)); }
 html[data-ph-shell] .phc-page .phc-trends > .ct-legend { margin: 0; }
 
 /* A player's career opened from the Leaderboard / Recent Games closes with the Settings X at the header's top right instead of the

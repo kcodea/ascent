@@ -330,7 +330,6 @@ export const ANCIENTS_DEFAULTS: AncientsFullConfig = {
 
 type NumKey = { [K in keyof AncientsFullConfig]: AncientsFullConfig[K] extends number ? K : never }[keyof AncientsFullConfig];
 export type AncientsNumKey = NumKey;
-export type AncientsColorKey = Exclude<keyof AncientsFullConfig, NumKey>;
 
 export const ANCIENTS_RANGES: Record<NumKey, [number, number, number]> = {
   cost: [1, 40, 1],

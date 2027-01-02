@@ -360,10 +360,8 @@ export function heroVoidConfigJson(c: HeroVoidConfig = cfg): string {
 
 export const HERO_VOID_SPEEDS = [1, 0.5, 0.25] as const;
 export type HeroVoidSpeed = (typeof HERO_VOID_SPEEDS)[number];
-let speed: HeroVoidSpeed = 1;
-/** The tuner's slow motion. Always 1 in production. */
-export function heroVoidPreviewSpeed(): HeroVoidSpeed { return import.meta.env.DEV ? speed : 1; }
-export function setHeroVoidPreviewSpeed(s: HeroVoidSpeed): void { speed = s; }
+/** The preview speed. Nothing sets it any more, so it is always 1. */
+export function heroVoidPreviewSpeed(): HeroVoidSpeed { return 1; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

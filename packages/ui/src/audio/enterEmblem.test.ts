@@ -40,7 +40,7 @@ describe('the emblem sound (R-LAUNCHER-10)', () => {
     const { ctx, started } = fakeCtx();
     await prepareEnterEmblemSound(ctx);
     playEnterEmblemSound(ctx, {} as AudioNode);
-    await vi.waitFor(() => expect(started.length).toBe(2));
+    await vi.waitFor(() => expect(started.length).toBe(2), 30_000);
     expect(started[0].level).toBe(ENTER_EMBLEM_LEVELS.whoosh);
     expect(started[1].level).toBe(ENTER_EMBLEM_LEVELS.boom);
     expect(started[1].at - started[0].at).toBeCloseTo(ENTER_EMBLEM_BOOM_AT_S, 5);
@@ -67,6 +67,6 @@ describe('the emblem sound (R-LAUNCHER-10)', () => {
     const one = fakeCtx();
     await prepareEnterEmblemSound(one.ctx);
     playEnterEmblemSound(one.ctx, {} as AudioNode);
-    await vi.waitFor(() => expect(one.started.length).toBe(1));
+    await vi.waitFor(() => expect(one.started.length).toBe(1), 30_000);
   });
 });

@@ -40,7 +40,7 @@ function repo() {
 }
 
 const base = { tests: 'green', testsAt: 1000, build: 'success', buildTakes: 600, workerLive: false, hubCurrent: true, keyKnown: true };
-function ship(r: ReturnType<typeof repo>, scenario: Partial<typeof base> & { savedBuild?: boolean; sha?: string; commits?: Record<string, string>; rescoreFails?: boolean; script?: string }, ...flags: string[]) {
+function ship(r: ReturnType<typeof repo>, scenario: Partial<typeof base> & { savedBuild?: boolean; secretBlips?: number; sha?: string; commits?: Record<string, string>; rescoreFails?: boolean; script?: string }, ...flags: string[]) {
   writeFileSync(r.log, '');
   const p = spawnSync(process.execPath, ['--import', pathToFileURL(path.join(here, 'shipFlowStub.mjs')).href, path.join(r.dir, scenario.script ?? 'scripts/ship.mjs'), '--keep-launcher-art', ...flags], {
     cwd: r.dir, encoding: 'utf8',
@@ -84,6 +84,21 @@ describe('a ship builds while the tests run, and publishes only when both are gr
     expect(got.log.at(-1)).toBe('build [tests green]');
     expect(got.log.join()).not.toContain('publish');
     expect(got.code).toBe(1);
+  });
+});
+
+describe('a failed key check never changes a key (R-SHIP-KEY-CHECK-01)', () => {
+  it('one blip is tried again and the ship goes on, with the hub key untouched', () => {
+    const got = ship(withKey(repo()), { secretBlips: 1 });
+    expect(got.out).toContain('hub writer secret already set');
+    expect(got.log.filter((l) => l.startsWith('secret new'))).toEqual([]);
+    expect(got.code).toBe(0);
+  });
+  it('a check that keeps failing stops the ship: no key is set, nothing is published', () => {
+    const got = ship(withKey(repo()), { secretBlips: 99 });
+    expect(got.code).toBe(1);
+    expect(got.log.join()).not.toMatch(/secret|publish/);
+    expect(got.out).toContain('could not check the writer key on ascent-hub');
   });
 });
 

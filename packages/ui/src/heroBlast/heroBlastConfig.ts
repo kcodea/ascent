@@ -303,10 +303,8 @@ export function heroBlastConfigJson(c: HeroBlastConfig = cfg): string {
 
 export const HERO_BLAST_SPEEDS = [1, 0.5, 0.25] as const;
 export type HeroBlastSpeed = (typeof HERO_BLAST_SPEEDS)[number];
-let speed: HeroBlastSpeed = 1;
-/** The tuner's slow motion. Always 1 in production. */
-export function heroBlastPreviewSpeed(): HeroBlastSpeed { return import.meta.env.DEV ? speed : 1; }
-export function setHeroBlastPreviewSpeed(s: HeroBlastSpeed): void { speed = s; }
+/** The preview speed. Nothing sets it any more, so it is always 1. */
+export function heroBlastPreviewSpeed(): HeroBlastSpeed { return 1; }
 
 // ─── the pure plan ─────────────────────────────────────────────────────────────────────────────────────────────
 

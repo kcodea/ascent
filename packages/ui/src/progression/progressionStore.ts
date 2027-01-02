@@ -835,9 +835,6 @@ if (import.meta.env.DEV && typeof localStorage !== 'undefined') {
   applyDevFrames();
 }
 
-/** The equipped title's display name for a mirror/profile, or null. */
-export const equippedTitleName = (p: Pick<ProgressionProfile, 'equippedTitleId'> | null | undefined): string | null => titleName(p?.equippedTitleId ?? null);
-
 // ── The presentation-consumed marker (the ceremony plays once per settled run) ─────────────────────────────
 
 const PRESENTED_KEY = 'ascent.progression.presented';

@@ -250,9 +250,6 @@ export function SeatDragGhost({ room, data }: { room: VersusRoom; data: Readonly
   ), stageHost());
 }
 
-/** The room's FX level: over the room (the title is z450, the room z480 inside it), under the drag ghost (z485). */
-export const VS_FX_Z = 482;
-
 /** A refused seat move snaps the card back (R-VERSUS-DRAG-SEAT-01). That is a rollback, not a sale or a play, so the
  *  next seating change it causes plays the plain glide with no coins, dust or sound. Set when the optimistic move is
  *  dropped without a new room (the store's failure path), consumed by the next placement (`useRoomCards`). */

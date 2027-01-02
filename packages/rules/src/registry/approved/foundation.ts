@@ -999,26 +999,25 @@ export const FOUNDATION_RULES: GameRule[] = [
   // ── Versus rooms open: the menus say when someone is waiting (owner 2026-10-17) ─────────────────────────────────────
   {
     id: 'R-VERSUS-OPEN-ROOMS-01',
-    title: 'The menus show when a Versus room is open: a glowing "N open" Versus tile and a badge on Play',
+    title: 'The menus show when a Versus room is open: "N open" on the Versus tab and on Play',
     statement:
       'While at least one Versus room is open that the player could join (status open, not sealed or in a game; a member '
       + 'seen in the last 2 minutes, the same freshness rule the room browser prunes by; the protocol and content revision '
-      + 'of the player; and NOT a room the player is in), the Versus tile on the Mode screen breathes with an "N open" chip, '
-      + 'and Play on the title and in the side menu carries a small count badge. Each says "N Versus rooms open" in the data-tip '
-      + 'bubble (never a native title). Nothing shows at 0, offline, with no backend, before the migration runs, or when '
+      + 'of the player; and NOT a room the player is in), the home\'s Versus tab and Play in the top bar of every menu page carry an "N open" pill '
+      + '(a dot on a phone\'s Play), and a screen reader hears "N Versus rooms open". Nothing shows at 0, offline, with no backend, before the migration runs, or when '
       + 'Versus is not public. The count is one bounded call (versus_open_rooms: two integers, no rows, R-NET-01) on the '
       + 'shared menu poller with the Live Games count: one timer, every 45 s, only while a menu is on screen and the tab is '
-      + 'visible, never while a game is on screen or a Versus match of the player is being played. The glow animates '
-      + 'only the opacity of a ::before with a static shadow, paused while the window is unfocused, still under reduced motion.',
+      + 'visible, never while a game is on screen or a Versus match of the player is being played. The pill '
+      + 'is static paint.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-17', quote: 'can we add a way to show if a lobby is up in versus mode so players know to look' },
-      { kind: 'code', ref: 'packages/ui/src/menuPoll.ts; packages/ui/src/versus/versusOpenRooms.ts; packages/ui/src/versus/VsOpenBadge.tsx; packages/ui/src/Title.tsx; packages/ui/src/MenuSidebar.tsx; supabase/migrations/2026-10-17-versus-open-rooms.sql' },
+      { kind: 'code', ref: 'packages/ui/src/menuPoll.ts; packages/ui/src/versus/versusOpenRooms.ts; packages/ui/src/partyHome/shell/PhTopNav.tsx; packages/ui/src/partyHome/PartyHome.tsx; supabase/migrations/2026-10-17-versus-open-rooms.sql' },
     ],
-    currentBehaviour: 'Conforms as of 2026-10-17 (feat/versus-open-rooms-indicator), once 2026-10-17-versus-open-rooms.sql is applied. Before, a waiting room was visible only inside the Versus room browser.',
-    example: 'Two strangers are each waiting in an open room and the player is in neither: the Versus tile glows with "2 open", Play shows a 2 badge, and hovering either reads "2 Versus rooms open". The player creates a room of their own: it is not counted.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusOpenRooms.test.tsx', 'packages/ui/src/versus/versusOpenRooms.db.test.ts'], lastVerifiedAt: '2026-10-17' },
+    currentBehaviour: 'Conforms since 2027-01-01. Built 2026-10-17 on the old menus only, so no player saw it from 2026-11-05 (the party home) until then.',
+    example: 'Two strangers are each waiting in an open room and the player is in neither: the Versus tab and Play both read "2 open". The player creates a room of their own: it is not counted.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusOpenRoomsHome.test.tsx', 'packages/ui/src/versus/versusOpenRooms.test.tsx', 'packages/ui/src/versus/versusOpenRooms.db.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
   // ── The leaderboard's games played is the full total, never a 50-row window (owner 2026-10-12) ─────────────────────
   {
@@ -14328,7 +14327,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'the same height. The Refresh pill, the End Turn gem and the Gold coin cut clean shapes out of the slices beside '
       + 'them. Each slice shows the hero art fading out to the right, the player’s name and a Health bar (red Health, a '
       + 'steel-blue Armor chunk, both out of the seat’s max Health); your slice is edged in gold and your next opponent’s '
-      + 'in red with a breathing glow and crossed swords. A knocked-out seat keeps its slice, greyed with a skull, so a '
+      + 'in red with a breathing glow and a white VS badge. A knocked-out seat keeps its slice, greyed with a skull, so a '
       + 'knockout never moves the stack (the rail order is still the standing). Hovering a slice opens the compact scout card: '
       + 'name, Health and Armor, shop tier, Gilded made, top tribe, runes, last three fights. Where the rail cannot dock (the '
       + 'Guides view, a Duos team rail, the Versus 1v1 block) it is the Gem rail as before. Presentation only.',
@@ -14960,7 +14959,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'In Versus Duos and Ranked Duos on the Docked lobby rail, a team\x27s dark backing never shows past its slices\x27 outlines: it '
       + 'takes the union of its members\x27 slice shapes, the gap between them (starting where both edges are clear of a board '
       + 'piece\x27s cut), and the strip for its side bracket, so a cut slice reads cut through its backing too. A team\x27s name over '
-      + 'its pair is right-aligned, kept clear of the round corner chip (YOU, the next foe\x27s swords), with a 2px black outline. '
+      + 'its pair is right-aligned, kept clear of the round corner chip (YOU, the next foe\x27s VS), with a 2px black outline. '
       + 'The Health and Armor column on a team rail sits 10px further right than on a solo rail.',
     domain: 'foundation',
     status: 'approved',
@@ -15000,9 +14999,9 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-RAIL-CHIP-TOP-01',
-    title: 'The Docked rail\x27s corner chips (YOU, the next foe\x27s swords, the teammate\x27s ready check) are drawn above every other rail piece',
+    title: 'The Docked rail\x27s corner chips (YOU, the next foe\x27s VS, the teammate\x27s ready check) are drawn above every other rail piece',
     statement:
-      'On the Docked lobby rail, a round corner chip on a slice (YOU, the next foe\x27s crossed swords, the Duos teammate\x27s ready '
+      'On the Docked lobby rail, a round corner chip on a slice (YOU, the next foe\x27s VS, the Duos teammate\x27s ready '
       + 'check) is never covered by another rail piece: not the placement column beside it, not a neighbouring slice. Every mode.',
     domain: 'foundation',
     status: 'approved',
@@ -22492,7 +22491,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour:
       'Built 2026-12-15 (feat/moderation-sanctions). Needs three owner steps before it is live: apply 2027-01-07-moderation-sanctions.sql, deploy the guide-write Edge Function, and a release (game, Versus Worker and dashboard). '
       + 'PARTIAL by design: a suspension stops new sign-ins and session renewals at once, but a session already open keeps working until its token runs out (up to an hour). '
-      + 'A direct message and a guide publish are refused at once; lobby chat reads the mute from the token, so it starts and ends up to an hour late, or at the next reconnect. '
+      + 'A direct message and a guide publish are refused at once; lobby chat reads the mute from the token, so it starts and ends up to an hour late, or at the next reconnect. Games hosted on the friends hub ignored a mute until 2027-01-01. '
       + 'A muted player can still set their name, team name and Versus room name (the name filter and Reset name cover those), and can still edit a guide that is already public. '
       + 'A suspended person can start over as a new guest; nothing prevents that. Their recorded warbands stay in the opponent pool. '
       + 'Not yet run against the live database or a real Supabase Auth ban: the SQL is executed in PGlite with a stand-in auth schema.',
@@ -23574,7 +23573,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour:
       'Conforms since 2026-12-21 (fix/s1-fork-base-ids). A next-combat bank\'s Start of Combat cast names the side\'s own fork when its pinned pool holds one '
       + '(Overflowing Crypt, Rally Offensive). Rune grants of a single spell use the pinned set\'s fork (Red Storm and Storming Veins give the set 6 Veinstorm). A fork wearing its base\'s picture keeps its framing, and rune forks show the base rune\'s badge art. '
-      + 'Balance bots, docbot, tutorials, generated pool data and Ancient grants still name base ids on purpose and were left alone.',
+      + 'Balance bots, docbot, tutorials, generated pool data and most Ancient grants still name base ids on purpose and were left alone; a card an Ancient gives the moment it is picked is the season\'s own since 2027-01-01 (R-ANCQUILL-03).',
     contentIds: ['s6_grim', 's6_b2_dawnclaw', 's6_dw_chef', 's6_dw_brill', 's6_dm_gourmand', 's6_brood', 's6_sp_overflowingcrypt', 's6_rallyoffensive', 's6_growth', 's6_rubytransfer', 's6_veinstorm', 's6_rune_attacking_gems'],
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1ForkBase.test.ts', 'packages/sim/src/season1ForkBase.test.ts'], lastVerifiedAt: '2026-12-21' },
   },
@@ -23808,7 +23807,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/freeFall.ts, freeFallMotion.ts, cardForm/ (its plate burning away); packages/ui/src/Recruit.tsx (applyDrop, RowFlip); packages/ui/src/store.ts (play sounds); packages/ui/src/fx/shopDestroyFx.ts (shopDestroyBeatRemainingMs)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-12-29; since 2026-12-31 ("lets adjust hover (hang) to 55", "lets adjust fall to 48") it lands 103 ms after release, its effects start at 60 and it can be grabbed from 40. Turned off between those dates: a minion slid into its '
+      'Conforms from 2026-12-29; since 2026-12-31 ("lets adjust hover (hang) to 55", "lets adjust fall to 48") it lands 103 ms after release, its effects start at 55 (as the fall starts) and it can be grabbed from 40. Turned off between those dates: a minion slid into its '
       + 'slot in about 0.12 s and everything it did started at once (FREE_FALL_ON in freeFall.ts is the switch). The shorter drop for quick plays is built but switched off for now (FAST_DROP_ON, same file). Under reduced motion it still slides.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/freeFall.test.ts'], lastVerifiedAt: '2026-12-30' },
   },
@@ -24646,5 +24645,118 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Crossing the open seat\x27s own overhang to its card is ours (the runes on the card must stay reachable), not a separate owner ruling.',
     example: 'Ann moves the pointer from the End Turn gem across the navy end of Soren\x27s slice: nothing opens. She reaches his Health number: his card opens.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailDockedClickThrough.test.ts', 'packages/ui/src/lobbyRailDockedModes.test.tsx'], lastVerifiedAt: '2026-12-31' },
+  },
+  {
+    id: 'R-MOBILE-UPDATE-BIG-01',
+    title: 'In the phone app, an update is a full-width bar with one big button, and it never covers anything',
+    statement:
+      'When the phone app has a newer game to download or to restart into, the Play screen shows a full-width bar along its foot with one large gold button, readable and tappable at phone size; the whole bar is the button. '
+      + 'The bar takes its own room in the layout, so it never covers START, a drawer or a dialog. '
+      + 'A state with nothing to tap (downloading, or a newer app is needed first) shows no button.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code project thread "Fix mobile update button", 2027-01-01', quote: 'Can we adjust the update now button on mobile to be much larger and easier to see when a new update is installed?' },
+      { kind: 'code', ref: 'packages/ui/src/MobileUpdateNotice.tsx, mobileUpdateNotice.css, mobileUpdate.ts (mobileUpdateLine), partyHome/PartyHome.tsx, partyHome/shell/sideNav.css (--ph-updrow)' },
+    ],
+    currentBehaviour:
+      'Since 2027-01-01. Before, the phone reused the desktop notice, whose text was about 7 px tall on an iPhone. The full-width place, the wording and the soft glow are implementer choices. PARTIAL: the test pins the words, the buttons and the layout rules in the source; the look was checked in Chromium phone pictures, not on a real phone.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/mobileUpdate.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-CI-FLAKE-01',
+    title: 'A red test run means something broke',
+    statement:
+      'The same code always gives the same test result. A test never fails because the machine was busy, because of a random roll it did not fix in '
+      + 'advance, or because something left over from loading the game ran in the middle of it. A test that fails at random is fixed at its '
+      + 'cause: it is not run again until it passes, skipped, or ignored.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, choosing from a list of under-the-hood work ("Fix the flaky tests")', quote: 'lets defi nnitely start with the flaky tests' },
+      { kind: 'code', ref: 'vitest.config.ts (testTimeout, hookTimeout); packages/ui/src/store.ts (installSettingsSyncTriggers is not started in tests)' },
+    ],
+    example: 'The guide reports test checks that nothing is saved on the device. It failed on main on 2026-12-30 because the settings sync, started by loading the game, saved its own note two seconds later, just as that check ran.',
+    currentBehaviour:
+      'PARTIAL from 2027-01-01. A test has 60 seconds before it counts as hung (it was 5), failed tests are never retried, and loading the store in a test '
+      + 'leaves no timer that writes to storage. Random rolls are fixed in advance test by test (the Versus test bot pins its database seed): nothing yet fails a new test that forgets to.',
+    enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciTestGroups.test.ts', 'packages/ui/src/testQuietStore.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-PERF-FX-MIST-01',
+    title: 'Mist is drawn small and laid over the board once',
+    statement:
+      'Mist in a board effect (Freeze, a thaw, coins, a smart Refresh) is drawn on a layer of its own at a third of each side, then laid over the board once. '
+      + 'What has an edge (shards, sparks, lines, thin rings) is drawn at full size. It looks the same as mist drawn at full size. On desktop each of these effects\' programs is drawn once behind the loading screen, so the first press does not wait for it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2027-01-01, a player report sent on without comment', quote: 'when I reroll or hit the freeze button it lags the game a lot. I\'m on my laptop that never had issues running it before' },
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md, memory fps-bar-160)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/ui/src/moveFx/lookStage.ts; packages/ui/src/moveFx/moveFx.ts (drawLooksOnce); packages/ui/src/fx/playDef.ts (whenFxPrewarmed)' },
+    ],
+    example: 'A Freeze used to cover the whole screen more than three times over with full-size mist, every frame.',
+    currentBehaviour: 'Built 2027-01-01. Cloud, software graphics: a Freeze frame about 520 ms before, 110 ms after. Not timed on a real graphics chip. The boot drawing has no test of its own.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/moveFx/mist.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-PERF-FX-BLUR-01',
+    title: 'A wide blur on particles is drawn small',
+    statement:
+      'A particle layer whose only filter is a blur is drawn at half size once the blur reaches 3 px, and at a third from 6 px, with three passes each way. It looks the same. '
+      + 'A narrower blur, or one beside another filter, is drawn at full size.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2027-01-01, a player report sent on without comment', quote: 'when I reroll or hit the freeze button it lags the game a lot. I\'m on my laptop that never had issues running it before' },
+      { kind: 'owner-chat', ref: 'Kevin, project thread 2027-01-01, on whether it is every reroll or the first', quote: 'seems like every roll' },
+      { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md, memory fps-bar-160)', quote: '>160 fps at ALL times, ideally 240+' },
+      { kind: 'code', ref: 'packages/ui/src/fx/filterStack.ts (blurResolution, BLUR_PASSES)' },
+    ],
+    example: 'The dust under each card a Refresh deals is three blurred layers. It was nearly all of what a Refresh draws.',
+    currentBehaviour: 'Built 2027-01-01. Cloud, software graphics: one Refresh about 3,350 ms of drawing before, 1,040 after. The same frame differs by at most about 2 steps in 255. Not timed on a real graphics chip.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/softBlur.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-FX-DETACH-KEEP-01',
+    title: 'An effect still plays after the graphics are reset',
+    statement:
+      'When the effects canvas is torn down and built again (the browser reset the graphics, or the board was left and entered), an effect that was playing may be cut short, but it must play normally the next time. Tearing the canvas down never destroys the pieces an effect keeps for its next play.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Ascent project thread, 2027-01-01 (the code review page; his picks of what to fix)', quote: 'Fix: Effects may crash after the graphics reset' },
+      { kind: 'code', ref: 'packages/ui/src/pixiFx.ts detach' },
+    ],
+    currentBehaviour: 'Conforms since 2027-01-01. Before, the pooled pieces were destroyed with the canvas and the next play of that effect threw (measured on Burnthrough in Chromium).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/detachRetiresLivePlays.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-SHIP-KEY-CHECK-01',
+    title: 'A failed key check never changes a live server key',
+    statement:
+      'A ship sets a new writer key on a server only after the server itself answered that it has none. When that question cannot be answered, the ship asks again, then stops with the key untouched.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Ascent project thread, 2027-01-01 (the code review page; his picks of what to fix)', quote: 'Fix: A network blip during a ship can lock out the hub' },
+      { kind: 'code', ref: 'scripts/lib/deployServers.mjs hasSecret' },
+    ],
+    currentBehaviour: 'Conforms since 2027-01-01. Before, a failed check was read as no key, and a new one was set that the database did not know.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipFlow.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-PERF-REPORT-EACH-GAME-01',
+    title: 'Every finished game sends its own speed report',
+    statement:
+      'Each finished real game sends one speed report that holds only that game, however many games are played without reloading. Menus and earlier games are left out, and a game is never sent twice.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Ascent project thread, 2027-01-01 (the code review page; his picks of what to fix)', quote: 'Fix: Speed reports only send the first game' },
+      { kind: 'code', ref: 'packages/ui/src/perfGameSpan.ts; packages/ui/src/Game.tsx' },
+    ],
+    currentBehaviour: 'Conforms since 2027-01-01. Before, only the first finished game of a sitting was sent, with every second since the game was opened.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/perfGameSpan.test.ts'], lastVerifiedAt: '2027-01-01' },
   },
 ];

@@ -264,7 +264,6 @@ const store = configStore<HeroBulletTimeConfig>({
 export const heroBulletTimeStore = store;
 export const getHeroBulletTimeConfig = store.get;
 export const clampHeroBulletTimeValue = store.clamp;
-export const sanitizeHeroBulletTimeConfig = store.sanitize;
 export const heroBulletTimeConfigJson = store.json;
 /** The preview speed hook (Recruit + the Collection read one per style). Always 1. */
 export function heroBulletTimePreviewSpeed(): number { return 1; }

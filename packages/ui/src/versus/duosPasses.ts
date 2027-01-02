@@ -44,10 +44,6 @@ interface DuosSession {
 }
 let ses: DuosSession | null = null;
 
-/** The latest server refusal reason for one of my passes (the drag's refusal pill reads it), cleared on the next pass. */
-let lastRefusal: { seq: number; reason: string } | null = null;
-export const duosLastRefusal = (): { seq: number; reason: string } | null => lastRefusal;
-
 function session(matchId: string, me: VersusGroupSeat): DuosSession {
   if (!ses || ses.matchId !== matchId || ses.me !== me) {
     ses = { matchId, me, inFlight: new Set(), room: null, pulling: false, again: false, ready: false, reconciling: false, seqOf: new Map(), base: 0, firstNew: 0, shipped: new Set() };
@@ -117,7 +113,6 @@ export function duosAfterRun(matchId: string, me: VersusGroupSeat, run: RunState
     // left, a Discover option, the card / rune / Equipment that sent it, or in combat the unit on its beat) into the
     // teammate portrait. This runs inside the store's commit, before React drops the source, so it is still on screen.
     if (!ownRunWhileWatching()) playEntryFlight(e, run);
-    if (!e.team) lastRefusal = null;
     // My teammate's hand is full right now (their live frame, read before the card arrives): the card will WAIT for
     // room on their run (R-DUOS-PASS-WAITS-01). Said on their portrait once the room took it, so it is never a surprise.
     const waits = !e.team && !e.restored && !e.hat && !e.gratitude && !ownRunWhileWatching() && mateHandFull();
@@ -132,7 +127,7 @@ export function duosAfterRun(matchId: string, me: VersusGroupSeat, run: RunState
         failures = 0;
         dispatch({ type: 'passRefunded', seq: idx });
         // A TEAM EFFECT (a gift, team max Gold) never took anything from me: nothing came back, so nothing to say.
-        if (!e.team) { lastRefusal = { seq: idx, reason: code }; sayReturned(code); }
+        if (!e.team) sayReturned(code);
       }
       // Anything else (offline, a blip, a timeout): retried on a short timer, not only on my next run change (a player
       // who passes and then waits made no run change, so the card sat unsent; R-DUOS-PASS-LATENCY-01). The server takes
@@ -441,7 +436,7 @@ function applyRows(s: DuosSession, rows: readonly VersusDuosPassRow[]): void {
         // The ROOM says why (`teammate_away`: it expired unanswered, R-DUOS-PASS-EXPIRE-01). A card pass is never
         // refused by a full hand any more (R-DUOS-PASS-WAITS-01); anything else reads as the generic line.
         const why = typeof r.reason === 'string' && r.reason ? r.reason : '';
-        if (!e.team) { lastRefusal = { seq: idx!, reason: why }; sayReturned(why); }
+        if (!e.team) sayReturned(why);
       }
     }
   }
@@ -451,7 +446,6 @@ function applyRows(s: DuosSession, rows: readonly VersusDuosPassRow[]): void {
 /** Leaving the match. */
 export function duosReset(): void {
   ses = null;
-  lastRefusal = null;
   owed = [];
   if (retryTimer != null) { clearTimeout(retryTimer); retryTimer = null; }
   failures = 0;

@@ -66,13 +66,6 @@ const subscribe = (fn: () => void): (() => void) => { listeners.add(fn); return 
 /** The same for Rise, whose arriving souls must know where the loop is (`riseClock.ts`): each card's look coming and going is noted. */
 const subscribeRise = (fn: () => void): (() => void) => { const off = subscribe(fn); riseLookChanged(); return () => { off(); riseLookChanged(); }; };
 
-/** A tuner moved this aura away from its shipped values (or back): show the live markup while it differs. */
-export function markAuraRetuned(id: AuraId, on: boolean): void {
-  if (retuned.has(id) === on) return;
-  if (on) retuned.add(id); else retuned.delete(id);
-  notify();
-}
-
 /** Pure: which markup an aura renders. Exported for the test. */
 export function auraIsLive(enabled: boolean, loaded: boolean, moved: boolean): boolean {
   return !enabled || !loaded || moved;

@@ -30,7 +30,7 @@ import { perfMonitor } from './perfMonitor';
 import { heldFor, holdStat, settledQuietly, subscribeStatHolds } from './fx/statHold';
 import { resolveMech } from './mechIcon';
 import type { GrantedTrigger } from './grantedTriggers';
-import { mechMedallionArtId, mechMedallionArtRotate, mechMedallionArtScale, mechMedallionArtTint, mechMedallionSrc } from './mechMedallion';
+import { mechMedallionArtId, mechMedallionArtRotate, mechMedallionArtScale, mechMedallionArtTint, mechMedallionDesatVar, mechMedallionSrc } from './mechMedallion';
 import { epicMedallionSrc, isEpicUnit } from './epicMedallion';
 import { tierOf, wornTier } from './choreo/statMilestones';
 import { fireStatMilestone } from './fx/statMilestone';
@@ -624,6 +624,7 @@ export const Card = memo(function Card({
   onBoard,
   shopWarband,
   sellSignal,
+  copyOf,
   inFight,
   autoRoll = true,
   own = true,
@@ -736,6 +737,8 @@ export const Card = memo(function Card({
   shopWarband?: boolean;
   /** The held copy of a minion from your row: carries the gold "letting go sells" layer (R-SELL-SIGNAL-01). */
   sellSignal?: boolean;
+  /** The uid of the card this is the held copy of. Its Ward is still forming, or still on its way, for as long as that one's is (R-FX-WARD-HELD-01). */
+  copyOf?: string;
   /** A body in a fight (`Unit`): the Core draws no Shard sockets under it there (R-CORE-SHEET-01, owner 2026-12-31). */
   inFight?: boolean;
   /** Off switch for the intrinsic roll below (default on, so every existing `<Card>` is unaffected). Combat
@@ -754,7 +757,7 @@ export const Card = memo(function Card({
   // A hand card getting stronger plays the owner-authored `hand-buff` def ON the card (`handBuffFx.ts`, 2026-09-15)
   // — a `react` layer pops this element through `unitSelector`, so the card itself carries no cue state.
   // A Ward given by an "On Ward given" effect waits for that effect to arrive (fx/wardHold).
-  const wardHeld = useSyncExternalStore(subscribeWardHolds, () => (uid ? isWardHeld(uid) : false), () => false);
+  const wardHeld = useSyncExternalStore(subscribeWardHolds, () => { const id = uid ?? copyOf; return id ? isWardHeld(id) : false; }, () => false);
   const orangeHeld = useSyncExternalStore(subscribeWardHolds, () => (uid ? isResilientHeld(uid) : false), () => false); // R-RUNE-KEYWORD-GIVEN-01
   // …and an Execute given by an "On Execute given" effect waits the same way (fx/executeHold).
   const executeHeld = useSyncExternalStore(subscribeExecuteHolds, () => (uid ? isExecuteHeld(uid) : false), () => false);
@@ -1546,7 +1549,7 @@ export const Card = memo(function Card({
               const medTint = mechMedallionArtTint(mech.id); // per-mechanic colour sheen (Execute → red multiply)
               return (
                 <span className="cgem" aria-hidden="true">{medSrc
-                  ? <><FadeImg className="cgem-img" src={medSrc} alt="" aria-hidden="true" style={{ '--cgem-art-mech': mechMedallionArtScale(mech.id), '--cgem-art-rot': `${mechMedallionArtRotate(mech.id)}deg` } as CSSProperties} /><span className="cgem-tint" data-art={mechMedallionArtId(mech.id) ?? undefined} style={{ '--cgem-art-mech': mechMedallionArtScale(mech.id), '--cgem-art-rot': `${mechMedallionArtRotate(mech.id)}deg`, ...(medTint ? { '--cgem-tint': medTint.color, '--cgem-tint-amt': medTint.amt, '--cgem-tint-blend': medTint.blend } : {}) } as CSSProperties} aria-hidden="true" /></>
+                  ? <><FadeImg className="cgem-img" src={medSrc} alt="" aria-hidden="true" style={{ '--cgem-art-mech': mechMedallionArtScale(mech.id), '--cgem-art-rot': `${mechMedallionArtRotate(mech.id)}deg`, ...mechMedallionDesatVar(mech.id, card.golden) } as CSSProperties} /><span className="cgem-tint" data-art={mechMedallionArtId(mech.id) ?? undefined} style={{ '--cgem-art-mech': mechMedallionArtScale(mech.id), '--cgem-art-rot': `${mechMedallionArtRotate(mech.id)}deg`, ...(medTint ? { '--cgem-tint': medTint.color, '--cgem-tint-amt': medTint.amt, '--cgem-tint-blend': medTint.blend } : {}) } as CSSProperties} aria-hidden="true" /></>
                   : <Icon name={mech.glyph} />}</span>
               );
             })()}

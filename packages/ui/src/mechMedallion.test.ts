@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { MECH_MEDALLION_PNGS, mechMedallionArtId, mechMedallionArtScale, mechMedallionMaskCss, mechMedallionSrc } from './mechMedallion';
+import { MECH_MEDALLION_PNGS, mechMedallionArtId, mechMedallionArtScale, mechMedallionMaskCss, mechMedallionSrc, mechMedallionDesatVar } from './mechMedallion';
 
 describe('mechMedallionSrc', () => {
   it('returns a webp URL for a wired mechanic', () => {
@@ -16,14 +16,17 @@ describe('mechMedallionSrc', () => {
   it('aliases Overflow to the Watcher eye art', () => {
     expect(mechMedallionSrc('overflow')).toBe('/medallions/watcher.webp');
   });
+  it('Evolve wears the Quest scroll', () => {
+    expect(mechMedallionSrc('evolve')).toBe(mechMedallionSrc('quest'));
+  });
   it('returns null for a mechanic with no art (keeps its SVG)', () => {
     expect(mechMedallionSrc('taunt')).toBeNull();
     expect(mechMedallionSrc('ward')).toBeNull();
     expect(mechMedallionSrc('flurry')).toBeNull(); // art repurposed for Execute; Flurry has its own animation
     expect(mechMedallionSrc('nonsense')).toBeNull();
   });
-  it('has exactly the 19 wired ids', () => {
-    expect(MECH_MEDALLION_PNGS.size).toBe(19);
+  it('has exactly the 21 wired ids', () => {
+    expect(MECH_MEDALLION_PNGS.size).toBe(21);
   });
 });
 
@@ -62,5 +65,14 @@ describe('medallion tint mask (R-PERF-MEDALLION-MASK-01)', () => {
     expect(rule).not.toBe('');
     expect(rule).not.toMatch(/mask(?:-image)?\s*:\s*var\(/);
     expect(rule).not.toMatch(/url\(/);
+  });
+});
+
+describe('the scroll reads as silver (R-MEDAL-QUEST-01)', () => {
+  it('greys the scroll further than the shared value, for Quest and Evolve alike, but never on a Gilded card', () => {
+    expect(mechMedallionDesatVar('quest')).toEqual({ '--cgem-desat': '90%' });
+    expect(mechMedallionDesatVar('evolve')).toEqual({ '--cgem-desat': '90%' });
+    expect(mechMedallionDesatVar('quest', true)).toEqual({});
+    expect(mechMedallionDesatVar('echo')).toEqual({});
   });
 });

@@ -43,7 +43,6 @@ interface Scene {
   sounds: (SfxHandle | null)[]; end: () => void;
 }
 const live = new Map<string, Scene>();
-export const rebirthReturnsLive = (): number => live.size;
 let seeds = 0;
 
 /** Give the real card back. */

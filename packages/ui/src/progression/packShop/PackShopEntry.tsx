@@ -14,6 +14,7 @@ import { useLabReward } from './useLabReward';
 import { useGame } from '../../store';
 import { CrateSignInGate } from '../CrateSignInGate';
 import { buyPack, claimPackReward, openPack, packsVisible, refreshPackShop, useProgression } from '../progressionStore';
+import { warmPackShopSoon } from './warmPackShop';
 import { labPackEquip, packEquipFor } from '../packOpening/packEquip';
 
 /**
@@ -48,29 +49,89 @@ const FADE_MS = 250; // owner 2026-11-27: the doorway fades "to nothing much fas
 const FADE_AT_MS = 350;
 /** The hold before the dive: Recruit's, 30% shorter. */
 const HOLD_SHARE = 0.7;
+/** The woosh into the doorway starts this long before the dive. */
+const ENTER_LEAD_MS = 580;
+/** A wait this long (from the press) says so, and offers the way back. */
+export const SLOW_MS = 5000;
+/** The land fading away when the trip turns back. */
+const LEAVE_MS = 260;
 
-type Trip = 'in' | 'held' | 'dive' | 'done';
+/** `going`: the shop is ready, and the woosh is under way. `leave`: turned back (Back, Esc, or no answer from the server). */
+type Trip = 'in' | 'held' | 'going' | 'dive' | 'leave' | 'done';
 
-function ShopDoorTrip({ onCovered, onDone }: { onCovered: () => void; onDone: () => void }) {
+/** The soft lights floating up over the meadow while the shop is being made ready: left and top (%), size (px), seconds, delay. */
+const MOTES: readonly (readonly [number, number, number, number, number])[] = [
+  [9, 84, 30, 6.5, 0], [17, 70, 20, 7.5, -3.1], [26, 92, 36, 6, -1.4], [34, 80, 22, 8, -5.2], [41, 96, 28, 7, -2.3], [55, 94, 32, 6.4, -4.1],
+  [63, 82, 20, 7.8, -0.8], [71, 92, 30, 6.8, -3.7], [80, 74, 22, 7.2, -5.8], [89, 88, 36, 6.2, -2],
+];
+
+/**
+ * The trip: the land rises in, holds at the cottage, and dives through the door. THE DIVE WAITS FOR THE SHOP (R-PROG-PACK-47,
+ * owner 2027-01-01): it starts only once `ready`, and never before the hold is over, so a shop ready in time costs nothing.
+ * While it waits, the land drifts gently; a long wait says so and offers Back. `failed` turns back onto the shop's own
+ * message.
+ */
+function ShopDoorTrip({ ready, failed, onCovered, onDone, onBack }: { ready: boolean; failed: boolean; onCovered: () => void; onDone: () => void; onBack: () => void }) {
   const [step, setStep] = useState<Trip>('in');
-  const cfg = getScreenWipeConfig();
-  const cb = useRef({ onCovered, onDone });
-  cb.current = { onCovered, onDone };
+  const [holdOver, setHoldOver] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const hold = useRef(Math.round(getScreenWipeConfig().holdOutMs * HOLD_SHARE)).current;
+  const lead = Math.min(hold, ENTER_LEAD_MS);
+  const cb = useRef({ onCovered, onDone, onBack });
+  cb.current = { onCovered, onDone, onBack };
   useEffect(() => {
-    const hold = Math.round(cfg.holdOutMs * HOLD_SHARE);
     const timers = [
       window.setTimeout(() => sfx.shopTrip('title'), ARRIVAL_MS - 300),
-      window.setTimeout(() => { setStep('held'); cb.current.onCovered(); }, ARRIVAL_MS),
-      window.setTimeout(() => sfx.shopTrip('enter'), ARRIVAL_MS + Math.max(0, hold - 580)),
-      window.setTimeout(() => { setStep('dive'); }, ARRIVAL_MS + hold),
-      window.setTimeout(() => { setStep('done'); cb.current.onDone(); }, ARRIVAL_MS + hold + Math.max(DIVE_MS, FADE_AT_MS + FADE_MS)),
+      window.setTimeout(() => { setStep((s) => (s === 'in' ? 'held' : s)); cb.current.onCovered(); }, ARRIVAL_MS),
+      window.setTimeout(() => setHoldOver(true), ARRIVAL_MS + hold - lead),
+      window.setTimeout(() => setSlow(true), SLOW_MS),
     ];
     return () => { for (const t of timers) window.clearTimeout(t); };
     // one trip per mount
   }, []);
+  // the hold is over and the shop is ready (or is not coming)
+  useEffect(() => {
+    if (step !== 'held' || !holdOver) return;
+    if (failed) setStep('leave');
+    else if (ready) setStep('going');
+  }, [step, holdOver, ready, failed]);
+  const turnedBack = useRef(false);
+  const waited = useRef(false);
+  useEffect(() => {
+    if (step === 'going') {
+      sfx.shopTrip('enter');
+      const t = window.setTimeout(() => setStep('dive'), lead);
+      return () => window.clearTimeout(t);
+    }
+    if (step === 'dive' || step === 'leave') {
+      const t = window.setTimeout(() => {
+        setStep('done');
+        if (turnedBack.current) cb.current.onBack(); else cb.current.onDone();
+      }, step === 'leave' ? LEAVE_MS : Math.max(DIVE_MS, FADE_AT_MS + FADE_MS));
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [step, lead]);
+  const outside = step === 'in' || step === 'held';
+  const turnBack = useCallback((): void => { turnedBack.current = true; sfx.tick(); setStep('leave'); }, []);
+  // Esc outside the shop turns back (heard before the shop's own Esc, and before the game's, which opens Settings).
+  useEffect(() => {
+    if (!outside) return undefined;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) turnBack();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [outside, turnBack]);
   if (step === 'done') return null;
-  const cls = `wipevista shoptrip on ${step === 'in' ? 'in' : step === 'held' ? 'in held' : 'dive'}`;
+  const waiting = step === 'held' && holdOver && !ready;
+  if (waiting) waited.current = true;
+  const cls = `wipevista shoptrip on ${step === 'in' ? 'in' : step === 'dive' ? 'dive' : 'in held'}${waiting ? ' waiting' : ''}${waited.current ? ' waited' : ''}${step === 'leave' ? ' leave' : ''}`;
   return createPortal(
+    <>
     <div className={cls} aria-hidden="true" style={{ '--wipe-reveal-dur': `${DIVE_MS}ms`, '--shop-fade-ms': `${FADE_MS}ms`, '--shop-fade-at': `${FADE_AT_MS}ms` } as CSSProperties}>
       <svg className="wipevista-defs" width="0" height="0" aria-hidden="true" focusable="false">
         <clipPath id={VISTA_DOOR_CLIP_ID} clipPathUnits="objectBoundingBox"><path clipRule="evenodd" d={VISTA_DOOR_CLIP} /></clipPath>
@@ -89,11 +150,26 @@ function ShopDoorTrip({ onCovered, onDone }: { onCovered: () => void; onDone: ()
         <div className="wipevista-doorwrap"><div className="wipevista-doorfill"><div className="wipevista-doordark" /></div></div>
         <div className="wipevista-dive wipevista-dive-fore"><div className="wipevista-layer wipevista-fore" /></div>
       </div>
+      <div className="shoptrip-motes">
+        {MOTES.map(([x, y, size, s, delay]) => (
+          <i key={x} style={{ left: `${x}%`, top: `${y}%`, width: size, height: size, animationDuration: `${s}s`, animationDelay: `${delay}s` }} />
+        ))}
+      </div>
       <div className="wipevista-flash" />
-    </div>,
+    </div>
+    {waiting && slow && (
+      <div className="shoptrip-slow">
+        <p role="status">{SHOP_SLOW_NOTE}</p>
+        <button type="button" className="cv2-btn pressable" onClick={turnBack}>Back</button>
+      </div>
+    )}
+    </>,
     stageHost(),
   );
 }
+
+/** What a long wait outside the shop says. */
+const SHOP_SLOW_NOTE = 'The shop is taking longer than usual to open.';
 
 const START_AETHER = 2000;
 const START_HAND = 4;
@@ -102,7 +178,7 @@ const START_HAND = 4;
 /** The fake account's collection: every third item. */
 const LAB_OWNED: ReadonlySet<string> = new Set(COSMETICS.filter((_, i) => i % 3 === 0).map((c) => c.id));
 
-function LabPackShop({ onClose }: { onClose: () => void }) {
+function LabPackShop({ onClose, onReady }: { onClose: () => void; onReady?: () => void }) {
   /** The lab has no account: a local stand-in so the session grid's Equip buttons can be tried (labPackEquip). */
   const [labEquip] = useState(labPackEquip);
   const [state, setStateRaw] = useState<LabState>(() => ({ aether: START_AETHER, hand: labHand(START_HAND) }));
@@ -163,7 +239,7 @@ function LabPackShop({ onClose }: { onClose: () => void }) {
   }, [setState]);
   return (
     <PackShop shelves={SHOP_LAB_SHELVES} offers={offers} refreshesAt={refreshesAt} onRefresh={onRefresh} hand={state.hand} aether={state.aether}
-      reward={lab.reward} claimReward={lab.claim} buy={buy} open={open} equip={labEquip} owned={LAB_OWNED} onClose={onClose} />
+      reward={lab.reward} claimReward={lab.claim} buy={buy} open={open} equip={labEquip} owned={LAB_OWNED} onClose={onClose} onReady={onReady} />
   );
 }
 
@@ -172,7 +248,7 @@ const SHOP_FAILED_NOTE = 'The Pack Shop could not be reached. Try again in a mom
 
 /** The shop's read did not answer: the generic failed state, over the stage like the shop, with focus on Try again and
  *  Esc to close. */
-function PackShopFailed({ onClose }: { onClose: () => void }) {
+function PackShopFailed({ onClose, onRetry }: { onClose: () => void; onRetry: () => void }) {
   const tryRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -192,7 +268,7 @@ function PackShopFailed({ onClose }: { onClose: () => void }) {
     <div className="pks pks-failed" role="dialog" aria-modal="true" aria-label="Pack Shop">
       <p className="pks-failed-note" role="alert">{SHOP_FAILED_NOTE}</p>
       <div className="pks-failed-actions">
-        <button ref={tryRef} type="button" className="cv2-btn pressable" onClick={() => { sfx.pulse(); void refreshPackShop(); }}>Try again</button>
+        <button ref={tryRef} type="button" className="cv2-btn pressable" onClick={() => { sfx.pulse(); onRetry(); }}>Try again</button>
         <button type="button" className="colls-quiet pressable quiet" onClick={() => { sfx.tick(); onClose(); }}>Close</button>
       </div>
     </div>,
@@ -207,7 +283,15 @@ function PackShopFailed({ onClose }: { onClose: () => void }) {
  * spends nothing (R-PROG-PACK-10): a buy, an opening or a claim shows the sign-in gate and never reaches the server, and
  * a server `guest` answer to any of them asks for the gate too (it stands only while the account is a guest).
  */
-export function ServerPackShop({ onClose }: { onClose: () => void }) {
+export function ServerPackShop({ onClose, onReady, onFailed, onRetry }: {
+  onClose: () => void;
+  /** The shop is drawn whole, on offers that are still good: the door's trip may land in it. */
+  onReady?: () => void;
+  /** The read did not answer and there is nothing to show: the failed state is up. */
+  onFailed?: () => void;
+  /** Try again, from the failed state (the door plays its trip again). Omitted = ask again in place. */
+  onRetry?: () => void;
+}) {
   const state = useProgression((s) => s.packShop);
   const userId = useGame((s) => s.account.userId);
   const anonymous = useGame((s) => s.account.anonymous);
@@ -222,6 +306,16 @@ export function ServerPackShop({ onClose }: { onClose: () => void }) {
   }, []);
   const mine = state && state.userId === userId ? state : null;
   const shop = mine?.shop ?? null;
+  // A kept answer opens the shop at once while the new one is read, unless its window is over: then the new one is waited for.
+  const [drawn, setDrawn] = useState(false);
+  const current = !!shop && (mine?.status !== 'loading' || shop.nextRefreshAt > Date.now());
+  const reportRef = useRef({ onReady, onFailed });
+  reportRef.current = { onReady, onFailed };
+  useEffect(() => { if (drawn && current) reportRef.current.onReady?.(); }, [drawn, current]);
+  const failed = !shop && mine?.status === 'failed';
+  // (read again from the store: the mount's own read, above, may have just begun)
+  useEffect(() => { if (failed && useProgression.getState().packShop?.status === 'failed') reportRef.current.onFailed?.(); }, [failed]);
+  const onDrawn = useCallback((): void => setDrawn(true), []);
   const buy = useCallback<PackShopProps['buy']>(async (offerId, requestId) => {
     if (anonRef.current) { setGate(true); return { status: 'error', reason: 'guest' }; }
     const out = await buyPack(offerId, requestId);
@@ -261,13 +355,13 @@ export function ServerPackShop({ onClose }: { onClose: () => void }) {
     rarity: meter.rarity ?? PACK_REWARD_RARITY, every: meter.every ?? PACK_REWARD_EVERY, progress: meter.progress, ready: meter.ready,
   } : undefined), [meter]);
   if (!shop) {
-    // Loading: nothing yet (the door's trip covers the wait). Failed: the generic failed state.
-    return mine?.status === 'failed' ? <PackShopFailed onClose={onClose} /> : null;
+    // Loading: nothing yet (the door's trip waits outside). Failed: the generic failed state.
+    return failed ? <PackShopFailed onClose={onClose} onRetry={onRetry ?? (() => { void refreshPackShop(); })} /> : null;
   }
   return (
     <>
       <PackShop shelves={shop.shelves} offers={shop.offers} refreshesAt={shop.nextRefreshAt} onRefresh={onRefresh} hand={shop.packs} aether={shop.aether}
-        reward={reward} claimReward={claim} buy={buy} open={open} equip={equip} owned={owned} onClose={onClose} modalAbove={gate && anonymous} />
+        reward={reward} claimReward={claim} buy={buy} open={open} equip={equip} owned={owned} onClose={onClose} onReady={onDrawn} modalAbove={gate && anonymous} />
       {/* over the shop on the stage (the shop is portalled there at z 690; the gate's scrim sits at 720) */}
       {createPortal(<div className="pks-gatehost"><CrateSignInGate open={gate} onClose={closeGate} /></div>, stageHost())}
     </>
@@ -277,16 +371,30 @@ export function ServerPackShop({ onClose }: { onClose: () => void }) {
 /** Mounted once by the app shell. Each press of the Shop tab plays the trip and opens the shop behind it. */
 export default function PackShopEntry() {
   const packsOn = useProgression(packsVisible);
+  const userId = useGame((s) => s.account.userId);
   const door = usePhShell((s) => s.packShopDoor);
-  const [trip, setTrip] = useState(0); // the door count whose trip is playing (0 = none)
+  const [trip, setTrip] = useState(0); // the trip playing, a new number each time (0 = none)
   const [shop, setShop] = useState(false);
-  // With packs on, the shop's read starts with the trip, so the dive usually lands on a stocked shop.
-  useEffect(() => { if (door > 0) { setTrip(door); if (useProgression.getState().packsCapability === 'on') void refreshPackShop(); } }, [door]);
+  /** How the shop behind the door is doing: the trip dives on `ready` and turns back on `failed`. */
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const seq = useRef(0);
+  // LOADED EARLY (R-PROG-PACK-47): the packs on offer and the pictures, on the menu's idle time, so the door seldom waits.
+  useEffect(() => (packsOn && userId ? warmPackShopSoon(userId) : undefined), [packsOn, userId]);
+  const set = useCallback((): void => {
+    setShop(false);
+    setState('loading');
+    setTrip(++seq.current);
+    // the shop's read starts with the trip (a fresh one each visit; a read already out is shared)
+    if (useProgression.getState().packsCapability === 'on') void refreshPackShop();
+  }, []);
+  useEffect(() => { if (door > 0) set(); }, [door, set]);
   const close = useCallback((): void => { setShop(false); setTrip(0); closePackShopDoor(); }, []);
+  const onReady = useCallback((): void => setState('ready'), []);
+  const onFailed = useCallback((): void => setState('failed'), []);
   return (
     <>
-      {shop && (packsOn ? <ServerPackShop onClose={close} /> : import.meta.env.DEV ? <LabPackShop onClose={close} /> : null)}
-      {trip > 0 && <ShopDoorTrip key={trip} onCovered={() => setShop(true)} onDone={() => setTrip(0)} />}
+      {shop && (packsOn ? <ServerPackShop onClose={close} onReady={onReady} onFailed={onFailed} onRetry={set} /> : import.meta.env.DEV ? <LabPackShop onClose={close} onReady={onReady} /> : null)}
+      {trip > 0 && <ShopDoorTrip key={trip} ready={state === 'ready'} failed={state === 'failed'} onCovered={() => setShop(true)} onDone={() => setTrip(0)} onBack={close} />}
     </>
   );
 }

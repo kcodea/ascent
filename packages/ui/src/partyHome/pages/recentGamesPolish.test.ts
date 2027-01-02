@@ -18,9 +18,8 @@ describe('Recent Games polish', () => {
     const m = game.match(/const MENU_SFX_SKIP = ([\s\S]*?);\n/);
     expect(m, 'MENU_SFX_SKIP').not.toBeNull();
     const skip = m![1]!;
-    for (const cls of ['.gs-item', '.gs-list', '.lp-tile', '.lp-back']) expect(skip, cls).not.toContain(cls);
+    for (const cls of ['.rgp-item', '.lp-tile', '.lp-back']) expect(skip, cls).not.toContain(cls);
     // and they are buttons, so the shared listeners (button, [role="button"]) pick them up
-    expect(src('../../GameSplit.tsx')).toMatch(/<button[\s\S]{0,200}className=\{`gs-item/);
     expect(src('../../matchDetails/LobbyPicker.tsx')).toMatch(/<button[\s\S]{0,200}className=\{`lp-tile/);
   });
 

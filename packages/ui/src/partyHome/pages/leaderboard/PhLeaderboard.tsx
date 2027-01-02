@@ -1,7 +1,7 @@
 /**
- * THE LEADERBOARD ON THE APP SHELL (party home prototype, DEV only; owner 2026-11-02: "really sleek looking ... take a
- * lot of inspiration from valorant's menus"). Rankings.tsx keeps the reads (the ladder, the skins, your rank); while the
- * party home switch is on it hands them here, laid out like Valorant's leaderboard in the shell's language:
+ * THE LEADERBOARD ON THE APP SHELL (owner 2026-11-02: "really sleek looking ... take a
+ * lot of inspiration from valorant's menus"). Rankings.tsx keeps the reads (the ladder, the skins, your rank) and
+ * hands them here, laid out like Valorant's leaderboard in the shell's language:
  *
  *   HEADER   the shared PhPage head: the season's name as the eyebrow ("Season 0 - Pre Alpha"), LEADERBOARD, Solo | Duos tabs (with Versus on), the count.
  *   PODIUM   the top three as tall cards (2nd, 1st, 3rd): the player's portrait fading into the navy, the podium metal

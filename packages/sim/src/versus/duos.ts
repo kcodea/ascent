@@ -29,7 +29,7 @@
  * first board hands over at once (the teammate's board fights first). Each SEAT lands its own view: its team's side
  * of the fight, carrying only its own board's carry-backs (`duosMemberView`).
  *
- * Bundle-safe: core + content + pure siblings only (rides `versus-resolve`).
+ * Bundle-safe: core + content + pure siblings only (rides the Versus Worker).
  */
 import { CARD_INDEX } from '@game/content';
 import { makeRng, simulate, type CombatCarryBacks, type CombatConfig, type CombatResult } from '@game/core';

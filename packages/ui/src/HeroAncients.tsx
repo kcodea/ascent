@@ -55,6 +55,7 @@ export const HeroAncients = memo(function HeroAncients({ heroId, picked, onPick,
             className={`hanc-med${id === shown ? ' is-on' : ''}`}
             style={ancientVars(id) as CSSProperties}
             aria-label={ANCIENTS[id].name}
+            data-refs={`ancient:${heroId}:${id}`}
             aria-pressed={id === picked}
             onClick={(e) => { e.stopPropagation(); rememberAncient(id); onPick(id); }}
             onKeyDown={stop}

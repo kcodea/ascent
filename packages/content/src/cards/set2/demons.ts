@@ -119,7 +119,6 @@ export const SET2_DEMONS: CardDef[] = [
     // Owner rework 2026-08-14: Blart now EATS the offer instead of copying its stats — same right-most target,
     // but it leaves the row (and fires the consume payoffs: Avarice, Pactstone, Bottomless Banquet). Stats and
     // tier came down with it (T5 7/7 → T4 6/5) because the eat is the stronger half of the trade.
-    // (The old copy-don't-eat shape is still live on `endOfTurnGainRightmostShopStats`, which Hellrider uses.)
     id: 'dm_gourmand',
     name: 'Bob Blart',
     tribe: 'demon',

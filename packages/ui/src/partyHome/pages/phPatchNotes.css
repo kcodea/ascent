@@ -1,4 +1,4 @@
-/* ── PATCH NOTES under the app shell (party home prototype, DEV only; PhPatchNotes.tsx). Shell tokens only (shell.css).
+/* ── PATCH NOTES under the app shell (PhPatchNotes.tsx). Shell tokens only (shell.css).
    Two columns under the page header: the patch index (left) and the feed (right), each its own scroller. Static paint;
    the feed's sections are `content-visibility: auto` so 300+ patches cost only the ones on screen. No `cursor` here. ── */
 

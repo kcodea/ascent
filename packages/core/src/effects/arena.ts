@@ -757,12 +757,6 @@ export const ARENA_EFFECTS = {
     if (amount > 0) arena.sendTeam({ kind: 'gold', amount }, false, true);
   },
 
-  /** Give your TEAMMATE a Triple Reward (`count`, Gilded doubles). */
-  giftTeammateTripleReward(arena: EffectArena, params: Record<string, unknown>): void {
-    const count = (typeof params.count === 'number' ? params.count : 1) * (arena.self.golden ? 2 : 1);
-    if (count > 0) arena.sendTeam({ kind: 'tripleReward', count }, false, true);
-  },
-
   /** Herald of the Divide — whenever a Battlecry fires on your side, THIS body grows (golden doubles). */
   onBattlecryBuffSelf(arena: EffectArena, params: Record<string, unknown>): void {
     const g = arena.self.golden ? 2 : 1;
@@ -833,16 +827,6 @@ export const ARENA_EFFECTS = {
     arena.buffAllOfTribe(arena.friends().filter((f) => tribe === 'any' || arena.isTribe(f, tribe)), [tribe], a, h);
   },
 
-
-  /** Echo: permanently buff every copy of a card type, run-wide (golden doubles). `cardId` defaults to
-   *  the dying minion's own type. */
-  deathrattleBuffCardTypeRunWide(arena: EffectArena, params: Record<string, unknown>): void {
-    const g = arena.self.golden ? 2 : 1;
-    const cardId = typeof params.cardId === 'string' && params.cardId ? params.cardId : arena.self.cardId;
-    arena.grantCardTypeBuff(cardId,
-      (typeof params.attack === 'number' ? params.attack : 1) * g,
-      (typeof params.health === 'number' ? params.health : 1) * g);
-  },
 
   /** Errand Fiend / Imp Wrangler — summon `count` Imps (golden doubles), each optionally keyworded and
    *  buffed as it lands. GOLDEN DOUBLES THE PER-IMP BUFF TOO — Errand Fiend's goldenText prints "+2/+4",
@@ -1287,23 +1271,6 @@ export const ARENA_EFFECTS = {
     arena.logImprove(tick);
   },
 
-  /** Ex-Galloper — Echo: summon a copy of itself WITHOUT the Echo re-triggering. THE COPY INHERITS the body
-   *  it was — buffed stats and keywords — in BOTH phases (owner ruling 2026-08-04; the shop used to summon a
-   *  plain base card). Golden doubles the count, AND the copies of a gilded body are themselves Gilded
-   *  (q-copy-gilded-badge, owner REVISE 2026-08-27: "exact copies without the echo, so they would be gilded
-   *  too" — matching `scSummonCopy` / Mirrorhide's convention). */
-  echoSummonCopyNoEcho(arena: EffectArena, params: Record<string, unknown>): void {
-    const count = (typeof params.count === 'number' ? params.count : 1) * (arena.self.golden ? 2 : 1);
-    const hp = Math.max(1, arena.self.maxHealth ?? arena.self.health);
-    for (let i = 0; i < count; i++) {
-      const made = arena.summonToken(arena.self.cardId, {
-        attack: arena.self.attack, health: hp, keywords: [...arena.self.keywords], golden: arena.self.golden,
-      });
-      if (!made) break; // board full
-      arena.stripEchoes(made); // the copy must not summon another on ITS death, and so on to the board cap
-    }
-  },
-
   /** Bane — whenever a Battlecry fires on your side: enchant your Imps (+ Fodder when `fodder`) run-wide,
    *  and apply Bane's Existence's Demon-widen — IN COMBAT TOO (owner ruling 2026-08-04; it was shop-only). */
   onBattlecryBuffFodder(arena: EffectArena, params: Record<string, unknown>): void {
@@ -1317,28 +1284,6 @@ export const ARENA_EFFECTS = {
     // is run-wide, to the card TYPE. A shop FX stamp; combat's adapter no-ops (its FX ride the buff events).
     arena.stampKarwindFlash(arena.self);
     if (params.fodder) for (const f of arena.friends()) if (arena.isFodder(f)) arena.stampKarwindFlash(f);
-  },
-
-  /** Karwind — each Shout: your `tribe` gains +a/+h, except this minion's two NEIGHBOURS, who take the bigger
-   *  adjacent grant INSTEAD. GOLDEN = 2× MAGNITUDE in both phases (owner ruling 2026-08-04; the shop used to
-   *  pulse twice at base — equal totals, but one convention now). Karwind is its own tribe and never its own
-   *  neighbour, so it takes the base grant. */
-  onBattlecryBuffTribeAdjacentMore(arena: EffectArena, params: Record<string, unknown>): void {
-    const g = arena.self.golden ? 2 : 1;
-    const tribe = typeof params.tribe === 'string' ? params.tribe : '';
-    const a = (typeof params.attack === 'number' ? params.attack : 2) * g;
-    const h = (typeof params.health === 'number' ? params.health : 2) * g;
-    const adjA = (typeof params.adjAttack === 'number' ? params.adjAttack : 4) * g;
-    const adjH = (typeof params.adjHealth === 'number' ? params.adjHealth : 4) * g;
-    const friends = arena.friends();
-    const i = friends.findIndex((f) => f.uid === arena.self.uid);
-    const neighbours = new Set((i < 0 ? [] : [friends[i - 1], friends[i + 1]]).filter(Boolean).map((f) => f!.uid));
-    for (const f of friends) {
-      if (tribe && tribe !== 'any' && !arena.isTribe(f, tribe)) continue;
-      const adj = neighbours.has(f.uid);
-      arena.buff(f, adj ? adjA : a, adj ? adjH : h);
-      arena.stampKarwindFlash(f);
-    }
   },
 
   /** Echo: give ALL your minions (of `tribe`, if set) RISE. First body born from the ECHO FAMILY SWEEP — it
@@ -1365,28 +1310,6 @@ export const ARENA_EFFECTS = {
         return d.tier === tier && inRunTribes(d, tribes);
       },
       (typeof params.count === 'number' ? params.count : 1) * (arena.self.golden ? 2 : 1));
-  },
-
-  /** Legion Shepherd — Echo: summon `count` Imps (count FIXED — golden scales the grant, not the bodies);
-   *  every Imp that can't fit instead improves your Imps EVERYWHERE, permanently, by +a/+h per overflow.
-   *  ARENA-BORN shop half (owner report 2026-08-04: a borrowed Shepherd summoned nothing and never overflowed
-   *  — it had no shop half at all). */
-  deathrattleImpsOverflowGrant(arena: EffectArena, params: Record<string, unknown>): void {
-    const total = typeof params.count === 'number' ? params.count : 4;
-    let overflowed = 0;
-    for (let i = 0; i < total; i++) {
-      // Count landings by BOARD SIZE, not the summon's return — combat's summon can defer a body onto the
-      // immediate-attack queue and return nothing for a summon that WILL land (the legacy half counted
-      // `living()` length for exactly this reason; caught by the full-board overflow test).
-      const before = arena.friends().length;
-      arena.summonToken('impscrap');
-      if (arena.friends().length === before) overflowed++; // didn't land → it overflowed
-    }
-    if (overflowed === 0) return;
-    const g = arena.self.golden ? 2 : 1;
-    arena.grantImpAura(
-      (typeof params.attack === 'number' ? params.attack : 2) * g * overflowed,
-      (typeof params.health === 'number' ? params.health : 2) * g * overflowed);
   },
 
   /** Blaster — Echo: deal `amount` to EVERY minion (golden doubles). In the shop that means your own board —
@@ -1686,11 +1609,6 @@ export const ARENA_EFFECTS = {
    *  (golden doubles). */
   battlecryGrantBeastHunt(arena: EffectArena, params: Record<string, unknown>): void {
     arena.grantBeastExtra((typeof params.extra === 'number' ? params.extra : 1) * (arena.self.golden ? 2 : 1), 0);
-  },
-
-  /** Elderhorn "Ritual" — Shout: your Beast Echoes trigger `extra` more times, permanently (golden doubles). */
-  battlecryGrantBeastRitual(arena: EffectArena, params: Record<string, unknown>): void {
-    arena.grantBeastExtra(0, (typeof params.extra === 'number' ? params.extra : 1) * (arena.self.golden ? 2 : 1));
   },
 
   // ── RALLY FAMILY (Step 3 item 4) ───────────────────────────────────────────────────────────────────────
@@ -2028,11 +1946,6 @@ export const ARENA_EFFECTS = {
     if (id) arena.grantNamedCard(id, num(params.count, 1) * gold(arena));
   },
 
-  /** Roarcollector's old Rally — get a random SHOUT minion, tier-capped by the run pool (golden 2). */
-  rallyGrantRandomShoutMinion(arena: EffectArena, _params?: Record<string, unknown>): void {
-    arena.grantRandomShoutMinion(gold(arena));
-  },
-
   /** Gatherer (Set 3, 2026-10-15) — Rally: get `count` random `tribe` minions (golden doubles). */
   rallyGrantRandomTribeMinion(arena: EffectArena, params: Record<string, unknown>): void {
     const tribe = str(params.tribe);
@@ -2356,16 +2269,6 @@ export const ARENA_EFFECTS = {
     if (tribe !== 'any' && !arena.isTribe(attacker, tribe)) return;
     const g = gold(arena);
     arena.buff(attacker, num(params.attack, 1) * g, num(params.health, 1) * g);
-  },
-
-  /** Portsmith (owner 2026-11-06) — when a friendly minion of `tribe` attacks, its own swing included, cast `count`
-   *  PERMANENT Rubies on the attacker (× golden). Each is a real Ruby at its current value. */
-  onFriendlyAttackPlayRubies(arena: EffectArena, params: Record<string, unknown>): void {
-    const attacker = params.attacker as ArenaBody | undefined;
-    if (!attacker) return;
-    const tribe = str(params.tribe);
-    if (tribe && !arena.isTribe(attacker, tribe)) return;
-    arena.playRubiesOn(attacker, num(params.count, 1) * gold(arena), true);
   },
 
   /** Tauntbreaker — on attack, strip the listed keywords off the enemy it HITS, so the target loses Taunt

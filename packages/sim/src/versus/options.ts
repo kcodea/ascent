@@ -22,7 +22,7 @@
  * DEFAULTS = today's Versus exactly (1v1, no modifiers), so an existing room and a match row with no options behave
  * identically.
  *
- * Dependency-free (type imports only): it rides the `versus-resolve` bundle and is mirrored in SQL.
+ * Dependency-free (type imports only): it rides the Versus Worker and is mirrored in SQL.
  */
 import type { RiftId } from '../config';
 

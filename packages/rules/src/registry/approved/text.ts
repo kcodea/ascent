@@ -671,26 +671,6 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/bigStatBadge.test.tsx'], lastVerifiedAt: '2026-10-16' },
   },
   {
-    id: 'R-TITLE-CONTINUE-01',
-    title: 'The title screen Continue button shows its round line in full, under the label',
-    statement:
-      'When a run is saved, the gold Continue button on the title screen shows the round line of the saved run (the note) '
-      + 'in full and readable. The note sits on its own line UNDER the CONTINUE label, small and muted on the gold, and '
-      + 'wraps rather than clips. The button keeps its seat in the menu column, and the trash (discard run) button stays '
-      + 'beside it, aligned to the right edge of the column.',
-    domain: 'text',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-18 (screenshot: the gold Continue plaque, the note clipped to "Ra")', quote: 'continue text is cut off' },
-      { kind: 'fix-pr', ref: 'fix/title-continue-clip: packages/ui/src/Title.tsx (.mbstack), packages/ui/src/styles.css (.titlenav .continuerow .menubtn.active)' },
-    ],
-    currentBehaviour:
-      'Conforms, FIXED 2026-10-18. UI pass 2 (#2133) raised the gold CTA label to 34px, so CONTINUE plus a right-aligned '
-      + 'note no longer fit the row (the menu column minus the trash button) and the overflow: hidden on the plaque clipped the '
-      + 'note. The label and note now stack in `.mbstack`; the Continue label steps down to 30px so it fits the narrower seat.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/titleContinue.test.tsx'], lastVerifiedAt: '2026-10-18' },
-  },
-  {
     id: 'R-TEXT-SELL-CAPS-01',
     title: 'Sell is a keyword: every printed use of the sell verb is bold and capitalised',
     statement:
@@ -1567,5 +1547,44 @@ export const TEXT_RULES: GameRule[] = [
       refs: ['packages/ui/src/mechIcon.test.ts'],
       lastVerifiedAt: '2026-12-31',
     },
+  },
+  {
+    id: 'R-REFS-EVERYWHERE-01',
+    title: 'Anything that gives, makes, casts or names a card shows that card, on every screen',
+    statement:
+      'Wherever a minion, spell, rune, quest, hero power or Equipment is shown, resting on it (or tapping it on touch) also shows the cards it gives, makes, casts or names, so a choice never needs a trip to another screen. '
+      + 'This holds most of all on the screens where the player decides: a Discover, a Choose One, a hero offer, a rune offer. An Equip minion shows its Equipment first, as a card with its price and rule. '
+      + 'A card that is handed over brings what it names with it (a rune that gives a Jeweler shows the Chisel too) while there is room: at most three cards stand beside what was hovered. '
+      + 'A Choose One option shows only its own cards. A group (an Ale, a Special Ruby, a Reveler, a Whisper, a Gift) shows one of the group, drawn each time. A card named only as an exception is not shown. '
+      + 'Yours print what you would get right now; anybody else\x27s print the printed card. The preview never lies over the words it explains when there is room beside them, and a Choose One preview stands clear of both options. '
+      + 'The cards are found from the rules text and the effects, so new content needs no list.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01', quote: 'there are certain discover moments where when you hover a card, it may be an equip unit that you can select from the discover, but you actually don\x27t see the equip card also on hovering over the unit. [...] it\x27s extremely important that the player has all of the information available to them without having to navigate during those big decision moments.' },
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, on a picture of a Choose One', quote: 'the splintered Ruby looks like it\x27s encroaching on the two options. Can we make sure this is appropriately off to the side?' },
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01', quote: 'Can you also validate that all of these adjustments are possible on mobile as well?' },
+      { kind: 'code', ref: 'packages/ui/src/cardRefs.ts (which cards); packages/ui/src/refPreviewPlacement.ts (refAnchor); packages/ui/src/refViews.ts (their faces and numbers); packages/ui/src/Card.tsx (autoRefs); packages/ui/src/NamedCardsLayer.tsx (data-refs)' },
+    ],
+    example: 'A Discover offers a Jeweler. Resting on it shows the Jeweler, the Chisel (2 Gold: get 4 Rubies) and a Ruby.',
+    currentBehaviour:
+      'Built 2027-01-01. Before, Discover and Choose One options, units in a fight, end screens and saved teams showed no second card, the Equipment was never shown as a card anywhere, and owned runes, quests, hero powers and the Equipment slot only named theirs. '
+      + 'The limit of three, the one card per group and leaving out exceptions are ours, not yet confirmed by the owner. Patch notes and the small boards that open no hover at all are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refsEverywhere.test.tsx', 'packages/ui/src/refViews.test.tsx'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-REFS-DENIED-01',
+    title: 'A previewed card the rule says you do not get is faded and stamped "Not granted"',
+    statement:
+      'When a rule names a card only to say it is not handed over ("a Gold Pouch instead of a Triple Reward", "It does not give a Triple Reward"), its preview is greyed out under a red "Not granted" stamp, so it never reads as part of the reward. The card that is handed over keeps its full color. It is found from the words, for any hero, rune or card.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, on a picture of Midas\x27s power', quote: 'we need to show in this case that the triple reward is not being granted. How can we do that?' },
+      { kind: 'code', ref: 'packages/ui/src/cardRefs.ts (deniedCardNames); packages/ui/src/refViews.ts (withTheirOwn); packages/ui/src/styles.css (.refdenied)' },
+    ],
+    example: 'Midas: the Gold Pouch in full color, the Triple Reward grey with "Not granted" across it.',
+    currentBehaviour: 'Built 2027-01-01: Midas, and the Runes of Golden Bell, Gilded Wings and Carved Fate. The look is ours, not yet confirmed by the owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refsEverywhere.test.tsx'], lastVerifiedAt: '2027-01-01' },
   },
 ];

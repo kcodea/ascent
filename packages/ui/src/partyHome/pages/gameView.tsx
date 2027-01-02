@@ -110,7 +110,7 @@ export function HeroArt({ className, art, art2 }: { className: string; art?: str
 
 export interface ListItem {
   key: string; place: number | null; band: GameBand; title: string; sub?: string; when?: string;
-  rank?: number | null; delta?: number | null; art?: string; label: string;
+  rank?: number | null; art?: string; label: string;
   /** A DUOS row's second hero (the teammate's): the art is then the two heroes side by side (`HeroArt`). */
   art2?: string;
 }

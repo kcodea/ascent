@@ -36,7 +36,7 @@ export function RuneEmblem({ runeId, live }: { runeId: string; live?: RuneLiveSt
     setTip(null);
   };
   return (
-    <div className={`cv2-rune${rune.epic ? ' epic' : ''}`} onMouseEnter={(e) => show(e.currentTarget)} onMouseLeave={hide}>
+    <div className={`cv2-rune${rune.epic ? ' epic' : ''}`} data-refs={`rune:${rune.id}`} onMouseEnter={(e) => show(e.currentTarget)} onMouseLeave={hide}>
       <div className="cv2-rune-disc">
         {art ? <img decoding="sync" className="cv2-rune-art" src={art} alt="" aria-hidden /> : <span className="cv2-rune-emblem" aria-hidden><Icon name="anvil" /></span>}
       </div>

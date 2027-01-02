@@ -12,7 +12,7 @@ import { Card } from './Card';
 import { Unit } from './Unit';
 import type { UnitFrame } from './useCombatReplay';
 import { KeywordDefs } from './KeywordDefs';
-import { MinionBook } from './MinionBook';
+import { PhCompendium } from './partyHome/pages/PhCompendium';
 import { mount } from './renderedText.mount';
 import { quickTabs } from './quickBook/quickBookModel';
 import { QuickBook } from './quickBook/QuickBook';
@@ -83,7 +83,7 @@ describe('the Compendium', () => {
   const open = (hero: string): string[] => {
     const prev = { run: useGame.getState().run, showTitle: useGame.getState().showTitle };
     useGame.setState({ run: createRun(7, hero), showTitle: false });
-    const m = mount(<MinionBook />);
+    const m = mount(<PhCompendium />);
     const tab = m.container.querySelector<HTMLElement>('.book-rail .book-cat[aria-label="Shards"]');
     act(() => { tab?.click(); });
     const names = tab ? [...m.container.querySelectorAll('.book-grid .book-cell .cn')].map((n) => n.textContent ?? '') : [];

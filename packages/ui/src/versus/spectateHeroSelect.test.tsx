@@ -171,16 +171,19 @@ describe('Duos: the teammate\'s hero choices (R-DUOS-HEROSELECT-01)', () => {
 });
 
 describe('the screen: the real Hero Select, read only', () => {
-  it('shows their three, inert re-roll buttons, no Back; a click picks nothing; their pick plays its ceremony with no Start Game', () => {
+  // The showcase body is its own lazy chunk.
+  const shown = async (): Promise<void> => { for (let i = 0; i < 2000 && !document.querySelector('.hss-slot'); i++) await act(async () => { await new Promise((r) => setTimeout(r, 5)); }); };
+  it('shows their three, inert re-roll buttons, no Back; a click picks nothing; their pick plays its ceremony with no Start Game', async () => {
     ui = mount(<HeroSelect watch={{ frame: frameOf({ mode: 'lobby' }), fx: false, clock: 'none' }} />);
+    await shown();
     const root = document.querySelector('.heroselect.hswatch')!;
     expect(root).not.toBeNull();
-    expect([...root.querySelectorAll('.herocard .hcname')].map((n) => n.textContent)).toEqual(OFFER.map((id) => HEROES.find((h) => h.id === id)!.name));
-    expect(root.querySelectorAll('.hcreroll')).toHaveLength(3);
+    expect([...root.querySelectorAll('.hss-slot .hss-name')].map((n) => n.textContent)).toEqual(OFFER.map((id) => HEROES.find((h) => h.id === id)!.name));
+    expect(root.querySelectorAll('.hss-reroll')).toHaveLength(3);
     expect(root.querySelector('.hsback')).toBeNull();
-    act(() => root.querySelector<HTMLButtonElement>('.herocard')!.click());
+    act(() => root.querySelector<HTMLButtonElement>('.hss-tile')!.click());
     expect(root.classList.contains('hsc-active')).toBe(false); // a watcher's click picks nothing
-    act(() => root.querySelector<HTMLButtonElement>('.hcreroll')!.click());
+    act(() => root.querySelector<HTMLButtonElement>('.hss-reroll')!.click());
     expect(useGame.getState().heroReroll).toBeNull(); // nor re-rolls anything
     ui.render(<HeroSelect watch={{ frame: frameOf({ mode: 'lobby', picked: OFFER[1] }), fx: false, clock: 'none' }} />);
     const after = document.querySelector('.heroselect.hswatch')!;
@@ -189,13 +192,14 @@ describe('the screen: the real Hero Select, read only', () => {
     expect(useGame.getState().heroChoices).toBeNull();
   });
 
-  it('a re-roll the player spends swaps on the watcher\'s screen; the buttons go', () => {
+  it('a re-roll the player spends swaps on the watcher\'s screen; the buttons go', async () => {
     ui = mount(<HeroSelect watch={{ frame: frameOf({ mode: 'lobby' }), fx: false, clock: 'none' }} />);
+    await shown();
     const to = HEROES.find((h) => !OFFER.includes(h.id) && !h.practiceOnly)!.id;
     const offer = [OFFER[0]!, to, OFFER[2]!];
     ui.render(<HeroSelect watch={{ frame: view.heroSelectFrame({ offer, picked: null, reroll: { slot: 1, from: OFFER[1]!, to }, canReroll: false, mode: 'lobby' })!, fx: false, clock: 'none' }} />);
-    expect(document.querySelectorAll('.hcreroll')).toHaveLength(0);
-    expect(document.querySelector('.herocard.hcswapping')).not.toBeNull();
+    expect(document.querySelectorAll('.hss-reroll')).toHaveLength(0);
+    expect(document.querySelector('.hss-slot.swapping')).not.toBeNull();
   });
 });
 

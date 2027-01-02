@@ -4,7 +4,7 @@
  * their versus losses as their health pill. it should use the equipped card plate they have equipped as well".
  *
  * The DATA half (no React here except the one fetch hook): what each room seat's card says, and where the numbers come
- * from. The room renders it through the real `Card` (VersusPlayerCard.tsx).
+ * from. The party home's room draws it (partyHome/).
  *
  *  - ART: the player's chosen profile picture (`profiles.avatar`, read live; else the avatar their room profile carries),
  *    falling back the way the Leaderboard does: their favourite hero in their hero skin; a player with neither (a new
@@ -21,8 +21,7 @@
  */
 import { useEffect, useState } from 'react';
 import { DEFAULT_HERO_ID, RANK_SEASON, initialRankedProfile, isRankPosition, type RankPosition } from '@game/sim';
-import { parseCosmeticSnapshot, titleName, type RunCosmeticSnapshot } from '@game/progression';
-import type { CardView } from '../Card';
+import { parseCosmeticSnapshot, type RunCosmeticSnapshot } from '@game/progression';
 import { avatarSrc } from '../art';
 import { heroPortrait } from '../skins/skinArt';
 import { canReadProfileAvatar, noteProfileAvatarRead, supabaseClient } from '../remoteBoards';
@@ -58,28 +57,9 @@ export interface PlayerCardSource {
   rank: RankPosition | null;
 }
 
-/** The id a player card carries. Not a card in any set, so no def, art or tuner entry is ever found for it. */
-export const PLAYER_CARD_ID = 'versus-player';
-
 /** The card's art: the profile picture, else the favourite hero in the player's skin, else the default hero. */
 export function playerCardArt(src: Pick<PlayerCardSource, 'avatar' | 'favoriteHero' | 'cosmetics'>): string | undefined {
   return avatarSrc(src.avatar) ?? heroPortrait(src.favoriteHero, src.cosmetics) ?? heroPortrait(DEFAULT_HERO_ID, null);
-}
-
-/** The seat's card: name, title as the text, wins as Attack, losses as Health, the portrait as the art. */
-export function playerCardView(src: PlayerCardSource): CardView {
-  const art = playerCardArt(src);
-  return {
-    name: src.name,
-    cardId: PLAYER_CARD_ID,
-    tribe: 'neutral',
-    attack: Math.max(0, Math.floor(src.record?.wins ?? 0)),
-    health: Math.max(0, Math.floor(src.record?.losses ?? 0)),
-    keywords: [],
-    text: titleName(src.titleId) ?? '',
-    // An explicit art url; undefined (no art bundled at all) lets the Card draw its placeholder.
-    ...(art ? { artUrl: art } : {}),
-  };
 }
 
 /**

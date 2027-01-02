@@ -187,6 +187,33 @@ describe('the Docked rail in every mode', () => {
     expect(row.querySelector('.lrv-sc-dmg')?.textContent).toBe('+4');
   });
 
+  it('an open scout card closes when the pointer moves onto another slice\'s overhang or onto the placement boxes (R-RAIL-DOCKED-HITBOX-01)', () => {
+    const c = show(versusRun(4), { phase: 'shop', round: 3, p1_user: 'me', p2_user: 'them', paused_seat: null });
+    for (const s of slices(c)) expect(s.querySelectorAll('.lrv-hit')).toHaveLength(1);
+    // Slices x 100..300 with their hit layers from 160, 50px a row; the card stands left of them, beside row 1.
+    const order = slices(c).map((s) => s.dataset.seat!);
+    const at = (el: Element): DOMRect => {
+      const row = order.indexOf(el.closest<HTMLElement>('.lobbyseat')?.dataset.seat ?? '');
+      if (el.matches('.lobbyscout')) return new DOMRect(-200, 50, 280, 50);
+      if (row < 0) return new DOMRect(0, 0, 0, 0);
+      return el.matches('.lrv-hit') ? new DOMRect(160, row * 50, 140, 50) : new DOMRect(100, row * 50, 200, 50);
+    };
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return at(this); });
+    try {
+      const move = (x: number, y: number): void => { act(() => { document.body.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: x, clientY: y })); }); };
+      const open = (): void => { hoverHeld(slices(c)[1]!); expect(document.querySelector('.lobbyscout')).not.toBeNull(); };
+      open();
+      move(200, 125); // over the rows
+      move(120, 75); // its own overhang: the way across to the card
+      expect(document.querySelector('.lobbyscout')).not.toBeNull();
+      move(120, 175); // another slice's overhang
+      expect(document.querySelector('.lobbyscout')).toBeNull();
+      open();
+      move(310, 75); // the placement boxes
+      expect(document.querySelector('.lobbyscout')).toBeNull();
+    } finally { spy.mockRestore(); }
+  });
+
   it('the slice label follows Tuner 2 "Slice label" in every mode: player name, hero name, or none', () => {
     const run = versusRun(2);
     const match = { phase: 'shop', round: 3, p1_user: 'me', p2_user: 'them', paused_seat: null };

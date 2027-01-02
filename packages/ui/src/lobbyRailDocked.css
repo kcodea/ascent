@@ -9,8 +9,8 @@
    (LobbyPanel `SliceEdge`). Where the rail cannot dock (the Guides view, a Duos team rail, the Versus 1v1 block, a board
    without its HUD) LobbyPanel falls back to the Gem rail (lobbyRail.css).
    Every value reads a `--lr2-*` var with the shipped value as its fallback; Lobby Rail Tuner 2 (DEV) writes them.
-   The rail element is a full-size, click-through layer over its containing block (`inset: 0`); only the slices take the
-   pointer. The staged slide-away (`.app.staged .lobbyrail`, a `transform`) still carries the whole layer off.
+   The rail element is a full-size, click-through layer over its containing block (`inset: 0`); only the slices' hit layers
+   (`.lrv-hit`) take the pointer. The staged slide-away (`.app.staged .lobbyrail`, a `transform`) still carries the whole layer off.
    PERFORMANCE: static paint; the one loop is the next foe's ring (opacity + a slight scale, its own layer); a fill change
    and the reflow when the order changes are one-shot transforms.
    ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -28,17 +28,27 @@ html:root .lobbyrail.lrv-docked:not(.guidesview) {
 html:root .lobbyrail.lrv-docked:not(.guidesview)::before, html:root .lobbyrail.lrv-docked:not(.guidesview)::after { content: none; }
 html:root .lobbyrail.lrv-docked:not(.guidesview) > .lobbyhead { display: none; }
 /* The seats wrapper spans the whole layer, so it must stay click-through: `.lobbyrail > *` (styles.css) turns pointer
-   events back on for every direct child of the rail (R-RAIL-DOCKED-CLICKTHROUGH-01). Only the slices take the pointer. */
+   events back on for every direct child of the rail (R-RAIL-DOCKED-CLICKTHROUGH-01). Only the slices' hit layers take the pointer. */
 html:root .lobbyrail.lrv-docked .lobbyseats { position: absolute; inset: 0; display: block; overflow: visible; padding: 0; margin: 0; pointer-events: none; }
 
 /* A SLICE: the portrait cropped to the face, a soft dark foot for the bar, the gold edge drawn along its outline. */
 html:root .lobbyrail.lrv-docked .lobbyseat:is(.you.foe.ghost.dead, *) {
   --rim: calc(3px * var(--dk-s, 1));
-  position: absolute; z-index: 1; display: block; margin: 0; padding: 0; opacity: 1; pointer-events: auto;
+  position: absolute; z-index: 1; display: block; margin: 0; padding: 0; opacity: 1; pointer-events: none;
   background: none; border: 0; box-shadow: none; border-radius: 0; color: var(--ui-text); translate: none;
 }
 html:root .lobbyrail.lrv-docked .lobbyseat:is(.you.foe.ghost.dead, *)::before,
 html:root .lobbyrail.lrv-docked .lobbyseat:is(.you.foe.ghost.dead, *)::after { content: none; }
+/* THE HITBOX (owner 2026-12-31: "the overhang is just visual. hovering that spot shouldnt procc the rail";
+   R-RAIL-DOCKED-HITBOX-01): a slice takes the pointer only from its Health column (`--hx`, one line for the whole stack)
+   to its right edge. The navy overhang left of that and the placement box on the right are drawn, never hovered. Each hit
+   layer reaches half the 5.5px gap up and down, so the stack is one solid area with no dead strips between rows. */
+html:root .lobbyrail.lrv-docked .lrv-hit {
+  position: absolute; z-index: 5; left: var(--hx, 0px); right: 0; top: calc(-2.75px * var(--dk-s, 1)); bottom: calc(-2.75px * var(--dk-s, 1));
+  pointer-events: auto;
+}
+/* Slid away for a fight, it is inert like the rest of the rail (this rule would out-rank styles.css `.app.staged`). */
+html:root .app.staged .lobbyrail.lrv-docked .lrv-hit { pointer-events: none; }
 html:root .lobbyrail.lrv-docked .lobbyseat .lobbynameline { display: none; }
 html:root .lobbyrail.lrv-docked .lobbyseat { filter: drop-shadow(0 calc(2px * var(--dk-s, 1)) calc(4px * var(--dk-s, 1)) rgba(0, 0, 0, 0.75)); }
 html:root .lobbyrail.lrv-docked .lrv-tileart { border-radius: 0; background: var(--ui-plate); }

@@ -511,4 +511,30 @@ export const TARGETING_RULES: GameRule[] = [
     currentBehaviour: "Conforms from 2026-11-29. This reaches live games through generated lobby seats: a seat that used to stall on such an aim now plays on.",
     enforcement: { kind: "scenario", refs: ["packages/sim/src/autoplayAim.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
+  {
+    id: "R-AIM-POINTER-01",
+    title: "Three targeting pointers, and how a pointer meets its target",
+    statement: "An aim draws one of three pointers: blue for spells, Shouts and other cards, gold for hero powers and Equipment, red for Rubies. The tip is always exactly at the cursor and never jumps to the target; when the aim is played, only the hit comes from the middle of the target. The head keeps one size at any distance and is part of the ribbon, with no seam. The ring on a valid minion sits over its card but under its Attack, Health and medallion badges, and the ribbon is drawn over every ring with no ring line showing through it.",
+    domain: "targeting",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Michael 2027-01-01: \"When targeting a unit, can we not have it snap to the center visually? We can still have the effect emit from the center of the target\"; \"I think it can remain the same size throughout\"; \"I want the ribbon over the ring\"; \"I like all of these settings\"" },
+      { kind: "code", ref: "packages/ui/src/hardAim (looks.ts, shape.ts, gl.ts, engine.ts, AimRing.tsx); packages/ui/src/pixiFx.ts setAimLine" },
+    ],
+    currentBehaviour: "Conforms from 2027-01-01 on machines with a graphics card. Phones, tablets and machines without WebGL 2 keep the earlier flat lines (blue, and red for Rubies). A spectator sees the watched player's aim end on the target's middle (R-SPECTATE-AIM-01), not at their exact cursor.",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/hardAim/shape.test.ts"], lastVerifiedAt: "2027-01-01" },
+  },
+  {
+    id: "R-AIM-PREVIEW-01",
+    title: "Aiming a hero power or Equipment shows no card preview",
+    statement: "While a hero power or Equipment is being aimed, hovering a card opens no preview, the same as aiming a spell, a Ruby or a Shout, so nothing covers the pointer. Previews come back once the aim ends and a card is hovered again.",
+    domain: "targeting",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Michael 2027-01-01", quote: "we actually don't show the card preview at all when targeting with non-hero power abilities, so like targeted spells and rubies. Can we see what it's like to actually make it so targeting with the hero power also doesn't show any card preview?" },
+      { kind: "code", ref: "packages/ui/src/Card.tsx (showRefTip); packages/ui/src/styles.css (body.aimpower); packages/ui/src/Recruit.tsx (the power and Equipment aim sets the flag)" },
+    ],
+    currentBehaviour: "Conforms from 2027-01-01. He tried it and kept it (\"looks amazing. lets merge\"). Equipment is included because it shares the gold pointer and the same aim. Minions still lift and glow under the aim.",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/aimHover.test.ts"], lastVerifiedAt: "2027-01-01" },
+  },
 ];

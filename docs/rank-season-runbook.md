@@ -278,7 +278,7 @@ should be minutes, not days.
    functions that named season 3 so they read it (`settle_rank`, `settle_duos_rank`, `duos_leaderboard`,
    `duos_teams_of`, `live_dir_meta`, `versus_cf_ranked`; each verbatim otherwise), and creates the archive table and
    `archive_rank_season`. It touches no rank data and is safe to re-run.
-3. **Deploy** the `submit-rating` and `versus-resolve` Edge Functions and the Versus Worker (all three carry
+3. **Deploy** the `submit-rating` Edge Function and the Versus Worker (both carry
    `RANK_SEASON` from `_shared/lobbyRating.ts`).
 4. **Close the old season, once:**
    ```sql
@@ -322,7 +322,7 @@ moment the new build is released**, for the reason given in 6f. Nothing here run
    ```
 2. **SQL**: `supabase/migrations/2027-01-10-borrow-newest.sql`, then `supabase/migrations/2027-01-11-season-1.sql`.
    Neither touches a row.
-3. **Deploy** `submit-rating`, `versus-resolve` and the Versus Worker (all carry `RANK_SEASON`).
+3. **Deploy** `submit-rating` and the Versus Worker (both carry `RANK_SEASON`).
 4. **Close Season 0, once:** `select public.archive_rank_season(4);` The answer must match step 1.
 5. **Delete the Cascades games** from `boards`, after saving a copy of the rows to a file. `pool_runs` is an index over
    `boards` that a trigger keeps current, so it empties by itself; deleting only from `pool_runs` would let it come back.

@@ -1,5 +1,5 @@
 /**
- * THE ONE FRIENDS LIST of the app shell (party home prototype, DEV only). Docked on the party home's right at desktop
+ * THE ONE FRIENDS LIST of the app shell. Docked on the party home's right at desktop
  * size; a drawer from the nav's Friends button everywhere else (menu pages, phones). It replaces the old bottom-left
  * Friends button on the menus (hidden under the shell; the in-game dock is untouched).
  *

@@ -1890,6 +1890,7 @@ function pulledHomeAttackerHold(
 export function projectileImpactMs(defId: string): number {
   const def = getDef(defId);
   if (!def) return 0;
+  if (def.marks) return def.marks.impactMs ?? 0;
   let at = 0;
   for (const l of def.layers) if (l.anchor === 'target') at = Math.max(at, l.at ?? 0);
   return at;

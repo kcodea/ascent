@@ -16,7 +16,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ReplayV2 } from '@game/sim';
 import {
-  TREND_WINDOWS, actionsOf, apmOf, careerAggregates, careerRunOf, heroCareers, isMatchWin, joinTelemetry, matchResultOf, mmrAxisOf, outcomeOf,
+  TREND_WINDOWS, actionsOf, apmOf, careerAggregates, careerRunOf, heroCareers, isMatchWin, joinTelemetry, mmrAxisOf, outcomeOf,
   polylineOf, ratingDeltaOf, replaySummary, runLengthText, runsOfHero, sortHeroCareers, telemetryFactsOf, trendSeries, trendWindowLabel,
   withRunDetails, type CareerRun, type TrendSeries,
 } from './careerData';
@@ -228,11 +228,6 @@ describe('per-run text + derivations', () => {
     expect([1, 2, 3, 4].map(isMatchWin)).toEqual([true, true, true, true]);
     expect([5, 6, 7, 8].map(isMatchWin)).toEqual([false, false, false, false]);
     expect(isMatchWin(null)).toBeNull();
-    expect(matchResultOf(1)).toEqual({ label: 'WIN', cls: 'win' });
-    expect(matchResultOf(4)).toEqual({ label: 'WIN', cls: 'win' });
-    expect(matchResultOf(5)).toEqual({ label: 'LOSS', cls: 'loss' });
-    expect(matchResultOf(8)).toEqual({ label: 'LOSS', cls: 'loss' });
-    expect(matchResultOf(null)).toEqual({ label: '—', cls: 'none' });
   });
 
   it('actions ≈ APT × rounds, APM = actions per minute of the recording; either missing → null', () => {

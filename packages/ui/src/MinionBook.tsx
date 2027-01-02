@@ -1,7 +1,6 @@
 import { RosslerRuleText } from './rossler/RosslerFaces'; // Rossler's face words are hover terms (owner 2026-12-03)
-import { Fragment, lazy, memo, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, memo, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
-import { keyLabelOf } from './keybinds/keybinds';
 import { inRunTribes, type CardDef, type Tribe } from '@game/core';
 import { pendingSetId } from './locationReveal/pendingLocation';
 import { CARD_INDEX, CORE_SHARD_INDEX, shardCardText, CORE_BOOK_CARDS, DUOS_WHISPERS, EPIC_RUNES, GIFTS, QUEST_DEFS, RUNES, SETS, setListName, setPlaceName, activeSet, liveSets, duosPoolFor, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
@@ -11,6 +10,7 @@ import { Card, inspectViewOf, type CardView } from './Card';
 import { chooseBothText } from './cardText';
 import { rubyLiveText } from './instView';
 import { relatedCardIds, relatedPickOneIds } from './cardRefs';
+import { equipmentViewsFor } from './refViews';
 import { QuestCard } from './QuestCard';
 import { RuneCard } from './RuneCard';
 import { CompendiumSetPicker, type SetPickerOption } from './CompendiumSetPicker';
@@ -26,8 +26,6 @@ import { detectCardKeywords } from './detectCardKeywords';
 import { isPreRun, useGame } from './store';
 import { CompendiumRules } from './CompendiumRules';
 import { LazyCell, LazyRootProvider, eagerCellCount } from './bookLazy';
-import rulesQuestionArt from './rules-question.png';
-import { usePartyHome } from './partyHome/partyHomeFlag';
 import { touchUi } from './touchUi';
 import { lastTouchWasTap } from './touchInput';
 import { openRuneInspect } from './runeInspectStore';
@@ -37,12 +35,11 @@ import { HeroAncients, lastPickedAncient, rememberAncient, stepAncient } from '.
 import type { AncientId } from '@game/sim';
 import './compendium.css';
 
-/** The app shell's Compendium page (party home prototype, DEV only; lazy and null in production, like the top nav). Loading
- *  the module registers the page with the shell's route; the mount itself renders nothing. */
+/** The app shell's Compendium page (lazy, like the top nav). Loading the module registers the page with the shell's route; the mount itself renders nothing. */
 const PhCompendiumMount = lazy(() => import('./partyHome/pages/PhCompendium').then((m) => ({ default: m.PhCompendiumMount })));
 /** In a game and at hero select the book is the QUICK one (R-COMPENDIUM-QUICK-01); the full page is the menus', and one press away. */
 const QuickBook = lazy(() => import('./quickBook/QuickBook').then((m) => ({ default: m.QuickBook })));
-/** The same page as an overlay over a match (switch on, in a game). */
+/** The same page as an overlay over a match (in a game). */
 const PhCompendiumOverlay = lazy(() => import('./partyHome/pages/PhCompendium').then((m) => ({ default: m.PhCompendiumOverlay })));
 
 /** Evolution units — non-buyable tokens a minion ascends/transforms into (Spirit Pup → Spirit Worgen,
@@ -271,6 +268,7 @@ export function toView(c: CardDef, gilded = false, run?: RunState): CardView {
  *  PRINTED stats, or the run's live ones while the book shows the run's set. */
 function refViewsFor(id: string, liveRun?: RunState): CardView[] | undefined {
   const views = [
+    ...equipmentViewsFor(id, false, liveRun),
     ...relatedCardIds(id).map((rid) => CARD_INDEX[rid]).filter((d): d is CardDef => !!d).map((d) => toView(d, false, liveRun)),
     ...relatedPickOneIds(id).map((rid) => CARD_INDEX[rid]).filter((d): d is CardDef => !!d).map((d) => ({ ...toView(d, false, liveRun), refPick: true })),
   ];
@@ -335,7 +333,7 @@ const PhHeroTile = memo(function PhHeroTile({ h, onOpen }: { h: (typeof HEROES)[
           </span>
         </div>
       </div>
-      <div className="phh-power">
+      <div className="phh-power" data-refs={`hero:${h.id}`}>
         <div className="phh-pwhead">
           {pw && <img className="phh-pwart" decoding="sync" src={pw} alt="" draggable={false} />}
           <span className="phh-pwname">{h.power.name}</span>
@@ -348,11 +346,6 @@ const PhHeroTile = memo(function PhHeroTile({ h, onOpen }: { h: (typeof HEROES)[
   );
 });
 
-/** The older (non-shell) hero grid's Ancients row: the same row, each cell keeping its own pick. */
-function BookHeroAncients({ heroId }: { heroId: string }) {
-  const [anc, setAnc] = useState<AncientId>(lastPickedAncient);
-  return <HeroAncients heroId={heroId} picked={anc} onPick={setAnc} />;
-}
 
 type HeroRow = (typeof HEROES)[number];
 export { heroPowerFacts };
@@ -424,32 +417,27 @@ export const countNounFor = (n: number, plural: string): string => (n !== 1 ? pl
 /** `frame` (the app shell's Compendium page, partyHome/pages/PhCompendium.tsx): render the book's parts inside the host's
  *  own page instead of the overlay window. Every filter, view and state is the book's own; only the framing changes. */
 export function MinionBook({ frame }: { frame?: (parts: CompendiumParts) => ReactNode } = {}) {
-  // THE APP SHELL (party home prototype, DEV switch): on the menus the Compendium is a page under the top nav.
-  const shell = usePartyHome();
+  // On the menus the Compendium is a page under the top nav.
   // HERO SELECT is pre-run but not a menu: the shell's top nav has no place there, so the book opened from it (its View
   // Compendium button) is the in-game overlay over the picker.
   const onMenus = useGame((s) => isPreRun(s) && s.heroChoices === null);
   const full = useGame((s) => s.bookFull || s.bookOpensTo !== 'cards');
+  if (frame) return <BookView frame={frame} />;
   // The shell's route (PhBookNav) mounts the page itself; loading PhCompendium registers it (setCompendiumPage).
-  if (!frame && shell && onMenus && PhCompendiumMount) return <Suspense fallback={null}><PhCompendiumMount /></Suspense>;
+  if (onMenus) return <Suspense fallback={null}><PhCompendiumMount /></Suspense>;
   // In a game and at hero select: the quick one, unless the player asked for the full book (or for a view only it has), or is on
   // touch, where the full page's layout is the tuned one.
-  if (!frame && shell && !onMenus && !full && !touchUi().on && useGuides.getState().pendingEdit === null) return <Suspense key="quick" fallback={null}><QuickBook /></Suspense>;
+  if (!full && !touchUi().on && useGuides.getState().pendingEdit === null) return <Suspense key="quick" fallback={null}><QuickBook /></Suspense>;
   // In a game: one design, the same page, as an overlay over the match.
-  if (!frame && shell && !onMenus && PhCompendiumOverlay) return <Suspense fallback={null}><PhCompendiumOverlay /></Suspense>;
-  return <BookView frame={frame} />;
+  return <Suspense fallback={null}><PhCompendiumOverlay /></Suspense>;
 }
 
-function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) {
+function BookView({ frame }: { frame: (parts: CompendiumParts) => ReactNode }) {
   const run = useGame((s) => s.run);
   // Hero select browses like the title: no run is on yet (the store's `run` there is the dormant or finished one), and the
   // run about to start pins the active set, so the book shows that whole set.
   const showTitle = useGame((s) => s.showTitle || s.heroChoices !== null);
   const onTitle = useGame((s) => s.showTitle); // hero select opens on the place that game will be played at
-  const closeBook = useGame((s) => s.closeBook);
-  // The dimmed surround closes the Compendium only for a press that BEGAN on it. A press that began inside the window
-  // and ended on the surround (a text selection dragged out of a text box) still lands its click on the surround.
-  const pressBeganOnSurround = useRef(false);
   // THE SET PICKER (owner ask 2026-09-24: "view any card sets, default to the active set"). The DEFAULT is the set
   // the book has always opened on: from the TITLE the ACTIVE set (what a new run would play; the same question
   // `createRun` asks, which is why `activeSet()` is read here), mid-run the run's own PINNED set (normally the
@@ -486,7 +474,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
   const QUEST_REWARD_IDS = useMemo(() => new Set(QUEST_REWARD_CARDS.map((x) => x.card.id)), [QUEST_REWARD_CARDS]);
 
   const [tiers, setTiers] = useState<Set<number>>(() => new Set());
-  const [cats, setCats] = useState<Set<Category>>(() => (asked ? new Set<Category>([asked.tribe]) : frame ? readBookCats() : new Set()));
+  const [cats, setCats] = useState<Set<Category>>(() => (asked ? new Set<Category>([asked.tribe]) : readBookCats()));
   const [heroPop, setHeroPop] = useState<(typeof HEROES)[number] | null>(null);
   const [search, setSearch] = useState(''); // free-text search over card/quest/rune name + text ("Imp", "Ward", …)
   // The filters read a DEFERRED copy (perf 2026-10-09): the box updates on the keystroke, the gallery a beat later at
@@ -780,7 +768,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
   const liveRun = browsingRun ? run : undefined;
   // The gallery scroller, the root the lazy cells observe; and how many cells mount up front (about two rows).
   const [gridEl, setGridEl] = useState<HTMLDivElement | null>(null);
-  const eagerN = useMemo(() => (frame ? Math.min(12, eagerCellCount(zoom)) : eagerCellCount(zoom)), [zoom, frame]); // the shell's first screen shows about 12; the rest mount a few a frame
+  const eagerN = useMemo(() => Math.min(12, eagerCellCount(zoom)), [zoom]); // the shell's first screen shows about 12; the rest mount a few a frame
   // (The previews are built per mounted card, in BookCardCell.)
 
   // A glossary term is a live filter only if at least one in-scope card matches it — otherwise the row
@@ -805,18 +793,14 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     if (guidesOn) { setGuidesOn(false); setCats(new Set([c])); return; }
     // THE SHELL's RAIL: one behaviour for the whole rail, and what is lit is what shows. A plain press switches to that row,
     // and a press on the lit row goes back to All minions. Ctrl / Shift + press adds or drops a tribe, among tribes only.
-    if (frame) {
-      setCats((prev) => {
-        if (add && !NON_TRIBE_CATS.has(c)) {
-          const next = new Set([...prev].filter((x) => !NON_TRIBE_CATS.has(x)));
-          if (next.has(c)) next.delete(c); else next.add(c);
-          return next;
-        }
-        return prev.size === 1 && prev.has(c) ? new Set() : new Set([c]);
-      });
-      return;
-    }
-    setCats((prev) => { const next = new Set(prev); if (next.has(c)) next.delete(c); else next.add(c); return next; });
+    setCats((prev) => {
+      if (add && !NON_TRIBE_CATS.has(c)) {
+        const next = new Set([...prev].filter((x) => !NON_TRIBE_CATS.has(x)));
+        if (next.has(c)) next.delete(c); else next.add(c);
+        return next;
+      }
+      return prev.size === 1 && prev.has(c) ? new Set() : new Set([c]);
+    });
   };
 
   // Click a glossary term → scope the gallery to the minions that carry it. Clears the tribe/tier filters
@@ -832,17 +816,15 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
 
   // ...and the rail with it. A row this set does not have goes back to All minions.
   useEffect(() => {
-    if (!frame) return;
     if ([...cats].some((c) => !categories.includes(c))) { setCats(new Set()); return; }
     if (asked) return; // a parchment's visit is not the player's own choice of where the book opens
     try { localStorage.setItem(BOOK_CATS_KEY, JSON.stringify([...cats])); } catch { /* a convenience only */ }
-  }, [frame, cats, categories]);
+  }, [cats, categories]);
 
   // THE SHELL: every rail, filter, search or view change starts at the top of its list. Before paint, so no jump shows.
   useLayoutEffect(() => {
-    if (!frame) return;
     for (const el of document.querySelectorAll('.phb-book :is(.book-grid, .bookguides, .book-gloss-body, .wiki-list)')) el.scrollTop = 0;
-  }, [frame, cats, tiers, kw, rules, glossary, guidesOn, runeTribes, runeForges, guideTribes, guideTab, searchQ, duos, setId]);
+  }, [cats, tiers, kw, rules, glossary, guidesOn, runeTribes, runeForges, guideTribes, guideTab, searchQ, duos, setId]);
 
   // THE SHELL on touch: the whole cell answers a finger, the plate's edge and the gap round the card too (the card's own tap
   // opens the large view); and a held rune opens its large view like a tapped one.
@@ -886,7 +868,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
       : cats.has('heroes')
         ? `${heroesToShow.length} heroes. Every champion and their power.`
         : cats.has('runes')
-        ? (frame ? `${runesToShow.length} runes in this set` : `${runesToShow.length} runes. This set's Basic and Epic Runeforge stock.`)
+        ? `${runesToShow.length} runes in this set`
         : cats.has('quests')
         ? `${questsToShow.length} quests ${browsingRun ? 'available this run' : 'in the game'}`
         : `${filtered.length} ${
@@ -894,17 +876,16 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
               .filter(Boolean)
               .join(' & ') || 'minions'
           } ${!browsingRun || cats.has('runeRewards') || cats.has('gifts') ? 'in the game' : 'findable this run'}`;
-  // HOW MANY ARE ON SCREEN, in the filter row (owner 2026-11-25, R-COMPENDIUM-COUNT-01): what every filter and the search left. The shell's book
-  // only: the classic window prints it in its subtitle.
+  // HOW MANY ARE ON SCREEN, in the filter row (owner 2026-11-25, R-COMPENDIUM-COUNT-01): what every filter and the search left.
   const [countN, countNoun] = cats.has('heroes') ? [heroesToShow.length, 'heroes'] : cats.has('runes') ? [runesToShow.length, 'runes'] : cats.has('quests') ? [questsToShow.length, 'quests'] : [filtered.length, chartNoun];
   const controls = (
     <>
-      {frame && !codex && showSetPicker && <CompendiumSetPicker options={setOptions} value={setId} onChange={pickSet} />}
+      {!codex && showSetPicker && <CompendiumSetPicker options={setOptions} value={setId} onChange={pickSet} />}
             {!codex && (
               <input
                 className="book-search"
                 type="search"
-                placeholder={frame ? 'Search' : 'Search… (Imp, or "Imp" exact)'}
+                placeholder="Search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label="Search cards, quests, and runes by name or text"
@@ -966,7 +947,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
             filter at the far right. ALWAYS rendered — it used to unmount on the Runes / Heroes tabs (their pools
             aren't tiered), which dropped the whole window by a row every time you switched (owner report
             2026-09-18). Now the bar holds its place; on those tabs the chips dim and the chart goes quiet. */}
-        <div className={`book-tiers${ownGalleryTab ? ' is-inert' : ''}${ownGalleryTab && !guidesOn && !cats.has('runes') && !kw && (frame || !showSetPicker) ? (frame ? ' is-countonly' : ' is-bare') : ''}`}>
+        <div className={`book-tiers${ownGalleryTab ? ' is-inert' : ''}${ownGalleryTab && !guidesOn && !cats.has('runes') && !kw ? ' is-countonly' : ''}`}>
           <span className="book-axislabel">Tier</span>
           {TIERS.map((t) => (
             <button
@@ -1094,18 +1075,15 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
               </>
             )}
           </div>
-          {/* The far-right cluster: the active keyword chip (when one is on), then the SET PICKER (dev only), always
-              last. Not rendered at all when it would be empty, so a player build's tribe pills centre in the space
-              right of Gilded instead of leaving a gap where the picker was. */}
-          {frame && !guidesOn && <span className="book-count" aria-hidden="true"><b>{countN}</b> {countNounFor(countN, countNoun)}</span>}
-          {(kw || (showSetPicker && !frame)) && <div className="book-tiers-end">
-            {kw && (
+          {/* The far-right cluster: how many cards show, and the active keyword chip when one is on. */}
+          {!guidesOn && <span className="book-count" aria-hidden="true"><b>{countN}</b> {countNounFor(countN, countNoun)}</span>}
+          {kw && (
+            <div className="book-tiers-end">
               <button className="book-kwchip" onClick={() => setKw(null)} aria-label="Clear keyword filter">
                 {glossIcon(kw)} {kw.term} <span className="book-kwx">✕</span>
               </button>
-            )}
-            {showSetPicker && !frame && <CompendiumSetPicker options={setOptions} value={setId} onChange={pickSet} />}
-          </div>}
+            </div>
+          )}
         </div>
 
         <div className="book-main">
@@ -1115,7 +1093,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
               <Fragment key={c}>
                 {/* Group captions (polish 2026-10-09): the minion tribes first, then the other galleries. */}
                 {i === 0 && <span className="book-railcap">Minions</span>}
-                {i === 0 && frame && (
+                {i === 0 && (
                   <button
                     className={`book-cat phb-all${!guidesOn && cats.size === 0 ? ' on' : ''}`}
                     style={{ '--c': 'var(--ui-title)' } as CSSProperties}
@@ -1148,48 +1126,22 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
             <CompendiumGuides guides={guidesToShow} tribes={tribes} setTribes={SETS[setId].tribes} run={liveRun} setId={setId} pillTribes={guidePills} search={searchQ} />
           ) : cats.has('heroes') ? (
             heroesToShow.length > 0 ? (
-          frame ? (
+          (
             <div key="heroes" className="book-grid is-heroes phh-grid" ref={setGridEl}>
               {/* The rows on screen plus half a screen: the rest mount ahead of the scroll, a few a frame. */}
               <LazyRootProvider root={gridEl} lookahead="50%">
                 {heroesToShow.map((h, i) => <LazyCell key={h.id} eager={i < eagerN}>{() => <PhHeroTile h={h} onOpen={setHeroPop} />}</LazyCell>)}
               </LazyRootProvider>
             </div>
-          ) : (
-          <div className="book-grid is-heroes">
-                {heroesToShow.map((h) => {
-                  const art = heroArt(h.id);
-                  return (
-                    <div className="book-cell" key={h.id}>
-                      {h.duosOnly && <DuosTag />}
-                      <div className="bookhero">
-                        <div className="bookhero-art">
-                          {art ? <img decoding="sync" src={art} alt={h.name} draggable={false} /> : <Icon name="shield" />}
-                        </div>
-                        <div className="bookhero-name">{h.name}</div>
-                        <div className="bookhero-hp" aria-label="Starting Health + Armor">
-                          <Icon name="heart" />{h.resolve}
-                          {h.armor > 0 && <span className="bookhero-armor" aria-description="Starting Armor">+{h.armor}</span>}
-                        </div>
-                        <div className="bookhero-pw"><b>{h.power.name}</b> · <RosslerRuleText text={h.power.text} /></div>
-                        {h.power.unlockWave && h.power.unlockWave > 1 && (
-                          <div className="bookhero-lock">Unlocks turn {h.power.unlockWave}</div>
-                        )}
-                        <BookHeroAncients heroId={h.id} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              )
+          )
             ) : (
               <div className="book-empty">No heroes match your search.</div>
             )
           ) : cats.has('runes') ? (
-            <div className="book-grid is-runes" ref={setGridEl} onClick={frame ? cellTap : undefined} onContextMenu={frame ? runeHold : undefined}>
+            <div className="book-grid is-runes" ref={setGridEl} onClick={cellTap} onContextMenu={runeHold}>
               <LazyRootProvider root={gridEl}>
                 {runesToShow.map((r, i) => (
-                  <LazyCell key={r.id} eager={i < eagerN}>{() => <><RuneCard rune={r} affordable onBuy={frame ? () => openRuneInspect({ rune: r, affordable: false, pick: NOOP, fromBook: true }) : NOOP} />{r.duos && <DuosTag />}</>}</LazyCell>
+                  <LazyCell key={r.id} eager={i < eagerN}>{() => <><RuneCard rune={r} affordable onBuy={() => openRuneInspect({ rune: r, affordable: false, pick: NOOP, fromBook: true })} />{r.duos && <DuosTag />}</>}</LazyCell>
                 ))}
               </LazyRootProvider>
             </div>
@@ -1208,82 +1160,22 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
           ) : filtered.length > 0 ? (
             // `--book-zoom` scales the grid's card metrics (see styles.css); `plated` gives every card the
             // same carved PLATE it wears in hand, so the Compendium reads as the game does (owner 2026-08-02).
-            <div className="book-grid" ref={setGridEl} style={{ '--book-zoom': zoom } as CSSProperties} onClick={frame ? cellTap : undefined}>
+            <div className="book-grid" ref={setGridEl} style={{ '--book-zoom': zoom } as CSSProperties} onClick={cellTap}>
               <LazyRootProvider root={gridEl}>
                 {filtered.map((c, i) => (
-                  <BookCardCell key={c.id} card={c} gilded={gilded} liveRun={liveRun} eager={i < eagerN} press={!!frame} />
+                  <BookCardCell key={c.id} card={c} gilded={gilded} liveRun={liveRun} eager={i < eagerN} press />
                 ))}
               </LazyRootProvider>
             </div>
           ) : (
             <div className="book-empty">No cards match these filters.</div>
           )}
-          {frame && heroPop && <PhHeroPop h={heroPop} heroes={heroesToShow} onPick={setHeroPop} onClose={() => setHeroPop(null)} />}
+          {heroPop && <PhHeroPop h={heroPop} heroes={heroesToShow} onPick={setHeroPop} onClose={() => setHeroPop(null)} />}
         </div>
           </>
         )
   );
   const view: CompendiumView = rules ? 'rules' : glossary ? 'glossary' : guidesOn ? 'guides' : 'cards';
   const pickView = (v: CompendiumView): void => { setRules(v === 'rules'); setGlossary(v === 'glossary'); setGuidesOn(v === 'guides'); };
-  if (frame) return <>{frame({ subtitle, controls, body, view, pickView, codex })}</>;
-
-  return (
-    <div className="book-ov" role="dialog" aria-label={`Compendium. Press Esc${keyLabelOf('compendium') ? ` or ${keyLabelOf('compendium')}` : ''} to close.`}
-      onMouseDown={(e) => { pressBeganOnSurround.current = e.target === e.currentTarget; }}
-      onClick={(e) => { if (pressBeganOnSurround.current && e.target === e.currentTarget) closeBook(); }}>
-      <div className="book" onClick={(e) => e.stopPropagation()}>
-        {/* The window's painted frame (the Runeforge frame's corners + rails, compendium.css) carries two crests: the
-            top one over the title, the foot one under the gallery. Decorative, inert. */}
-        <span className="book-crest" aria-hidden="true" />
-        <span className="book-crest book-crest-foot" aria-hidden="true" />
-        {/* THE HEADER (polish 2026-10-09): a three-part title bar under the frame's crest. Left, the three views as
-            menu tabs; centre, the name and the live subtitle; right, search, card size and close. */}
-        <div className="book-head">
-          <div className="book-head-l">
-            <div className="book-views" role="group" aria-label="Compendium views">
-              <button
-                className={`book-gloss book-rules${rules ? ' on' : ''}`}
-                onClick={() => { setRules((r) => !r); setGlossary(false); setGuidesOn(false); }}
-                aria-pressed={rules}
-                aria-description="Rules. Search how anything in the game works."
-              >
-                <img className="book-rules-ico" decoding="sync" src={rulesQuestionArt} alt="" draggable={false} /> Rules
-              </button>
-              <button
-                className={`book-gloss${glossary ? ' on' : ''}`}
-                onClick={() => { setGlossary((g) => !g); setRules(false); setGuidesOn(false); }}
-                aria-pressed={glossary}
-                aria-description="Glossary. Every keyword and trigger, defined."
-              >
-                <img className="book-rules-ico" decoding="sync" src={`${import.meta.env.BASE_URL}menu/glossary.webp`} alt="" draggable={false} /> Glossary
-              </button>
-              <button
-                className={`book-gloss${guidesOn ? ' on' : ''}`}
-                onClick={() => { setGuidesOn((g) => !g); setRules(false); setGlossary(false); }}
-                aria-pressed={guidesOn}
-                aria-description="Guides. Build guides for this set, the same ones as the lobby rail."
-              >
-                <img className="book-rules-ico" decoding="sync" src={`${import.meta.env.BASE_URL}menu/guides.webp`} alt="" draggable={false} /> Guides
-              </button>
-            </div>
-          </div>
-          <div className="book-head-c">
-            <div className="book-titleblock">
-              <div className="book-titletext">
-                <div className="book-title">Compendium</div>
-                <div className="book-sub">{subtitle}</div>
-              </div>
-            </div>
-          </div>
-          <div className="book-head-r">
-            {controls}
-            <button className="book-close" onClick={closeBook} aria-label="Close (Tab / Esc)">✕</button>
-
-          </div>
-        </div>
-
-        {body}
-      </div>
-    </div>
-  );
+  return <>{frame({ subtitle, controls, body, view, pickView, codex })}</>;
 }

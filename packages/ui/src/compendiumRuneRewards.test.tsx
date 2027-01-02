@@ -11,7 +11,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { CARD_INDEX, EPIC_RUNES, RUNES, SETS, forkedCardId, runeOfferedIn, setPlaceName, type SetId } from '@game/content';
-import { MinionBook } from './MinionBook';
+import { PhCompendium } from './partyHome/pages/PhCompendium';
 import { questRewardCardsFor, runeRewardCardsFor } from './compendiumRewards';
 import { useGame } from './store';
 import { mount, type Mounted } from './renderedText.mount';
@@ -65,8 +65,9 @@ describe('Compendium Rune Rewards section', () => {
 
   beforeEach(() => {
     prev = { showTitle: useGame.getState().showTitle };
+    localStorage.clear(); // the Compendium reopens on the last rail row
     useGame.setState({ showTitle: true });
-    m = mount(<MinionBook />);
+    m = mount(<PhCompendium />);
     click(m.container.querySelector('.book-rail .book-cat[aria-label="Rune Rewards"]'));
   });
   afterEach(() => {

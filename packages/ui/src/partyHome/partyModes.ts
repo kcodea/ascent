@@ -1,5 +1,5 @@
 /**
- * THE PARTY HOME's MODES (prototype, owner 2026-11-02). Every mode the current menus reach. The top row shows the mode
+ * THE PARTY HOME's MODES (owner 2026-11-02). Every mode the current menus reach. The top row shows the mode
  * FAMILIES (Ranked, Unranked, Versus, Gauntlet, Learn; Practice lives inside Learn since 2026-12-02); a family's sub-modes (Solo / Duos, 1v1 / Group / Duos) are picked in
  * the side panel (owner 2026-11-04: "consolidating ranked, and versus into one mode with the sub modifiers somewhere else").
  * The Valorant pattern: pick the mode, the party slots follow, START does the rest.

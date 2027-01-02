@@ -99,7 +99,7 @@ export function LbRunes({ runes, empty, live }: { runes: readonly string[]; empt
       {defs.map((rune) => {
         const art = runeArt(rune.id);
         return (
-          <div className="lb-rune" key={rune.id}>
+          <div className="lb-rune" key={rune.id} data-refs={`rune:${rune.id}`}>
             <span className="lb-rune-em">
               {art ? <img decoding="sync" src={art} alt="" aria-hidden draggable={false} /> : <Icon name="anvil" />}
             </span>

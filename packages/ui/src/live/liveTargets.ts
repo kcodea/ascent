@@ -24,18 +24,6 @@ export function liveWatchTargetOf(gameId: string): LiveWatchTarget {
   return { kind: 'lobby', gameId };
 }
 
-/** The row's mode, in plain words ("Versus 1v1", "Ranked Duos", "Practice"). Null for a ranked lobby game (its hero shows). */
-export function liveModeLabel(r: Pick<LiveGameRow, 'game_id' | 'mode'>): string | null {
-  if (r.game_id.startsWith(DUOS_LIVE_PREFIX) || r.mode === 'ranked_duos') return 'Ranked Duos';
-  switch (r.mode) {
-    case 'duel': return 'Versus 1v1';
-    case 'group': return 'Versus Group';
-    case 'duos': return 'Versus Duos';
-    case 'casual': return 'Casual';
-    case 'practice': return 'Practice';
-    default: return r.game_id.startsWith(VERSUS_LIVE_PREFIX) ? 'Versus' : null;
-  }
-}
 
 /** The name line: the players of a Versus match, else the player (or the team). */
 export const liveNameOf = (r: Pick<LiveGameRow, 'display_name' | 'players' | 'game_id'>): string =>

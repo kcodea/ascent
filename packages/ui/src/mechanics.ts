@@ -36,8 +36,6 @@ export function toMechInput(c: CardDef): MechInput {
 const FIXED_GRANT: Record<string, Keyword> = {
   deathrattleGrantReborn: 'R',
   deathrattleGrantShield: 'DS',
-  scGrantShieldTribe: 'DS',
-  onShieldBreakGrantShield: 'DS',
 };
 
 /** Does this card GRANT keyword `code` (Mumi → Rise, Selfless Sentinel → Ward, …)? Reads fixed-grant

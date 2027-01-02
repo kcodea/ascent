@@ -1,7 +1,6 @@
 /**
- * Deploy the friends hub and the Versus Worker for the commit checked out in `wt` (a clean release worktree), shared by
- * `scripts/release-web.mjs` (Netlify pack) and `scripts/ship.mjs` (desktop ship). Lifted verbatim from release-web.mjs
- * steps 3b-3c: same commands, same console output, same failure messages (a failure prints and exits 1).
+ * Deploy the friends hub and the Versus Worker for the commit checked out in `wt` (a clean release worktree), used by
+ * `scripts/ship.mjs`. A failure prints and exits 1.
  *
  * Returns the hub URL + note, the Versus Worker URL + content revision, and `newSecrets`: the SQL lines
  * `workers/versus/scripts/writer-secret.mjs` printed for any writer secret it newly set (empty when both already existed).
@@ -34,7 +33,7 @@ function hasSecret(name, secret, workerDir) {
   return die(`could not check the writer key on ${name}, so nothing was changed on it. Check the connection and run the same command again`);
 }
 
-/** Run writer-secret.mjs as release-web always did (its output reaches the console) and return the SQL lines it printed. */
+/** Run writer-secret.mjs (its output reaches the console) and return the SQL lines it printed. */
 function runWriterSecret(name, workerDir, writerKey = '') {
   const cmd = `node scripts/writer-secret.mjs ${name}`;
   console.log(`  $ ${cmd}`);
@@ -128,7 +127,7 @@ export async function deployServers({ wt, persist, writerKey = '' }) {
       const workerDir = path.join(wt, 'workers', 'versus');
       if (hasSecret(name, 'VERSUS_WRITER_SECRET', workerDir)) console.log('  ✓ result writer secret already set on this Worker');
       else {
-        console.log('  this Worker has no result writer secret yet: setting one (run the SQL line it prints BEFORE uploading the zip)');
+        console.log('  this Worker has no result writer secret yet: setting one (run the SQL line it prints BEFORE the build goes out)');
         newSecrets.push(...runWriterSecret(name, workerDir, writerKey));
       }
     }

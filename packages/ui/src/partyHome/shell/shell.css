@@ -1,4 +1,4 @@
-/* ── THE APP SHELL (party home prototype, DEV only; `html[data-ph-shell]` is set while the switch is on) ───────────────────
+/* ── THE APP SHELL (`html[data-ph-shell]` is set on every menu screen) ───────────────────
    ONE visual language for the party home, its top nav and every menu page under it: the Docked lobby rail
    (lobbyRailDocked.css + uiTheme.css `--pill-*`). Navy plates, thin gold edges, ONE cut shape (top-right + bottom-left
    corners: big on cards, small on buttons, rows and chips), white title-font names with the rail's layered shadow, muted
@@ -134,19 +134,18 @@ html[data-ph-compact] .ph-navtab .ph-navicon { width: calc(30 * var(--phu)); hei
 html[data-ph-compact] .ph-navtab.on::after { left: calc(8 * var(--phu)); right: calc(8 * var(--phu)); }
 
 /* ── EVERY MENU PAGE UNDER THE SHELL: no left sidebar (MenuSidebar renders the top nav instead), content under the nav ── */
-html[data-ph-shell] :is(.lbpage, .modepick.sb-host) { --sb-w: 0px !important; padding-top: var(--ph-nav-h) !important; }
-html[data-ph-shell] :is(.lbpage, .modepick.sb-host) > .ph-top { position: absolute; top: 0; left: 0; right: 0; }
+html[data-ph-shell] .lbpage { --sb-w: 0px !important; padding-top: var(--ph-nav-h) !important; }
+html[data-ph-shell] .lbpage > .ph-top { position: absolute; top: 0; left: 0; right: 0; }
 /* A hop between pages keeps the bar still: only the content under it fades. */
 html[data-ph-shell] :is(.lbpage, .modepick).hop > .ph-top, html[data-ph-shell] .lbpage > .ph-top { animation: none !important; }
 
 /* Every menu page under the shell paints the shell's one backdrop (PhPageChrome), a touch darker for reading. */
 .ph-pagebd { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-html[data-ph-shell] :is(.lbpage, .modepick.sb-host) { isolation: isolate; }
+html[data-ph-shell] .lbpage { isolation: isolate; }
 html[data-ph-shell] .lbpage.hop > .ph-pagebd, html[data-ph-shell] .modepick.hop > .ph-pagebd { animation: none !important; }
 
 /* THE COMPENDIUM under the shell: the book's layer starts below the pinned nav. */
 .ph-booknav { position: fixed; top: 0; left: 0; right: 0; z-index: 486; }
-html[data-ph-shell] .book-ov { top: var(--ph-nav-h); background: rgba(6, 12, 28, 0.88); }
 /* A registered Compendium page (shellStore `compendiumPage`): a page host under the nav, over the menus. */
 .ph-bookpage { position: fixed; inset: 0; z-index: 480; display: flex; flex-direction: column; padding-top: var(--ph-nav-h); box-sizing: border-box; background: none; }
 .ph-bookpage > .ph-pagebd { z-index: 0; }
@@ -196,9 +195,6 @@ html[data-ph-shell] :is(.ph-top, .ph, .phk-page, .ph-friends, .phk-dialog) :is(b
 .ph-friends .phk-empty { padding: calc(24 * var(--phu)) calc(8 * var(--phu)); }
 @media (prefers-reduced-motion: reduce) { .ph-friends.drawer, .ph-fpulse { animation: none; } }
 
-/* With a registered Compendium page up, the book's own modal is not shown. */
-html[data-ph-shell] body:has(.ph-bookpage) .book-ov { display: none; }
-
 /* A friend's portrait in the painted ring (rivets, a sapphire at the foot); the rail art fade is not used on friends. */
 .ph-fportrait { position: relative; flex: none; width: calc(48 * var(--phu)); height: calc(48 * var(--phu) * 135 / 128); }
 .ph-fportrait > img { position: absolute; left: 13%; top: 12%; width: 74%; height: 70%; border-radius: 50%; object-fit: cover; object-position: 50% 22%; }
@@ -214,7 +210,7 @@ html[data-ph-shell] .ph-top :is(.ph-coin b, .ph-lvnum) { font-family: var(--ph-n
 /* `--pt` IS ONE REAL SCREEN POINT under the shell (one phone point = 620 / 390 = 1.6 units), so `calc(40 * var(--pt))` means a
    true 40pt touch target. Page authors: size in --phu; use --pt only for a real-point floor; never use raw px on a phone. */
 html[data-ph-shell][data-ph-compact][data-touch-ui][data-touch-small][data-page-scale] { --pt: calc(1.6 * var(--phu)); }
-html[data-ph-shell] :is(.lbpage, .modepick.sb-host) { overflow-x: hidden; }
+html[data-ph-shell] .lbpage { overflow-x: hidden; }
 /* The friends drawer's outside-tap catcher (under the drawer, over the page). */
 .ph-fcatch { position: fixed; inset: 0; top: var(--ph-nav-h); z-index: 486; }
 .ph-coin.offline b { color: var(--ph-muted); }

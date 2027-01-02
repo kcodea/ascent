@@ -174,14 +174,6 @@ html[data-phone-layout] .hsrow:not(.browse) { align-items: stretch; gap: 8px; }
 html[data-phone-layout] .hsrow:not(.browse) .hcreroll-slot { margin-top: auto; padding-top: 6px; height: auto; }
 html[data-phone-layout] .hsrow:not(.browse) { translate: 0 -40px; }
 
-/* ── Settings (Esc): stays inside the safe area; its notes read at ~9 pt and its labels at ~10 pt, Mute is a real
-   button. ─────────────────────────────────────────────────────────────────────────────────────────────────── */
-html[data-phone-layout][data-touch-ui] .escpanel { max-height: calc((var(--lvh, 100dvh) - 2 * var(--safe-y)) * 0.9 / var(--ui-zoom)); }
-html[data-phone-layout] .escpanel .escnote { font-size: 21px; line-height: 1.3; }
-html[data-phone-layout] .escpanel :is(.ebl, .evl, .escselect-value) { font-size: 23px; }
-html[data-phone-layout] .escpanel .escmute { font-size: 18px; padding: 10px 22px; min-height: 64px; }
-html[data-phone-layout] .escpanel button.pressable:not(.escmute) { min-height: 64px; }
-
 /* ── Finger-sized controls (primary >= 44 pt, secondary >= 32 pt on an iPhone) ─────────────────────────────────── */
 html[data-phone-layout] .disc-toggle.disc-peek.inspect-act { --pk: 3.8; left: 79%; bottom: calc(14% + var(--safe-b, 0px)); }
 html[data-phone-layout] .hsc-start { scale: 1.5; }
@@ -198,7 +190,6 @@ html[data-phone-layout] .fr-odds-dmg-label { font-size: calc(16 * var(--u)); }
 html[data-phone-layout] .combatopp-tier { zoom: 1.45; }
 html[data-phone-layout] :is(.combatopp-name, .combatopp-hp) { zoom: 1.35; }
 html[data-phone-layout][data-touch-ui] .statcell .timermult { scale: calc(var(--touch-k) * 1.85); }
-html[data-phone-layout][data-touch-ui] .escvol input[type='range'] { height: calc(36px * var(--touch-k)); }
 /* End Turn says what it does on desktop hover; on a phone its ready label is a 5 pt caption over the board. */
 html[data-phone-layout] .etbwrap .etb-tip { visibility: hidden; }
 
@@ -210,42 +201,20 @@ html[data-phone-layout] .hsrow.browse { zoom: 1.36; max-height: calc((var(--lvh,
 html[data-phone-layout] .hsrow.browse .herocard.big .hcpw { font-size: 21px; line-height: 1.25; }
 /* Each tile reserves the height of the roster's longest power text, so a long power never runs into the next row. */
 html[data-phone-layout] .hsrow.browse .herocard.big .hcbelow { min-height: 168px; }
-
-/* ── The menus on a phone ─────────────────────────────────────────────────────────────────────────────────────
-   Practice's Start sits beside the page title instead of below the fold, and the corner squares are at least 32 pt. */
-html[data-phone-layout] .mp-practice .pomodes-box { position: relative; }
 /* Practice's Start sits at the top right of the page, beside its title, so it is on screen without covering an option. */
-html[data-phone-layout] .mp-practice .postart { position: absolute; top: -8px; right: 0; margin: 0; z-index: 5; }
 html[data-phone-layout][data-touch-ui] { --touch-cb: calc(40 * var(--u) * var(--touch-k) * 1.6); }
 /* Scrolling pages stop above the home indicator: their scroller ends at the bottom inset (the backdrop and the sidebar
    are fixed, so they still reach the edge). */
-html[data-phone-layout] .modepick.sb-host { bottom: var(--safe-b); }
 html[data-phone-layout] .lbpage { padding-bottom: var(--safe-b); }
-/* Collection's body scrolls when its filters and grid outgrow the screen (they ran under the home indicator). */
-html[data-phone-layout] .colls-body { overflow-y: auto; }
-/* Its category tabs break between words only ("Attack Animations" was splitting mid-word), a size smaller to fit. */
-html[data-phone-layout] .colls-tab-name { overflow-wrap: normal; font-size: 11.5px; letter-spacing: 0.02em; }
 /* On a sidebar page the help / Compendium squares sit in the top-right corner, above the page, not over its content. */
 html[data-phone-layout][data-phone-sbpage] .bookbtn { bottom: auto; top: calc(var(--safe-t) + 6px * var(--touch-inv-s)); }
 html[data-phone-layout][data-phone-sbpage] .bookbtn { right: calc(var(--safe-r) + 6px * var(--touch-inv-s)); }
-/* The title's small links (Report a Problem) and build stamp: a finger-sized link and a readable stamp. */
-html[data-phone-layout] .titlefoot .titlesecondary button { font-size: 20px; padding: 14px 10px; }
-html[data-phone-layout] .titlefoot .titleversion { font-size: 18px; }
-/* The mode home: the spread a little larger (the sidebar is wider here) and its captions and small labels ~9 pt. */
-html[data-phone-layout][data-touch-ui][data-touch-small] .mpview.mp-home { --hs-zoom: calc(var(--scale, 0.745) / 0.745 * 1.18); }
-html[data-phone-layout] .mp-home .mcdesc { font-size: 28px; }
-html[data-phone-layout] .mp-home .mclast { font-size: 20px; }
-html[data-phone-layout] .mp-home :is(.pstrip-rank-name, .pstrip-rank-mmr, .pstrip-go) { font-size: 24px; }
 /* The menu sidebar's buttons reach 32 pt (it scrolls if they outgrow the height). */
 html[data-phone-layout][data-touch-ui] { --touch-sb: 1.6; }
 /* The menu pages zoom a step further on the phone layout so their body text reaches ~9 pt (they scroll). The touch UI
    writes the var inline on <html>, hence the !important. */
 html[data-phone-layout][data-touch-ui] { --touch-p: 2.1 !important; }
 /* Practice's two mode cards grow to their text at the larger zoom (the art column narrower, the title a size down). */
-html[data-phone-layout] .mp-practice .pomode-select { height: auto; min-height: 150px; grid-template-columns: 130px 1fr; }
-html[data-phone-layout] .mp-practice .pomode-title { font-size: 21px; padding-right: 92px; }
-html[data-phone-layout] .mp-practice .pomode-text { font-size: 13px; line-height: 1.3; }
-html[data-phone-layout] .mp-practice .pomode-state { font-size: 13px; }
 html[data-phone-layout] .poseg-btn { padding-top: 13px; padding-bottom: 13px; }
 html[data-phone-layout] .msb .msb-gh { font-size: 17.5px; }
 /* Sidebar plaques: 32 pt tall, ~9 pt labels, tighter spacing so the whole rail still fits the height. */

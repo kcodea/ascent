@@ -3,9 +3,10 @@
  * VERSUS PLAYER CARDS (owner 2026-10-16: "for versus - we want to make the players actually show as cards, using their
  * portrait art as the minion art, their equipped title and name in the card text, their versus wins as the attack pill,
  * their versus losses as their health pill. it should use the equipped card plate they have equipped as well").
- * R-VERSUS-PLAYER-CARD-01. Pinned: wins -> Attack, losses -> Health, title -> the rules text, name -> the name line, the
- * avatar -> the art (else the favourite hero, else the default hero), the equipped plate on the REAL Card, the
- * opponent's skin and plate only through "Show opponent cosmetics", and the numbers re-read when the room's key moves.
+ * R-VERSUS-PLAYER-CARD-01. Pinned, the data behind
+ * each seat's card: the avatar -> the art (else the favourite hero, else the default hero), the opponent's skin and plate only
+ * through "Show opponent cosmetics", the record and the rank read in one batch and re-read when the room's key moves. The card
+ * itself is pinned in partyHome/versusRoomCards.test.tsx.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
@@ -56,11 +57,9 @@ const { heroArt } = await import('../art');
 const { useGame } = await import('../store');
 const { setIdentity } = await import('../identity');
 const { DEFAULT_HERO_ID, RANK_SEASON, initialRankedProfile } = await import('@game/sim');
-const { VersusPlayerCard } = await import('./VersusPlayerCard');
-const { fetchSeatData, parseVersusRecords, playerCardArt, playerCardView, resetSeatCacheForTests, seatCardSource, seatRankOfRow, useSeatData } = await import('./versusSeatCard');
+const { fetchSeatData, parseVersusRecords, playerCardArt, resetSeatCacheForTests, seatCardSource, seatRankOfRow, useSeatData } = await import('./versusSeatCard');
 
 const TITLE_ID = Object.keys(TITLES)[0]!;
-const TITLE = TITLES[TITLE_ID]!.name;
 const AVATAR = AVATAR_ART[0]!.id;
 const PLATE = { cardPlate: 'plate_aquarium_rocks', title: TITLE_ID };
 const member = (profile: Record<string, unknown> = {}) => ({ userId: 'them', displayName: 'Orangez', profile, role: 'p2' as const, lastSeenAt: '' });
@@ -68,26 +67,10 @@ const member = (profile: Record<string, unknown> = {}) => ({ userId: 'them', dis
 afterEach(() => { setIdentity(null); useGame.setState({ showOpponentSkins: true }); resetSeatCacheForTests(); backend.records = []; backend.rpcError = null; backend.profiles = []; backend.rpcCalls = 0; backend.refuseRank = false; backend.selects = []; backend.refuseCols = null; backend.avatarReadable = true; });
 
 describe('a player card says who they are and how they do in Versus', () => {
-  it('wins are the Attack, losses the Health, the title the text, the name the name line', () => {
-    const v = playerCardView({ userId: 'u', name: 'LEMON', avatar: null, favoriteHero: null, titleId: TITLE_ID, cosmetics: null, record: { wins: 12, losses: 7 }, rank: null });
-    expect(v.attack).toBe(12);
-    expect(v.health).toBe(7);
-    expect(v.text).toBe(TITLE);
-    expect(v.name).toBe('LEMON');
-    expect(v.spell).toBeUndefined();
-    expect(v.keywords).toEqual([]);
-  });
-
-  it('fallbacks: no record reads 0 / 0, no title prints no text, an unknown title prints none', () => {
-    expect(playerCardView({ userId: 'u', name: 'x', avatar: null, favoriteHero: null, titleId: null, cosmetics: null, record: null, rank: null })).toMatchObject({ attack: 0, health: 0, text: '' });
-    expect(playerCardView({ userId: 'u', name: 'x', avatar: null, favoriteHero: null, titleId: 'title_from_the_future', cosmetics: null, record: null, rank: null }).text).toBe('');
-  });
-
   it('the art: the chosen profile picture, else the favourite hero (the Leaderboard fallback), else the default hero', () => {
     expect(playerCardArt({ avatar: AVATAR, favoriteHero: 'indy', cosmetics: null })).toBe(avatarSrc(AVATAR));
     expect(playerCardArt({ avatar: null, favoriteHero: 'indy', cosmetics: null })).toBe(heroArt('indy'));
     expect(playerCardArt({ avatar: 'minion:not_a_card', favoriteHero: null, cosmetics: null })).toBe(heroArt(DEFAULT_HERO_ID));
-    expect(playerCardView({ userId: 'u', name: 'x', avatar: null, favoriteHero: null, titleId: null, cosmetics: null, record: null, rank: null }).artUrl).toBe(heroArt(DEFAULT_HERO_ID));
   });
 
   it("an opponent's skins and plate show only through Show opponent cosmetics (their avatar and title always); yours always", () => {
@@ -102,60 +85,6 @@ describe('a player card says who they are and how they do in Versus', () => {
     // Your own card reads your live values, switch or not.
     const mine = seatCardSource({ member: m, own: true, showOpp: false, server: undefined, self: { avatar: 'hero:indy', titleId: TITLE_ID, cosmetics: { cardPlate: 'plate_magma' } } });
     expect(mine).toMatchObject({ avatar: 'hero:indy', titleId: TITLE_ID, cosmetics: { cardPlate: 'plate_magma' } });
-  });
-});
-
-describe('the seat is the REAL Card, in the equipped plate', () => {
-  const render = (profile: Record<string, unknown>, server = { record: { wins: 31, losses: 4 } }) => mount(<VersusPlayerCard m={member(profile)} server={server} />);
-
-  it('renders the game Card: name, title text, wins / losses in the normal badges, the avatar art, the plate', () => {
-    setIdentity({ userId: 'me' } as never);
-    useGame.setState({ showOpponentSkins: true });
-    const ui = render({ avatar: AVATAR, cosmetics: PLATE });
-    try {
-      const card = document.querySelector('.vspcard-hold .card.plated')!;
-      expect(card).not.toBeNull();
-      expect(card.querySelector('.badge.atk .value')?.textContent).toBe('31');
-      expect(card.querySelector('.badge.hp .value')?.textContent).toBe('4');
-      expect(card.textContent).toContain('Orangez');
-      expect(card.querySelector('.desc')?.textContent).toBe(TITLE);
-      expect(card.querySelector('img.artimg')?.getAttribute('src')).toBe(avatarSrc(AVATAR));
-      expect(card.querySelector('img.cardplate')?.getAttribute('src')).toContain('frames/plates/plate_aquarium_rocks.webp');
-    } finally { ui.unmount(); }
-  });
-
-  it('Show opponent cosmetics off: the standard plate; the avatar, title and record stay', () => {
-    setIdentity({ userId: 'me' } as never);
-    useGame.setState({ showOpponentSkins: false });
-    const ui = render({ avatar: AVATAR, cosmetics: PLATE });
-    try {
-      const card = document.querySelector('.vspcard-hold .card.plated')!;
-      expect(card.querySelector('img.cardplate')?.getAttribute('src')).toContain('frames/cardplate-standard.webp');
-      expect(card.querySelector('.desc')?.textContent).toBe(TITLE);
-      expect(card.querySelector('img.artimg')?.getAttribute('src')).toBe(avatarSrc(AVATAR));
-      expect(card.querySelector('.badge.atk .value')?.textContent).toBe('31'); // the record is not a cosmetic
-    } finally { ui.unmount(); }
-  });
-
-  it('an unknown record (RPC not live yet) prints a dash, never a made-up 0', () => {
-    setIdentity({ userId: 'me' } as never);
-    const ui = mount(<VersusPlayerCard m={member({})} server={undefined} />);
-    try {
-      expect(document.querySelector('.vspcard-hold.vspcard-norec')).not.toBeNull();
-      expect(document.querySelector('.vspcard-hold')?.getAttribute('aria-label')).toContain('loading');
-    } finally { ui.unmount(); }
-    const ui2 = render({});
-    try { expect(document.querySelector('.vspcard-hold.vspcard-norec')).toBeNull(); } finally { ui2.unmount(); }
-  });
-
-  it('a click or right-click never opens Inspect', () => {
-    setIdentity({ userId: 'me' } as never);
-    const ui = render({});
-    try {
-      const before = useGame.getState().inspect;
-      act(() => { document.querySelector('.vspcard-hold .card')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); });
-      expect(useGame.getState().inspect).toBe(before);
-    } finally { ui.unmount(); }
   });
 });
 
@@ -203,56 +132,6 @@ describe('the numbers: one bounded read, refreshed when the room moves', () => {
   });
 });
 
-describe('the stands: spectators as a hand of player cards (owner 2026-10-16)', () => {
-  it('every spectator is a small real player card in the fan, read in ONE batched call with the seats', async () => {
-    const { VersusRoom } = await import('./VersusRoom');
-    const { useVersus } = await import('./versusStore');
-    setIdentity({ userId: 'me' } as never);
-    backend.records = [{ userId: 'me', wins: 2, losses: 2 }, { userId: 's1', wins: 12, losses: 4 }];
-    const spec = (id: string) => ({ userId: id, role: 'spectator' as const, displayName: id, profile: {}, lastSeenAt: '' });
-    useVersus.setState({ screen: 'room', match: null, room: { id: 'r', name: 'Room', host_user_id: 'me', status: 'open', members: [
-      { userId: 'me', role: 'p1', displayName: 'LEMON', profile: {}, lastSeenAt: '' }, spec('s1'), spec('s2'), spec('s3'),
-    ] } as never });
-    const ui = mount(<VersusRoom />);
-    try {
-      await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-      // The hand: three slots placed by the hand's CSS, and the three spectators' own cards in the room's card layer
-      // (R-VERSUS-ROOM-MOUNTED-01), each a real plated card.
-      const fan = document.querySelectorAll('.vscards .vsbcard');
-      expect(fan).toHaveLength(3);
-      expect((document.querySelector('.vsbench') as HTMLElement).style.getPropertyValue('--n')).toBe('3');
-      expect([...document.querySelectorAll('.vsbench .vsbslot')].map((f) => (f as HTMLElement).style.getPropertyValue('--off'))).toEqual(['-1', '0', '1']);
-      expect(document.querySelectorAll('.vsbcard .vspcard-hold .card.plated')).toHaveLength(3);
-      expect(fan[0]!.querySelector('.badge.atk .value')?.textContent).toBe('12');
-      expect(backend.rpcCalls).toBe(1); // seats + spectators in one read, no N+1
-      expect(backend.lastArgs).toEqual({ p_users: ['me', 's1', 's2', 's3'] });
-      // An open seat is the recessed placeholder card (R-VERSUS-ROOM-POLISH-02). I am seated, so it offers no Join: it
-      // says it is waiting (a spectator would see the slot itself as the Join).
-      expect(document.querySelector('.vspcard-p2 .vspcard-empty .card.plated')).not.toBeNull();
-      expect(document.querySelector('.vspcard-p2 .vstake')).toBeNull();
-      expect(document.querySelector('.vspcard-p2 .vspcard-empty')?.textContent).toContain('Waiting for an opponent');
-      // The host (me) wears the crown on my seat card; no Host pill under it.
-      expect(document.querySelector('.vsmcard-p1 .vshostmark')).not.toBeNull();
-    } finally { ui.unmount(); useVersus.setState({ room: null, screen: 'browser' } as never); }
-  });
-
-  it('the fan and its hover are transform-only, with no looping animation in the room', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const css = readFileSync(join(__dirname, 'versus.css'), 'utf8');
-    const hover = /\.vsbcard:hover \.vsbcard-lift\s*\{([^}]*)\}/.exec(css)![1]!;
-    expect(hover).toMatch(/transform:/);
-    expect(hover).not.toMatch(/filter|box-shadow|width|height|top|left/);
-    // R-VERSUS-HAND-HOVER-01: the hover never moves what is hovered: the lift takes no pointer, the still pads do, and
-    // what changes on hover is a transform or the pointer only.
-    expect(/\.vsbcard-lift\s*\{([^}]*)\}/.exec(css)![1]).toMatch(/pointer-events:\s*none/);
-    expect(/\.vsbcard \{([^}]*)\}/.exec(css)![1]).toMatch(/pointer-events:\s*none/);
-    for (const m of css.matchAll(/\.vsbcard:hover \.vsbcard-(?:hit|hitup|band)\s*\{([^}]*)\}/g)) expect(m[1]).not.toMatch(/top|left|width|height|background|filter|shadow/);
-    const room = css.slice(css.indexOf('.vsvignette'), css.indexOf('/* Controls on the game'));
-    expect(room).not.toMatch(/animation\s*:/);
-  });
-});
-
 describe('every seat carries its rank (the showcase card)', () => {
   it('seatRankOfRow: the live season reads as it is', () => {
     expect(seatRankOfRow({ rank_season: RANK_SEASON, rank_division: 7, rank_points: 40 })).toEqual({ divisionIndex: 7, points: 40 });
@@ -296,7 +175,7 @@ describe('every seat carries its rank (the showcase card)', () => {
   });
 
   // The cached seat object keeps its identity across reads while nothing changed (the room's cards are memoised on it,
-  // R-VERSUS-ROOM-MOUNTED-01): an equal rank in a NEW object keeps it; a changed rank replaces it.
+  // PhShowcaseCard): an equal rank in a NEW object keeps it; a changed rank replaces it.
   it('an unchanged rank (same values, new object) keeps the cached seat object; a changed rank does not', async () => {
     const row = (d: number, p: number) => [{ user_id: 'a', favorite_hero: 'indy', equipped_title_id: TITLE_ID, rank_season: RANK_SEASON, rank_division: d, rank_points: p }];
     backend.profiles = row(4, 20);
@@ -333,5 +212,15 @@ describe('every seat carries its rank (the showcase card)', () => {
     expect(got?.avatar).toBe(AVATAR);
     expect(got?.rank).toBeUndefined();
     expect(backend.selects.slice(0, 3).map((c) => [c.includes('avatar'), c.includes('rank_division')])).toEqual([[true, true], [false, true], [true, false]]);
+  });
+
+  it('a re-read with the same answer returns the same object per player, whatever order it was asked in', async () => {
+    backend.records = [{ userId: 'a', wins: 3, losses: 1 }];
+    const one = await fetchSeatData(['a', 'b']);
+    const two = await fetchSeatData(['b', 'a']);
+    expect(two.get('a')).toBe(one.get('a'));
+    expect(two.get('b')).toBe(one.get('b'));
+    backend.records = [{ userId: 'a', wins: 4, losses: 1 }];
+    expect((await fetchSeatData(['a'])).get('a')?.record).toEqual({ wins: 4, losses: 1 });
   });
 });

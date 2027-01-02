@@ -1,5 +1,5 @@
 /**
- * THE PARTY HOME, A PROTOTYPE (owner 2026-11-02, DEV only behind the "Party home (prototype)" switch; see partyHomeFlag.ts).
+ * THE PARTY HOME (owner 2026-11-02).
  *
  * Owner: "can you take inspiration from valorant's party view for our lobby and our duo's party view? should the play
  * button take you into a party screen where you select your mode (solo/duo) from there? then starting the game from that
@@ -9,7 +9,7 @@
  *
  * THE SCREEN IS YOUR PARTY:
  *  - A VERSUS ROOM is a state of this screen, not a page (versusRoomHome.tsx): its seats fill the card row.
- *  - TOP: the app shell's nav (shell/PhTopNav.tsx), the same bar every menu page wears in the prototype.
+ *  - TOP: the app shell's nav (shell/PhTopNav.tsx), the same bar every menu page wears.
  *  - UNDER IT: the mode tabs and one line on the picked mode. A mode sets the party's seats and what START does. In a
  *    party, the solo modes are dimmed with the reason (the party never silently drops a teammate).
  *  - CENTRE: one showcase card per member (chosen portrait, the mode, name, title or level, rank; Ready / In game on the
@@ -22,7 +22,7 @@
  *    Friends (the ONE friends list) and the mode's settings (Practice, Gauntlet, Room rules). Docked at desktop size, the
  *    same drawer on a phone. The card row never moves: same place and size in every mode, START centred under it.
  *
- * STUBBED (prototype): Ready is "seated" (no server ready flag before a game), promote /
+ * STUBBED: Ready is "seated" (no server ready flag before a game), promote /
  * remove have no server call yet, and a party can only queue Ranked Duos (a server party for every mode is production work).
  *
  * PERFORMANCE: static paint; motion is one-shot transform / opacity (the cards rise in, hover lifts). At most four

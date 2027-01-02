@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { getHero, practiceHeroChoiceIds } from '@game/sim';
 import { mount, type Mounted } from '../renderedText.mount';
-import { setPartyHome } from '../partyHome/partyHomeFlag';
 import { rememberAncient } from '../HeroAncients';
 import { setHeroShowcase } from './heroShowcaseFlag';
 import { HeroSelect } from '../HeroSelect';
@@ -36,7 +35,7 @@ const settle = async (): Promise<void> => {
 };
 const open = async (o: { showcase?: boolean; ph?: boolean; choices?: string[] } = {}): Promise<HTMLElement> => {
   act(() => {
-    setPartyHome(o.ph ?? true);
+    
     setHeroShowcase(o.showcase ?? true);
     useGame.setState({ pendingMode: 'practice', heroChoices: o.choices ?? [...ALL], heroReroll: null, rankedEntry: null, pendingSeed: 4242 });
   });
@@ -64,7 +63,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   setOwnHeroPick(null);
-  act(() => { setPartyHome(false); setHeroShowcase(false); useGame.setState({ heroChoices: null, heroReroll: null, rankedEntry: null }); });
+  act(() => { setHeroShowcase(false); useGame.setState({ heroChoices: null, heroReroll: null, rankedEntry: null }); });
 });
 
 describe('Hero Select whole roster with the showcase switch on', () => {
@@ -186,13 +185,6 @@ describe('Hero Select whole roster with the showcase switch on', () => {
     expect(useOwnHeroPick.getState().heroId).toBe(SHOWN[2]);
   });
 
-  it('party home off: a card click picks as today', async () => {
-    await open({ ph: false });
-    expect(root().classList.contains('hsb')).toBe(false);
-    click(cards()[2]);
-    expect(win()).toBeNull();
-    expect(root().classList.contains('hsc-active')).toBe(true);
-  });
 });
 
 describe('Hero Select whole roster: Select Hero and the ceremony', () => {

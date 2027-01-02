@@ -10570,7 +10570,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-10-29 (real phone, prod build)', quote: 'Mobile dragging still feels stutter/janky. Can you improve that? Feels like it is stuttering trying to catch up' },
-      { kind: 'code', ref: 'packages/ui/src/styles.css + replay/RoundRail.tsx (.roundrail-wrap.rr-dragging, was .dragging); packages/ui/src/Recruit.tsx (RowFlip: the dragging branch is CSS-only; startDragSession captures no Flip state)' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (the old replay rail\x27s .roundrail-wrap.dragging, renamed, and gone with the rail on 2027-01-02); packages/ui/src/Recruit.tsx (RowFlip: the dragging branch is CSS-only; startDragSession captures no Flip state)' },
     ],
     currentBehaviour: 'Conforms since 2026-10-29 (perf/mobile-drag-smooth). Before, the replay rail\x27s `.roundrail-wrap.dragging *` cursor rule shared its class with `body.dragging`, so every pickup and every drop restyled the whole document (476 elements, ~20 ms at a 4x-throttled phone profile), and each slot crossing ran a GSAP `Flip.from` plus a `Flip.getState` that completed it in the same task (never visible: the CSS transition did the glide) at the cost of two forced style + layout passes and a zero-offset tween on the other row.',
     example: 'Drag a Shop minion across the Shop and down onto the board on a phone: the offers part and close as before, and the card stays under your finger the whole way, with no hitch at the pickup or at each slot.',
@@ -24668,5 +24668,63 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Crossing the open seat\x27s own overhang to its card is ours (the runes on the card must stay reachable), not a separate owner ruling.',
     example: 'Ann moves the pointer from the End Turn gem across the navy end of Soren\x27s slice: nothing opens. She reaches his Health number: his card opens.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailDockedClickThrough.test.ts', 'packages/ui/src/lobbyRailDockedModes.test.tsx'], lastVerifiedAt: '2026-12-31' },
+  },
+  {
+    id: 'R-REPLAY-THEATER-01',
+    title: 'A replay is watched in the spectate screen\x27s frame, and its controls never cover the game',
+    statement:
+      'On desktop and tablet a replay draws the game whole and smaller at the window\x27s top right, in the same frame as the spectate screen '
+      + '(R-SPECTATE-THEATER-03): the rounds down the left, the controls across the bottom, outside the game. Each round is one tile with who it '
+      + 'was against, the result, the damage, the win chance and its big moments; the tile opens that round\x27s Shop and its result opens that '
+      + 'round\x27s fight. Tab hides the frame and brings it back, and the choice is kept. A recording that starts late says which rounds it has. '
+      + 'A phone keeps the game at full size, and the controls come up over it only when asked for.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Casey (Kevin), project chat 2027-01-02', quote: 'Branch off - we\x27re going to massively improve the replay ui so that it fits better with the spectate ui etc. scrubbing and the round selectors etc feel really really bad right now. I want a full ui redesign for replays and significant utility improvements' },
+      { kind: 'code', ref: 'packages/ui/src/replay/ReplayTheater.tsx; packages/ui/src/replay/replayTheater.css; packages/ui/src/live/liveTheaterLogic.ts (theaterFrame)' },
+    ],
+    currentBehaviour:
+      'Built 2027-01-02. Before it a floating bar covered the hand and a floating table covered the Tier button. The layout of the tiles and the bar is ours, not a separate owner ruling.',
+    example: 'Ann opens a replay: the board, the hand and every button are in view. She clicks the red -10 on round 6 and round 6\x27s fight starts.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/replay/ReplayTheater.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-REPLAY-SCRUB-01',
+    title: 'A replay can be put at any moment, inside a fight too, and stays exactly there',
+    statement:
+      'A replay is one timeline: every think in the Shop and every beat of every fight has its own place on it, at its real length. Dropping the '
+      + 'handle anywhere shows that moment and leaves the handle there; it never snaps to the last action or to a fight\x27s end. Dragging holds the '
+      + 'game still and silent, the handle follows the pointer at once, and play goes on from where it is let go if it was playing. Pause stops '
+      + 'everything, a fight included. Jumping to another frame plays no effects from what was passed.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Casey (Kevin), project chat 2027-01-02', quote: 'Branch off - we\x27re going to massively improve the replay ui so that it fits better with the spectate ui etc. scrubbing and the round selectors etc feel really really bad right now. I want a full ui redesign for replays and significant utility improvements' },
+      { kind: 'code', ref: 'packages/ui/src/replay/replayTimeline.ts; packages/ui/src/replay/replayPlayer.ts (seekReplayTo, replayPlayheadMs); packages/ui/src/replay/fightSeek.ts; packages/ui/src/Recruit.tsx (replayHeld)' },
+    ],
+    currentBehaviour:
+      'Conforms since 2027-01-02. Before, a round\x27s bar ended as its fight began, a drop in the middle of a think snapped back to the last action, and pause left the fight playing. '
+      + 'A fight the recorded player skipped is given its whole length. Within a fight the place is a beat: the swing under way starts from its beginning.',
+    example: 'Ann drags to the middle of round 9\x27s fight while paused: both boards stand as they were then. She presses play and the fight goes on from there.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/replay/replayScrub.test.ts', 'packages/ui/src/replay/replayPlayer.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-REPLAY-TOOLS-01',
+    title: 'The replay tools: what plays, skip waits, steps, big moments and the preview',
+    statement:
+      'A replay can play everything, only its fights or only its Shops; what is left out is jumped over. Skip waits jumps over long thinks and is '
+      + 'off until the viewer turns it on, because a recording plays word for word by default. A step is one action in the Shop or one beat in a '
+      + 'fight, and pauses. Big moments (a higher Tier, a triple, a rune, an Ancient, Health lost) are found from the recording and shown from '
+      + 'just before they happen. Pointing at a bar shows the boards at that moment without moving the replay. Every speed is one click.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Casey (Kevin), project chat 2027-01-02', quote: 'Branch off - we\x27re going to massively improve the replay ui so that it fits better with the spectate ui etc. scrubbing and the round selectors etc feel really really bad right now. I want a full ui redesign for replays and significant utility improvements' },
+      { kind: 'code', ref: 'packages/ui/src/replay/replayPlayer.ts (setReplayShow, setReplaySkipWaits, stepReplay, stepReplayRound, stepReplayMoment); packages/ui/src/replay/replayTimeline.ts (keyMomentsOf); packages/ui/src/replay/ReplayTheater.tsx (PeekCard)' },
+    ],
+    currentBehaviour:
+      'Built 2027-01-02. Which tools, and what counts as a big moment or a long wait (over 2.4 s), are ours, not a separate owner ruling. Word for word by default is the owner\x27s ruling of 2026-08-19.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/replay/replayScrub.test.ts', 'packages/ui/src/replay/ReplayTheater.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
 ];

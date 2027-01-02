@@ -385,6 +385,8 @@ function keshiCrownPayout(s: RunState): void {
 export interface OfferBuyPrice {
   cost: number;
   freeBuy: boolean;
+  /** Free through the once-a-turn first-buy perk (Freedom, First Pick, Gorr or Flint x Fortune), not an armed charge. */
+  firstBuyFree: boolean;
   cadenceOff: number;
   tradeInOff: number;
   spiritOff: number;
@@ -414,7 +416,9 @@ function rulePrice(s: RunState, offer: { cardId: string; cost?: number; starform
   const gorrFree = ancientGorrFirstFree(s) && !CARD_INDEX[offer.cardId]?.spell;
   // ANCIENT OF FORTUNE × Foreman Flint: "Your first Dwarf each turn is free." The same override and shared marker.
   const flintFree = ancientTribeFirstFree(s, offer.cardId);
-  const freeBuy = ((s.rift === 'freedom' || !!s.questFreeFirstBuy || gorrFree || flintFree) && !s.freeBuyUsedThisTurn) || (s.nextCardFree ?? 0) > 0;
+  // Only ONE of the two is spent (R-FREE-BUY-ONE-01): the first-buy perk when it covers this card, else the armed charge.
+  const firstBuyFree = (s.rift === 'freedom' || !!s.questFreeFirstBuy || gorrFree || flintFree) && !s.freeBuyUsedThisTurn;
+  const freeBuy = firstBuyFree || (s.nextCardFree ?? 0) > 0;
   // Loyal Customer (Set 2 batch, 2026-11-12): the 4th, 8th, ... minion bought is free. Its OWN override (it spends no
   // other free-buy marker); a buy already free for another reason leaves it unused (the count still advances).
   const loyalFree = !freeBuy && loyalCustomerArmed(s) && !CARD_INDEX[offer.cardId]?.spell;
@@ -454,7 +458,7 @@ function rulePrice(s: RunState, offer: { cardId: string; cost?: number; starform
   // END OF QUARTER (Set 2 Basic, owner 2026-11-13): this card's own rolled cut (1 per copy that hit), stacked, floored at 0.
   const quarterOff = noDiscount ? 0 : quarterCutOf(offer);
   const cost = noDiscount ? 0 : Math.max(0, capped - cadenceOff - tradeInOff - spiritOff - welcomeOff - giftMinionOff - shoutOff - wholesaleOff - quarterOff);
-  return { cost, freeBuy, cadenceOff, tradeInOff, spiritOff, welcomeOff, giftMinionOff, loyalFree };
+  return { cost, freeBuy, firstBuyFree, cadenceOff, tradeInOff, spiritOff, welcomeOff, giftMinionOff, loyalFree };
 }
 
 /** Rune of Festival Wages: a buy that was free because a free-card charge was armed spends ONE charge. A buy that
@@ -488,7 +492,8 @@ export function heldOfferPrice(s: RunState, offer: Pick<ShopCard, 'cardId' | 'sw
  *  Welcome Party, Cadence, Trade-In). Shared by the fresh and the held buy, so a discount that applied is spent once. */
 function payMinionPrice(s: RunState, price: OfferBuyPrice): void {
   spendGold(s, price.cost);
-  spendFreeCard(s, price.freeBuy); // Rune of Festival Wages: an armed free card is spent by this buy
+  if (price.firstBuyFree) s.freeBuyUsedThisTurn = true; // the perk paid: any armed free card stays for the next buy
+  else spendFreeCard(s, price.freeBuy); // Rune of Festival Wages: an armed free card is spent by this buy
   if (price.spiritOff > 0) s.spiritDiscount = 0; // the Treasurer's discount is spent by the Spirit it applied to
   if (price.welcomeOff > 0) { s.welcomePartyUsedThisTurn = true; procRuneId(s, 'rune_welcome_party'); } // Welcome Party: spent by its Spirit
   if (price.cadenceOff) procRuneId(s, 'rune_cadence');
@@ -2511,14 +2516,14 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // block in `reduce`, keyed off the action), Juggler, Gorr, Keshi, Ayse's Enchanted count, Cadence's
       // spell-discount arming, Fried Circuits — all tick exactly as for a paid buy.
       if (offer.starform) {
-        const { cost: sfCost, freeBuy: sfFree, cadenceOff: sfCad, tradeInOff: sfTi, spiritOff: sfSpirit, loyalFree: sfLoyal } = offerBuyPrice(s, offer);
+        const { cost: sfCost, freeBuy: sfFree, firstBuyFree: sfFirst, cadenceOff: sfCad, tradeInOff: sfTi, spiritOff: sfSpirit, loyalFree: sfLoyal } = offerBuyPrice(s, offer);
         if (s.embers < sfCost) return state;
         const standIn = starformStandIn(s, offer);
         spendGold(s, sfCost);
         if (sfSpirit > 0) s.spiritDiscount = 0; // (a Starform is no Spirit — never non-zero; kept for symmetry with the minion path)
         if (sfCad) { procRuneId(s, 'rune_cadence'); s.cadenceMinionOff = undefined; }
         if (sfTi) { procRuneId(s, 'rune_trade_in'); s.tradeInTribe = undefined; }
-        if (sfFree) s.freeBuyUsedThisTurn = true;
+        if (sfFirst) s.freeBuyUsedThisTurn = true; else spendFreeCard(s, sfFree); // one source pays, as in `payMinionPrice`
         noteLoyalCustomerBuy(s, sfLoyal); // Loyal Customer: the Starform is a minion bought
         ancientSpendRobinBonds(s, offer.cardId); // ANCIENT OF BONDS × Robin: a matching buy spends its type's mark
         ancientNoteMinionBuy(s); // ANCIENT OF TIME × Frank: the Starform is a minion bought (one of the first 3)
@@ -2557,7 +2562,6 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         const heldHandBefore = s.hand.length;
         payMinionPrice(s, heldPrice); // the Gold, and every one-shot discount the price used
         restockAfterBuy(s, offer, i); // Rune of Restocking: a first buy of the turn refills the slot
-        if (heldPrice.freeBuy) s.freeBuyUsedThisTurn = true;
         minionBuyMeters(s, heldPrice.loyalFree); // Cadence arms its spell discount, Loyal Customer counts, Fried Circuits steps
         // The held body comes back intact PLUS every buff the offer accrued in the Shop (Veinstorm Rubies,
         // Fortify, …) and a Golden Touch re-gild — `restoreHeldOffer`, the one fold shared with the swap-back
@@ -2581,7 +2585,6 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       const buyHandBefore = s.hand.length;
       payMinionPrice(s, price); // the Gold, and every one-shot discount the price used
       restockAfterBuy(s, offer, i); // Rune of Restocking: the first buy of the turn refills the slot
-      if (price.freeBuy) s.freeBuyUsedThisTurn = true;
       minionBuyMeters(s, price.loyalFree); // Cadence arms its spell discount, Loyal Customer counts, Fried Circuits steps
       const bought = buildBoughtBody(s, offer, card, clearanceBuy);
       pushBought(s, bought, buyHandBefore); // buy → hand (Battlegrounds flow), LEFT of anything its Gold granted
@@ -4581,7 +4584,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         ancientMarkSoulkeeperDiscover(s); // ANCIENTS × Underdweller: this pick is a Soulkeeper minion
         // Wishbone: a second Discover, QUEUED behind the open one so the player resolves them in turn rather
         // than the second silently overwriting the first.
-        for (let r = 1; r < reps; r++) queueDiscover(s, { kind: 'minion', tier: s.tier });
+        for (let r = 1; r < reps; r++) queueDiscover(s, { kind: 'pool', ids: dead, ancientTag: 'soulkeeper' }); // the same dead, never the whole Shop pool (R-SOULKEEPER-REPEAT-01)
       } else if (power.kind === 'empowerment') {
         // Albus: a SHOP minion becomes a Discover from the tier above it. The tier step follows the random
         // ceiling (`randomTierCeiling`, R-RANDOM-TIER7-01), so on a Tier-6 offer it re-rolls within Tier 6 unless

@@ -10645,8 +10645,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
         // fresh base body wearing its stats — the same restore the re-buy performs.
         st.hand.push(restoreHeldOffer(st, pick.o));
       } else {
-        const stats = offerBuyStats(st, pick.o);
-        st.hand.push({ uid: `b${st.uidSeq++}`, cardId: def.id, tribe: def.tribe, attack: stats.attack, health: stats.health, keywords: [...def.keywords], golden: !!pick.o.golden });
+        st.hand.push(buildTakenBody(st, pick.o, def)); // exactly as the Shop showed it (R-SHOP-TAKE-BUFFS-01)
       }
     }
     st.rngCursor = rng.state();
@@ -10881,12 +10880,13 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
       // A displaced (held) body is the likeliest top-Tier offer in the row: it comes back WHOLE (its own ledger +
       // progression + what it accrued there), the same restore the re-buy performs, never a fresh base body.
       if (offer.held) { state.hand.push(restoreHeldOffer(state, offer)); recordSteal(); continue; }
-      const cb = cardBuff(state, card.id); // a stolen Fodder carries Ritualist's run buff, like a buy
+      // A stolen minion arrives exactly as the Shop showed it (R-SHOP-TAKE-BUFFS-01); a stolen spell is a plain card.
+      if (!card.spell && !card.ruby) { state.hand.push(buildTakenBody(state, offer, card)); recordSteal(); continue; }
+      const cb = cardBuff(state, card.id);
       state.hand.push({
         uid: `b${state.uidSeq++}`,
         cardId: card.id,
         tribe: card.tribe,
-        // Stolen like a buy → also carries the run-wide Undead Attack bonus (undeadBuyAtk).
         attack: card.attack + cb.attack + (offer.atk ?? 0) + undeadBuyBonus(state, card),
         health: card.health + cb.health + (offer.hp ?? 0) + buyHealthAura(state, card),
         keywords: [...card.keywords, ...(offer.keywords ?? []).filter((k) => !card.keywords.includes(k))],
@@ -12505,9 +12505,14 @@ export function openDiscover(state: RunState, spec: DiscoverSpec): void {
     const pool = spec.ids.filter((id) => CARD_INDEX[id] && (spec.spells || !CARD_INDEX[id]!.spell || CARD_INDEX[id]!.gift || (CARD_INDEX[id]!.chooseOne?.length ?? 0) > 0));
     if (pool.length === 0) return;
     const rng = makeRng(state.rngCursor);
-    const avail = [...pool];
+    let avail = [...pool];
     const picks: string[] = [];
-    for (let i = 0; i < discoverOptionCount(state) && avail.length > 0; i++) picks.push(avail.splice(rng.int(avail.length), 1)[0]!); // Second Opinion: +1 per copy
+    // An id listed twice is twice as likely, but is offered once (Underdweller's repeat lists one entry per death).
+    for (let i = 0; i < discoverOptionCount(state) && avail.length > 0; i++) { // Second Opinion: +1 per copy
+      const id = avail[rng.int(avail.length)]!;
+      picks.push(id);
+      avail = avail.filter((x) => x !== id);
+    }
     state.rngCursor = rng.state();
     state.discover = picks;
     state.discoverLockTier = undefined;
@@ -14917,11 +14922,13 @@ export function restoreHeldOffer(state: RunState, offer: ShopCard): BoardCard {
 export function takeOfferToHand(state: RunState, offer: ShopCard): BoardCard | undefined {
   const def = CARD_INDEX[offer.cardId];
   if (!def) return undefined;
-  const body: BoardCard = offer.held ? restoreHeldOffer(state, offer) : {
-    uid: `b${state.uidSeq++}`, cardId: def.id, tribe: def.tribe,
-    ...conjuredStats(state, def, cardBuff(state, def.id)),
-    keywords: [...def.keywords], golden: offer.golden ?? false,
-  };
+  const body: BoardCard = offer.held ? restoreHeldOffer(state, offer)
+    : def.spell || def.ruby ? {
+      uid: `b${state.uidSeq++}`, cardId: def.id, tribe: def.tribe,
+      ...conjuredStats(state, def, cardBuff(state, def.id)),
+      keywords: [...def.keywords], golden: offer.golden ?? false,
+    }
+    : buildTakenBody(state, offer, def); // the minion the Shop showed, buffs and all (R-SHOP-TAKE-BUFFS-01)
   state.hand.push(body);
   return body;
 }
@@ -15020,6 +15027,30 @@ export function buildBoughtBody(s: RunState, offer: ShopCard, card: CardDef, cle
 }
 
 /**
+ * THE TAKEN BODY: a fresh Shop minion that leaves the Shop WITHOUT being bought (Lasso and every other steal, Harlan's
+ * Buyout, a Swap). It arrives exactly as the Shop showed it (R-SHOP-TAKE-BUFFS-01, R-SWAP-SHOP-BUFFS-01): base + the
+ * per-card run buff, the offer's keywords, every buff it gained in the Shop under its own source name (a Ruby stays a
+ * Ruby), the run-wide Shop channels, and a Golden Touch gild that doubles the BASE only. It is not a buy, so none of a
+ * buy's marks or triggers come along. Not for a `held` offer (`restoreHeldOffer`) or a spell.
+ */
+export function buildTakenBody(state: RunState, offer: ShopCard, def: CardDef): BoardCard {
+  const cb = cardBuff(state, def.id);
+  const body: BoardCard = {
+    uid: `b${state.uidSeq++}`,
+    cardId: def.id,
+    tribe: def.tribe,
+    attack: def.attack + cb.attack,
+    health: def.health + cb.health,
+    keywords: [...def.keywords, ...(offer.keywords ?? []).filter((k) => !def.keywords.includes(k))],
+    golden: offer.golden ?? false,
+  };
+  foldOfferBuffs(body, offer);
+  bakeShopStatChannels(state, body, def);
+  if (body.golden) { const own = gildEnchantGain(def, cb); addBuff(body, 'Golden Touch', def.attack + own.attack, def.health + own.health); }
+  return body;
+}
+
+/**
  * Swap a friendly board minion with a RANDOM tavern offer (shared by the Displacement spell + Darah's
  * Displace power). The displaced minion goes to the tavern KEEPING all its state (buffs / stats / progression),
  * stashed on the offer's `held` and restored intact when re-bought or swapped back. The incoming tavern minion
@@ -15050,25 +15081,8 @@ export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { 
     // bought body, so the Soulbind / Shared Spoils mirrors in `addBuff` don't see it as a board gain.
     incoming = restoreHeldOffer(state, offer);
   } else {
-    const cb = cardBuff(state, def.id); // persistent run buff, as a buy pays it
-    incoming = {
-      uid: `b${state.uidSeq++}`,
-      cardId: offer.cardId,
-      tribe: def.tribe,
-      attack: def.attack + cb.attack,
-      health: def.health + cb.health,
-      keywords: [...def.keywords, ...(offer.keywords ?? []).filter((k) => !def.keywords.includes(k))],
-      golden: offer.golden ?? false,
-    };
-    // The offer's accrued buffs land under their OWN names (the same fold as a buy), so a Veinstorm-stamped
-    // offer swapped in still carries its Rubies as Rubies (Ruby Transfer, Gemheart's Golem and the inspect
-    // breakdown all read the 'Ruby' entry; a bare stat fold used to lose the attribution), then the gild as its
-    // own line: golden doubles the BASE only (offer buffs stay single). Folded BEFORE it lands on the board.
-    foldOfferBuffs(incoming, offer);
-    // The run-wide Shop stats the row advertised (Demon Horse's Rally, Staff of Guel, the this-turn enchant, the tribe
-    // auras) come along too, exactly as a buy bakes them (R-SWAP-SHOP-BUFFS-01). Stats only: no on-buy trigger fires.
-    bakeShopStatChannels(state, incoming, def);
-    if (incoming.golden) { const own = gildEnchantGain(def, cb); addBuff(incoming, 'Golden Touch', def.attack + own.attack, def.health + own.health); }
+    // Exactly the minion the Shop showed. Stats only: no on-buy trigger fires. Folded BEFORE it lands on the board.
+    incoming = buildTakenBody(state, offer, def);
   }
   state.board[bi] = incoming;
   // EQUIP (owner ruling 2026-11-30, R-EQUIP-SWAP-01): a swapped-in Equip minion equips its Equipment exactly as playing

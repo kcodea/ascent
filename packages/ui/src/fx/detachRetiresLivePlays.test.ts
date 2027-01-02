@@ -160,6 +160,18 @@ describe('pixiFx.detach() retires every live def play', () => {
     expect(error).not.toHaveBeenCalled();
   });
 
+  it("an effect's own stage outlives the detach, so its next play works (R-FX-DETACH-KEEP-01)", () => {
+    seedFakeApp();
+    const stage = new Container(); // what a code-drawn effect (Fel Fire, the Ales, ...) keeps in its pool
+    const off = pixiFx.mountLayer(stage);
+    pixiFx.detach();
+    expect(stage.destroyed, 'not torn down with the canvas').toBe(false);
+    expect(() => off()).not.toThrow(); // the effect ends on its own clock, after the canvas is gone
+    const second = seedFakeApp();
+    expect(() => { stage.scale.set(2); pixiFx.mountLayer(stage); }).not.toThrow();
+    expect(second.layer.children).toContain(stage);
+  });
+
   it('is a no-op when nothing is attached, and a no-op registry-wise when nothing is live', () => {
     expect(() => pixiFx.detach()).not.toThrow(); // no app: the early return, as before
     seedFakeApp();

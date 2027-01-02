@@ -588,6 +588,14 @@ html:not([data-ph-compact]) .ph-navgrp > .ph-navtab { width: auto; padding: 0 ca
   color: #6be592; background: var(--ph-navy); border: calc(1.5 * var(--phu)) solid #4fd27a;
   box-shadow: 0 calc(1 * var(--phu)) calc(3 * var(--phu)) rgba(0, 0, 0, 0.6); font-variant-numeric: tabular-nums; }
 html[data-ph-compact] .ph-livecount { top: calc(1 * var(--phu)); left: 110%; height: calc(20 * var(--phu)); font-size: calc(13 * var(--phu)); }
+/* VERSUS ROOMS WAITING (R-VERSUS-OPEN-ROOMS-01): "N open" in the live count's green pill, beside the Versus tab's word and on
+   Play's top-right shoulder, so it never covers a label. Static paint (no looping animation here). */
+.ph-roomsopen { flex: none; height: calc(18 * var(--phu)); padding: 0 calc(7 * var(--phu)); box-sizing: border-box; white-space: nowrap;
+  display: inline-grid; place-items: center; border-radius: 999px; pointer-events: none;
+  font-family: var(--ph-name-font); font-weight: 900; font-size: calc(11 * var(--phu)); line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; text-shadow: none;
+  color: #6be592; background: var(--ph-navy); border: calc(1.5 * var(--phu)) solid #4fd27a; box-shadow: 0 0 calc(8 * var(--phu)) rgba(80, 240, 130, 0.45); font-variant-numeric: tabular-nums; }
+.ph-play > .ph-roomsopen { position: absolute; top: calc(-7 * var(--phu)); right: calc(-14 * var(--phu)); }
+html[data-ph-compact] .ph-roomsopen { height: calc(24 * var(--phu)); font-size: calc(15 * var(--phu)); }
 /* The top nav's hover/press bounce reaches the icon inside its count wrapper too. */
 .ph-top .ph-navtab:not(.ph-play) > .ph-liveic { transform-origin: center; transition: transform 0.16s ease-out; }
 .ph-top .ph-navtab:not(.ph-play):hover > .ph-liveic { transform: scale(1.1); transition: transform 0.32s cubic-bezier(0.34, 1.9, 0.5, 1); }

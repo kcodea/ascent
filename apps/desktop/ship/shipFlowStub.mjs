@@ -47,6 +47,7 @@ function shell(cmd) {
   if (cmd.includes('server-plan.ts')) return `server-plan: ${JSON.stringify({ workerUrl: WORKER, contentRevision: 'abcd1234', workerLive: S.workerLive, hubUrl: HUB, hubCurrent: S.hubCurrent })}\n`;
   if (cmd.startsWith('npm run hub:deploy')) { log('hub'); return `hub: unchanged ${HUB} 0f0f\n`; }
   if (cmd.startsWith('npm run versus:cf:deploy')) { log('worker'); return `${WORKER}\n`; }
+  if (cmd.includes('secret list') && (S.secretBlips ?? 0) > 0) { S.secretBlips--; throw new Error('fetch failed'); }
   if (cmd.includes('secret list --name ascent-hub')) return 'HUB_WRITER_SECRET';
   if (cmd.includes('secret list')) return S.workerLive ? 'VERSUS_WRITER_SECRET' : '';
   throw new Error(`unexpected command ${cmd}`);

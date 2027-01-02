@@ -144,7 +144,7 @@ const RoundTile = memo(function RoundTile({ mark, stat, info, moments, on, showO
   const win = info?.winPct ?? null;
   return (
     <div role="listitem" ref={ref} className={`lvt-tile rpt-tile${on ? ` on on-${on}` : ''}`} aria-current={on ? 'step' : undefined}>
-      {foe && <img className="lvt-tileart" src={heroPortrait(foe.heroId, opponentSkins(showOpp, null))} alt="" draggable={false} decoding="async" />}
+      {foe && <img decoding="sync" className="lvt-tileart" src={heroPortrait(foe.heroId, opponentSkins(showOpp, null))} alt="" draggable={false} />}
       <button type="button" className="rpt-toshop" disabled={mark.shopIndex === undefined} onClick={() => { sfx.tick(); seekReplayPhase(mark.wave, 'shop'); }}
         aria-label={`Round ${mark.wave}, the Shop`}>
         <span className="rpt-n">{mark.wave}</span>
@@ -330,7 +330,7 @@ function Who(): JSX.Element {
   const h = useGame((s) => s.run.resolve), a = useGame((s) => s.run.armor), t = useGame((s) => s.run.tier);
   return (
     <>
-      <img className="lvt-barart" src={heroPortrait(heroId, opponentSkins(showOpp, skins))} alt="" draggable={false} decoding="async" />
+      <img decoding="sync" className="lvt-barart" src={heroPortrait(heroId, opponentSkins(showOpp, skins))} alt="" draggable={false} />
       <span className="lvt-barid">
         <span className="lvt-barwho">
           <span className="lvt-barname"><b>{name || getHero(heroId)?.name}</b></span>
@@ -457,7 +457,7 @@ function fightLog(f: CombatFrame): { beats: ReturnType<typeof replayBeats>; orde
 const MiniRow = memo(function MiniRow({ units, sig: _sig }: { units: MiniUnit[]; sig: string }) {
   return (
     <span className="rpt-minis">
-      {units.map((m) => <span key={m.uid} className={`rpt-mini${m.golden ? ' gold' : ''}`}><img src={artFor(m.cardId, m.uid)} alt="" draggable={false} decoding="async" /><b>{m.attack}</b><b className="r">{m.health}</b></span>)}
+      {units.map((m) => <span key={m.uid} className={`rpt-mini${m.golden ? ' gold' : ''}`}><img decoding="sync" src={artFor(m.cardId, m.uid)} alt="" draggable={false} /><b>{m.attack}</b><b className="r">{m.health}</b></span>)}
       {units.length === 0 && <em>Empty board</em>}
     </span>
   );

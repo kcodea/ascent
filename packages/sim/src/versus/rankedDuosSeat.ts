@@ -1,5 +1,5 @@
 /**
- * RANKED DUOS: the server's table seating (the `versus-resolve` Edge Function's `seat_ranked_duos` action), a pure handler
+ * RANKED DUOS: the server's table seating (the Versus Worker's `seat_ranked_duos` action), a pure handler
  * over an injected store so Node tests drive exactly what Deno runs (the `duosFinalize.ts` pattern).
  *
  * 1. Read the match. Only a Ranked Duos match whose two live heroes are locked is seated; a match already seated answers

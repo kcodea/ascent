@@ -1,5 +1,5 @@
 /**
- * VERSUS GROUP: the server's round finalization (the `versus-resolve` Edge Function's `finalize_group` action), a pure
+ * VERSUS GROUP: the server's round finalization (the Versus Worker's `finalize_group` action), a pure
  * handler over an injected store so Node tests drive exactly what Deno runs. The 1v1 twin is `finalize.ts`.
  *
  * 1. Read the match. Only a match in `resolving` at the requested round is finalized; anything else answers with the

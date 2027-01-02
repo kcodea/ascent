@@ -14,8 +14,6 @@ import type { RankStep } from './rankSequence';
 /** When the `rank-up` effect bursts (`moveFx/handLooks.ts`, 2026-12-28): the light builds behind the crest for this long, then the NEW
  *  crest appears at the hit — never before. */
 export const RANK_UP_HIT_MS = RANK_UP_AT;
-/** The transition beat: the burst is over by its end, and the last of the light fades under the landing bar. */
-export const RANK_UP_FX_MS = 900;
 /** When the `down-rank` effect's ripple passes, at the bottom of the crest's dip: the OLD crest tilts until then, then drops out. (The
  *  sound is the `down-rank` def's own layer.) */
 export const RANK_DOWN_HIT_MS = RANK_DOWN_AT;

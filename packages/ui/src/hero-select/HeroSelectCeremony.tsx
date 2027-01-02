@@ -20,7 +20,6 @@ import { rectToStage, stageHost, stageViewport } from '../stage';
 import './heroCeremony.css';
 import { useGame } from '../store';
 import { useVersusHeroesRevealed } from '../versus/versusStore';
-import { usePartyHome } from '../partyHome/partyHomeFlag';
 import { HeroPowerLine } from './HeroPowerLine';
 import { readyRipple, rippleFar, rippleReach, RIPPLE_S, type RippleScene } from '../locationReveal/heroRipple';
 import { goAfterLine } from './heroLine';
@@ -88,11 +87,11 @@ const PH_PORTRAIT_SHRINK = 0.85;
  *  1.08x (the middle 92%). 0.757 is the floor: below it the art no longer covers the circle. */
 const SPLASH_ART_FIT = 0.82;
 
-function portraitBoundsOf(crop: RectSnapshot, ph = false, fit = 1): RectSnapshot {
+function portraitBoundsOf(crop: RectSnapshot, fit = 1): RectSnapshot {
   const fx = getHeroCeremonyConfig();
   const vp = stageViewport();
   const k = stageScale(vp.w, vp.h); // offsets are REFERENCE px, like the rest of the UI
-  const grow = 1.18 * fx.portraitScale * (ph ? PH_PORTRAIT_SHRINK : 1) * fit;
+  const grow = 1.18 * fx.portraitScale * PH_PORTRAIT_SHRINK * fit;
   const w = crop.width * grow;
   const h = crop.height * grow;
   return {
@@ -132,10 +131,9 @@ export function HeroSelectCeremony({ state, dispatch, cardEls, watch, splash }: 
   // The portrait-frames tuner's ring swaps the heroportrait ring the champion snaps into (null = today's ring).
   const frame = usePortraitFrame('self');
   // The party home look (DEV switch, off by default): the clone wears the card's banner (heroSelectPh.css).
-  const ph = usePartyHome();
   // A phone's banner crops the portrait short and wide; the champion's art is square, so its crop is squared up to the
   // banner's width and the portrait and ring land at their shipped size.
-  const artCrop = <R extends { width: number; height: number }>(c: R): R => (ph && c.width > c.height ? { ...c, height: c.width } : c);
+  const artCrop = <R extends { width: number; height: number }>(c: R): R => (c.width > c.height ? { ...c, height: c.width } : c);
   const tip = heroTip(heroId);
   const pi = phaseIndex(state.phase);
   const crossed = (p: HeroCeremonyPhase): boolean => pi >= phaseIndex(p);
@@ -179,7 +177,7 @@ export function HeroSelectCeremony({ state, dispatch, cardEls, watch, splash }: 
   const [portrait, setPortrait] = useState<{ crop: RectSnapshot; bounds: RectSnapshot } | null>(() => {
     if (!splash || watch || !readyRipple(art, frame ? ringRelativeToDefault(frame).src : ringArt)) return null;
     const crop = coverSquare(splashDest(destinationRect(stageViewport().w, stageViewport().h, source)));
-    return { crop, bounds: portraitBoundsOf(crop, ph, SPLASH_ART_FIT) };
+    return { crop, bounds: portraitBoundsOf(crop, SPLASH_ART_FIT) };
   });
   // The tuner's Ring + Hero-art knobs are read here in JS (not CSS vars), so re-render on every tuner change and lay the
   // portrait + ring out from the LIVE config. The stored bounds stay the entrance animation's start point.
@@ -188,7 +186,7 @@ export function HeroSelectCeremony({ state, dispatch, cardEls, watch, splash }: 
   const circleRef = useRef<{ cx: number; cy: number; r: number } | null>(null);
   const plateRef = useRef<HTMLDivElement | null>(null);
   const identityTopRef = useRef(0);
-  const liveBounds = useMemo(() => (portrait ? portraitBoundsOf(portrait.crop, ph, splash ? SPLASH_ART_FIT : 1) : null), [portrait, tunerCfg, ph, splash]);
+  const liveBounds = useMemo(() => (portrait ? portraitBoundsOf(portrait.crop, splash ? SPLASH_ART_FIT : 1) : null), [portrait, tunerCfg, splash]);
 
   /* ---- THE RIPPLE (owner + Mike 2026-11-24, R-LOCATION-05): from Select Hero, the location's own wave spreads, and what it
      has passed is the finished picture. It replaces the whole journey (the clone, the exits, the bursts, the flash): this
@@ -395,7 +393,7 @@ export function HeroSelectCeremony({ state, dispatch, cardEls, watch, splash }: 
     if (!frame && !splash) return;
     const crop = splash ? coverSquare(splashDest(dest)) : artCrop(snapshotRect(rectToStage(frame!.getBoundingClientRect())));
     if (crop.width <= 0) return; // degenerate (hidden/unstyled test env): keep the framed fallback
-    setPortrait({ crop, bounds: portraitBoundsOf(crop, ph, splash ? SPLASH_ART_FIT : 1) });
+    setPortrait({ crop, bounds: portraitBoundsOf(crop, splash ? SPLASH_ART_FIT : 1) });
   }, [state.phase, art, travelDone, portrait]);
 
   /* ---- Portrait entrance: from the card-art crop to the final bounds, opacity 0.35 → 1 (§13). */
@@ -438,7 +436,7 @@ export function HeroSelectCeremony({ state, dispatch, cardEls, watch, splash }: 
         setDest(next);
         if (rip) {
           const crop = coverSquare(splashDest(next));
-          setPortrait({ crop, bounds: portraitBoundsOf(crop, ph, SPLASH_ART_FIT) });
+          setPortrait({ crop, bounds: portraitBoundsOf(crop, SPLASH_ART_FIT) });
           return;
         }
         const settle = splash ? splashTravelTarget(source, next) : next;
@@ -455,7 +453,7 @@ export function HeroSelectCeremony({ state, dispatch, cardEls, watch, splash }: 
           if (portrait && (splash || frameRef.current)) {
             const crop = splash ? coverSquare(splashDest(next)) : artCrop(snapshotRect(rectToStage(frameRef.current!.getBoundingClientRect())));
             if (crop.width > 0) {
-              setPortrait({ crop, bounds: portraitBoundsOf(crop, ph, splash ? SPLASH_ART_FIT : 1) });
+              setPortrait({ crop, bounds: portraitBoundsOf(crop, splash ? SPLASH_ART_FIT : 1) });
               const p = portraitRef.current;
               if (p) { p.style.transform = 'translate(0px, 0px) scale(1)'; p.style.opacity = '1'; }
             }
@@ -514,7 +512,7 @@ export function HeroSelectCeremony({ state, dispatch, cardEls, watch, splash }: 
   // card's own width and wraps its text the same way. The shipped card is always BIG_CARD_W.
   // (The splash clone has no card markup, so it skips this read and the .hsrow.browse / .hcdiff reads below.)
   const cardZoom = splash ? undefined : (cardEls.current[state.sourceIndex] as (HTMLElement & { currentCSSZoom?: number }) | null | undefined)?.currentCSSZoom;
-  const cloneW = ph && cardZoom ? source.width / cardZoom : BIG_CARD_W;
+  const cloneW = cardZoom ? source.width / cardZoom : BIG_CARD_W;
   const k = source.width > 0 ? source.width / cloneW : 1; // static adapter: natural card → source rect
 
   // The identity/button entrances are pure CSS animations whose delays are timing-object offsets from the
@@ -564,10 +562,10 @@ export function HeroSelectCeremony({ state, dispatch, cardEls, watch, splash }: 
         style={{ left: source.left, top: source.top, width: source.width, height: source.height }}
         aria-hidden="true"
       >
-        {/* THE PARTY HOME LOOK (DEV switch): the clone is the same banner as its card (rod + foot), at the card's own
+        {/* THE SHELL'S LOOK: the clone is the same banner as its card (rod + foot), at the card's own
             height (its text block is stretched to the tallest offer), so nothing jumps when it takes the card's place. */}
-        <div className={`herocard big hsc-clone-card${ph && cardEls.current[state.sourceIndex]?.closest('.hsrow.browse') ? ' hsc-browse' : ''}`} style={{ width: cloneW, transform: `scale(${k})`, ...(ph ? { minHeight: source.height / k } : {}) }}>
-          {ph && <span className="hcrod" aria-hidden="true" />}
+        <div className={`herocard big hsc-clone-card${cardEls.current[state.sourceIndex]?.closest('.hsrow.browse') ? ' hsc-browse' : ''}`} style={{ width: cloneW, transform: `scale(${k})`, ...({ minHeight: source.height / k }) }}>
+          <span className="hcrod" aria-hidden="true" />
           <div ref={frameRef} className="hcframe">
             <div className="hcname hudpill-name">{hero.name}</div>
             {art ? <img decoding="sync" className="hcframe-art" src={art} alt="" draggable={false} /> : <Icon name="anvil" />}
@@ -581,16 +579,16 @@ export function HeroSelectCeremony({ state, dispatch, cardEls, watch, splash }: 
           {/* The resting face only (difficulty + tip) — the hover face never shows on a clone nobody can
               hover, and it dissolves with the rest of the chrome. */}
           <div className="hcbelow">
-            {tip && (!ph || !!cardEls.current[state.sourceIndex]?.querySelector('.hcdiff')) && (
+            {tip && !!cardEls.current[state.sourceIndex]?.querySelector('.hcdiff') && (
               <div className="hcmeta">
                 <span className={`hcdiff d-${tip.difficulty.toLowerCase()}`}>{tip.difficulty}</span>
                 {SHOW_HERO_TIPS && <span className="hctip">{tip.tip}</span>}
               </div>
             )}
             {/* The party home look keeps the power on the card at rest, so the clone keeps it too. */}
-            {ph && <div className="hcpw"><HeroPowerLine power={hero.power} stacked /></div>}
+            <div className="hcpw"><HeroPowerLine power={hero.power} stacked /></div>
           </div>
-          {ph && <span className="hcfoot" aria-hidden="true" />}
+          <span className="hcfoot" aria-hidden="true" />
         </div>
       </div>}
 

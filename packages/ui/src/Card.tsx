@@ -30,7 +30,7 @@ import { perfMonitor } from './perfMonitor';
 import { heldFor, holdStat, settledQuietly, subscribeStatHolds } from './fx/statHold';
 import { resolveMech } from './mechIcon';
 import type { GrantedTrigger } from './grantedTriggers';
-import { mechMedallionArtId, mechMedallionArtRotate, mechMedallionArtScale, mechMedallionArtTint, mechMedallionSrc } from './mechMedallion';
+import { mechMedallionArtId, mechMedallionArtRotate, mechMedallionArtScale, mechMedallionArtTint, mechMedallionDesatVar, mechMedallionSrc } from './mechMedallion';
 import { epicMedallionSrc, isEpicUnit } from './epicMedallion';
 import { tierOf, wornTier } from './choreo/statMilestones';
 import { fireStatMilestone } from './fx/statMilestone';
@@ -140,7 +140,7 @@ function useBadgePop(ref: RefObject<HTMLSpanElement>, value: number, screen: str
 // load. Imported HERE rather than only from the dev tuner because the tuner is stripped from production —
 // without this, any non-identity default baked into that file would silently never apply to players.
 import './cardPillsConfig';
-import { GIFT_MEDALLION_SRC, POWER_MEDALLION_SRC, RUBY_MEDALLION_SRC, SPELL_MEDALLION_SRC, WHISPER_MEDALLION_SRC } from './spellMedallion';
+import { GIFT_MEDALLION_SRC, EQUIPMENT_MEDALLION_SRC, POWER_MEDALLION_SRC, RUBY_MEDALLION_SRC, SPELL_MEDALLION_SRC, WHISPER_MEDALLION_SRC } from './spellMedallion';
 import { artFor, artVariantKey } from './art';
 import { requestArt, useArtFade } from './artPreload';
 import { GLASS_EDGE_ON, glassEdgeFilter } from './glassEdge';
@@ -152,7 +152,9 @@ import { useCardPlateLook } from './cardPlate/cardPlateLook';
 import { renameTerms } from './terms';
 import { colourTerms } from './termColour';
 import { KeywordDefs, type SideBox } from './KeywordDefs';
-import { refPopupLeft } from './refPreviewPlacement';
+import { refAnchor, refPopupLeft } from './refPreviewPlacement';
+import { hasCardRefs } from './cardRefs';
+import { cardRefViews, runOnScreen } from './refViews';
 import { offBook, offBookClass, useFitRefPopup, type RefPopupPos } from './useFitRefPopup';
 import { detectCardKeywords } from './detectCardKeywords';
 import { Icon } from './Icon';
@@ -170,6 +172,7 @@ import { getCardPlateConfig, plateTextBucket } from './cardPlateConfig';
 import { rectToStage, stageHost, stageViewport } from './stage';
 import { trackCardName } from './cardNameFilter';
 import { SunArc } from './sunWave/SunArc';
+import { AimRing } from './hardAim/AimRing';
 
 /** Card-minted hand spells (Tower Shield, Clue): they read as a Shop Spell with the Shop spell medallion, never a Gift
  *  (owner 2026-12-02: "keep it as a shop spell but give it the shop spell name and icon"). */
@@ -432,6 +435,8 @@ export interface CardView {
   /** Hover-popup pool member: of all `refCards` flagged this way, ONE is shown per popup open, drawn at random
    *  (a card that says 'get a Dwarven Ale' previews one Ale, not all five — owner 2026-09-18). */
   refPick?: boolean;
+  /** A preview of a card the rule says you do NOT get (Midas: no Triple Reward): faded, stamped "Not granted" (R-REFS-DENIED-01). */
+  denied?: boolean;
   /** Base (printed) stats — stats above base render green, below base render red. */
   baseAttack?: number;
   baseHealth?: number;
@@ -624,6 +629,7 @@ export const Card = memo(function Card({
   onBoard,
   shopWarband,
   sellSignal,
+  copyOf,
   inFight,
   autoRoll = true,
   own = true,
@@ -736,6 +742,8 @@ export const Card = memo(function Card({
   shopWarband?: boolean;
   /** The held copy of a minion from your row: carries the gold "letting go sells" layer (R-SELL-SIGNAL-01). */
   sellSignal?: boolean;
+  /** The uid of the card this is the held copy of. Its Ward is still forming, or still on its way, for as long as that one's is (R-FX-WARD-HELD-01). */
+  copyOf?: string;
   /** A body in a fight (`Unit`): the Core draws no Shard sockets under it there (R-CORE-SHEET-01, owner 2026-12-31). */
   inFight?: boolean;
   /** Off switch for the intrinsic roll below (default on, so every existing `<Card>` is unaffected). Combat
@@ -754,7 +762,7 @@ export const Card = memo(function Card({
   // A hand card getting stronger plays the owner-authored `hand-buff` def ON the card (`handBuffFx.ts`, 2026-09-15)
   // — a `react` layer pops this element through `unitSelector`, so the card itself carries no cue state.
   // A Ward given by an "On Ward given" effect waits for that effect to arrive (fx/wardHold).
-  const wardHeld = useSyncExternalStore(subscribeWardHolds, () => (uid ? isWardHeld(uid) : false), () => false);
+  const wardHeld = useSyncExternalStore(subscribeWardHolds, () => { const id = uid ?? copyOf; return id ? isWardHeld(id) : false; }, () => false);
   const orangeHeld = useSyncExternalStore(subscribeWardHolds, () => (uid ? isResilientHeld(uid) : false), () => false); // R-RUNE-KEYWORD-GIVEN-01
   // …and an Execute given by an "On Execute given" effect waits the same way (fx/executeHold).
   const executeHeld = useSyncExternalStore(subscribeExecuteHolds, () => (uid ? isExecuteHeld(uid) : false), () => false);
@@ -976,8 +984,12 @@ export const Card = memo(function Card({
   const [pickIdx, setPickIdx] = useState(0);
   const refFixed = refCards?.filter((c) => !c.refPick) ?? [];
   const refPool = refCards?.filter((c) => c.refPick) ?? [];
-  const popupCards: CardView[] = [...(showText ? [] : [card]), ...refFixed, ...(refPool.length ? [refPool[pickIdx % refPool.length]!] : [])];
-  const hasPopup = !noReveal && popupCards.length > 0;
+  // EVERY CARD FINDS ITS OWN (R-REFS-EVERYWHERE-01, owner 2027-01-01): a surface that hands in no `refCards` still shows the
+  // cards this one names, built as the hover opens (`autoRefs`), so a new screen can never forget them.
+  const autoRefs = refCards === undefined && !noReveal && hasCardRefs(card.cardId, card.becomes);
+  const [foundRefs, setFoundRefs] = useState<CardView[]>([]);
+  const popupCards: CardView[] = [...(showText ? [] : [card]), ...refFixed, ...(refPool.length ? [refPool[pickIdx % refPool.length]!] : []), ...(autoRefs ? foundRefs : [])];
+  const hasPopup = !noReveal && (autoRefs || popupCards.length > 0);
   const [refPos, setRefPos] = useState<RefPopupPos | null>(null);
   const refTimer = useRef<number | null>(null);
   const popRef = useRef<HTMLDivElement | null>(null);
@@ -994,10 +1006,14 @@ export const Card = memo(function Card({
     if (refTimer.current) window.clearTimeout(refTimer.current);
     if (refPool.length > 1) setPickIdx(Math.floor(Math.random() * refPool.length)); // presentation only — never the sim's RNG
     refTimer.current = window.setTimeout(() => perfMonitor.measure('input:hover-preview', () => {
+      if (document.body.classList.contains('aimpower')) return; // aiming a hero power or Equipment opens no preview (R-AIM-PREVIEW-01)
       // All placement math in STAGE px (stage.ts): the result is written as the portalled popup's CSS left/top.
       const r = rectToStage(el.getBoundingClientRect());
       const vp = stageViewport();
-      const n = popupCards.length;
+      const found = autoRefs ? cardRefViews(card, mine ? runOnScreen() : undefined) : [];
+      if (autoRefs) setFoundRefs(found);
+      const n = popupCards.length - (autoRefs ? foundRefs.length : 0) + found.length;
+      if (n === 0) return;
       const gap = 10;
       // The popup is `zoom`ed by --inspect-zoom (no longer set since the stage; falls back to 1) × the Layout Lab's --z-inspect-s size dial, so its
       // rendered footprint is that much bigger than a natural card — fold the SAME product into the width/height
@@ -1019,11 +1035,15 @@ export const Card = memo(function Card({
       // Placement is `refPopupLeft`'s (its own module, and its own tests): right if it fits, else left, else
       // CENTRED — never slammed against the left edge, which is what "shoved off to the left side of the
       // screen" was (owner report 2026-08-31).
-      const left = refPopupLeft({ cardLeft: r.left, cardRight: r.right, tipW, viewportW: vp.w, gap });
-      const flip = left < r.left;
+      const box = (c: Element): { left: number; right: number } => rectToStage((c.querySelector('.cardplate') ?? c).getBoundingClientRect());
+      // A chain that holds the hovered card itself lies over the offer on purpose: it IS that card, larger.
+      const offer = showText ? el.closest('.disc-slot')?.parentElement?.querySelectorAll('.disc-slot .card') : undefined;
+      const at = showText ? refAnchor(box(el), offer ? [...offer].map(box) : []) : { left: r.left, right: r.right, leftFirst: false };
+      const left = refPopupLeft({ cardLeft: at.left, cardRight: at.right, tipW, viewportW: vp.w, gap, leftFirst: at.leftFirst });
+      const flip = left < at.left;
       const estH = cardW * 1.5550; // plate aspect (800×1244) — clamp so it stays on-screen
       const top = Math.max(6, Math.min(r.top, vp.h - estH - 6));
-      setRefPos({ left, top, origin: flip ? 'right' : 'left', anchorLeft: r.left, anchorRight: r.right, prefTop: r.top, offBook: offBook(el) });
+      setRefPos({ left, top, origin: flip ? 'right' : 'left', anchorLeft: at.left, anchorRight: at.right, leftFirst: at.leftFirst, prefTop: r.top, holdsSelf: !showText, offBook: offBook(el) });
     }), showText ? 250 : 100);
   };
   const hideRefTip = (): void => {
@@ -1102,8 +1122,9 @@ export const Card = memo(function Card({
   // A card-minted HAND SPELL (Tower Shield, Clue: `SET3_HAND_SPELLS`) reads as a Shop Spell with the Shop spell medallion,
   // never a Gift (owner 2026-12-02, R-HANDSPELL-LABEL-01). Its rules are unchanged: it still triggers Shop-spell effects.
   const isHandSpell = HAND_SPELL_IDS.has(card.cardId);
-  const spellKindAttr = card.heroPowerOf ? 'power' : card.ruby ? 'ruby' : isWhisper || isHandSpell ? 'spell' : CARD_INDEX[card.cardId]?.gift ? 'gift' : 'spell';
-  const spellKind = spellKindAttr === 'power' ? card.heroPowerOf! : spellKindAttr === 'ruby' ? 'Ruby' : spellKindAttr === 'gift' ? 'Gift' : isWhisper ? 'Whisper' : CORE_SHARD_INDEX[card.cardId] ? 'Shard' : 'Shop Spell'; // a Shard is never a Shop spell
+  const isEquipment = card.cardId.startsWith('equipment:'); // the Equipment an Equip minion gives (refViews.ts equipmentView)
+  const spellKindAttr = isEquipment ? 'equipment' : card.heroPowerOf ? 'power' : card.ruby ? 'ruby' : isWhisper || isHandSpell ? 'spell' : CARD_INDEX[card.cardId]?.gift ? 'gift' : 'spell';
+  const spellKind = spellKindAttr === 'equipment' ? 'Equipment' : spellKindAttr === 'power' ? card.heroPowerOf! : spellKindAttr === 'ruby' ? 'Ruby' : spellKindAttr === 'gift' ? 'Gift' : isWhisper ? 'Whisper' : CORE_SHARD_INDEX[card.cardId] ? 'Shard' : 'Shop Spell'; // a Shard is never a Shop spell
   const useSpellFrame = spellLike && pframeOk;
   const spellFrameSrc = whisperLook ? WHISPER_SPELL_FRAME_SRC : SPELL_FRAME_SRC;
   const useStdFrame = !spellLike && !isTaunt && sframeOk;
@@ -1135,7 +1156,7 @@ export const Card = memo(function Card({
   const bothFrameGlow = bothGlow ? <div className="cglow bothglow" aria-hidden="true"><span className="cglow-rim" /></div> : null;
   return (
     <div
-      className={`card compact${showText ? ' showtext' : ''}${card.core ? ' corecard' : ''}${card.cardId === 'pip' ? ' fablecard' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('DS') && card.keywords.includes('RW') ? ' rwcard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}${uid && isRiseBorn(uid) ? ' riseborn' : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame && frameStyle === 'classic' ? ' classicframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
+      className={`card compact${showText ? ' showtext' : ''}${card.core ? ' corecard' : ''}${card.cardId === 'pip' ? ' fablecard' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('DS') && card.keywords.includes('RW') ? ' rwcard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}${uid && isRiseBorn(uid) ? ' riseborn' : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame && frameStyle === 'classic' ? ' classicframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}${card.denied ? ' refdenied' : ''}`}
       data-uid={uid}
       data-tribe={card.tribe}
       /* Marks the Triple Reward for its gold ARRIVAL coalesce only (cardForm/formFx.ts) — no styling keys on it;
@@ -1240,6 +1261,7 @@ export const Card = memo(function Card({
           />
           {/* Tribe NAME on the plate's bottom gem — the tribe-plated card's tribe label lives here (no icon)
               instead of in the drawer (owner 2026-07-25). Positioned over the plate's bottom diamond. */}
+          {card.denied && <div className="refdenied-tag">Not granted</div>}
           {spellLike && <div className="plate-tribe spellkind" data-kind={spellKindAttr} aria-hidden="true">{spellKind}</div>}
           {tribePlated && (
             <div className="plate-tribe" aria-hidden="true">
@@ -1519,6 +1541,8 @@ export const Card = memo(function Card({
             <span className="cframe-tint" aria-hidden="true" />
           </>
         )}
+        {/* The ring while an aim is on it: over the frame, under the badges (R-AIM-POINTER-01). */}
+        {targeted && <AimRing />}
         {/* REBIRTH (`RB`): the ember it comes back from, lit at the foot of the card (z4, over the frame and under the numbers and gems). */}
         {card.keywords.includes('RB') && <RebirthAura shield={tauntShown} />}
         {/* Golden (tripled) marker — authored gilded badge PNG (was a CSS gold-circle + crown glyph); pairs with
@@ -1526,7 +1550,7 @@ export const Card = memo(function Card({
         {card.golden && <span className="goldcrown" aria-hidden="true"><FadeImg className="goldcrown-img" src={GILDED_BADGE_SRC} alt="" aria-hidden="true" /></span>}
         {spellLike ? (
           <span className="ctype spell spellmed" data-med={whisperLook && spellKindAttr === 'spell' ? 'whisper' : spellKindAttr} role="img" aria-label={spellKind}>
-            <FadeImg className="spellmed-img" src={spellKindAttr === 'power' ? POWER_MEDALLION_SRC : spellKindAttr === 'ruby' ? RUBY_MEDALLION_SRC : spellKindAttr === 'gift' ? GIFT_MEDALLION_SRC : whisperLook ? WHISPER_MEDALLION_SRC : SPELL_MEDALLION_SRC} alt="" aria-hidden="true" draggable={false} />
+            <FadeImg className="spellmed-img" src={isEquipment ? EQUIPMENT_MEDALLION_SRC : spellKindAttr === 'power' ? POWER_MEDALLION_SRC : spellKindAttr === 'ruby' ? RUBY_MEDALLION_SRC : spellKindAttr === 'gift' ? GIFT_MEDALLION_SRC : whisperLook ? WHISPER_MEDALLION_SRC : SPELL_MEDALLION_SRC} alt="" aria-hidden="true" draggable={false} />
           </span>
         ) : (
           <>
@@ -1546,7 +1570,7 @@ export const Card = memo(function Card({
               const medTint = mechMedallionArtTint(mech.id); // per-mechanic colour sheen (Execute → red multiply)
               return (
                 <span className="cgem" aria-hidden="true">{medSrc
-                  ? <><FadeImg className="cgem-img" src={medSrc} alt="" aria-hidden="true" style={{ '--cgem-art-mech': mechMedallionArtScale(mech.id), '--cgem-art-rot': `${mechMedallionArtRotate(mech.id)}deg` } as CSSProperties} /><span className="cgem-tint" data-art={mechMedallionArtId(mech.id) ?? undefined} style={{ '--cgem-art-mech': mechMedallionArtScale(mech.id), '--cgem-art-rot': `${mechMedallionArtRotate(mech.id)}deg`, ...(medTint ? { '--cgem-tint': medTint.color, '--cgem-tint-amt': medTint.amt, '--cgem-tint-blend': medTint.blend } : {}) } as CSSProperties} aria-hidden="true" /></>
+                  ? <><FadeImg className="cgem-img" src={medSrc} alt="" aria-hidden="true" style={{ '--cgem-art-mech': mechMedallionArtScale(mech.id), '--cgem-art-rot': `${mechMedallionArtRotate(mech.id)}deg`, ...mechMedallionDesatVar(mech.id, card.golden) } as CSSProperties} /><span className="cgem-tint" data-art={mechMedallionArtId(mech.id) ?? undefined} style={{ '--cgem-art-mech': mechMedallionArtScale(mech.id), '--cgem-art-rot': `${mechMedallionArtRotate(mech.id)}deg`, ...(medTint ? { '--cgem-tint': medTint.color, '--cgem-tint-amt': medTint.amt, '--cgem-tint-blend': medTint.blend } : {}) } as CSSProperties} aria-hidden="true" /></>
                   : <Icon name={mech.glyph} />}</span>
               );
             })()}
@@ -1636,7 +1660,7 @@ export const Card = memo(function Card({
           Safe for `.card.plated`'s `isolation: isolate` — the popup is portalled to <body>, so it's never
           the element a combat lunge is transforming. */}
       {refPos && hasPopup && createPortal(
-        <div className={`cardref${offBookClass(refPos)}`} ref={popRef} style={{ left: refPos.left, top: refPos.top } as CSSProperties}>
+        <div className={`cardref ofcard${offBookClass(refPos)}`} ref={popRef} style={{ left: refPos.left, top: refPos.top } as CSSProperties}>
           <div className="cardref-shadow"><div className="cardref-inner" style={{ transformOrigin: `${refPos.origin} center` } as CSSProperties}>
             {/* When the reveal opens LEFT (flipped, origin 'right'), the cards sit nearest the hovered tile and
                 the defs go on the far (outward) side, so the column never laps back over the source. Opening

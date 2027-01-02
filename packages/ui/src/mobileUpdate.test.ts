@@ -13,7 +13,7 @@ import { feedUrls, formatSize, validPhoneJson } from '../../../apps/mobile/src/p
  *  - the download is asked for, never started by the check, and carries the feed's checksum to the shell;
  *  - a finished download is set for the next start and nothing restarts until the player taps;
  *  - outside the app nothing is asked and nothing is shown; offline says nothing;
- *  - the notice only mounts on the main screen, beside the desktop one.
+ *  - the bar only mounts on the main screen.
  */
 const SHA = 'b'.repeat(64);
 const pack = (over: Partial<PhonePack> = {}): PhonePack => ({ version: '0.3.2', runtime: 1, file: 'ASCENT-phone.zip', size: 283_514_980, sha256: SHA, ...over });
@@ -78,15 +78,15 @@ describe('the rules', () => {
     for (const n of [1, 283_514_980, 1.5 * 1024 ** 3]) expect(formatPackSize(n)).toBe(formatSize(n));
   });
 
-  it('says one line per state, and only three of them can be tapped', () => {
+  it('says what each state is, and only three of them have a button', () => {
     const s = (state: string, percent = 0) => mobileUpdateLine({ state: state as never, version: '0.3.2', size: 283_514_980, percent });
-    expect(s('available')).toEqual({ text: 'Update v0.3.2 is available (270 MB). Tap here to download it.', tap: 'download' });
-    expect(s('downloading', 42.6)).toEqual({ text: 'Downloading update v0.3.2… 43%', tap: null });
-    expect(s('ready')).toEqual({ text: 'Update v0.3.2 is ready. Tap here to restart and use it.', tap: 'restart' });
-    expect(s('failed').tap).toBe('download');
-    expect(s('store')).toEqual({ text: 'A newer ASCENT (v0.3.2) is out. Update the app in the store to get it.', tap: null });
-    expect(s('current').text).toBe('');
-    expect(s('off').text).toBe('');
+    expect(s('available')).toEqual({ head: 'Update v0.3.2 is out', detail: '270 MB download', button: 'Download', tap: 'download' });
+    expect(s('downloading', 42.6)).toEqual({ head: 'Downloading update v0.3.2', detail: '43%', button: null, tap: null });
+    expect(s('ready')).toEqual({ head: 'Update v0.3.2 is ready', detail: 'Restarts the game to use it', button: 'Update now', tap: 'restart' });
+    expect(s('failed')).toMatchObject({ button: 'Try again', tap: 'download' });
+    expect(s('store')).toMatchObject({ head: 'A newer ASCENT (v0.3.2) is out', button: null, tap: null });
+    expect(s('current').head).toBe('');
+    expect(s('off').head).toBe('');
   });
 });
 
@@ -154,7 +154,7 @@ describe('inside the app', () => {
 
   it('says nothing when up to date, offline, or the feed is not a phone manifest', async () => {
     shell({ current: '0.3.2' });
-    expect(mobileUpdateLine(await checkMobileUpdate()).text).toBe('');
+    expect(mobileUpdateLine(await checkMobileUpdate()).head).toBe('');
     resetMobileUpdateForTest();
     shell({ feedStatus: 404 });
     expect(await checkMobileUpdate()).toMatchObject({ state: 'off' });
@@ -191,14 +191,21 @@ describe('inside the app', () => {
 });
 
 describe('where it shows', () => {
-  it('the notice is mounted on the main screen only, beside the desktop one', () => {
+  it('the bar is mounted on the main screen only, and asks nothing outside the app', () => {
     const home = here('./partyHome/PartyHome.tsx');
     expect(home).toContain('<MobileUpdateNotice />');
-    expect(home.indexOf('<MobileUpdateNotice />')).toBeGreaterThan(home.indexOf('<UpdateReadyNotice />'));
     const notice = here('./MobileUpdateNotice.tsx');
     expect(notice).toContain('if (!isMobileShell()) return undefined;');
-    expect(notice).toContain('stageHost()');
     expect(notice).not.toMatch(/\stitle=/);
+  });
+
+  it('R-MOBILE-UPDATE-BIG-01: a row of the Play screen under START, full width, never a floating layer', () => {
+    expect(here('./partyHome/PartyHome.tsx')).toMatch(/\{actions\}\s+(\{\/\*.*\*\/\}\s+)?<MobileUpdateNotice \/>\s+<\/main>/);
+    const css = here('./mobileUpdateNotice.css');
+    expect(css).toMatch(/\.ph-stage > \.mupd \{ grid-area: 2 \/ 1 \/ 3 \/ 3; \}/);
+    expect(css).not.toMatch(/position: (fixed|sticky)|z-index|cursor:/);
+    // The bar's row comes out of the room START is levelled in, or START would sit off the card's foot.
+    expect(here('./partyHome/shell/sideNav.css')).toContain('var(--ph-updrow, 0px)');
   });
 
   it('the update module imports no native library, so the game bundle stays free of one', () => {

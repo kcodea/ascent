@@ -34,7 +34,3 @@ export function isPhone(): boolean {
   return cached;
 }
 
-/** TEST ONLY: forget the cached answer. */
-export function resetDeviceClassForTest(): void {
-  cached = null;
-}

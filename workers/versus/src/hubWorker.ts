@@ -45,7 +45,7 @@ import { GameSession, SESSION_OP_HEADER, type SessionEnv } from './session';
 import { PoolMirror } from './poolMirror';
 import { SESSION_GAME_ID, SESSION_PROTOCOL, SESSION_ROUTES } from './sessionProtocol';
 import { LIVE_GAME_HEADER, LIVE_USER_HEADER } from './liveHost';
-import { GUEST_HEADER } from './lobbyChat';
+import { GUEST_HEADER, MUTED_HEADER } from './lobbyChat';
 import { HEALTH_CRON, HUB_CAP, OPS_ROUTES, type PoolDigest } from './health/healthProtocol';
 import { digestParams, hubCapsOf, hubHealthDeps, runAndRecord, runCrashWatch, runWatchdog, type HealthEnv, type PoolDigestSource } from './health/hubHealth';
 import type { AlertStore } from './health/healthAlert';
@@ -186,6 +186,7 @@ export default {
       fwd.delete(LIVE_USER_HEADER);
       if (caller) fwd.set(LIVE_USER_HEADER, caller.userId);
       fwd.set(GUEST_HEADER, caller?.anonymous ? '1' : '0'); // always set: a client's own header never survives
+      fwd.set(MUTED_HEADER, caller?.muted ? '1' : '0'); // the same for a moderator's mute (R-MOD-SANCTION-01)
       if (op !== 'ws') fwd.set(SESSION_OP_HEADER, op); else fwd.delete(SESSION_OP_HEADER);
       const res = await stub.fetch(new Request(req, { headers: fwd }));
       if (op === 'ws') return res;

@@ -217,7 +217,7 @@ export const SET2_DRAGONS: CardDef[] = [
     // in the current grant and the countdown (`herzogText`).
     // OWNER REVERT 2026-11-14 (R-VAULT-02): back EXACTLY to this 2026-08-15..2026-10-10 form, after three reworks
     // (10-10 the Attack-gain pulse, 10-13 the self-improving gain, 10-20 the Dwarf/Dragon run-wide play tally). The
-    // 10-20 factory (`tribePlayedGainSelfImproving`) and its `tribeUnionPlays` tally have no card now and stay dormant.
+    // 10-20 factory is gone; its `tribeUnionPlays` tally has no card now and stays dormant.
     id: 'd2_herzog',
     name: 'Vaultkeeper',
     tribe: 'dragon',

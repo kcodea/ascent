@@ -307,7 +307,9 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // legends (nexusCore.test.ts, story.test.ts).
 // 365 -> 366 (owner 2026-12-29, R-S6-ORCHESTRAL-01): the Orchestral minions, "Improve your Orchestral minions"
 // (packages/sim/src/orchestral.test.ts).
-const UNRESOLVED_CAP = 366;
+// 366 -> 367 (owner 2026-12-31, R-CORE-SPELLS-01): the Shard Weaver's own Shop spells, whose Shards the grammar does not know
+// (packages/sim/src/coreSpells.test.ts).
+const UNRESOLVED_CAP = 367;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

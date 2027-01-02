@@ -12,7 +12,7 @@
  *    yours.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act } from 'react';
+import { act, Suspense } from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { COSMETICS, SECRET_TITLE_COSMETICS, TITLE_LOOK_KEYS } from '@game/progression';
@@ -304,19 +304,21 @@ describe('the Leaderboard rows', () => {
     { userId: 'u-3', author: 'Plain', rating: 700, gamesPlayed: 4 },
     { userId: 'u-4', author: 'Future', rating: 600, gamesPlayed: 3, equippedTitleId: 'title_from_the_future' },
   ];
+  /** The top three stand on the podium, the rest are table rows. */
   const titleOfRow = (name: string): string | null => {
-    const row = [...document.querySelectorAll('.lb-trow-btn')].find((r) => r.querySelector('.lb-handle')?.textContent?.startsWith(name));
-    return row?.querySelector('.titlebadge')?.textContent ?? null;
+    const row = [...document.querySelectorAll('.phl-podbtn, .phl-rowbtn')].find((r) => r.getAttribute('aria-label')!.includes(`. ${name}`));
+    expect(row, name).toBeTruthy();
+    return row!.querySelector('.titlebadge')?.textContent ?? null;
   };
 
   it("each player's equipped title, rarity-coloured; none when absent or unknown; opponents' hidden with the switch off", async () => {
     fetchTopPlayers.mockResolvedValue(rows);
     useGame.setState({ showRankings: true, account: { ...useGame.getState().account, userId: 'u-1' } });
-    m.render(<Rankings />);
-    await act(async () => { await Promise.resolve(); });
+    m.render(<Suspense fallback={null}><Rankings /></Suspense>);
+    for (let i = 0; i < 2000 && !document.querySelector('.phl-rowbtn'); i++) await act(async () => { await new Promise((r) => setTimeout(r, 5)); }); // the page is its own chunk
     expect(titleOfRow('Me')).toBe('Star Chaser');
     expect(titleOfRow('Rival')).toBe('The Unbroken');
-    expect([...document.querySelectorAll('.lb-trow-btn .titlebadge')].map((e) => e.getAttribute('data-rarity'))).toEqual(['rare', 'legendary']);
+    expect([...document.querySelectorAll('.phl-pg .titlebadge')].map((e) => e.getAttribute('data-rarity')).sort()).toEqual(['legendary', 'rare']);
     expect(titleOfRow('Plain')).toBeNull();
     expect(titleOfRow('Future')).toBeNull();
     act(() => useGame.getState().setShowOpponentSkins(false));

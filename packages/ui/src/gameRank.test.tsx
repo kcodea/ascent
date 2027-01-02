@@ -3,16 +3,16 @@
  * R-GAME-RANK-01 (owner 2026-10-17: "i want to show the rank that the game was in in this page, so it should say Plat 3
  * or w/e"). Pins where a game's rank comes from (the Career's settled `entry.rank.before`, Recent Games' telemetry
  * `rankAtStart`), that nothing is guessed (no stamp, a bare rating, Practice, Versus = no rank), the labels, and that the
- * shared list row + detail header print it.
+ * open game prints it.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { convertV1Position, rankLabel } from '@game/sim';
 import { careerRunOf } from './careerData';
 import { asRecentGameRow, RECENT_GAMES_FAST_SELECT, RECENT_GAMES_SELECTS } from './remoteBoards';
-import { careerGameRankOf, divisionIndexOf, shortRankLabel, telemetryGameRankOf } from './gameRankData';
+import { careerGameRankOf, divisionIndexOf, telemetryGameRankOf } from './gameRankData';
 import { GameRank } from './gameRank';
-import { GameSplit, type GameListItem } from './GameSplit';
-import { GameCard } from './GameCard';
 import { mount, type Mounted } from './renderedText.mount';
 
 HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext'];
@@ -85,39 +85,20 @@ describe('where a game\'s rank comes from', () => {
   });
 });
 
-describe('the rank labels', () => {
-  it('full name in the header, short in the list', () => {
-    expect(shortRankLabel(PLAT_III)).toBe('Plat III');
-    expect(shortRankLabel(0)).toBe('Bronze I');
-    expect(shortRankLabel(23)).toBe('Asc IV');
-    expect(shortRankLabel(17)).toBe('Dia II');
-    expect(shortRankLabel(15)).toBe('Plat IV');
-  });
-});
-
-describe('the shared game views print it', () => {
+describe('the open game prints it', () => {
   let m: Mounted | null = null;
   afterEach(() => { m?.unmount(); m = null; });
 
-  it('the detail header: crest + "Platinum III" beside the record', () => {
-    m = mount(
-      <GameCard place={2} label="2nd place" hero={<span />} title="Neptus" record={<span>6-4</span>}
-        rank={<GameRank divisionIndex={PLAT_III} />} board={<div />} meta={<div />} />,
-    );
-    const rec = m.container.querySelector('.gc-record')!;
-    expect(rec.querySelector('.gamerank .rankcrest')).not.toBeNull();
-    expect(rec.querySelector('.gamerank-l')!.textContent).toBe('Platinum III');
-    expect(rec.querySelector('.gamerank')!.getAttribute('aria-label')).toBe('Played at Platinum III');
+  it('crest + "Platinum III", named for assistive tech', () => {
+    m = mount(<GameRank divisionIndex={PLAT_III} />);
+    const tag = m.container.querySelector('.gamerank')!;
+    expect(tag.querySelector('.rankcrest')).not.toBeNull();
+    expect(tag.querySelector('.gamerank-l')!.textContent).toBe('Platinum III');
+    expect(tag.getAttribute('aria-label')).toBe('Played at Platinum III');
   });
 
-  it('a list row: the compact tag on a ranked row, nothing on an unranked one', () => {
-    const items: GameListItem[] = [
-      { key: 'a', place: 1, portrait: <span />, title: 'Ranked', label: 'a', rank: PLAT_III },
-      { key: 'b', place: 5, portrait: <span />, title: 'Old game', label: 'b', rank: null },
-    ];
-    m = mount(<GameSplit items={items} selected="a" onPick={() => {}} detail={null} label="Games" />);
-    const rows = m.container.querySelectorAll('.gs-item');
-    expect(rows[0]!.querySelector('.gamerank.compact .gamerank-l')!.textContent).toBe('Plat III');
-    expect(rows[1]!.querySelector('.gamerank')).toBeNull();
+  it('on the banner line of the open game', () => {
+    const view = readFileSync(join(__dirname, 'partyHome/pages/gameView.tsx'), 'utf8');
+    expect(view).toMatch(/rgp-line[\s\S]{0,400}\{p\.rank != null && <GameRank divisionIndex=\{p\.rank\} \/>\}/);
   });
 });

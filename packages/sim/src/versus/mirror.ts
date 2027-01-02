@@ -6,7 +6,7 @@
  * that protocol to real players, so the production-safe half lives here: an ordinary module the shipped mode and
  * the server bundle can import, never a balance-only subpath. `seatRunner.ts` re-exports it unchanged.
  *
- * Imports only `@game/core` TYPES: this file rides the Edge Function bundle (`npm run versus:bundle`).
+ * Imports only `@game/core` TYPES: this file rides the Versus Worker's bundle.
  */
 import type { CombatCarryBacks, CombatResult, CombatTagTeam } from '@game/core';
 

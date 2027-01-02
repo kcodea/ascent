@@ -1,54 +1,44 @@
-import { Suspense, lazy, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ALL_COSMETIC_RARITIES, COSMETIC_CATEGORY_DEFS, COSMETIC_RARITIES, CRATE_TIER_FLOOR, EMOTE_SLOT_COUNT, MILESTONE_CRATE_TIER, RARITY_LABELS, cosmeticOf, crateLabel, crateOddsLine,
+  CRATE_TIER_FLOOR, EMOTE_SLOT_COUNT, MILESTONE_CRATE_TIER, cosmeticOf, 
   levelProgress,
-  milestoneLevelOfSource, tierOddsPercent, withStarterCosmetics,
-  type CosmeticCategory, type CosmeticDef, type CosmeticRarity, type CrateRarity, type CrateRow,
+  milestoneLevelOfSource, withStarterCosmetics,
+  type CosmeticCategory, type CosmeticDef, type CrateRarity, type CrateRow,
 } from '@game/progression';
 import { tempHandle, useGame } from '../store';
 import { sfx } from '../sfx';
 import { MenuSidebar, SidebarHost } from '../MenuSidebar';
 import { MenuMedal, type MenuMedalName } from '../menuIcons';
 import { CrateOpener, type CrateQueueItem } from './CrateOpener';
-import { chestFloorOf, chestTierOf, type ChestTier } from './crateFx/chestTiers';
+import { chestTierOf, type ChestTier } from './crateFx/chestTiers';
 import { warmChestArt } from './crateFx/chestArt';
 import {
-  aetherBalance, aetherVisible, cratesVisible, equipCosmetic, equipTitle, setHolo, markCosmeticsSeen, mirrorFor, packsVisible, refreshCrates, useProgression, type CrateOpenOutcome,
+  aetherVisible, cratesVisible, equipCosmetic, equipTitle, setHolo, markCosmeticsSeen, mirrorFor, packsVisible, refreshCrates, useProgression, type CrateOpenOutcome,
 } from './progressionStore';
 import {
-  COMING_BLURB, FROZEN_CHESTS_NOTE, acquisitionText, albumOf, categoryLive, collectibleItems, collectionCategories, countOf, filterAlbum, hasSeenBaseline,
-  isEquipped, isNew, loadSeen, masteryText, missingHint, ownedIds, rarityCounts, skinTargetName, skinTargets, type RarityFilter, type ShowFilter,
+  albumOf, categoryLive, collectibleItems, collectionCategories, countOf, filterAlbum, hasSeenBaseline,
+  isEquipped, isNew, loadSeen, ownedIds, rarityCounts, skinTargets, type RarityFilter, type ShowFilter,
 } from './collectionModel';
-import { defaultArtOf, skinArtOf } from '../skins/skinArt';
+import { skinArtOf } from '../skins/skinArt';
 import { HeroPortraitRing } from '../portraitFrame/HeroPortraitRing';
-import { frameSrc } from '../portraitFrame/portraitFrameConfig';
 import { avatarSrc, heroArt } from '../art';
 import { HEROES } from '@game/sim';
 import { rectToStage, type StageRect } from '../stage';
 import { SkinCardPreview } from './SkinCardPreview';
-import { HeroAttackPreview } from '../heroBlast/HeroAttackPreview';
 import { NewRewardsPopup } from './NewRewardsPopup';
 import { AetherIntroPopup, aetherIntroSeen } from './AetherIntroPopup';
 import { CrateSignInGate } from './CrateSignInGate';
 import { CrateShop } from './CrateShop';
-import { ChestPicture } from './ChestPicture';
-import { AetherIcon } from './AetherIcon';
-import { TitleBadge } from '../titles/TitleBadge';
-import { hasTitlePlate } from '../titles/titleStyle';
-import { previewAnnouncerPack, stopAnnouncerPreview } from '../announcer';
-import { announcerPackOf } from './announcerPack';
 import { emoteSrc } from '../emotes/emoteArt';
 import { EmptyEmoteSlot } from '../emotes/EmptyEmoteSlot';
 import { CARD_PLATE_LOOKS, type CardPlateLook } from '../cardPlate/cardPlateLook';
 import { clearLocalEmotes, equipEmoteLocally, useEmoteSlots } from '../emotes/emoteLoadout';
 import '../emotes/emotes.css';
 import './collection.css';
-import { touchText } from '../touchInput';
-import { usePartyHome } from '../partyHome/partyHomeFlag';
 import { takeCollectionIntent, usePhShell } from '../partyHome/shell/shellStore';
 import type { CollectionPhView } from './ph/CollectionPh';
 
-/** THE PARTY HOME SHELL's skin for this page (DEV switch, lazy: production never loads it). */
+/** What draws this page (lazy): every number, list, rule and handler is computed here and handed over as one view. */
 const CollectionPh = lazy(() => import('./ph/CollectionPh').then((m) => ({ default: m.CollectionPh })));
 
 /**
@@ -122,12 +112,6 @@ const MILESTONE_FLOOR: CrateRarity = CRATE_TIER_FLOOR[MILESTONE_CRATE_TIER];
  *  Common (a level or Gauntlet crate rolls every rarity at the published odds). */
 const floorOf = (c: CrateRow): CrateRarity => c.floor ?? (milestoneLevelOfSource(c.source) !== null ? MILESTONE_FLOOR : 'common');
 
-/** The odds a floor shows in the bay, in the bay's own format ("Common 35%, Rare 31%, ..."): only what it can drop. */
-function floorOddsLine(floor: CrateRarity): string {
-  const odds = tierOddsPercent(floor);
-  return COSMETIC_RARITIES.filter((r) => odds[r] > 0).map((r) => `${RARITY_LABELS[r]} ${odds[r]}%`).join(', ');
-}
-
 type OpenFn = (crateId: string) => Promise<CrateOpenOutcome>;
 /** Nothing ticked in the minion / hero picker: every one is listed. One shared object, so the view stays stable. */
 const NO_TARGETS: ReadonlySet<string> = new Set();
@@ -139,10 +123,7 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
   const aetherOn = useProgression(aetherVisible);
   // THE PACK ECONOMY (2026-12-01): with packs on the Chest Shop is retired and sealed chests are frozen (no Open).
   const packsOn = useProgression(packsVisible);
-  const balance = useProgression(aetherBalance);
   const milestoneEvery = useProgression((s) => s.economy.milestoneEvery);
-  // THE PARTY HOME SHELL (DEV switch, off by default): the same page, state and handlers, drawn in the shell's language.
-  const ph = usePartyHome() && !!CollectionPh;
   const anonymous = useGame((s) => s.account.anonymous);
   const openAccountPanel = useGame((s) => s.openAccountPanel);
   const userId = useGame((s) => s.account.userId);
@@ -165,15 +146,13 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
   const catalogEpoch = useProgression((s) => s.catalogEpoch);
   const categories = useMemo(() => collectionCategories(), [catalogEpoch]);
 
-  // Lands on Titles (the page's first and largest shelf) while it is live; else the first live category.
-  // Under the party home shell it opens on the list's first live category instead (Heroes).
+  // Opens on the list's first live category (Heroes).
   // THE PACK END SCREEN'S "Assign emote" (owner 2026-11-29) asks for the emotes on the New tab (`collectionIntent`).
   const landNewEmotes = (): boolean => usePhShell.getState().collectionIntent === 'newEmotes' && categoryLive('emote');
   const [category, setCategory] = useState<CosmeticCategory>(() => {
     if (landNewEmotes()) return 'emote';
     const list = collectionCategories();
-    if (ph) return list.find(categoryLive) ?? list[0]!;
-    return categoryLive('title') ? 'title' : list[0]!;
+    return list.find(categoryLive) ?? list[0]!;
   });
   const [show, setShow] = useState<ShowFilter>(() => (landNewEmotes() ? 'new' : 'all'));
   // ...read once on mount, and again whenever it is asked for while the page is already open.
@@ -232,12 +211,6 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
   const playBought = useCallback((item: CrateQueueItem, open: OpenFn) => { setTheatre({ queue: [item], openAll: false, open }); }, []);
 
   useEffect(() => { void refreshCrates(); }, []);
-  // PHONES (R-PHONE-MENUS-03): the categories are one row that scrolls sideways (phoneMenus.css), so the picked one is
-  // brought to the row's start (a whole chip, never a fragment under the fade). A no-op on desktop: the categories are a grid that never scrolls.
-  useEffect(() => {
-    if (!document.documentElement.hasAttribute('data-page-scale')) return;
-    document.querySelector('.colls-tabs .colls-tab.on')?.scrollIntoView?.({ block: 'nearest', inline: 'start' });
-  }, [category]);
   // Aether switched off under an open shop: back to the Collection, and it stays there if Aether returns.
   // Only on a real switch-off (on, then off): Aether still loading on the first frames must not cancel a shop the shell's
   // Crates tab asked for (it would land on the Collection with Crates lit).
@@ -257,9 +230,6 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
   // The bay's chest picture: the first sealed chest's tier; none sealed, the chest the next one will be (a milestone Epic
   // with Aether on, today's Standard chest with it off). The nothing-sealed chest is drawn dimmed (collection.css).
   const bayTier: ChestTier = sealed[0]?.tier ?? (aetherOn ? chestTierOf(MILESTONE_FLOOR) : 'standard');
-  const firstFloor = sealedRows[0] ? floorOf(sealedRows[0]) : null;
-  // Aether: the first sealed crate's odds; none sealed, the next crate is a milestone chest (Epic). Off: today's line.
-  const oddsLine = useMemo(() => (aetherOn ? floorOddsLine(firstFloor ?? MILESTONE_FLOOR) : crateOddsLine()), [aetherOn, firstFloor]);
 
   const sealedIds = useMemo(() => (crateList ? new Set(sealed.map((c) => c.crateId)) : null), [crateList, sealed]);
   // The packs still sealed, once this account's Pack Shop has been read (null before: the pop-up then lists them all).
@@ -460,366 +430,41 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
           openAll={theatre.openAll}
           open={theatre.open}
           reducedMotion={reducedMotion}
-          className={ph ? 'phx' : undefined}
+          className="phx"
           onClose={() => { setTheatre(null); void refreshCrates(); }}
         />
       )}
     </>
   );
 
-  if (ph && CollectionPh) {
-    const view: CollectionPhView = {
-      reducedMotion, anyNew, markAllSeen, total, aetherOn, openShop, openShopFromNav, me: !!me, level: lp, categories, category, pickCategory, owned, newIn, live,
-      show, setShow, rarity, setRarity, targets, targetIds, pickTargets, albumCount, byRarity, shown, hover: !!hover, clearHover, selectedId, worn, fresh, onPick, onHover, selected,
-      busy, error, playerName: name, showDefault: !!selected && defaultShown === selected.id && (busy || !isEquipped(selected, me)),
-      emoteMenu, onPlaceEmote: (pos) => { if (selected) void onPlaceEmote(selected, pos); },
-      onDropEmote: (id, pos) => { const it = cosmeticOf(id); if (it && it.category === 'emote' && owned.has(id)) void onPlaceEmote(it, pos); },
-      onEquip: () => { if (selected) void onEquip(selected, true); }, onTakeOff: () => { if (selected) void onEquip(selected, false); },
-      holos, holosOn, shownHolos: album.reduce((n, c) => n + (holos.has(c.id) ? 1 : 0), 0), onHolo: (on) => { if (selected) void onHolo(selected, on); },
-      shopOffline: shopOpen && !aetherOn && !packsOn, closeShop, cratesOn, chestsFrozen: packsOn, cratesLoading: crateList === null, sealed, bayTier, nextCrateLevel, guest: anonymous, oddsLine, shopBusy, openBay, openAllBay,
-      openAccount: () => { sfx.pulse(); openAccountPanel(); },
-    };
-    return (
-      <SidebarHost className={`lbpage colls-page phc-host${reducedMotion ? ' colls-still' : ''}`}>
-        <MenuSidebar current="collection" />
-        <Suspense fallback={null}>
-          {shopShown
-            ? <CrateShop ph escToCollection={!shopViaNav} guest={anonymous} onGuest={openGate} onOpen={playBought} onBusy={setShopBusy} onBack={closeShop} reducedMotion={reducedMotion} />
-            : <CollectionPh view={view} />}
-        </Suspense>
-        {overlays}
-      </SidebarHost>
-    );
-  }
-
+  const view: CollectionPhView = {
+    reducedMotion, anyNew, markAllSeen, total, aetherOn, openShop, openShopFromNav, me: !!me, level: lp, categories, category, pickCategory, owned, newIn, live,
+    show, setShow, rarity, setRarity, targets, targetIds, pickTargets, albumCount, byRarity, shown, hover: !!hover, clearHover, selectedId, worn, fresh, onPick, onHover, selected,
+    busy, error, playerName: name, showDefault: !!selected && defaultShown === selected.id && (busy || !isEquipped(selected, me)),
+    emoteMenu, onPlaceEmote: (pos) => { if (selected) void onPlaceEmote(selected, pos); },
+    onDropEmote: (id, pos) => { const it = cosmeticOf(id); if (it && it.category === 'emote' && owned.has(id)) void onPlaceEmote(it, pos); },
+    onEquip: () => { if (selected) void onEquip(selected, true); }, onTakeOff: () => { if (selected) void onEquip(selected, false); },
+    holos, holosOn, shownHolos: album.reduce((n, c) => n + (holos.has(c.id) ? 1 : 0), 0), onHolo: (on) => { if (selected) void onHolo(selected, on); },
+    shopOffline: shopOpen && !aetherOn && !packsOn, closeShop, cratesOn, chestsFrozen: packsOn, cratesLoading: crateList === null, sealed, bayTier, nextCrateLevel, guest: anonymous, shopBusy, openBay, openAllBay,
+    openAccount: () => { sfx.pulse(); openAccountPanel(); },
+  };
   return (
-    <SidebarHost className={`lbpage colls-page${reducedMotion ? ' colls-still' : ''}`}>
+    <SidebarHost className={`lbpage colls-page phc-host${reducedMotion ? ' colls-still' : ''}`}>
       <MenuSidebar current="collection" />
-      {shopShown ? (
-        <CrateShop guest={anonymous} onGuest={openGate} onOpen={playBought} onBusy={setShopBusy} onBack={closeShop} reducedMotion={reducedMotion} />
-      ) : (
-        <>
-      <div className="lbtopbar colls-top">
-        <div className="lbtitle">
-          <MenuMedal name="collection" />
-          <div>
-            <div className="esch disp">Collection</div>
-            <div className="lbsub">Find, view and wear what you have earned</div>
-          </div>
-        </div>
-        <div className="colls-meters">
-          {anyNew && <button type="button" className="colls-quiet colls-markall pressable quiet" onClick={markAllSeen}>Mark all as seen</button>}
-          <div className="colls-meter" role="group" aria-label={`${total.owned} of ${total.total} collected`}>
-            <div className="colls-meter-num"><b>{total.owned}</b> / {total.total}</div>
-            <div className="colls-meter-lbl">Collected</div>
-            <div className="colls-bar" aria-hidden><div className="colls-bar-fill" style={{ transform: `scaleX(${total.total ? total.owned / total.total : 0})` }} /></div>
-          </div>
-          {aetherOn && (
-            <div className="colls-meter colls-wallet" role="group" aria-label="Aether balance">
-              <div className="colls-meter-num"><AetherIcon className="colls-wallet-gem" /><b>{balance}</b> Aether</div>
-            </div>
-          )}
-          {me && (
-            <div className="colls-meter colls-level" role="group" aria-label={`Account Level ${lp.level}`}>
-              <span className="colls-lvbadge" aria-hidden><span>Lv</span>{lp.level}</span>
-              <div className="colls-level-body">
-                <div className="colls-meter-lbl">Account Level {lp.level}</div>
-                <div className="colls-bar colls-bar-xp" aria-hidden><div className="colls-bar-fill" style={{ transform: `scaleX(${lp.fraction})` }} /></div>
-                <div className="colls-level-xp">{lp.xpIntoLevel} / {lp.xpForNextLevel} XP</div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="colls-body">
-        <main className="colls-main">
-          <div className="colls-tabs" role="tablist" aria-label="Categories">
-            {categories.map((c) => {
-              const on = categoryLive(c);
-              const cnt = on ? countOf(albumOf(c, undefined, owned), owned) : null;
-              const freshCount = on ? newIn(c) : 0;
-              return (
-                <button
-                  key={c} type="button" role="tab" aria-selected={category === c}
-                  className={`colls-tab${category === c ? ' on' : ''}${on ? '' : ' locked'}`}
-                  aria-label={on ? `${COSMETIC_CATEGORY_DEFS[c].label}, ${cnt!.owned} of ${cnt!.total}${freshCount ? `, ${freshCount} new` : ''}` : `${COSMETIC_CATEGORY_DEFS[c].label}, coming soon`}
-                  onClick={() => pickCategory(c)}
-                >
-                  <CategoryIcon category={c} />
-                  <span className="colls-tab-name">{COSMETIC_CATEGORY_DEFS[c].label}</span>
-                  {on ? <span className="colls-tab-count">{cnt!.owned}/{cnt!.total}</span> : <span className="colls-tab-soon"><LockGlyph />Soon</span>}
-                  {on && cnt!.total > 0 && <span className="colls-tab-bar" aria-hidden><span style={{ transform: `scaleX(${cnt!.owned / cnt!.total})` }} /></span>}
-                  {freshCount > 0 && <span className="colls-tab-new" aria-hidden>{freshCount}</span>}
-                </button>
-              );
-            })}
-          </div>
-
-          {live ? (
-            <>
-              <div className="colls-filters">
-                <div className="colls-seg" role="group" aria-label="Show">
-                  {(['all', 'owned', 'missing', 'new'] as const).map((f) => (
-                    <button key={f} type="button" className={`colls-chip${show === f ? ' on' : ''}`} aria-pressed={show === f} onClick={() => { sfx.pulse(); setShow(f); }}>
-                      {f === 'all' ? 'All' : f === 'owned' ? 'Owned' : f === 'missing' ? 'Missing' : 'New'}
-                      <span className="colls-chip-n">{f === 'all' ? albumCount.total : f === 'owned' ? albumCount.owned : f === 'missing' ? albumCount.total - albumCount.owned : newIn(category)}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="colls-seg" role="group" aria-label="Rarity">
-                  <button type="button" className={`colls-chip${rarity === 'all' ? ' on' : ''}`} aria-pressed={rarity === 'all'} onClick={() => { sfx.pulse(); setRarity('all'); }}>Any rarity</button>
-                  {ALL_COSMETIC_RARITIES.filter((r) => byRarity[r].total > 0).map((r) => (
-                    <button key={r} type="button" className={`colls-chip colls-chip-r r-${r}${rarity === r ? ' on' : ''}`} aria-pressed={rarity === r} onClick={() => { sfx.pulse(); setRarity(r); }}>
-                      <span className="colls-gem" aria-hidden />{RARITY_LABELS[r]}
-                      <span className="colls-chip-n">{byRarity[r].owned}/{byRarity[r].total}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="colls-gridwrap" onScroll={hover ? clearHover : undefined}>
-                {shown.length === 0 ? (
-                  <div className="colls-nomatch">
-                    <div>{show === 'owned' && albumCount.owned === 0 ? `You have none yet. Open a ${packsOn ? 'pack' : 'chest'} to find one.` : show === 'missing' && albumCount.owned === albumCount.total ? 'You have them all.' : show === 'new' && rarity === 'all' ? `Nothing new here. New items from ${packsOn ? 'packs' : 'chests'} and rewards show up here.` : 'Nothing matches these filters.'}</div>
-                    <button type="button" className="colls-quiet pressable quiet" onClick={() => { sfx.pulse(); setShow('all'); setRarity('all'); }}>Show all</button>
-                  </div>
-                ) : (
-                  <ul className="colls-grid" aria-label={`${COSMETIC_CATEGORY_DEFS[category].label}`}>
-                    {shown.map((c) => (
-                      <li key={c.id}>
-                        <ItemTile
-                          id={c.id} name={c.name} rarity={c.rarity} art={c.category === 'portrait_frame' ? frameSrc(c.id) : c.category === 'emote' ? emoteSrc(c.id) : c.category === 'card_plate' ? plateLookOf(c)?.thumb : skinArtOf(c)} ring={c.category === 'portrait_frame' || c.category === 'card_plate'} emote={c.category === 'emote'} target={skinTargetName(c) ?? undefined}
-                          owned={owned.has(c.id)} equipped={worn(c)} fresh={fresh(c)} selected={selectedId === c.id} master={hasTitlePlate(c.id)}
-                          how={owned.has(c.id) ? undefined : acquisitionText(c, packsOn)}
-                          onPick={onPick} onHover={c.target?.type === 'card' || c.category === 'card_plate' ? onHover : undefined}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </>
-          ) : (
-            <ComingSoon category={category} />
-          )}
-        </main>
-
-        <aside className="colls-side">
-          {aetherOn && !packsOn && (
-            <button type="button" className="colls-shopbtn" onClick={openShop}><AetherIcon className="colls-shopbtn-gem" />Chest Shop</button>
-          )}
-          <CrateBay
-            cratesOn={cratesOn} loading={crateList === null} sealed={sealed} tier={bayTier} nextLevel={nextCrateLevel} guest={anonymous} oddsLine={oddsLine} busy={shopBusy}
-            frozen={packsOn} onOpen={openBay} onOpenAll={openAllBay}
-          />
-          {live && selected && (
-            <DetailPanel
-              item={selected} owned={owned.has(selected.id)} equipped={worn(selected)} busy={busy} error={error} playerName={name}
-              reducedMotion={reducedMotion} showDefault={defaultShown === selected.id && (busy || !isEquipped(selected, me))}
-              onHover={onHover} emotePosition={selected.category === 'emote' ? emoteMenu.indexOf(selected.id) : -1} emoteSlots={emoteMenu}
-              onPlaceEmote={(pos) => { void onPlaceEmote(selected, pos); }}
-              onEquip={() => { void onEquip(selected, true); }} onTakeOff={() => { void onEquip(selected, false); }}
-            />
-          )}
-          {!live && (
-            <section className="colls-panel colls-detail colls-detail-soon" aria-label="Details">
-              <div className="colls-kicker">{COSMETIC_CATEGORY_DEFS[category].label}</div>
-              <div className="colls-soon-note">Coming in a later update.</div>
-            </section>
-          )}
-          {anonymous && (
-            <div className="colls-guest">
-              <span>Guest account. Save it to keep your collection.</span>
-              <button type="button" className="colls-quiet pressable quiet" onClick={() => { sfx.pulse(); openAccountPanel(); }}>Create account</button>
-            </div>
-          )}
-        </aside>
-      </div>
-        </>
-      )}
-
+      <Suspense fallback={null}>
+        {shopShown
+          ? <CrateShop escToCollection={!shopViaNav} guest={anonymous} onGuest={openGate} onOpen={playBought} onBusy={setShopBusy} onBack={closeShop} reducedMotion={reducedMotion} />
+          : <CollectionPh view={view} />}
+      </Suspense>
       {overlays}
     </SidebarHost>
   );
 }
 
-// ── The album tile (memoized: primitive props + one stable callback) ───────────────────────────────────────
 
-interface TileProps {
-  id: string; name: string; rarity: CosmeticRarity; owned: boolean; equipped: boolean; fresh: boolean; selected: boolean; onPick: (id: string) => void;
-  /** A hero title's master version: its name wears the master look (TitleBadge, owner pick 2026-10-28). */
-  master?: boolean;
-  /** A skin's art (its tile shows it, dimmed and blurred until owned). Undefined for a title, or a missing file. */
-  art?: string;
-  /** A skin's hero / minion, by name. */
-  target?: string;
-  /** A portrait frame or a card plate: `art` is the ring / plate, shown whole (contained) rather than cropped. */
-  ring?: boolean;
-  /** A CARD skin: hovering the tile floats the in-game card wearing it (null clears it). */
-  onHover?: (id: string | null, el?: HTMLElement) => void;
-  /** An emote: `art` is the whole painted bubble, contained. */
-  emote?: boolean;
-  /** How to get it, printed on a MISSING item's tile (WS-6: the path to own it, not just a lock). */
-  how?: string;
-}
-
-const ItemTile = memo(function ItemTile({ id, name, rarity, owned, equipped, fresh, selected, onPick, art, target, master, onHover, ring, emote, how }: TileProps): JSX.Element {
-  const state = equipped ? 'equipped' : owned ? 'owned' : 'not owned';
-  return (
-    <button
-      type="button"
-      className={`colls-tile r-${rarity}${owned ? ' owned' : ' missing'}${equipped ? ' worn' : ''}${selected ? ' sel' : ''}${fresh ? ' fresh' : ''}${art ? ' skin' : ''}${ring ? ' ring' : ''}${emote ? ' emote' : ''}`}
-      aria-pressed={selected}
-      aria-label={`${name}${target ? `, for ${target}` : ''}, ${RARITY_LABELS[rarity]}, ${state}${fresh ? ', new' : ''}`}
-      onClick={() => onPick(id)}
-      onPointerEnter={onHover ? (e) => { if (e.pointerType !== 'touch') onHover(id, e.currentTarget); } : undefined}
-      onPointerLeave={onHover ? () => onHover(null) : undefined}
-    >
-      {art && <img className="colls-tile-art" src={art} alt="" draggable={false} decoding="sync" />}
-      {/* The text block. `display: contents` everywhere except a skin tile, where it becomes the faint dark band
-          behind the text (collection.css, "LEGIBILITY OVER ART"). */}
-      <span className="colls-tile-text">
-        {target && <span className="colls-tile-for">{target}</span>}
-        <span className="colls-tile-top">
-          <span className="colls-gem" aria-hidden />
-          <span className="colls-tile-rar">{RARITY_LABELS[rarity]}</span>
-        </span>
-        <span className="colls-tile-name">{master ? <TitleBadge item id={id} className="colls-titleplate" /> : name}</span>
-        {how && <span className="colls-tile-how">{how}</span>}
-      </span>
-      {!owned && <span className="colls-tile-lock" aria-hidden><LockGlyph /></span>}
-      {fresh && <span className="colls-new" aria-hidden>New</span>}
-      {equipped && <span className="colls-tile-ribbon" aria-hidden>Equipped</span>}
-    </button>
-  );
-});
 
 // ── The detail panel ───────────────────────────────────────────────────────────────────────────────────────
 
-function DetailPanel({ item, owned, equipped, busy, error, playerName, reducedMotion, showDefault, onHover, onEquip, onTakeOff, emotePosition = -1, emoteSlots, onPlaceEmote }: {
-  item: CosmeticDef; owned: boolean; equipped: boolean; busy: boolean; error: string | null; playerName: string; reducedMotion?: boolean;
-  /** "Use default art" was just pressed for this skin: preview the target's DEFAULT art (owner 2026-09-30). */
-  showDefault?: boolean;
-  onHover?: (id: string | null, el?: HTMLElement, asDefault?: boolean) => void;
-  onEquip: () => void; onTakeOff: () => void;
-  /** An emote: its menu position (0 to 7), or -1 when it is not in the menu; and how to put it in one. */
-  emotePosition?: number;
-  /** Your emote menu by position (null = an empty slot), shown as the eight slots. */
-  emoteSlots?: readonly (string | null)[];
-  onPlaceEmote?: (position: number) => void;
-}): JSX.Element {
-  const packsOn = useProgression(packsVisible);
-  const skinArt = skinArtOf(item);
-  const art = showDefault ? defaultArtOf(item) ?? skinArt : skinArt;
-  const cardSkin = item.target?.type === 'card';
-  const target = skinTargetName(item);
-  const skin = item.category === 'hero_skin' || item.category === 'minion_skin';
-  const attack = item.category === 'hero_attack';
-  const frame = item.category === 'portrait_frame';
-  const voice = item.category === 'announcer';
-  const emote = item.category === 'emote';
-  const plate = item.category === 'card_plate';
-  const plateArt = plate ? plateLookOf(item)?.thumb : undefined;
-  // An announcer's sample stops when you look at another item or leave the screen.
-  useEffect(() => (voice ? stopAnnouncerPreview : undefined), [voice, item.id]);
-  return (
-    <section className={`colls-panel colls-detail r-${item.rarity}${owned ? '' : ' missing'}${skin || frame || plate ? ' skin' : ''}`} aria-label="Details">
-      <div className="colls-kicker">{skin ? (item.category === 'hero_skin' ? 'Hero skin' : 'Minion skin') : attack ? 'Hero attack' : frame ? 'Portrait frame' : voice ? 'Announcer' : emote ? 'Emote' : plate ? 'Card plate' : COSMETIC_CATEGORY_DEFS[item.category].label.replace(/s$/, '')}</div>
-      {/* An emote's bubble, large: the painted art as it pops up in a game. */}
-      {emote && emoteSrc(item.id) && (
-        <div className="colls-skinart colls-emoteart" aria-label="Preview">
-          <img src={emoteSrc(item.id)} alt="" draggable={false} decoding="sync" />
-        </div>
-      )}
-      {frame && <FramePreview item={item} owned={owned} showDefault={!!showDefault} />}
-      {/* A CARD PLATE (2026-10-14): the plate whole; an owned one floats a sample card wearing it on hover (after "Use
-          standard plate", the standard plate). A missing one stays blurred, like a skin. */}
-      {plate && plateArt && (
-        <div
-          className="colls-skinart colls-plateart" aria-label={showDefault ? 'Preview, standard plate' : 'Preview'}
-          onPointerEnter={owned && onHover ? (e) => { if (e.pointerType !== 'touch') onHover(item.id, e.currentTarget, showDefault); } : undefined}
-          onPointerLeave={owned && onHover ? () => onHover(null) : undefined}
-        >
-          <img src={plateArt} alt="" draggable={false} decoding="sync" />
-          {showDefault && <span className="colls-default-tag">Standard plate</span>}
-        </div>
-      )}
-      {/* A hero attack plays in place (the Blast tuner's own runner, in a sandbox box): owned or not, so you can
-          see what a crate might give. Keyed by item so switching items starts a fresh stage. */}
-      {attack && <HeroAttackPreview key={item.id} style={typeof item.assets.style === 'string' ? item.assets.style : ''} reducedMotion={reducedMotion} />}
-      {/* A skin's art, large (Valorant's big preview). Missing items stay blurred, like a title's name. A HERO skin
-          sits in the in-game portrait ring (the same disc, crop and frame as your portrait in a run); a CARD skin's
-          art floats the in-game card on hover. After "Use default art" both show the DEFAULT art. */}
-      {item.category === 'hero_skin' && skinArt && (
-        <div className="colls-heropreview" aria-label={showDefault ? 'Preview, default art' : 'Preview'}>
-          <HeroPortraitRing art={art} alt="" className="colls-heroring" />
-          {showDefault && <span className="colls-default-tag">Default art</span>}
-        </div>
-      )}
-      {item.category !== 'hero_skin' && !frame && !plate && art && (
-        <div
-          className="colls-skinart minion" aria-label={showDefault ? 'Preview, default art' : 'Preview'}
-          onPointerEnter={cardSkin && onHover ? (e) => { if (e.pointerType !== 'touch') onHover(item.id, e.currentTarget, showDefault); } : undefined}
-          onPointerLeave={cardSkin && onHover ? () => onHover(null) : undefined}
-        >
-          <img src={art} alt="" draggable={false} decoding="sync" />
-          {showDefault && <span className="colls-default-tag">Default art</span>}
-        </div>
-      )}
-      <div className="colls-plate">
-        <span className="colls-gem colls-gem-lg" aria-hidden />
-        <div className="colls-plate-name">{hasTitlePlate(item.id) ? <TitleBadge item id={item.id} className="colls-titleplate colls-titleplate-lg" /> : item.name}</div>
-        <div className="colls-plate-rar">{RARITY_LABELS[item.rarity]}</div>
-      </div>
-      <div className="colls-facts">
-        <div className="colls-fact"><span>Status</span><b className={owned ? 'yes' : 'no'}>{equipped ? 'Equipped' : owned ? 'Owned' : 'Not owned'}</b></div>
-        {target && <div className="colls-fact"><span>For</span><b>{target}</b></div>}
-        {showDefault && !equipped && <div className="colls-fact"><span>In use</span><b>Default art</b></div>}
-        {attack && <div className="colls-fact"><span>For</span><b>Your hero, seen by the players you hit</b></div>}
-        {frame && <div className="colls-fact"><span>For</span><b>Your hero portrait, seen by the players you meet</b></div>}
-        {frame && showDefault && !equipped && <div className="colls-fact"><span>In use</span><b>Default frame</b></div>}
-        {voice && <div className="colls-fact"><span>For</span><b>The voice calling your games. Only you hear it</b></div>}
-        {plate && <div className="colls-fact"><span>For</span><b>Your cards, seen by the players you meet. Gilded cards keep their gold plate</b></div>}
-        {plate && showDefault && !equipped && <div className="colls-fact"><span>In use</span><b>Standard plate</b></div>}
-        {emote && <div className="colls-fact"><span>For</span><b>Your hero. {touchText('Right-click', 'Tap and hold')} your portrait in a game to say it</b></div>}
-        {emote && emotePosition >= 0 && <div className="colls-fact"><span>In your menu</span><b>Slot {emotePosition + 1}</b></div>}
-        {/* Owned: where it came from. Missing: the hint under the facts already says how to get it (it repeated it). */}
-        {owned && <div className="colls-fact"><span>How to get</span><b>{acquisitionText(item, packsOn)}</b></div>}
-        {masteryText(item) && <div className="colls-fact"><span>Mastery</span><b>{masteryText(item)}</b></div>}
-      </div>
-      {item.category === 'title' && (
-        <div className="colls-preview" aria-label="Preview">
-          <div className="colls-preview-lbl">Preview</div>
-          <div className="colls-preview-name">{playerName}</div>
-          <div className="colls-preview-title">{hasTitlePlate(item.id) ? <TitleBadge item id={item.id} className="colls-titleplate" /> : item.name}</div>
-        </div>
-      )}
-      {/* An announcer plays a sample line in place (owned or not, so you can hear what a crate might give). Each
-          press plays the next sample; it goes through the Announcer volume and mute in Settings. */}
-      {voice && (
-        <div className="colls-preview" aria-label="Preview">
-          <div className="colls-preview-lbl">Preview</div>
-          <button type="button" className="colls-quiet pressable quiet colls-voice-play" onClick={() => { previewAnnouncerPack(announcerPackOf(item)); }} aria-label={`Hear a line from ${item.name}`}>Hear a line</button>
-        </div>
-      )}
-      <div className="colls-detail-actions">
-        {emote && <EmoteSlotRow item={item} owned={owned} busy={busy} slots={emoteSlots} onPlace={onPlaceEmote} />}
-        {emote && owned ? null : !owned ? (
-          <div className="colls-hint">{missingHint(item, packsOn)}</div>
-        ) : equipped ? (
-          <>
-            <div className="colls-worn-tag" role="status">Equipped</div>
-            <button type="button" className="colls-quiet pressable quiet" disabled={busy} onClick={onTakeOff} aria-label={skin ? `Use the default art for ${target ?? 'this target'}` : attack ? 'Use the Classic hero attack' : frame ? 'Use the default portrait frame' : voice ? 'Use the default announcer' : plate ? 'Use the standard card plate' : `Take off ${item.name}`}>{skin ? 'Use default art' : attack ? 'Use Classic' : frame ? 'Use default frame' : voice ? 'Use default announcer' : plate ? 'Use standard plate' : 'Take off'}</button>
-          </>
-        ) : (
-          <button type="button" className="cv2-btn pressable colls-equip" disabled={busy} onClick={onEquip} aria-label={`Equip ${item.name}`}>{busy ? 'Equipping' : 'Equip'}</button>
-        )}
-      </div>
-      {error && <div className="coll-error" role="status">{error}</div>}
-    </section>
-  );
-}
 
 /**
  * THE LANDING POP (owner 2026-11-06: "have the slot that successfully changed bounce out and back in really quickly once it
@@ -880,7 +525,7 @@ export function EmoteSlotRow({ item, owned, busy, slots, onPlace }: {
  * portrait (owner 2026-10-01: "do not allow preview if you do not own the art").
  */
 /** `bare`: the ring alone, no portrait in it (the party home's Preview toggle switched off; owner 2026-11-06). */
-export function FramePreview({ item, owned, showDefault, bare = false }: { item: CosmeticDef; owned: boolean; showDefault: boolean; bare?: boolean }): JSX.Element | null {
+export function FramePreview({ item, owned, showDefault, bare = false }: { item: CosmeticDef; owned: boolean; showDefault: boolean; bare?: boolean }): JSX.Element {
   const avatar = useGame((s) => s.playerAvatar);
   const portrait = avatarSrc(avatar) ?? heroArt(HEROES[0]!.id);
   // Bare: the SAME ring with the portrait hidden, so it is exactly the size it is round a portrait at any window size.
@@ -890,10 +535,6 @@ export function FramePreview({ item, owned, showDefault, bare = false }: { item:
         <HeroPortraitRing art={portrait} alt="" className="colls-heroring colls-framering" frameId={showDefault && owned ? null : item.id} />
       </div>
     );
-  }
-  if (!owned) {
-    const ring = frameSrc(item.id);
-    return ring ? <div className="colls-skinart colls-framelocked" aria-label="Locked frame"><img src={ring} alt="" draggable={false} decoding="sync" /></div> : null;
   }
   return (
     <div className="colls-heropreview" aria-label={showDefault ? 'Preview, default frame' : 'Preview'}>
@@ -918,86 +559,9 @@ export const plateLookOf = (item: CosmeticDef | null | undefined): CardPlateLook
 
 // ── The crate bay (always in view) ─────────────────────────────────────────────────────────────────────────
 
-function CrateBay({ cratesOn, loading, sealed, tier, nextLevel, guest, oddsLine, busy, frozen, onOpen, onOpenAll }: {
-  cratesOn: boolean; loading: boolean; sealed: CrateQueueItem[]; nextLevel: number; guest: boolean;
-  /** Packs are on (spec section 11): the bay shows only while a sealed chest is held, with no Open, and the frozen line. */
-  frozen: boolean;
-  /** The chest the bay draws (see `bayTier`). */
-  tier: ChestTier;
-  /** The odds line's body (`crateOddsLine()` with Aether off; the first sealed crate's floor odds with it on). */
-  oddsLine: string;
-  /** A Crate Shop purchase is in flight: hold Open / Open all (a second theatre would replace the reveal). */
-  busy: boolean;
-  onOpen: () => void; onOpenAll: () => void;
-}): JSX.Element | null {
-  const n = sealed.length;
-  const ready = cratesOn && !loading && n > 0;
-  if (frozen && !ready) return null;
-  if (frozen) {
-    return (
-      <section className="colls-panel colls-bay colls-bay-frozen" aria-label="Sealed chests">
-        <div className="colls-bay-art" aria-hidden>
-          <ChestPicture tier={tier} className="colls-bay-chest" />
-          <span className="colls-hero-count">{n}</span>
-        </div>
-        <div className="colls-bay-body">
-          <div className="colls-bay-head">Sealed chests</div>
-          <div className="colls-bay-sub"><b>{n}</b> held</div>
-          <div className="colls-bay-frozen-note">{FROZEN_CHESTS_NOTE}</div>
-        </div>
-      </section>
-    );
-  }
-  return (
-    <section className={`colls-panel colls-bay${ready ? ' ready' : ''}`} aria-label="Sealed chests">
-      <div className="colls-bay-art" aria-hidden>
-        {ready && <span className="colls-hero-glow" />}
-        <ChestPicture tier={tier} className="colls-bay-chest" />
-        {ready && <span className="colls-hero-count">{n}</span>}
-      </div>
-      <div className="colls-bay-body">
-        <div className="colls-bay-head">Sealed chests</div>
-        {!cratesOn ? (
-          <div className="colls-bay-sub">Chests are coming soon.</div>
-        ) : loading ? (
-          <div className="colls-bay-sub">Loading</div>
-        ) : n === 0 ? (
-          <div className="colls-bay-sub">None right now. Your next chest comes at Level {nextLevel}.</div>
-        ) : (
-          <>
-            <div className="colls-bay-sub"><b>{n}</b> ready. Next: {crateLabel({ ...sealed[0]!, floor: chestFloorOf(sealed[0]!.tier) })}</div>
-            {guest && <div className="colls-bay-guest">Create a free account to open them.</div>}
-            <div className="colls-bay-actions">
-              <button type="button" className="cv2-btn pressable colls-open" disabled={busy} onClick={onOpen} aria-label={guest ? 'Open (needs an account)' : undefined}>{guest && <LockGlyph />}Open</button>
-              {n > 1 && <button type="button" className="colls-quiet pressable quiet" disabled={busy} onClick={onOpenAll}>Open all ({n})</button>}
-            </div>
-          </>
-        )}
-        {/* The published odds (owner 2026-09-29: fixed rarity odds, safe to show players). */}
-        {cratesOn && <div className="colls-bay-odds">Chest odds: {oddsLine}</div>}
-      </div>
-    </section>
-  );
-}
 
 // ── A switched-off category ────────────────────────────────────────────────────────────────────────────────
 
-function ComingSoon({ category }: { category: CosmeticCategory }): JSX.Element {
-  return (
-    <div className="colls-soon">
-      <div className="colls-soon-head">
-        <span className="colls-soon-icon" aria-hidden><CategoryIcon category={category} /></span>
-        <div>
-          <div className="colls-soon-title">{COSMETIC_CATEGORY_DEFS[category].label}</div>
-          <div className="colls-soon-sub">{COMING_BLURB[category]} Coming soon.</div>
-        </div>
-      </div>
-      <ul className="colls-grid colls-grid-ghost" aria-hidden>
-        {Array.from({ length: 8 }, (_, i) => <li key={i}><span className="colls-ghost"><LockGlyph /></span></li>)}
-      </ul>
-    </div>
-  );
-}
 
 // ── Glyphs ─────────────────────────────────────────────────────────────────────────────────────────────────
 

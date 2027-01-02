@@ -7,15 +7,15 @@ Registry: [`packages/content/src/sets.ts`](../packages/content/src/sets.ts).
 
 ## The two rules
 
-1. **At most one set is active** — the first `enabled` entry in declaration order. Leaving two on isn't an
-   error, it just silently ignores the later one, so `sets.test.ts` asserts against it.
+1. **Several sets can be live at once.** Season 1 runs three places (`set7`, `set8`, `set9`), all `enabled`, and a new
+   run's place comes from its seed: `liveSetFor(seed)` in `packages/sim/src/runTribes.ts` (R-SEASON-02).
 2. **A run pins its set at creation** (`RunState.setId`) and reads it back through `poolOf(state)` forever
    after. Flipping the global switch never changes what an in-flight or replayed run rolls. This is the same
    "pin what actually happened" rule as rifts and pinned opponents — and here it's load-bearing, because shop
    draws are `rng.int(pool.length)`: a run that changed pools mid-flight would diverge on its very next roll.
 
-**Never call `activeSet()` outside `createRun`.** It answers "what's switched on right now", which is only
-the right question when starting a new run. Everything else wants `poolOf(state)`.
+**Do not use `activeSet()` to ask about a game.** It returns only the FIRST live set. A new run uses `liveSetFor(seed)`;
+everything after that uses `poolOf(state)`.
 
 ## Adding a set
 

@@ -45,18 +45,6 @@ export const CASCADES_BEAST_EFFECTS = {
     arena.buffPermanent(arena.self, num(params.attack, 1) * g, num(params.health, 1) * g);
   },
 
-  /** WAR COLT — "Rally: give the minion to the right +1/+2 for every Beast you played this game." The count is the
-   *  run tally (`playedThisGame`), so it is the same number in the Shop and in a fight. Nothing to the right, or no
-   *  Beast played yet = nothing happens. */
-  rallyBuffRightPerTribePlayedGame(arena: EffectArena, params: Record<string, unknown>): void {
-    const grant = warColtGrant(params, !!arena.self.golden, arena.playedThisGame?.(tallyTribes(params)) ?? 0);
-    if (grant.attack <= 0 && grant.health <= 0) return;
-    const line = arena.friends();
-    const i = line.findIndex((m) => m.uid === arena.self.uid);
-    const right = i >= 0 ? line[i + 1] : undefined;
-    if (right) arena.buff(right, grant.attack, grant.health);
-  },
-
   /** WAR COLT since 2026-12-11 (owner: "rally: give a Beast in hand +2/+2 for every Beast you played this turn", "this
    *  buff is permanent"). One seeded pick among the `tribe` minions in your hand (R-TARGET-07), which gains the whole
    *  lump (`warColtGrant`, the count being `playedThisTurn`: in a fight, the turn that fight ends). A hand buff, so it
@@ -69,17 +57,6 @@ export const CASCADES_BEAST_EFFECTS = {
     const pool = arena.handMinions().filter((m) => !tribe || arena.isTribe(m, tribe));
     if (pool.length === 0) return;
     arena.buffHand(arena.rng().pick(pool), grant.attack, grant.health);
-  },
-
-  /** KONG — "Rally: give your right-most Beast +8/+8." The right-most living `tribe` minion in board order, this
-   *  body included when it is the one. Golden doubles. */
-  rallyBuffRightmostTribe(arena: EffectArena, params: Record<string, unknown>): void {
-    const tribe = str(params.tribe);
-    const pool = arena.friends().filter((m) => !tribe || arena.isTribe(m, tribe));
-    const target = pool[pool.length - 1];
-    if (!target) return;
-    const g = gold(arena);
-    arena.buff(target, num(params.attack, 8) * g, num(params.health, 8) * g);
   },
 
   /** BLOODMOON ALPHA — "After a friendly Beast attacks, give your Beasts +4/+6." A friendly `tribe` attacker (this

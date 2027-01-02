@@ -30,7 +30,7 @@ const hero = (heroId: string, runs: number): HeroCareer => ({ heroId, runs, winR
 
 const VIEW: PhCareerProps['history']['view'] = {
   label: 'Match history', selected: 'r1', onPick: vi.fn(),
-  items: [{ key: 'r1', place: 3, band: 'top4', title: 'Orangez', sub: 'Robin', delta: 6, label: '3rd, Robin' }],
+  items: [{ key: 'r1', place: 3, band: 'top4', title: 'Orangez', sub: 'Robin', label: '3rd, Robin' }],
   detailOf: () => ({ place: 3, who: 'Orangez', heroName: 'Robin', record: '7-7', recordTone: 'up', rank: null, facts: [], match: null, own: false, skins: null, runes: [], replay: null }),
   ready: () => true, load: () => Promise.resolve(),
 };

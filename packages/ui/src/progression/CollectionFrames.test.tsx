@@ -6,7 +6,7 @@
  * ("do not allow preview if you do not own the art"); Equip sends slot `portrait_frame`, target ''; "Use default frame"
  * sends null and previews the default ring at once; the kill switch hides it. No native tooltips, no em dashes.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { COSMETICS, type ProgressionProfile } from '@game/progression';
 import { mount, type Mounted } from '../renderedText.mount';
@@ -30,6 +30,14 @@ import { useGame } from '../store';
 const noopFx = (): CrateFx => new Proxy({}, { get: (_t, k) => (k === 'then' ? undefined : k === 'mount' ? async () => true : () => {}) }) as CrateFx;
 const FRAMES = COSMETICS.filter((c) => c.category === 'portrait_frame');
 
+// The drawn page is a lazy chunk: load it once, so every test's mount paints at once.
+beforeAll(async () => {
+  useProgression.setState({ capability: 'on', cratesCapability: 'on' });
+  const warm = mount(<CollectionPage reducedMotion />);
+  await vi.waitFor(async () => { await act(async () => { await new Promise((r) => setTimeout(r, 10)); }); expect(document.querySelector('.phc')).not.toBeNull(); }, 60_000);
+  warm.unmount();
+}, 120_000);
+
 let ui: Mounted | null = null;
 afterEach(() => { ui?.unmount(); ui = null; setCrateFxFactoryForTests(null); applyServerCatalogState(null, false); resetProgressionForTests(); });
 beforeEach(() => {
@@ -52,8 +60,12 @@ function open(over: Partial<ProgressionProfile> = {}): void {
 const $ = (sel: string): HTMLElement | null => document.querySelector<HTMLElement>(sel);
 const $$ = (sel: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(sel)];
 const text = (sel: string): string => ($(sel)?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const tab = (label: string): HTMLButtonElement | undefined => $$('.colls-tab').find((t) => t.querySelector('.colls-tab-name')?.textContent === label) as HTMLButtonElement | undefined;
-const tile = (name: string): HTMLButtonElement => $$('.colls-tile').find((t) => t.querySelector('.colls-tile-name')?.textContent === name) as HTMLButtonElement;
+const tab = (label: string): HTMLElement => $$('.phc-cat').find((t) => t.querySelector('.phk-rowtitle')?.textContent === label)!;
+const rowButton = (label: string): HTMLButtonElement => { const r = tab(label); return (r.tagName === 'BUTTON' ? r : r.querySelector('button')) as HTMLButtonElement; };
+const go = (label: string): void => { act(() => { rowButton(label).click(); }); };
+/** "2/75" on a category's row. */
+const countOn = (label: string): string => (/(\d+) of (\d+)/.exec(rowButton(label).getAttribute('aria-label') ?? '') ?? []).slice(1).join('/');
+const tile = (name: string): HTMLButtonElement => $$('.phc-tile').find((t) => t.querySelector('.phc-tile-name')?.textContent === name) as HTMLButtonElement;
 const button = (label: string): HTMLButtonElement | undefined => [...document.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === label);
 const settle = async (): Promise<void> => { await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); }); };
 const clean = (): void => { expect(document.body.textContent).not.toMatch(/[—–]/); expect(document.querySelector('[title]')).toBeNull(); };
@@ -61,42 +73,41 @@ const clean = (): void => { expect(document.body.textContent).not.toMatch(/[—�
 describe('the Portrait Frames tab', () => {
   it('is live with its count, and every frame has a ring tile, rarest first; unowned ones are locked', () => {
     open();
-    act(() => tab('Portrait Frames')!.click());
-    expect(tab('Portrait Frames')!.className).not.toMatch(/\blocked\b/);
-    expect(tab('Portrait Frames')!.querySelector('.colls-tab-count')?.textContent).toBe(`2/${FRAMES.length}`);
-    const tiles = $$('.colls-grid .colls-tile');
+    go('Portrait Frames');
+    expect(tab('Portrait Frames').className).not.toMatch(/\blocked\b/);
+    expect(countOn('Portrait Frames')).toBe(`2/${FRAMES.length}`);
+    const tiles = $$('.phc-grid .phc-tile');
     expect(tiles).toHaveLength(65); // frames batch 11 (2026-12-22) +1; frames batch 10 (2026-11-12) +6; frames batch 9 (2026-10-06) +5; frames batch 8 (2026-10-06) +1; frames batch 7 (2026-10-03) +7
-    expect(tiles.every((t) => t.className.includes('ring') && !!t.querySelector('img.colls-tile-art'))).toBe(true);
+    expect(tiles.every((t) => !!t.querySelector('.phc-tile-art img'))).toBe(true);
     // rarest first: the seven Ancient frames lead (2026-10-02; Reflective 2026-10-03), then the Legendary ones
-    expect(tiles.slice(0, 9).map((t) => t.querySelector('.colls-tile-name')?.textContent)).toEqual(['Bonds', 'Death', 'Fortune', 'Genesis', 'Time', 'War', 'Reflective', 'Gilt Scale', 'Dark Cloud']);
+    expect(tiles.slice(0, 9).map((t) => t.querySelector('.phc-tile-name')?.textContent)).toEqual(['Bonds', 'Death', 'Fortune', 'Genesis', 'Time', 'War', 'Reflective', 'Gilt Scale', 'Dark Cloud']);
     expect(tile('Bonds').className).toMatch(/\br-ancient\b/);
     expect(tile('Reaper').className).toMatch(/\bmissing\b/);
-    expect(tile('Reaper').querySelector('.colls-tile-lock')).not.toBeNull();
+    expect(tile('Reaper').querySelector('.phc-tile-lock')).not.toBeNull();
     expect(tile('Fire').className).toMatch(/\bowned\b/);
     clean();
   });
 
   it('an OWNED frame previews around your hero portrait; an unowned one only as the blurred ring, never around a portrait', () => {
     open();
-    act(() => tab('Portrait Frames')!.click());
+    go('Portrait Frames');
     act(() => tile('Fire').click());
-    expect(text('.colls-detail .colls-kicker')).toBe('Portrait frame');
-    const ring = $('.colls-detail .colls-heroring');
+    expect(text('.phc-detail .phc-kind')).toBe('Portrait frame');
+    const ring = $('.phc-detail .colls-heroring');
     expect(ring).not.toBeNull();
     expect(ring!.className).toMatch(/\bpf-on\b/);
     expect(ring!.querySelector('.pframe-box')?.getAttribute('data-frame')).toBe('frame_fire');
     act(() => tile('Reaper').click());
-    expect($('.colls-detail')!.className).toMatch(/\bmissing\b/);
-    expect($('.colls-detail .colls-heroring')).toBeNull();
-    expect($('.colls-detail .pframe')).toBeNull();
-    expect($('.colls-detail .colls-framelocked img')).not.toBeNull();
+    expect($('.phc-detail')!.className).toMatch(/\bmissing\b/);
+    // The same ring at the same size, with the portrait hidden (`colls-framebare`).
+    expect($('.phc-detail .colls-framebare')?.getAttribute('aria-label')).toBe('Locked frame');
     expect(button('Equip')).toBeUndefined();
     clean();
   });
 
   it('Equip sends portrait_frame with target \'\'; "Use default frame" sends null and previews the default ring at once', async () => {
     open();
-    act(() => tab('Portrait Frames')!.click());
+    go('Portrait Frames');
     act(() => tile('Fire').click());
     equipCosmeticRemote.mockResolvedValue({ status: 'ok', value: null, profile: { ...base, revision: 10, loadout: { portraitFrame: 'frame_fire' } } });
     await act(async () => { button('Equip')!.click(); });
@@ -109,31 +120,31 @@ describe('the Portrait Frames tab', () => {
     await settle();
     expect(equipCosmeticRemote).toHaveBeenLastCalledWith('portrait_frame', '', null);
     expect(tile('Fire').className).not.toMatch(/\bworn\b/);
-    expect(text('.colls-detail .colls-default-tag')).toBe('Default frame');
-    expect($('.colls-detail .pframe-box')?.getAttribute('data-frame') ?? null).not.toBe('frame_fire');
+    expect(text('.phc-detail .phc-stage-tag')).toBe('Default frame');
+    expect($('.phc-detail .pframe-box')?.getAttribute('data-frame') ?? null).not.toBe('frame_fire');
     clean();
   });
 
   it('a failed equip (the SQL not run yet) shows an error and changes nothing', async () => {
     open();
-    act(() => tab('Portrait Frames')!.click());
+    go('Portrait Frames');
     act(() => tile('Fire').click());
     equipCosmeticRemote.mockResolvedValue({ status: 'error', reason: 'bad_slot' });
     await act(async () => { button('Equip')!.click(); });
     await settle();
-    expect(text('.coll-error')).toBe('Could not change your portrait frame. Try again.');
+    expect(text('.phc-error')).toBe('Could not change your portrait frame. Try again.');
     expect(tile('Fire').className).not.toMatch(/\bworn\b/);
   });
 
   it('the kill switch: a retired frame leaves the album; the category switched off locks the tab', () => {
     applyServerCatalogState({ retiredIds: ['frame_fire'], disabledCategories: [] }, false);
     open();
-    act(() => tab('Portrait Frames')!.click());
-    expect($$('.colls-grid .colls-tile')).toHaveLength(FRAMES.length - 1);
+    go('Portrait Frames');
+    expect($$('.phc-grid .phc-tile')).toHaveLength(FRAMES.length - 1);
     ui?.unmount(); ui = null;
     applyServerCatalogState({ retiredIds: [], disabledCategories: ['portrait_frame'] }, false);
     open();
-    expect(tab('Portrait Frames')!.className).toMatch(/\blocked\b/);
+    expect(tab('Portrait Frames').className).toMatch(/\blocked\b/);
   });
 });
 

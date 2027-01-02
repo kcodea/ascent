@@ -33,6 +33,8 @@ export const WAKE = { first: 60, step: 52, rush: 765, slam: 860, end: 1900 } as 
 export const STIR = { beat: 260, open: 430, end: 900 } as const;
 /** THE SHOP FEEDS A SHARD (R-FX-SHARD-UP-01): light leaves the Upgrade button and is in the card at `hit`, where its new number stands for `shown`. */
 export const FEED = { hit: 430, end: 1050, step: 95, shown: 1050 } as const;
+/** HER OWN SPELLS DEAL SHARDS IN (R-FX-CORE-SPELL-01): the Shop's own deal, and each Shard lands in its colour at `hit`. `step`: between two. */
+export const DEALT = { hit: 255, step: 36, end: 720 } as const;
 /** Two Shards added at once (the Twin Core) go in this far apart. */
 export const PAIR_GAP = 130;
 
@@ -291,6 +293,23 @@ export function drawFeed(o: Sheets, t: number, id: string, from: Pt | null, c: C
 }
 /** The Shard drinks it in. */
 export const feedPose = (t: number): { s: number; y: number } => { const b = t - FEED.hit; return { s: b < 0 ? 1 : 1 + 0.06 * Math.exp(-b * 0.0105) * Math.sin(b * 0.024) * 1.5 * (1 - sst(480, 600, b)), y: 0 }; };
+
+/** A Shard a spell dealt into the Shop: `hit` is when it lands. With a `from` (the Core), a streak of light runs from there into it first. */
+export function drawDealt(o: Sheets, t: number, id: string, from: Pt | null, c: CoreAt, hit: number): void {
+  const b = t - hit;
+  if (t < 0 || b > DEALT.end - DEALT.hit) return;
+  sheets(o, id);
+  if (from && b < 120) {
+    const path = (u: number): void => { const bow = Math.sin(u * Math.PI) * 34; P.x = lerp(from.x, c.x, u) + (c.x < from.x ? -bow : bow); P.y = lerp(from.y, c.y, u); };
+    U.q(K.GLOW, from.x, from.y, 110, 110, 0, 0.5, 0.7 * bell(t, 0, 60, 300), 0.4);
+    comet(O, path, eIO(seg(t, 0, hit)), eIO(seg(t, 90, hit + 110)), 15, sst(120, 0, b), 9, t);
+  }
+  if (b < -20) return;
+  const q = seg(b, 0, 380);
+  U.q(K.GLOW, c.x, c.y, 122 * c.s, 132 * c.s, 0, 0.5, 0.85 * bell(b, -20, 60, 440), 0.4);
+  rim(U, c, 1, 13, bell(b, -20, 40, 320), 5, t, 3);
+  if (q > 0 && q < 1) rim(U, c, 1, 9 * (1 - q) + 2, 0.7 * (1 - q), 3, t, 28 * eOut(q));
+}
 
 /** The row is full: `six` in socket order, their places in `feed` (from the Core's middle). */
 export function drawStir(o: Sheets, t: number, six: readonly string[], c: CoreAt, feed: readonly Pt[]): void {

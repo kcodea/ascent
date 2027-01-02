@@ -21,7 +21,6 @@ import { MenuSidebar } from './MenuSidebar';
 import { PAGES_CLOSED, anyPageOpen, inGameScreen, useGame } from './store';
 import { sfx } from './sfx';
 import { phBack, phInLayer, phOwnsBack } from './partyHome/shell/phHistory';
-import { usePartyHome } from './partyHome/partyHomeFlag';
 
 /** Escape / the gear: in a game the in-game menu (the sidebar over the dimmed game), on the menus the Settings page. */
 export function openMenu(): void {
@@ -109,9 +108,8 @@ export function GameMenu() {
   const onTitle = useGame((s) => s.showTitle);
   useEffect(() => { if (open && onTitle) close(); }, [open, onTitle, close]);
   useEffect(() => { if (!open) escSettingsInGame = false; }, [open]);
-  // The party home prototype's phone rail: every row on screen, the corner icons on their own row below it (styles.css).
-  const shellFlag = usePartyHome();
-  const phRail = shellFlag && open && !onTitle;
+  // The phone rail: every row on screen, the corner icons on their own row below it (styles.css).
+  const phRail = open && !onTitle;
   useEffect(() => {
     document.documentElement.toggleAttribute('data-ph-gm', phRail);
     return () => document.documentElement.removeAttribute('data-ph-gm');

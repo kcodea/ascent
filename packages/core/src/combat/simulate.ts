@@ -41,7 +41,7 @@ import { FACTORIES, woundThenBuffCombat, castWhisperInCombat, playRubyOn, castIn
 import { SEASON1_RUNES } from '../season1Runes'; // Season 1 runes (set 6)
 import { pickAutoTarget, randomClaimOrder, woundActive } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick; R-ONE-PER-TRIBE-RANDOM-01
 import { grantedEchoSummonOf, isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01, R-TEXT-GRANTED-ECHO-01
-import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
+import { HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
 import { ATTACK_TO_HEALTH_EFFECT, WARD_TAUNT_EFFECT, attackToHealthLanding, attackToHealthRate, withAttackToHealth } from '../effects/season1Undead'; // Season 1 Undead (Waster, Black Ice)
 import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe, minionQuestDefOf, RICOCHET_HIT_KEY, RICOCHET_TARGETS, ricochetSplashAmount, CHARGE_HALVED_KEY, chargeCounterDamage } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
 import type { AncientGrantOriginMod, GrantedEchoSummon } from '../types'; // R-FX-ANCIENT-ORIGIN-01, R-TEXT-GRANTED-ECHO-01
@@ -97,6 +97,7 @@ const ITERATION_GUARD = 300;
  *  tag-team fuzz in CI hung). Past this many bodies a summon is refused silently, like a full board but with no overflow
  *  payoff (an overflow watcher must not keep a runaway loop alive). Real boards stay far below it. */
 const BODY_GUARD = 400;
+/** How deep one attack may chain into follow-up attacks (the Decoy's second swing). */
 const REATTACK_GUARD = 50;
 /** Rune of Ruins: the flat per-stat grant each landed friendly-Demon hit gives that side's board. */
 export const RUNE_RUINS_BUFF = 2;
@@ -4292,17 +4293,6 @@ export function simulate(
       }
       return;
     }
-    if (eff.do === 'dealtDamageGetRandomSpell') {
-      // Tauntbreaker (owner 2026-10-03): "Pummel (25): Get a random Shop Spell. (Once per combat)" — each payout hands over `count`
-      // (x2 gilded) random Shop Spells through the shared combat spell grant (`grantRandomSpell`: the run's set pool,
-      // up to the side's shop tier, a live `toHand` mid-fight, settled via `playerHandGrants`). Once per combat
-      // (owner ruling 2026-10-03, the `maxPerCombat` default of 1).
-      for (let k = 0; k < pays; k++) {
-        fired();
-        ctx.grantRandomSpell(count, dealer.side, dealer.uid);
-      }
-      return;
-    }
     if (eff.do === 'dealtDamageGetRandomRuby') {
       // Kobe (owner Ruby batch 2026-09-24): "Pummel (15): Get a random Ruby. (Twice per combat)" — each payout
       // hands over `count` (x2 gilded) Rubies, each a random type, through the combat Ruby carry-back.
@@ -6479,23 +6469,6 @@ export function simulate(
           }
         }
       }
-      // PIT LORD (Cascades, 2026-11-29): "After this attacks, deal N damage to all enemies." The swing's clash and
-      // its deaths and Slaughters have resolved; a Pit Lord still standing now deals its volley to every living enemy
-      // minion, as its own step. Dealt BY the Pit Lord, so it is Demon damage (the `sourcedVolley` shape: hits, then
-      // their reactions, then deaths). A Pit Lord the clash felled deals nothing. Gilded doubles the damage.
-      // It rides the ONE after-the-swing queue (`afterSwingFrames`, Bloodmoon's): queued behind whatever the
-      // swing's own triggers deferred, then the swing's frame is settled here, before an on-kill re-attack or a Bleed
-      // (each a new attack) begins.
-      if (!attacker.dead && attacker.health > 0) {
-        const volley = attacker.effects.find((e) => e.do === AFTER_ATTACK_VOLLEY_EFFECT);
-        const amount = volley ? Number(volley.params?.amount ?? 0) * (attacker.golden ? 2 : 1) : 0;
-        if (amount > 0 && living(OTHER[attacker.side]).length > 0) {
-          afterSwingFrames[afterSwingFrames.length - 1]!.push(() => {
-            const foes = living(OTHER[attacker.side]);
-            if (!attacker.dead && attacker.health > 0 && foes.length > 0) sourcedVolley(attacker, foes, amount);
-          });
-        }
-      }
       flushAfterSwing(); // "after it attacks": this swing's deferred reactions land now, as one step
       // DECOY (R-DECOY-01): the swing killed the Decoy that stepped in, and the attacker still stands (not risen), so it
       // makes a separate attack at the target it first aimed at, if that one is still on the board and attackable. A
@@ -6509,15 +6482,8 @@ export function simulate(
           resolveAttack(attacker, defenderSide, depth + 1, back, true);
         }
       }
-      // On-kill re-attack (Gnasher) stays keyed to the MAIN target's kill only.
-      const killed =
-        targetWasAlive &&
-        (target.dead || target.health <= 0 || risesOf(target) !== targetRises0);
-      if (killed && attacker.reAttackOnKill && !attacker.dead && attacker.health > 0 && depth < REATTACK_GUARD) {
-        resolveAttack(attacker, defenderSide, depth + 1);
-      }
       // Bleed (Bloodbinder): this swing is one more combat attack — every `everyN`, the armed bleeder(s) fire.
-      // Counted after the clash (and any reattack) resolves, so the AoE lands between exchanges, not mid-clash.
+      // Counted after the clash resolves, so the AoE lands between exchanges, not mid-clash.
       if (bleeders.length > 0) {
         globalAttacks++;
         for (const b of bleeders) if (globalAttacks % b.everyN === 0) procBleed(b);

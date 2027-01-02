@@ -3,11 +3,8 @@ import type { Tribe } from '@game/core';
 import { buildTags, lineResult, metLine, runMvp, runRecord, setIdOf, topMechanic, type BoardSnapshot, type LineStatus, type LobbyStrength, type RankResult, type RatingChange, type RunState } from '@game/sim';
 
 /**
- * Career / match history (A7) — the persistence layer. On run-end, a compact per-run entry is appended to
- * localStorage so runs stop disappearing; the Career screen reads them back. Ascent runs only (Practice is a
- * sandbox with no record/line). All best-effort — localStorage may be unavailable; failures never break play.
- *
- * This file is pure data + storage; the Career UI (a later PR) renders `loadRunHistory()` + `careerStats()`.
+ * Career / match history: the shape of one run's row, how it is built at run end, and the sums over a list of rows.
+ * The rows live on the server (`uploadRunHistory` / `fetchRunHistory` in remoteBoards.ts); nothing is stored locally.
  */
 export interface RunHistoryEntry {
   v: 1;
@@ -37,12 +34,10 @@ export interface RunHistoryEntry {
   strongest?: { name: string; attack: number; health: number } | null; // biggest final-board minion
   mvp?: { name: string; damage: number } | null; // most attack damage dealt across the run
   topMechanic?: { name: string; count: number } | null; // most-triggered combat mechanic
-  // Rating (career skill pressure; absent on entries from before the rating system). `lineDelta` = scored
-  // wins − line (the run's over/under-par). See `@game/sim` playerRating.
+  // Rating (absent on entries from before the rating system). See `@game/sim` playerRating.
   ratingBefore?: number;
   ratingAfter?: number;
   ratingDelta?: number;
-  lineDelta?: number;
   /** MEDAL RANK (2026-09-20): the server-confirmed, immutable result of this run. Stamped onto the server's
    *  `run_history` row by `settle_rank` (keyed by seed) when the settlement commits — the client never writes
    *  it. Absent on pre-medal entries, unrated runs, and rows whose settlement landed after the history row
@@ -103,11 +98,6 @@ export function runVerdict(e: Pick<RunHistoryEntry, 'placement' | 'lineStatus'>)
   if (e.placement === 1) return 'victory';
   return e.placement <= TOP_CUT ? 'top4' : 'defeat';
 }
-
-/** Label + colour class for a verdict. `top4` is GREEN like a victory (owner ask) — the placement chip beside
- *  it is what distinguishes 1st from 3rd, so the colour only has to say "this went well". */
-export const VERDICT_LABEL: Record<RunVerdict, string> = { victory: 'Victory', top4: 'Top 4', defeat: 'Defeat' };
-export const VERDICT_CLASS: Record<RunVerdict, string> = { victory: 'won', top4: 'top4', defeat: 'lost' };
 
 /**
  * THE TRIBAL BOARD RULE (owner 2026-12-10, R-STATS-TRIBE-01): what a final board is filed under in the balance stats.
@@ -176,35 +166,7 @@ export function buildRunHistoryEntry(
     ratingBefore: extra.rating?.ratingBefore,
     ratingAfter: extra.rating?.ratingAfter,
     ratingDelta: extra.rating?.ratingDelta,
-    lineDelta: extra.rating?.lineDelta,
   };
-}
-
-const KEY = 'ascent.history';
-const CAP = 50; // keep the most recent N runs
-
-/** Load the match history, newest first. Best-effort: [] on any missing/parse/shape problem. */
-export function loadRunHistory(): RunHistoryEntry[] {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return [];
-    const arr = JSON.parse(raw) as unknown;
-    return Array.isArray(arr) ? (arr.filter((e) => e && (e as RunHistoryEntry).v === 1) as RunHistoryEntry[]) : [];
-  } catch { return []; }
-}
-
-/** Prepend an entry (newest first), cap the log, persist. Returns the new list. */
-export function saveRunHistoryEntry(entry: RunHistoryEntry): RunHistoryEntry[] {
-  try {
-    const next = [entry, ...loadRunHistory()].slice(0, CAP);
-    localStorage.setItem(KEY, JSON.stringify(next));
-    return next;
-  } catch { return []; }
-}
-
-/** Wipe the local match history (the Career then reads []). Best-effort — never throws. */
-export function clearRunHistory(): void {
-  try { localStorage.removeItem(KEY); } catch { /* ignore */ }
 }
 
 export interface HeroStat {

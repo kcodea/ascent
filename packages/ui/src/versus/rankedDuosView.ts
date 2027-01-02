@@ -175,12 +175,6 @@ export function rankedCloseAtMs(raw: VersusGroupMatchRaw): number | null {
   return rankedDuosCloseAt({ deadline, ended });
 }
 
-/** The teammate of a live seat (p1 <-> p2). */
-export const rankedMateOf = (seat: VersusGroupSeat): VersusGroupSeat => duosMateOf(seat);
-
-/** A virtual seat's team letter. */
-export const rankedTeamOfSeat = teamOfSeat;
-
 /** `rankedCloseAtMs` as the ISO time the store's deadline checks read (null = nothing closes the shop yet). */
 export function rankedCloseIso(raw: VersusGroupMatchRaw): string | null {
   const ms = rankedCloseAtMs(raw);

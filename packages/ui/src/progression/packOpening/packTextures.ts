@@ -5,7 +5,7 @@
  * slot). Sizes are in canvas px at 2x the pack's base units (`PACK_GEOM`), so the scene draws them at scale 0.5.
  * Math.random is fine here (presentation only), but a tiny seeded PRNG keeps the grain identical between openings.
  */
-import { COSMETIC_RARITIES, type CrateRarity, type PackLook } from '@game/progression';
+import { type CrateRarity, type PackLook } from '@game/progression';
 import { PACK_GEOM } from './packGeom';
 import { packRarityLabel } from './packRarity';
 
@@ -63,9 +63,6 @@ export const ANCIENT_GLOW_STOPS = ['#8af5ff', '#c9b8ff', '#ff7ae0'] as const;
 
 /** A rarity's colour as a Pixi tint number. */
 export const rarityTint = (r: CrateRarity): number => parseInt(PACK_RARITY_COLORS[r].slice(1), 16);
-
-/** Gems on a rarity's back: Common 1 .. Ancient 5. */
-export const rarityGems = (r: CrateRarity): number => COSMETIC_RARITIES.indexOf(r) + 1;
 
 /** The foil: light edge, deep middle, light edge, plus an accent for the printing. */
 export interface PackPalette { a: string; b: string; c: string; ink: string; accent: string }

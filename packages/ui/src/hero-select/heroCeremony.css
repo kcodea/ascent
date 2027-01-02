@@ -242,14 +242,6 @@
 .hsc-start:hover:not(:disabled) { color: #fff; translate: 0 -1px; background: var(--pill-plate-hover) padding-box; border-color: var(--pill-edge-hover); }
 .hsc-start:active:not(:disabled), .hsc-start:hover:active:not(:disabled) { translate: 0 1px; transition-duration: 0.05s; }
 @media (prefers-reduced-motion: reduce) { .hsc-start:is(:hover, :active) { translate: none; } }
-/* THE SIDE DETAILS: a fine gold line that fades away from the label and ends, nearest the text, in the theme's gold
-   stud (the 45-degree square the Compendium and the rune card use). The same idea as the painted name divider under
-   the title, at button scale. Theme tokens only; static; decorative (`aria-hidden` in the markup). The right one is
-   the left one mirrored. */
-.hsc-start-orn { position: relative; flex: none; width: 38px; height: 12px; }
-.hsc-start-orn::before { content: ''; position: absolute; left: 0; right: 14px; top: 50%; height: 2px; margin-top: -1px; border-radius: 1px; background: linear-gradient(90deg, transparent, var(--ui-edge-main)); }
-.hsc-start-orn::after { content: ''; position: absolute; right: 1px; top: 50%; width: 9px; height: 9px; margin-top: -5.5px; background: var(--ui-stud); border: 1px solid var(--ui-stud-edge); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); transform: rotate(45deg); }
-.hsc-start-orn-r { transform: scaleX(-1); }
 /* Belongs to the hero moment, so it also gets an unmistakable keyboard focus ring (§16). Gold, like the edge. */
 .hsc-start:focus-visible {
   outline: 3px solid var(--ui-edge-hi);

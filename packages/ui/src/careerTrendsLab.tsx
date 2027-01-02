@@ -9,7 +9,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { HEROES } from '@game/sim';
 import type { Tribe } from '@game/core';
 import { stageHost } from './stage';
-import { TrendsBody } from './careerTrends';
+import { TrendsDashboard } from './careerTrendsDash';
 import type { CareerRun, TrendWindow } from './careerData';
 import { currentScope, pickSeason, scopeOptions, scopeRuns, windowFor, type CareerScope } from './careerScope';
 import { POINTS_PER_DIVISION } from './rank/types';
@@ -74,7 +74,7 @@ function Lab({ variant }: { variant: string }) {
         scope={choices ? { ...scope, ...choices, onSeason: (v) => { setScope(pickSeason(every, scope, v)); setWindow(windowFor(v)); }, onPlace: (v) => setScope({ ...scope, place: v }) } : null}
         history={{ filter: null, state: null, view: null }}
         heroes={{ list: [], sort: 'games' as never, onSort: () => {}, onPick: () => {}, art: () => undefined, state: null }}
-        trends={{ window: window_, onWindow: setWindow, body: <TrendsBody runs={runs} window_={window_} nowMs={nowMs} live={live} own allBig art={(id) => heroThumb(heroPortrait(id, null))} onOpenRun={() => {}} /> }}
+        trends={{ window: window_, onWindow: setWindow, body: <TrendsDashboard runs={runs} window_={window_} nowMs={nowMs} live={live} own art={(id) => heroThumb(heroPortrait(id, null))} onOpenRun={() => {}} /> }}
         practice={{ state: null, view: null }} achievements={null}
       />
     </Suspense>

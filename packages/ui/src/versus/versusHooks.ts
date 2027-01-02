@@ -40,7 +40,7 @@ export function installVersusHandlers(h: VersusCommitHandlers | null): void {
 
 /**
  * EARLY END TURN (R-VERSUS-EARLY-EOT-01, owner 2026-10-27: "going into combat from shop seems to hang?"). The real End
- * Turn (its End of Turn beats) starts the moment the server CLOSES the round, while `versus-resolve` is still settling
+ * Turn (its End of Turn beats) starts the moment the server CLOSES the round, while the server is still settling
  * it, instead of after the fight is in. Its COMMIT is what lands the fight (`versusLand`), so the commit waits here
  * until the round's fight is in: the board stays exactly as the beats left it and nothing reaches the combat screen
  * early (never a stale `lastCombat`). One held commit at a time; `releaseVersusFightWait` runs it once the fight is in.

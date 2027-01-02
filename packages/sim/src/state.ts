@@ -7,8 +7,8 @@ import type { HeroReroll } from './heroReroll';
 import type { HelpfulRefreshState } from './helpfulRefresh';
 import { SEASON1_FORK_PREFIX, makeRng } from '@game/core';
 import type { DisplayTally } from './displayTally';
-import type { CoreState, BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestDef, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
-import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, duosPoolFor, poolFor, type SetId } from '@game/content';
+import type { CoreState, BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestDef, MinionQuestReward, QuestObjectiveEvent, RubyRider, Tribe } from '@game/core';
+import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, duosPoolFor, poolFor, type SetId } from '@game/content';
 import { CONFIG, HENCHMEN_ARCHIVED, activeRift, riftBonusArmor, type RiftId } from './config';
 import { DEFAULT_HERO_ID, SUMMIT_LOCK_GOLD, getHero, powerDiscoverPool, type PowerLatch } from './heroes';
 import { generateQuestOffer, questOfferPlan } from './quests';
@@ -23,7 +23,7 @@ import type { BoardSnapshot } from './snapshot';
 // The seed / tribe derivations live in `./runTribes` (dependency-light, so the Versus server bundle can deal hero
 // offers without the run state, R-VERSUS-UNIQUE-HEROES-01). Re-exported here, unchanged.
 export { TAG, PLAYABLE_TRIBES, TRIBES_PER_RUN, selectRunTribes, mixSeed, liveSetFor, runTribesForSeed } from './runTribes';
-import { TAG, PLAYABLE_TRIBES, selectRunTribes, mixSeed, liveSetFor, runTribesForSeed } from './runTribes';
+import { TAG, mixSeed, liveSetFor, runTribesForSeed } from './runTribes';
 
 /** The four run-wide tribe-aura channels the Aura Wash FX can announce (see `RunState.auraFx`).
  *  `demon` = the Imp aura; `mech` = the Magnetic/Attachment aura. */
@@ -3838,6 +3838,11 @@ export function deserialize(json: string, opts: { turnRemaining?: number } = {})
   // power the same turn. Force the saved values (absent = cleared), like the Discover family above.
   state.powerOffer = parsed.powerOffer;
   state.pendingPowerOffer = parsed.pendingPowerOffer;
+  // A run-start CHOICE or BOOKING is an action too (R-PERSIST-02, player report 2027-01-01): The Storyteller's turn-1
+  // adventure came back on every Continue, and a second pick swapped the Quest but kept its count; Guardian's turn-8
+  // Epic Runeforge was booked again, so each Continue after it opened one more. `resumeRunStart.test.ts` covers every hero.
+  state.questOffer = parsed.questOffer;
+  state.epicForgeWave = parsed.epicForgeWave;
   // Heal saves from before the generalized Discover queue: fold the old single spell-Discover counter
   // (golden Black Belt Brian) into the new queue as that many spell specs.
   if (parsed.pendingSpellDiscovers && parsed.pendingSpellDiscovers > 0) {

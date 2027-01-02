@@ -6,7 +6,7 @@
  *
  * `t` is ms at 1x since the souls left. The road and all it leaves behind lie UNDER the cards; only the run round the rim is over one.
  */
-import { K, R, RAMP_STEP, type FireBuf } from '../felFire/fireMesh';
+import { R, RAMP_STEP, type FireBuf } from '../felFire/fireMesh';
 import { clamp, drawSoul, eIO, eOut, glow, halo, lerp, sst, VAPOR, type At } from './riseDraw';
 
 /** Ms at 1x. `fly`: how long they travel, and when the look appears. `run`: how long they take to find their places. `dead`: how long

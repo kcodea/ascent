@@ -11,7 +11,8 @@ import { act } from 'react';
 import { RUBY_TYPE_IDS } from '@game/core';
 import { CARD_INDEX, SETS, setPlaceName, poolFor, type SetId } from '@game/content';
 import { createRun } from '@game/sim';
-import { MinionBook, rubyCardsFor, toView } from './MinionBook';
+import { PhCompendium } from './partyHome/pages/PhCompendium';
+import { rubyCardsFor, toView } from './MinionBook';
 import { useGame } from './store';
 import { mount, type Mounted } from './renderedText.mount';
 
@@ -44,8 +45,9 @@ describe('Compendium Spells section', () => {
 
   beforeEach(() => {
     prev = { showTitle: useGame.getState().showTitle };
+    localStorage.clear(); // the Compendium reopens on the last rail row
     useGame.setState({ showTitle: true });
-    m = mount(<MinionBook />);
+    m = mount(<PhCompendium />);
     click(m.container.querySelector('.book-rail .book-cat[aria-label="Spells"]'));
   });
   afterEach(() => {

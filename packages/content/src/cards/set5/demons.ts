@@ -97,7 +97,7 @@ export const SET5_DEMONS: CardDef[] = [
   },
   {
     // SPARKY'S EVOLVED FORM: just Ricochet (owner 2026-11-30: "remove the deals 4 dmg to all enemies thing from pit
-    // lord, so he's just Ricochet"). The `afterAttackDamageAllEnemies` primitive stays in the engine, unused.
+    // lord, so he's just Ricochet").
     id: 'dm_pitlord',
     name: 'Pit Lord',
     tribe: 'demon',

@@ -115,7 +115,6 @@ export const ENTRY_SITES: Readonly<Record<string, EntrySiteEntry>> = {
   'recruit.ts#rebirthReturn#board': { kind: 'token-summon', why: 'a shop-phase Rebirth brings the SAME body (buffs, keywords, counters) back to its slot' },
   'recruit.ts#giftGrandLarceny#hand': { kind: 'hand-mint', why: "the Grand Larceny Gift steals the shop's offers into hand" },
   'recruit.ts#rallySummonAndGetRally#board': { kind: 'token-summon', why: 'Recruiter: a shop Rally summons a body beside it' },
-  'recruit.ts#startOfTurnGetSpellImproveRubies#hand': { kind: 'hand-mint', why: 'a start-of-turn spell grant' },
   'recruit.ts#battlecryGainRandomMinion#hand': { kind: 'hand-mint', why: 'a Shout that hands out a random minion' },
   'recruit.ts#endOfTurnGrantSpellChoice#hand': { kind: 'hand-mint', why: 'an End of Turn spell grant' },
   'recruit.ts#battlecryGrantSpell#hand': { kind: 'hand-mint', why: 'a Shout that hands out a named spell' },
@@ -185,6 +184,7 @@ export type EntryPathRef =
  *  the reason each is legitimately unreachable. A card that gains a path makes its entry stale. */
 const LEGEND = "one of Fable's legends: he turns into it in place when his adventure is done (story.ts), never through a hand or board entry. Driven in packages/sim/src/story.test.ts";
 const SHARD = "a Shard: offered only by The Shard Weaver's own Shop roll (nexusOffer.ts) and goes straight into the Core. Driven in packages/sim/src/nexusCore.test.ts";
+const CORE_SPELL = "The Shard Weaver's own Shop spell: offered only in her own Shop's spell slot (nexusOffer.ts `rollCoreSpell`). Driven in packages/sim/src/coreSpells.test.ts";
 export const ENTRY_ORPHAN_EXCUSED: Readonly<Record<string, string>> = {
   fable_dragonslayer: LEGEND,
   fable_king: LEGEND,
@@ -212,6 +212,8 @@ export const ENTRY_ORPHAN_EXCUSED: Readonly<Record<string, string>> = {
   shard_giant: SHARD,
   shard_twin: SHARD,
   shard_resonant: SHARD,
+  sp_shardfall: CORE_SPELL,
+  sp_matchingcut: CORE_SPELL,
   pip: "The Storyteller's starting minion (owner 2026-12-25): put on the board by `createRun` (state.ts `grantPip`), which is not an entry-site file. Driven for real in packages/sim/src/story.test.ts",
   b2_ninjapal: "an authored token of the Learn Ascent tutorial's seats (packages/sim/src/tutorial/learnAscent.ts) — never minted, summoned or offered in a normal run",
   w3_ripple: "Falx's Whisper: Falx was archived 2026-10-27 (owner Set 3 list), so no active card grants Ripple and random Whisper rolls skip it (its only owner is in no set). Old saves holding Falx still grant it through CARD_INDEX",

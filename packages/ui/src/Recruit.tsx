@@ -8,7 +8,7 @@ import { useShowOpponentCosmetics } from './cosmetics/opponentCosmetics';
 /** No mid-fight hand previews (a stable empty list: the hand row is memoized). */
 const NO_HAND_PREVIEWS: CardView[] = [];
 import { targetPromptFor } from './targetPrompt';
-import { CARD_INDEX, CORE_SHARD_INDEX, EQUIPMENT_INDEX, QUEST_INDEX, RUNE_INDEX, activeSet } from '@game/content';
+import { CARD_INDEX, CORE_SHARD_INDEX, CORE_SPELL_IDS, MATCHING_CUT, EQUIPMENT_INDEX, QUEST_INDEX, RUNE_INDEX, activeSet } from '@game/content';
 import { useBadgeOrder } from './badgeOrder';
 import { runBackgroundOdds } from './simWorker/backgroundOdds';
 import { prewarmSimWorker } from './simWorker/client';
@@ -26,7 +26,7 @@ import { playedRiseGrants } from './choreo/channels/riseGiven';
 import { playedFlurryGrants } from './choreo/channels/flurryGiven';
 import { keywordBeamUnits } from './fx/keywordBeamUnits';
 import { unitSelector } from './fx/combatAnchors';
-import { playWardGained } from './fx/wardGivenLaunch';
+import { meltSoldWard, playWardGained } from './fx/wardGivenLaunch';
 import { shardsInCore } from './coreFace';
 import { SHARD as CORE_SHARD } from './coreShard/coreShardDraw';
 import { givesItselfWard } from './choreo/channels/wardGiven';
@@ -90,7 +90,7 @@ import { bankedSpellPowerLive } from '@game/sim'; // Spellmaiden's live sale val
 import { discoverOfferCard } from '@game/sim'; // the Discover pick preview (R-DISCOVER-PREVIEW-01)
 import { isAncientBuffLabel } from '@game/sim'; // Ancient trigger procs (R-FX-ANCIENT-PROC-01)
 import { playAncientProcBurst } from './ancientProcFx';
-import { type Action, type AleRecruitFx, auraFxTargets, aleHandMagnitude, shopArrivals, passariaTarget, battlecryTargetAllowed, ancientEnchantedSpellCut, grimToastFold, unityAuraFold, EQUIPMENT_FX_ANCHOR, ancientRiseTint, spiritsPlayedThisTurn, anySpellsCastThisTurn, unusedEquipmentCount, shopSpellsBoughtThisTurn, playerOpponent, alignmentsOf, boardHasCelestial, chooseBothActive, chooseBothStateOf, type ChooseBothState, chooseOneNeedsChoice, computeCombatOdds, type CombatOdds, rubyCastCount, giftCastCount, rubyStatBonus, CONFIG, riftDefFor, type RiftDef, hasTier7Access, maxTierFor, conjuredStats, cardBuff, getHero, isTribe, defIsTribe, magnetizesTo, magnetizeTargets, endOfTurnRepeats, endOfTurnTicksOf, projectEndOfTurnSteps, questEndOfTurnBeats, sellValueWithBonus, spellDisplayText, chooseOneBranchText, spellAttackBonus, spellHealthBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, orchestralImprovesLive, spellCasts, runeExtraCasts, spellCostReduction, implosionCasts, dragonflameCasts, minionCostOf, heldOfferPrice, heroOfferPrice, offerBuyPrice, dominantBoardTribe, effectiveTargetTribe, upgradeCostOf, nextRefreshCostOf, poolOf, type RunState, type ShopCard, type CardBuff, type BoardCard, type BoardSnapshot, gildCopiesNeeded, handCardLocked, activePowers, ancientPairingHeroId, gateUses, runeStacksOf, starformSpellAimsToken, runLossCap, equipmentUsesLeft, selectedEquipmentDef, equipmentAimLegal, runTallyFor } from '@game/sim';
+import { type Action, type AleRecruitFx, auraFxTargets, aleHandMagnitude, shopArrivals, passariaTarget, battlecryTargetAllowed, ancientEnchantedSpellCut, grimToastFold, unityAuraFold, EQUIPMENT_FX_ANCHOR, ancientRiseTint, spiritsPlayedThisTurn, anySpellsCastThisTurn, unusedEquipmentCount, shopSpellsBoughtThisTurn, playerOpponent, alignmentsOf, boardHasCelestial, chooseBothActive, chooseBothStateOf, type ChooseBothState, chooseOneNeedsChoice, type CombatOdds, rubyCastCount, giftCastCount, rubyStatBonus, CONFIG, riftDefFor, type RiftDef, hasTier7Access, maxTierFor, conjuredStats, cardBuff, isTribe, defIsTribe, magnetizesTo, magnetizeTargets, endOfTurnRepeats, endOfTurnTicksOf, projectEndOfTurnSteps, questEndOfTurnBeats, sellValueWithBonus, spellDisplayText, chooseOneBranchText, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, orchestralImprovesLive, spellCasts, runeExtraCasts, spellCostReduction, implosionCasts, dragonflameCasts, heldOfferPrice, offerBuyPrice, dominantBoardTribe, effectiveTargetTribe, upgradeCostOf, nextRefreshCostOf, poolOf, type RunState, type ShopCard, type CardBuff, type BoardCard, type BoardSnapshot, gildCopiesNeeded, activePowers, ancientPairingHeroId, runeStacksOf, starformSpellAimsToken, runLossCap, equipmentUsesLeft, selectedEquipmentDef, equipmentAimLegal, runTallyFor } from '@game/sim';
 import { createPortal, flushSync } from 'react-dom';
 import { setCardId, setCardStats, toggleCardKeyword, setEnemyStats, setEnemyCardId, toggleEnemyKeyword, toggleEnemyGolden, removeEnemy, foeSnapshotOf } from './sandboxEdit';
 import { UnitEditor } from './UnitEditor';
@@ -101,7 +101,7 @@ import { MinionSkins, heroPortrait, opponentSkins, seatCosmetics, useCombatFoeSk
 import { PortraitFrame, frameIdOf, usePortraitFrame } from './portraitFrame/PortraitFrame';
 import { resolvePortraitFrame } from './portraitFrame/portraitFrameConfig';
 import { beginDragTrace, cancelDragTrace, endDragTrace, sampleDragTrace } from './replay/dragTrace';
-import { SYM_KINDS } from './choreo/channels/float';
+import { CombatFloats, CombatShake } from './CombatFloats';
 import { cardViewEqual, stabilizeViewMap, stabilizeRefMap, stabilizeView } from './cardViewEqual';
 import { buildShopViews, type ShopViewCacheEntry } from './shopViewCache';
 import { boardDropZone, deriveDragDecision, dragDecisionEqual, computeCastingSpell, handDragLines, handMinionCommits, handReleaseKind, NO_DRAG_DECISION, INSERT_FRAC, indexFromSlots, reorderIndexFromSlots, type DragGeo, type DragDecision } from './dragDecision';
@@ -121,7 +121,7 @@ import { RuneLockIn, type RuneLockInCard } from './RuneLockIn';
 import { captureRuneLockIn } from './runeLockInCapture';
 import { getRuneLockInConfig, stretchLockIn } from './runeLockInConfig';
 import { FightRecap } from './FightRecap';
-import { provideRefViewBuilders } from './refViews';
+import { equipmentViewsFor, optionRefViews, provideRefViewBuilders } from './refViews';
 import { instView, liveCardText, playsAsSpell, rolledFormOf, tribeFace, type LiveTextParams, type SellTextState } from './instView';
 import { grantedTriggersOfBoard } from './grantedTriggers';
 import { completesTriple, discoverTriples } from './tripleHint';
@@ -376,6 +376,8 @@ import { isUndeadCard, soulsInShop } from './choreo/undeadAura';
 import { GRIN } from './impGrin/grinDraw';
 import { BREATH } from './dragonBreath/breathDraw';
 import { SEED, isGrowth } from './growthSeeds/seedDraw';
+import { playAimed } from './hardAim';
+import { HERO_AIM_DEF_ID } from './hardAim/looks';
 import { playsRubyAim } from './rubyAim';
 import { STAR } from './riftStars/starDraw';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
@@ -405,7 +407,7 @@ import { chooseOneHeldSlot } from './chooseOneHold';
 import { chooseKey, questOfferKey } from './pings/pingKeys';
 import { heroOfferView } from './heroOfferView';
 import { StoryScrolls, warmStoryScrolls } from './storyScroll/StoryScrolls';
-import { playShardFeeds, useCoreSettled } from './coreShard/coreShardFx';
+import { playDealtShards, playShardFeeds, useCoreSettled } from './coreShard/coreShardFx';
 import { shardsRaised } from './coreShard/shardFeed';
 import { playOutOfCore } from './coreShard/coreCard';
 import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMoment, recruitMomentsSince, recruitSeqsOf, selfBuffMoment, shoutMoment, spellCastMoment } from './choreo/recruitMoments';
@@ -434,7 +436,7 @@ const SELF_DAMAGE_ROLL_MS = 320;
 /** A Red Rake's cut in the Shop (R-FX-RED-RAKE-01): the Health stays down at least this long after the cut lands. */
 const RAKE_DIP_MS = 220;
 import { fodderGainHolds, type FodderGain } from './fx/fodderGains';
-import { applyFloatSpeed, splashTilt, splashImgSrc } from './floatConfig';
+import { applyFloatSpeed } from './floatConfig';
 import gsap from 'gsap';
 import { DiceRoll } from './DiceRoll';
 import { diceCosmetics, diceSeed, type DieFace } from './diceRollTimeline';
@@ -476,7 +478,7 @@ import { mountHeldArt } from './heldArt';
 import { releaseMenuArt } from './artPreload';
 import { warmEndTurnArt, warmVistaDoorArt } from './decodeAhead';
 import { crumbTick } from './crashLog';
-import { afterBeat, afterSweep, combatBackdropShown, curtainClassFor, shopHeldForCover, vistaClassFor, vistaDrivesMachine, vistaWarmClassFor, VISTA_WARM_MS, wipeExiting, wipeSweeping, wipeUp, type VistaWarmStep, type WipeState } from './wipeMachine';
+import { afterBeat, afterSweep, combatBackdropShown, curtainClassFor, shopHeldForCover, vistaClassFor, vistaDrivesMachine, vistaWarmClassFor, VISTA_WARM_MS, wipeSweeping, wipeUp, type VistaWarmStep, type WipeState } from './wipeMachine';
 import { VISTA_DOOR_CLIP, VISTA_DOOR_CLIP_ID } from './vistaDoor';
 import { getScreenWipeConfig, wipeCssVars } from './screenWipeConfig';
 import { stageHost, toStage, toScreen, rectToStage, stageScale, phoneLayoutOn, pageScale, yToStage, xToStage } from './stage';
@@ -1309,6 +1311,8 @@ provideRefViewBuilders({ conjuredView, tokenRefView });
 interface ShopViewOpts {
   /** THE SHARD WEAVER: Shards bought so far, for the Surge Shard's number, and what a Shard costs now. */
   shardsBought?: number;
+  /** The last Shard bought, by card id (Matching Cut). */
+  lastShard?: string;
   shardsFree?: boolean;
   /** Vaultkeeper: the run-wide "Dragons or Dwarves played this game" tallies (`RunState.tribeUnionPlays`), so an offer prints its improved gain. */
   tribeUnionPlays?: Record<string, number>;
@@ -1439,7 +1443,7 @@ interface ShopViewOpts {
  * audit (`liveTextSurfaces.test.ts`) builds the hand exactly as the screen does.
  */
 export function handLiveOf(run: RunState, cardBuffsLive: Record<string, { attack: number; health: number }>, sellState: SellTextState) {
-  return { grimToast: grimToastFold(run), unityAura: unityAuraFold(run), undeadBuyAtk: run.undeadBuyAtk, soulsmanGold: run.soulsmanGold ?? 0, nextSpellBonus: run.nextSpellBonus, cardBuffs: cardBuffsLive, cardTribes: run.cardTribes /* Rune of Drakko: a re-typed card counts for its run tribes in hand too */, growthBonus: run.growthBonus /* Rune of Living Growth: the hand's Growth starved it (R-TEXT-SURFACES-01) */, impAura: run.impBuff, rubyCasts: run.rubyCasts, tribeUnionPlays: run.tribeUnionPlays ?? {} /* Vaultkeeper: the run-wide improve tally ({} = none yet, never the copy's own) */, goldSpent: countedGoldSpentThisTurn(run), goldSpentRun: countedGoldSpent(run), goldPouchValue: run.goldPouchValue, playedThisTurn: run.playedThisTurn, squirlScoutBuff: squirlScoutBuffLive(run), conductorBuff: conductorBuffLive(run), orchestralImproves: orchestralImprovesLive(run), alesThisTurn: run.alesCastThisTurn, unusedEquipment: unusedEquipmentCount(run), questBuffImprove: run.questBuffImprove, shopSpellsBought: shopSpellsBoughtThisTurn(run), lastSpellName: run.lastSpellCastId ? CARD_INDEX[run.lastSpellCastId]?.name : undefined, firstSpellThisTurnName: run.firstSpellThisTurnId ? CARD_INDEX[run.firstSpellThisTurnId]?.name : undefined, lastSpellThisTurnName: run.lastSpellThisTurnId ? CARD_INDEX[run.lastSpellThisTurnId]?.name : undefined, topTribe: dominantBoardTribe(run), frontToBackBonusH: spellEscalationLive(run).health, improveReps: run.runeMastery ? 1 + runeStacksOf(run, 'rune_mastery') : 1, rubyBonus: rubyStatBonus(run), clueBonus: run.clueBonus, starCrashBonus: run.starCrashBonus, revelerX: run.revelerX, revelerExtra: run.revelerExtra, spiritDiscount: run.spiritDiscount, spiritsPlayed: spiritsPlayedThisTurn(run), shopSpellsThisTurn: run.shopSpellsThisTurn ?? 0 /* Cinderchef */, anySpellsThisTurn: anySpellsCastThisTurn(run) /* Stellar Chorus's live total in HAND — the shop chain threaded it, this one starved it (owner report 2026-09-12) */, tier7Access: hasTier7Access(run), grimoireCharged: (run.grimoireMult ?? 0) > 1, runeMammoth: !!run.questFlags?.runeMammoth, runeFlags: runeTextFlagsOf(run), chooseBothState: chooseBothStateOf(run), sellState, whisperImprove: run.whisperImprove /* Set 4: Runebind's run-wide improvement (Whisper + Tolan text) */, carnivalCoin: carnivalCoinLive(run) /* Juggler x Ancients: Fortune's Gold, War / Time's improved buff on a Coin in hand (R-ANCJUGGLER-COIN-HAND-TEXT-01) */ };
+  return { lastShard: run.nexus ? coreOf(run)?.core!.last : undefined /* Matching Cut names it */, grimToast: grimToastFold(run), unityAura: unityAuraFold(run), undeadBuyAtk: run.undeadBuyAtk, soulsmanGold: run.soulsmanGold ?? 0, nextSpellBonus: run.nextSpellBonus, cardBuffs: cardBuffsLive, cardTribes: run.cardTribes /* Rune of Drakko: a re-typed card counts for its run tribes in hand too */, growthBonus: run.growthBonus /* Rune of Living Growth: the hand's Growth starved it (R-TEXT-SURFACES-01) */, impAura: run.impBuff, rubyCasts: run.rubyCasts, tribeUnionPlays: run.tribeUnionPlays ?? {} /* Vaultkeeper: the run-wide improve tally ({} = none yet, never the copy's own) */, goldSpent: countedGoldSpentThisTurn(run), goldSpentRun: countedGoldSpent(run), goldPouchValue: run.goldPouchValue, playedThisTurn: run.playedThisTurn, squirlScoutBuff: squirlScoutBuffLive(run), conductorBuff: conductorBuffLive(run), orchestralImproves: orchestralImprovesLive(run), alesThisTurn: run.alesCastThisTurn, unusedEquipment: unusedEquipmentCount(run), questBuffImprove: run.questBuffImprove, shopSpellsBought: shopSpellsBoughtThisTurn(run), lastSpellName: run.lastSpellCastId ? CARD_INDEX[run.lastSpellCastId]?.name : undefined, firstSpellThisTurnName: run.firstSpellThisTurnId ? CARD_INDEX[run.firstSpellThisTurnId]?.name : undefined, lastSpellThisTurnName: run.lastSpellThisTurnId ? CARD_INDEX[run.lastSpellThisTurnId]?.name : undefined, topTribe: dominantBoardTribe(run), frontToBackBonusH: spellEscalationLive(run).health, improveReps: run.runeMastery ? 1 + runeStacksOf(run, 'rune_mastery') : 1, rubyBonus: rubyStatBonus(run), clueBonus: run.clueBonus, starCrashBonus: run.starCrashBonus, revelerX: run.revelerX, revelerExtra: run.revelerExtra, spiritDiscount: run.spiritDiscount, spiritsPlayed: spiritsPlayedThisTurn(run), shopSpellsThisTurn: run.shopSpellsThisTurn ?? 0 /* Cinderchef */, anySpellsThisTurn: anySpellsCastThisTurn(run) /* Stellar Chorus's live total in HAND — the shop chain threaded it, this one starved it (owner report 2026-09-12) */, tier7Access: hasTier7Access(run), grimoireCharged: (run.grimoireMult ?? 0) > 1, runeMammoth: !!run.questFlags?.runeMammoth, runeFlags: runeTextFlagsOf(run), chooseBothState: chooseBothStateOf(run), sellState, whisperImprove: run.whisperImprove /* Set 4: Runebind's run-wide improvement (Whisper + Tolan text) */, carnivalCoin: carnivalCoinLive(run) /* Juggler x Ancients: Fortune's Gold, War / Time's improved buff on a Coin in hand (R-ANCJUGGLER-COIN-HAND-TEXT-01) */ };
 }
 
 /** One HAND card's view, exactly as the hand row builds it (spells carry their cast count, minions the in-hand flag). */
@@ -1457,7 +1461,7 @@ export function liveOptsFromRun(run: RunState): ShopViewOpts { // exported for t
     cardTribes: run.cardTribes, // Rune of Drakko: the tribe line reads the run's type overrides
     tribeUnionPlays: run.tribeUnionPlays ?? {}, // Vaultkeeper: the run-wide improve tally (owner 2026-10-20); {} = "the player's, none yet", never the copy's own
     cardBuffs: run.cardBuffs, undeadBuyAtk: run.undeadBuyAtk, deathrattlesTriggered: run.deathrattlesTriggered,
-    shardsBought: run.nexus ? coreOf(run)?.core!.bought ?? 0 : undefined, shardsFree: !!run.nexus && shardPrice(run, 'shard_stone') === 0,
+    shardsBought: run.nexus ? coreOf(run)?.core!.bought ?? 0 : undefined, lastShard: run.nexus ? coreOf(run)?.core!.last : undefined, shardsFree: !!run.nexus && shardPrice(run, 'shard_stone') === 0,
     spellsCast: run.spellsCast, spellsThisTurn: run.spellsThisTurn, soulsmanGold: run.soulsmanGold,
     impAura: run.impBuff, rubyCasts: run.rubyCasts, fodderConsumed: run.fodderConsumedThisTurn,
     // The …Live readers fold the combat replay's display-only previews, so a Quil/Sporebat/Mammoth casting
@@ -1548,7 +1552,7 @@ function offerChoosesBoth(cardId: string, golden: boolean, o: ShopViewOpts): boo
 /** Build the LiveTextParams for a shop/Discover OFFER (no per-instance accruals — it isn't owned yet). */
 function offerLiveTextParams(golden: boolean, o: ShopViewOpts, cardId?: string): LiveTextParams {
   return {
-    tier: o.tier ?? 1, golden, cardTribes: o.cardTribes, shardsBought: o.shardsBought,
+    tier: o.tier ?? 1, golden, cardTribes: o.cardTribes, shardsBought: o.shardsBought, lastShard: o.lastShard,
     spellBonus: o.spellBonus ?? 0, spellBonusH: o.spellBonusH ?? o.spellBonus ?? 0, frontToBackBonus: o.frontToBackBonus ?? 0,
     spellsThisTurn: o.spellsThisTurn ?? 0, spellsCast: o.spellsCast ?? 0, deathrattlesTriggered: o.deathrattlesTriggered ?? 0,
     clingEnchant: o.cardBuffs?.cling, fodderConsumed: o.fodderConsumed,
@@ -3141,7 +3145,6 @@ export function Recruit() {
   const wipeCfg = getScreenWipeConfig();
   useEquipmentBackFx(equipmentUsesLeft(run), !!selectedEquipmentDef(run), sotBeatsMayPlay(run.phase, wipe), screenId);
   const wipeIsSweeping = wipeSweeping(wipe);
-  const wipeIsExiting = wipeExiting(wipe);
   const wipeOnScreen = wipeUp(wipe);
   // `body.wipe-up` while the curtain is up (owner 2026-09-24: "sometimes background elements come through the
   // wipe or it flickers"): hides the hover layers that sit above the curtain's z (card references, cast
@@ -3809,6 +3812,8 @@ export function Recruit() {
   // that commit was a drag decision that never re-rendered `Recruit`. The refs above are theirs to write.
 
   const replay = useCombatReplay(run.lastCombat, { active: fighting, findEl, combatSpeed, paused: overlayOpen || versusPaused || combatHalted, rampEnabled });
+  /** The screen's root: the board shake is an attribute on it (`CombatShake`). */
+  const appRef = useRef<HTMLDivElement>(null);
   // (PHONES. Desktop skips the play, see below: its layers are held canvases.)
   // THE VISTA'S WARM-UP (R-PRESENT-36; wipeMachine.ts `vistaWarmClassFor`): the moment a fight's replay ends, while it
   // still sits on screen (End Combat only opens now), the return trip's hold and dive play once, unseen, behind the
@@ -5090,7 +5095,8 @@ export function Recruit() {
       const or = owner?.buffs?.find((b) => b.source === 'Ruby');
       const ownerRuby = { attack: or?.attack ?? 0, health: or?.health ?? 0, golden: owner?.golden };
       const pool = relatedPickOneIds(cardId);
-      if (refs.length || pool.length) m.set(uid, [...refs.map((id) => tokenRefView(id, cardBuffsLive, run.impBuff, spellLive, run.rubyBonus, ownerRuby, run.clueBonus, run.starCrashBonus, refLive)), ...pool.map((id) => ({ ...tokenRefView(id, cardBuffsLive, run.impBuff, spellLive, run.rubyBonus, ownerRuby, run.clueBonus, run.starCrashBonus, refLive), refPick: true }))]);
+      const equipment = equipmentViewsFor(cardId, owner?.golden, run); // the Equipment an Equip minion gives, first
+      if (equipment.length || refs.length || pool.length) m.set(uid, [...equipment, ...refs.map((id) => tokenRefView(id, cardBuffsLive, run.impBuff, spellLive, run.rubyBonus, ownerRuby, run.clueBonus, run.starCrashBonus, refLive)), ...pool.map((id) => ({ ...tokenRefView(id, cardBuffsLive, run.impBuff, spellLive, run.rubyBonus, ownerRuby, run.clueBonus, run.starCrashBonus, refLive), refPick: true }))]);
     };
     for (const c of run.board) add(c.uid, c.cardId, c);
     for (const c of run.hand) add(c.uid, c.cardId, c);
@@ -6057,7 +6063,7 @@ export function Recruit() {
       if (!pt) return;
       const target = minionAt(pt.x, pt.y);
       const uid = target?.uid ?? null;
-      pixiFx.setAimLine({ x: ox, y: oy }, { x: pt.x, y: pt.y }, !!target, getAimFxConfig());
+      pixiFx.setAimLine({ x: ox, y: oy }, { x: pt.x, y: pt.y }, !!target, getAimFxConfig(), HERO_AIM_DEF_ID); // gold: it comes from your hero, not a card
       if (uid !== lastUid) {
         lastUid = uid;
         dragStore.set({ aimTargetUid: uid }); // rare — only when you cross onto/off a different minion
@@ -6083,8 +6089,10 @@ export function Recruit() {
           setEquipFirstUid(target.uid);
           return;
         }
-        if (equipArmed) dispatch(equipFirst !== null ? { type: 'activateEquipment', targetUid: equipFirst, targetUid2: target.uid } : { type: 'activateEquipment', targetUid: target.uid });
-        else dispatch({ type: 'heroPower', uid: target.uid, slot: useGame.getState().heroArmedSlot }); // Void: fire the ARMED slot's power
+        playAimed(target.uid, () => useGame.getState().run, () => {
+          if (equipArmed) dispatch(equipFirst !== null ? { type: 'activateEquipment', targetUid: equipFirst, targetUid2: target.uid } : { type: 'activateEquipment', targetUid: target.uid });
+          else dispatch({ type: 'heroPower', uid: target.uid, slot: useGame.getState().heroArmedSlot }); // Void: fire the ARMED slot's power
+        });
         // The authored 'hero-power-target' FX at the targeted unit (owner ask 2026-08-14). Feed the click
         // point to source/target AND cursor — the def anchors on `cursor`, which is ORIGIN if unsupplied.
         const p = { x: e.clientX, y: e.clientY };
@@ -6133,6 +6141,7 @@ export function Recruit() {
       e.stopImmediatePropagation();
       disarm();
     };
+    document.body.classList.add('aimpower'); // no card preview while this is on (R-AIM-PREVIEW-01)
     window.addEventListener('pointerdown', press, true);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -6141,6 +6150,7 @@ export function Recruit() {
     return () => {
       if (raf) cancelAnimationFrame(raf);
       rects.dispose();
+      document.body.classList.remove('aimpower');
       window.removeEventListener('pointerdown', press, true);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
@@ -6252,7 +6262,7 @@ export function Recruit() {
       const target = minionAt(e.clientX, e.clientY);
       if (target) {
         const before = useGame.getState().run;
-        dispatch({ type: 'battlecryTarget', targetUid: target.uid });
+        playAimed(target.uid, () => useGame.getState().run, () => dispatch({ type: 'battlecryTarget', targetUid: target.uid }));
         const cast = castByChoice(before, useGame.getState().run); // a Choose One spell is cast here, not when it was dropped (R-FX-CHOICE-CAST-01)
         if (cast) presentAction({ kind: 'cast', ...cast, at: { x: e.clientX, y: e.clientY }, targetUid: target.uid });
         return;
@@ -10447,6 +10457,14 @@ export function Recruit() {
         { scale: cardFxScale(toScreen(el.offsetWidth)) * fit, intensity, uids: { source: uid, target: uid } });
     });
   };
+  /** Shardfall / Matching Cut: each Shard they dealt in lands in its own colour (R-FX-CORE-SPELL-01). */
+  const lightDealtShards = (was: readonly { uid: string }[], now: RunState, cut: boolean): void => {
+    const order = [...now.shop].reverse().filter((o) => !was.some((w) => w.uid === o.uid));
+    requestAnimationFrame(() => {
+      const core = now.board.find((c) => c.core), at = (uid: string): HTMLElement | null => document.querySelector<HTMLElement>(`.row > .card[data-uid="${CSS.escape(uid)}"]`);
+      playDealtShards(order.flatMap((o, i) => { const card = CORE_SHARD_INDEX[o.cardId] ? at(o.uid) : null; return card ? [{ id: o.cardId, card, at: i }] : []; }), cut, core ? at(core.uid) : null);
+    });
+  };
   // A helpful Refresh (Smart Refreshes) lands in sparks instead of dust: the dust would fill the Shop's particle budget and thin them.
   dealLandRef.current = (uid: string): void => { if (!isHelpfulDeal(run.helpfulRefresh) && !buyoutMagic.current) puffInShop(uid, getShopDealConfig().landDust); };
 
@@ -10558,6 +10576,7 @@ export function Recruit() {
           const g = { x: gr.left + gr.width / 2, y: gr.top + gr.height / 2 };
           playDef('coin', { source: g, target: g, cursor: g });
         }
+        meltSoldWard(dropRectsRef.current.sold?.still?.el, dropRectsRef.current.sold?.ward); // its Ward melts into light (R-FX-WARD-HELD-01)
         playSold(dropRectsRef.current.sold, a.at); // the card itself turns to gold and is gone (R-FX-BOARD-LOOKS-01)
         // The sold card's own On Sell effect, where it was let go (R-FX-SELL-01). `sell` is the picture above: only its sound is left.
         // A sale that cashes Quick Sale's bonus Gold also plays Quick Sale's On Sell effect on the unit, once per def.
@@ -10658,9 +10677,11 @@ export function Recruit() {
       // A REFUSED cast (Mend at 5 Armor or more, Growth on an empty board) hands back the same run: nothing was cast, so
       // nothing plays and the card goes home, like a drop on a bad target (R-FX-SPELL-REFUSED-01).
       const cast = (targetUid?: string): boolean => {
-        const before = useGame.getState().run;
-        dispatch({ type: 'play', uid: d.uid, ...(targetUid ? { targetUid } : {}) });
-        return useGame.getState().run !== before;
+        const before = useGame.getState().run, play = (): void => { dispatch({ type: 'play', uid: d.uid, ...(targetUid ? { targetUid } : {}) }); };
+        playAimed(targetUid, () => useGame.getState().run, () => { if (CORE_SPELL_IDS.has(d.view.cardId)) dealRefresh(play); else play(); }); // her own spells deal their Shards in as Refresh does
+        const after = useGame.getState().run;
+        if (after !== before && CORE_SPELL_IDS.has(d.view.cardId)) lightDealtShards(before.shop, after, d.view.cardId === MATCHING_CUT);
+        return after !== before;
       };
       // CHOOSE ONE ASKS FIRST (owner ruling 2026-08-28: "drag the spell up, then choose one, then target a
       // minion to buff"). A targeted Choose One is therefore dragged up like an UNTARGETED spell — the drop
@@ -10822,11 +10843,13 @@ export function Recruit() {
     // Every card below reads the run on screen (R-DUOS-VIEW-NOREMOUNT-01): see `ScreenContext`.
     <ScreenContext.Provider value={screenId}>
     <div
-      className={`app${run.lobby ? ' lobby' : ''}${compactCards ? ' compactui' : ''}${inCombat ? ' combat' : ''}${combatBgShown ? ' staged' : ''}${fighting ? ' fighting' : ''}${replay.shaking ? ' shaking' : ''}${replay.critShaking ? ' shaking-crit' : ''}${
+      className={`app${run.lobby ? ' lobby' : ''}${compactCards ? ' compactui' : ''}${inCombat ? ' combat' : ''}${combatBgShown ? ' staged' : ''}${fighting ? ' fighting' : ''}${
         inCombat && replay.done ? ` done ${replay.result}` : ''
       }${combatOutro === 'out' ? ' combatout' : combatOutro === 'in' ? ' combatin' : ''}${viewing ? ' viewing' : ''}${spectatorOn ? ' spectating' : ''}`}
+      ref={appRef}
       onPointerDown={onBoardPointerDown}
     >
+      <CombatShake fx={replay.fx} app={appRef} />
       {/* Board art on a full-viewport layer behind the 16:9 stage — extends into the margins on off-16:9 monitors
           (see `.boardbg` in styles.css) rather than letterboxing to black. */}
       <div className="boardbg" aria-hidden="true"><div className="boardbg-tex" /><div className="boardbg-shade" />
@@ -11076,45 +11099,7 @@ export function Recruit() {
           onRetire={() => setGambleDie((d) => (d && d.key === gambleDie.key ? null : d))}
         />
       )}
-      {fighting &&
-        createPortal(
-          <>
-            {replay.floats.map((f) => {
-              const sym = SYM_KINDS.has(f.kind);
-              const tilt = f.kind === 'dmg' ? splashTilt(String(f.id)) : undefined;
-              const splashStyle = tilt ? ({ '--dmg-splash-rot': tilt } as CSSProperties) : undefined;
-              return (
-                <div
-                  key={`float-${f.id}`}
-                  className={`floatanchor${sym ? ' symanchor' : ''}`}
-                  style={{ ...f.sv, left: xToStage(f.x), top: yToStage(f.y), width: toStage(f.w), height: toStage(f.h) } as CSSProperties}
-                  aria-hidden="true"
-                >
-                  <span className={`float ${f.kind}${sym ? ' sym' : ''}${f.climb ? ' climb' : ''}`} style={splashStyle}>
-                    {/* `.dmgbody`: the number + its burst on ONE static box that carries the drop-shadow, so the float's
-                        pop / rise / fade (on the span above) moves a rastered shadow instead of re-blurring it every
-                        frame (R-PERF-DMG-SHADOW-01). */}
-                    {f.kind === 'dmg'
-                      ? <span className="dmgbody"><img className="dmgsplash" src={splashImgSrc(f.atkTier)} alt="" aria-hidden draggable={false} decoding="sync" />{f.text}</span>
-                      : f.text}
-                  </span>
-                </div>
-              );
-            })}
-            {/* Killing-blow numbers for units that died this beat — never inside the unit (which collapses +
-                is removed), so the number reads + lingers at the spot the minion fell. */}
-            {replay.deathFloats.map((f) => (
-              <div key={`death-${f.id}`} className="deathfloat" style={{ ...f.sv, left: xToStage(f.x), top: yToStage(f.y) } as CSSProperties} aria-hidden="true">
-                <span className={`float ${f.kind}`}>
-                  {f.kind === 'dmg'
-                    ? <span className="dmgbody"><img className="dmgsplash" src={splashImgSrc(f.atkTier)} alt="" aria-hidden draggable={false} decoding="sync" />{f.text}</span>
-                    : f.text}
-                </span>
-              </div>
-            ))}
-          </>,
-          stageHost(),
-        )}
+      {fighting && <CombatFloats fx={replay.fx} />}
 
       {/* Gold gained from a sale, floating at the spot the minion was released (the actual sell value).
           Deliberately NOT portalled with the combat numbers above: this is the shop, where the only thing on
@@ -12533,7 +12518,7 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
             {/* Grab-shrink layer — eases the hover→held size change (hand drags only). Its own layer so the
                 one-shot scale can't fight the rAF's position/tilt writes above. See `.dragshrink` in styles.css. */}
             <div className="dragshrink">
-              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} onBoard={drag.source === 'board'} shopWarband={drag.source === 'board'} sellSignal={drag.source === 'board'} />
+              <Card card={drag.view} forceFull={drag.source === 'hand'} plated={drag.source === 'hand'} onBoard={drag.source === 'board'} shopWarband={drag.source === 'board'} sellSignal={drag.source === 'board'} copyOf={drag.uid} />
             </div>
           </div>
         </div>
@@ -12628,6 +12613,7 @@ const ChooseOneOverlay = memo(function ChooseOneOverlay({ overlaysHeld, run, spe
                           text: gilded ? (opt.goldenText ?? opt.text) : opt.text,
                           goldenText: opt.goldenText ?? opt.text,
                         }}
+                        refCards={optionRefViews({ text: opt.text }, run)}
                         forceFull
                         plated
                         suppressPop
@@ -12664,6 +12650,8 @@ const ChooseOneOverlay = memo(function ChooseOneOverlay({ overlaysHeld, run, spe
                         // of what's being chosen (owner 2026-07-25).
                         chosenOption: i,
                       }}
+                      // Only what THIS option makes or names, never the other option's cards.
+                      refCards={optionRefViews({ def: c, index: i }, run)}
                       // `forceFull` regardless of the compact-cards preference: on every other surface the text
                       // drawer is optional detail you can hover for, but here the two texts ARE the decision —
                       // a Choose One with both drawers collapsed is two identical portraits.

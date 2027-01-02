@@ -106,6 +106,7 @@ import { EmoteLayer } from './emotes/EmoteLayer';
 import { PingLayer } from './pings/PingLayer';
 import { StatusBar } from './StatusBar';
 import { Inspect } from './Inspect';
+import { NamedCardsLayer } from './NamedCardsLayer';
 import { RuneInspect } from './RuneInspect';
 import { MinionBook } from './MinionBook';
 import compendiumBookArt from './compendium-book.png';
@@ -156,12 +157,11 @@ function setPerfFlag(on: boolean): void {
   try { localStorage.setItem('ascent.perf', on ? '1' : '0'); } catch { /* ignore */ }
 }
 import { perfMonitor, perfEnabledByFlag } from './perfMonitor';
+import { gameStarted, perfGameSpan } from './perfGameSpan';
 import { ErrorBoundary } from './ErrorBoundary';
 import { PhBackdrop } from './partyHome/shell/PhBackdrop';
 import { PhBackContext, PhCoveredContext, PhPageGuard } from './partyHome/shell/PhPageGuard';
 import { phBack, phEnable, phLayer } from './partyHome/shell/phHistory';
-import { usePartyHome } from './partyHome/partyHomeFlag';
-import { retryImport } from './retryImport';
 import { ReplayOverlay } from './replay/ReplayOverlay';
 import { ReplayDragGhost } from './replay/ReplayDragGhost';
 import { ReplayCursorGhost } from './replay/ReplayCursorGhost';
@@ -231,7 +231,7 @@ import { installFriendInvites } from './friends/friendsGo';
 // applies them too now that the DEV menu, their old importer, is DEV-only (the medallion circle came back).
 import './tunedDefaults';
 
-/** The party home prototype's Compendium nav (DEV only; lazy and null in production). */
+/** The top nav over the Compendium page (lazy). */
 const PhBookNav = lazy(() => import('./partyHome/shell/PhBookNav'));
 /** The shell's one steady backdrop and its page guard: eager (they paint before any lazy chunk), and gone from production. */
 const PhSteady = PhBackdrop;
@@ -315,8 +315,6 @@ export function Game() {
   // See `isPreRun`: the board must not render (or tick) until a run is actually entered.
   const preRun = useGame(isPreRun);
   const heroPicking = useGame((s) => s.heroChoices !== null);
-  // The Settings PAGE's flag lives in the store (`settingsOpen`) so the menu sidebar can open it from any page.
-  const openSettings = useGame((s) => s.openSettings);
   // The gear names what it opens: the in-game menu in a game, the Settings page on the menus.
   const gearInGame = useGame(inGameScreen);
   const [perfOn, setPerfOn] = useState(perfEnabledByFlag);
@@ -518,14 +516,12 @@ export function Game() {
      * Guarded on MIN_AUTO_SHARE_SECONDS so a reload or a quick tab-out does not publish a five-second
      * nothing, and on `isRealPlayRun` so only real games are captured.
      */
-    let shared = false;
+    const span = perfGameSpan(); // the seconds of the game being played (R-PERF-REPORT-EACH-GAME-01)
     const publish = (note: string): void => {
-      if (shared) return;
       const st = useGame.getState();
       if (!isRealPlayRun(st.run)) return;        // see `isRealPlayRun` — auto-capture is real games only
-      const buckets = perfMonitor.history();
-      if (buckets.filter((b) => !b.hidden).length < MIN_AUTO_SHARE_SECONDS) return;
-      shared = true;
+      const buckets = span.take(perfMonitor.history(), MIN_AUTO_SHARE_SECONDS);
+      if (!buckets) return;
       // SAY SO WHEN IT FAILS. This was fire-and-forget, which meant a dev client that recorded a whole game
       // and then could not publish it — signed out is the common one, since `uploadRun` needs a user id for
       // the insert-own RLS policy — looked identical to one that never recorded at all. The first time that
@@ -552,6 +548,7 @@ export function Game() {
     // The end of the game. Subscribed to the store rather than driven by this component's `phase` prop so the
     // upload fires once on the TRANSITION, not on every render while the end screen is up.
     const unsub = useGame.subscribe((st, prevSt) => {
+      if (st.run !== prevSt.run && gameStarted(prevSt.run, st.run)) span.start(perfMonitor.latest()?.t);
       const p = st.run?.phase;
       if (p === prevSt.run?.phase) return;
       if (p !== 'gameover' && p !== 'victory') return;
@@ -660,16 +657,15 @@ export function Game() {
   const gameMenuOpen = useGame((s) => s.gameMenuOpen);
   // A phone's menu sheet lies OVER the zoomed game; only a page opened from it takes the menus' own scale (the board shrank behind it).
   const menuScale = useGame((s) => s.gameMenuOpen && (!touchUi().small || anyPageOpen(s)));
-  // The party home shell's menus: the same test Title.tsx uses for `html[data-ph-shell]`.
-  const partyHomeOn = usePartyHome();
+  // On the menus: the same test Title.tsx uses for `html[data-ph-shell]`.
   const titleUp = useGame((s) => s.showTitle || s.practiceSetupOpen);
-  const shellMenus = partyHomeOn && titleUp && !gameMenuOpen;
+  const shellMenus = titleUp && !gameMenuOpen;
   // A page opened from the in-game menu stands on the same backdrop, over the board.
-  const inGamePage = useGame((s) => partyHomeOn && s.gameMenuOpen && anyPageOpen(s));
+  const inGamePage = useGame((s) => s.gameMenuOpen && anyPageOpen(s));
   // THE ONE BACK PATH: the shell's history is on in a game too, and the menu is a layer, the page opened from it the one above.
   const closeGameMenu = useGame((s) => s.closeGameMenu);
-  const menuLayer = useGame((s) => partyHomeOn && s.gameMenuOpen && !s.showTitle);
-  useEffect(() => { if (partyHomeOn) phEnable(); }, [partyHomeOn]);
+  const menuLayer = useGame((s) => s.gameMenuOpen && !s.showTitle);
+  useEffect(() => { phEnable(); }, []);
   useEffect(() => (menuLayer ? phLayer(closeGameMenu) : undefined), [menuLayer, closeGameMenu]);
   // ...and is one layer on the history: Back closes it, even with no history before it.
   useEffect(() => (inGamePage ? phLayer(closeInGamePage) : undefined), [inGamePage]);
@@ -808,8 +804,7 @@ export function Game() {
       {!preRun && (
         <>
           <Recruit key={runKey} />
-          {phase === 'gameover' && <EndScreen won={false} />}
-          {phase === 'victory' && <EndScreen won={true} />}
+          {(phase === 'gameover' || phase === 'victory') && <EndScreen />}
         </>
       )}
       {/* Keyed on run identity like Recruit: the StatusBar's `prevHp` ref tracks Resolve across the run to
@@ -849,10 +844,11 @@ export function Game() {
       {/* Quick Study's own card, unseen: its cast burns a copy of it (R-FX-QUICK-STUDY-01). */}
       {!preRun && <StudyCardStock />}
       {!preRun && <LanternCardStock />}
-      {showBook && (PhGuard && shellMenus ? <PhGuard onBack={() => useGame.getState().closeBook()}><MinionBook /></PhGuard> : <MinionBook />)}
-      {/* THE PARTY HOME PROTOTYPE (DEV): on the menus the Compendium is a page under the shell's top nav. */}
-      {showBook && preRun && !heroPicking && PhBookNav && PhGuard && <PhGuard onBack={() => useGame.getState().closeBook()}><PhBookNav /></PhGuard>}
+      {showBook && (shellMenus ? <PhGuard onBack={() => useGame.getState().closeBook()}><MinionBook /></PhGuard> : <MinionBook />)}
+      {/* On the menus the Compendium is a page under the shell's top nav. */}
+      {showBook && preRun && !heroPicking && <PhGuard onBack={() => useGame.getState().closeBook()}><PhBookNav /></PhGuard>}
       <Inspect />
+      <NamedCardsLayer />
       {/* A Runeforge offer's tap-to-inspect view (touch only, R-TOUCH-TAPINSPECT-01): renders nothing until a finger opens it. */}
       <RuneInspect />
       </OwnSkins>
@@ -931,9 +927,9 @@ export function Game() {
       <DiscoverEntrancePreview />
       <WipePreview />
       <HeroLaunchCurtain />
-      {PhSteady && (shellMenus || inGamePage || (partyHomeOn && heroPicking)) && <PhSteady steady over={inGamePage} />}
-      {PhSteadyNav && PhGuard && shellMenus && <PhGuard><PhSteadyNav /></PhGuard>}
-      <Title onSettings={openSettings} />
+      {(shellMenus || inGamePage || heroPicking) && <PhSteady steady over={inGamePage} />}
+      {shellMenus && <PhGuard><PhSteadyNav /></PhGuard>}
+      <Title />
       {/* THE INTRO FILM (R-INTRO-FILM-01): once, on a new player's way in, and from Settings. Self-gates; over everything. */}
       <IntroFilm />
       {/* THE RANKED GATE (owner 2026-10-12): "Yes, let's go." slams two doors shut over the mode picker and opens
@@ -989,7 +985,7 @@ export function Game() {
       {/* The Patch Notes page (R-PATCHNOTES-PAGE-01): a sidebar page like Settings; its changelog chunk loads on first open. */}
       {page(<PatchNotesPage />)}
       {/* The Settings page (R-ESC-SIDEBAR-01): a sidebar page like the others, last so it paints over a page it opened on. */}
-      {page(PhGuard ? <PhBackContext.Provider value={SETTINGS_BACK}><SettingsPage /></PhBackContext.Provider> : <SettingsPage />)}
+      {page(<PhBackContext.Provider value={SETTINGS_BACK}><SettingsPage /></PhBackContext.Provider>)}
       {/* DEV: the Crate opening tuner's practice crates (▶ Common … ▶ Legendary). Local only; renders nothing until
           a Play is pressed. `VITE_CRATE_PREVIEW=1` also bakes it into a PRODUCTION bundle, only so the opening can be
           profiled on the prod build (docs/performance.md); player builds never set it. */}

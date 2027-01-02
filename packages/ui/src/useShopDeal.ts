@@ -3,7 +3,7 @@
  * deal-design.md). Kept out of Recruit.tsx so the 11k-line screen only wires three things: the tavern row's ref, the
  * per-offer `dealIndex`, and `dealRefresh` around the Refresh button's roll.
  *
- * ONLY `dealRefresh` (the player's Refresh button, Harlan's Buyout, and an End-of-Turn effect that refreshes the Shop) and the DEV tuner's test event start a deal. A Start-of-Turn shop,
+ * ONLY `dealRefresh` (the player's Refresh button, Harlan's Buyout, the Shard Weaver's own spells, and an End-of-Turn effect that refreshes the Shop) and the DEV tuner's test event start a deal. A Start-of-Turn shop,
  * a Shop Madness refill, a single-offer swap, Discover or a bot's roll change `run.shop` without passing through here,
  * so they never deal. Only the uids a roll brought IN deal: a survivor (Starform, a Layaway `kept` offer, an unchanged
  * spell) holds its slot. The shop spell rerolls with the row and sits at its right end, so when it changed it deals first.

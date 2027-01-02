@@ -1,5 +1,5 @@
 /**
- * VERSUS DUOS: the server's round finalization (the `versus-resolve` Edge Function's `finalize_duos` action), a pure
+ * VERSUS DUOS: the server's round finalization (the Versus Worker's `finalize_duos` action), a pure
  * handler over an injected store so Node tests drive exactly what Deno runs. The group twin is `groupFinalize.ts`.
  *
  * 1. Read the match. Only a match in `resolving` at the requested round is finalized; anything else answers with the

@@ -58,6 +58,8 @@ export interface KeywordDef {
   icon?: string;
   /** false = Compendium only, never a hover pill (Watcher has no text term). Default true. */
   pill?: boolean;
+  /** false = the word keeps the body text colour on cards. Default true. */
+  coloured?: boolean;
   /** true = the Compendium row is never a card filter (Gilded is a display state, not a card property). */
   inert?: boolean;
 }
@@ -88,6 +90,8 @@ export const KEYWORD_GLOSSARY: KeywordDef[] = [
   { id: 'sell', name: 'Sell', aliases: ['Sells', 'Selling'], section: 'triggers', mechanic: 'sell', def: 'Return a minion to the Shop for Gold. "Sell:" effects trigger when this minion is sold.' },
   { id: 'bleed', name: 'Bleed', aliases: [], section: 'triggers', mechanic: 'bleed', def: "Marks random enemies at Start of Combat. Every few attacks in the fight, each marked enemy still alive takes this minion's Attack." },
   { id: 'chooseone', name: 'Choose One', aliases: [], section: 'triggers', mechanic: 'chooseOne', def: 'When you play it, pick one of its two effects.' },
+  // Compendium-only for now: the row names the scroll medallion. The printed text already spells out goal and reward.
+  { id: 'quest', name: 'Quest', aliases: [], section: 'triggers', mechanic: 'quest', pill: false, coloured: false, def: 'Finish the goal to earn the Reward. The Quest starts over at the start of your next turn.' },
   // Compendium-only: no shipped text says "Watcher" — the medallion + codex row name the reactive family.
   // Wording is the owner's verbatim (2026-09-21).
   { id: 'watcher', name: 'Watcher', aliases: [], section: 'triggers', mechanic: 'watcher', pill: false, def: 'A card that triggers off other minions.' },
@@ -126,7 +130,7 @@ export const KEYWORD_GLOSSARY: KeywordDef[] = [
   { id: 'discover', name: 'Discover', aliases: [], section: 'build', mechanic: 'discover', def: 'Choose one of three offered cards to keep.' },
   // EVOLVE (owner 2026-12-03, R-EVOLVE-TEXT-01): every evolve Quest prints "**Reward:** **Evolve** into **<Name>**."
   // and nothing more. The evolved form's own text lives on the hover reference card. Wording is the owner's verbatim.
-  { id: 'evolve', name: 'Evolve', aliases: ['Evolves'], section: 'build', icon: 'up', def: 'The minion permanently changes into the referenced evolution.' },
+  { id: 'evolve', name: 'Evolve', aliases: ['Evolves'], section: 'build', mechanic: 'evolve', def: 'The minion permanently changes into the referenced evolution.' },
   // Card text never prints the capitalised term, so the name match never fires: `detectRe` is the only hit. Spend
   // triggers read "Every **5 Gold** spent, …" (owner ruling 2026-11-17, one wording for every repeating spend
   // trigger: Coinfire Forewoman, Tapkeeper, and the other gold-sink cards); the bare verb ("Whenever you spend

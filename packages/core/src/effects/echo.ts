@@ -25,11 +25,6 @@ export function isEchoEffect(e: Pick<EffectDef, 'on' | 'do'>): boolean {
   return e.on === 'onDeath' && !DEATH_WATCHER_FACTORIES.has(e.do);
 }
 
-/** Does this effect list carry at least one Echo? */
-export function hasEchoEffect(effects: readonly Pick<EffectDef, 'on' | 'do'>[] | undefined): boolean {
-  return !!effects && effects.some(isEchoEffect);
-}
-
 /**
  * A GRANTED SUMMON ECHO, as the card text names it (owner report 2026-12-01, R-TEXT-GRANTED-ECHO-01: "this sea urchin has
  * the echo summon a baby t rex from beetle - it needs this shown"). One grafted / copied `deathrattleSummon` Echo, resolved

@@ -21,12 +21,12 @@
  * Informational: it prints a late-vs-early ratio per step and flags anything that grew 2x or more. It never fails
  * the build, because a long game legitimately carries more data.
  */
-import { CARD_INDEX, validateCards } from '@game/content';
+import { validateCards } from '@game/content';
 import {
-  createLobbyRun, reduce, serialize, CONFIG, HEROES,
+  createLobbyRun, reduce, serialize, HEROES,
   emptyTelemetryLog, recordTelemetryAction, beginDerive, observeAction,
   shopFrameOf, deltaShopFrameOf, combatFrameOf, snapshotBoard, hashRunState,
-  type Action, type RunState, type ShopCard, type ReplayFrame, type ShopView, type BoardSnapshot,
+  type Action, type ReplayFrame, type ShopView, type BoardSnapshot,
 } from '@game/sim';
 import { assertMoved, nextAction } from './perfBot';
 

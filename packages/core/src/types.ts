@@ -528,27 +528,16 @@ export type EffectFactoryId =
   | 'deathrattleSummonOverflowBuff' // Nanon: Deathrattle — summon tokens; overflow buffs a tribe (Mech)
   | 'buffOnSummon' // Kennelmaster: when you summon a <tribe>, give it (base + Avenge accrual x step) x golden
   | 'deathrattleBuffTribe'
-  | 'reAttackOnKill'
-  | 'onKillBuffSelf' // on kill: buff self — permanent via Engraved
   | 'onKillBuffSpellPower' // on kill: permanently raise run-wide spell power +atk/+hp, carried back (Gnasher)
-  | 'onKillGrantFreeRolls' // (dial) Slaughter — bank N free rerolls for next shop (carried back)
   | 'onKillGrantAttachmentRefreshes' // Moe: Slaughter — N free refreshes + N shops with a guaranteed Magnetic (carried back)
   | 'onKillGrantGold' // Bounty Bot: Slaughter — grant N Gold into the next shop (carried back)
-  | 'onKillCastSpell' // Hoardbreaker Drake: Slaughter — cast a board-wide stat spell (Growth) in combat
   | 'rallyCastSpell' // Hoardbreaker Drake: Rally — cast that same board-wide stat spell on its own attack
-  | 'rallyCastRandomStatSpell' // Spell Drummer: Rally — cast a random stat spell on a random friend + copy self to hand
-  | 'avengeCastRandomStatSpell' // Spark Capacitor: Avenge — cast a random stat spell on your lowest-Health Mech
   | 'deathrattleDamageAll' // Deathrattle: damage every minion on both sides (Blaster)
   | 'deathrattleDestroyKiller' // Deathrattle: destroy the minion that dealt the killing blow (Jenkins & Fi)
   | 'deathrattleBuffTribeByTally' // Deathrattle: buff a tribe by +per per Deathrattle triggered this game (Grim)
   | 'scDamage'
-  | 'scSplitDamage'
-  | 'scAoePerTribe'
   | 'scArmBleed' // Bloodbinder: Start of Combat — arm Bleed (every N combat attacks, deal this minion's Attack to T random enemies)
   | 'scEngraveNeighbor' // Start of Combat: grant Engraved (EG) to the minion(s) adjacent to self (Taurus)
-  | 'deathrattleBuffRandom'
-  | 'deathrattleBuffAllRandomStat' // Deathrattle: coin-flip a stat, buff every friend +amount of it (Sporeling)
-  | 'onFriendDeathBuffRandom'
   | 'rallyBuff' // Rally: when this attacks, buff your other minions (combat)
   | 'rallyGrantMagnetic' // Mechanical Jouster — Rally: when this attacks, add a random Magnetic Mech to hand
   | 'rallyProcDeathrattle' // Rally: when this attacks, fire your leftmost minion's Deathrattle first (Deathsayer)
@@ -567,8 +556,6 @@ export type EffectFactoryId =
   | 'battlecryDestroyForDiscover' // Set 3 Undead — Cage Breaker: Shout — destroy a friendly <tribe> (its Echo + Rise fire) to Discover a <tribe>; combat grants a random one
   | 'equipmentRiseThenDestroy' // Set 3 Undead — Deathfibrillator: give the target Rise, then destroy it (it returns)
   | 'avengeCastTribeAttack' // Set 3 Undead — Soul-Lantern Hierophant: Avenge (N) — cast Lantern of Souls (the Rally body, avenge-windowed)
-  | 'battlecryBuffTribeImproving' // Scalechanter: Shout — buff a tribe by base + its improvements
-  | 'onBattlecryImproveSelf' // Scalechanter: every N Shouts triggered, improve its own magnitude
   | 'deathrattleQueueNextSpellCopy' // Mushy: Echo — copy the first spell you cast next turn
   | 'battlecryArmGrimoire' // Living Grimoire: Shout — charge the first-spell multiplier
   | 'onBattlecryRearmGrimoire' // Living Grimoire: every 3 Shouts, recharge it
@@ -578,20 +565,15 @@ export type EffectFactoryId =
   | 'onRallyPlayRubiesTribe'       // Set 2 — Mineral Master: any friendly Rally plays Rubies on your tribe
   | 'onRallyBuffOnePerTribe'       // Paragon: any friendly Rally buffs one minion of every type, permanently (`permanent: false` → for the fight only, and `selfOnly: true` → own Rally only, not a watcher: Standard Bearer)
   | 'onSpellCastOnThisRecast' // Mirrorwing Hatchling: the first spell on this each turn casts again
-  | 'onSpellCastOnThisSpreadAdjacent' // Runefire: it also casts on adjacent Dragons
   | 'onSpellCastOnThisSpreadRandom' // Reflector (Yirin): it also casts on one random other friendly minion
-  | 'onRubyPlayedSpreadAdjacent'
   | 'onRubyPlayedSpreadRandom' // Runefire: a RUBY played on it also lands on adjacent Dragons
   | 'scTriggerTribeShouts' // Thunderous Sovereign: Start of Combat — trigger your tribe's Shouts
-  | 'rallyTriggerLeftmostTribeShout' // Chorus Drake: Rally — trigger your left-most other Dragon's Shout
   | 'onSpellCastBuffRandomTribe'
-  | 'onSpellCastPlayRubiesAdjacent' // (retired 2026-09-18 — Livewire moved to the random form below; kept for saved replays)
   | 'onSpellCastPlayRubiesSelfAndRandomTribe' // Livewire (owner rework 2026-09-18): a Shop spell casts Rubies on this AND `others` random OTHER `tribe` minions
   | 'summonBuffTribeAsym' // Groveweaver: a summoned tribe minion gets +atk/+hp at the current magnitude
   | 'onSpellCastImproveSummon' // Groveweaver: each spell cast improves that grant
   | 'battlecryCastNamedSpell' // Facetbound Martyr — cast a named Shop spell N times (recruit)
   | 'grantRandomChooseOne' // Flagrunner / Prismpick Artificer — a random Choose One card to hand
-  | 'discoverChooseOne' // Prismatic Pick (branch 1, 2026-09-09) — Discover a Choose One card (minion or spell)
   | 'discoverRuby' // Prismatic Pick (branch 1, Ruby batch 2026-09-24) — Discover a Ruby: 3 of the 5 special types
   | 'onGetRubyRandomRuby' // Gem Sage (Ruby batch 2026-09-24) — when you get a Ruby, also get `count` random Rubies (never re-triggered by a Sage's own grant)
   | 'getRandomRubies' // Ruby Shipment (Ruby batch 2026-09-24) — get N RANDOM Rubies, each drawn separately from all six types
@@ -599,7 +581,6 @@ export type EffectFactoryId =
   | 'onSummonCardPlayRubiesSelf' // Gemheart Legionnaire (Ruby batch 2026-09-24) — when a friendly `cardId` is summoned, play N permanent Rubies on this
   | 'dealtDamageSummonToken' // Impossible Todd (owner balance 2026-10-10): "Pummel (20): Summon an Imp. (Once per combat.)" - the shared damage meter with a summon body: each payout summons `params.count` (x2 gilded) `params.tokenId` beside the body through `ctx.summon`, capped by `params.maxPerCombat` (default 1). Zapdash (owner 2026-10-27) adds a `params.rubies` rider: that many plain Rubies (x2 gilded) cast on each token that landed; with the rider Gilded doubles the Rubies, not the bodies
   | 'endOfTurnDemonsConsumeShop' // Hydraskus (owner add 2026-10-10): End of Turn, EVERY friendly `params.tribe` minion (left to right) consumes a random Shop minion, one End-of-Turn tick each (`eotTickCount`); gilded eaters gain double (`times`)
-  | 'dealtDamageGetRandomSpell' // Tauntbreaker (owner 2026-10-03): "Pummel (25): Get a random Shop Spell. (Once per combat)" — the shared damage meter with a random-Shop-Spell body (`grantRandomSpell`, x2 gilded), capped by `params.maxPerCombat` (default 1)
   | 'dealtDamageGetRandomRuby' // Kobe (Ruby batch 2026-09-24): "Pummel (15): Get a random Ruby. (Twice per combat)" — the shared damage meter with a random-Ruby body (`grantRandomRubies`, x2 gilded), capped by `params.maxPerCombat`
   | 'chooseOnePlayedPlayRubies' // Ruby Roach — a Choose One play casts Rubies on your board
   | 'armChooseBoth' // Dealer — arm THIS body's own first-Choose-One latch (per instance, not a run counter)
@@ -607,71 +588,50 @@ export type EffectFactoryId =
   | 'battlecryCastTaughtSpell' // Mage-Pup: Shout — cast the spell this token was taught
   | 'grantMagePupTaught' // Moonhowl Mentor: a Shop Spell was bought — mint a Mage-Pup taught that spell, NOW
   | 'battlecryGrantBeastHunt' // Elderhorn (Hunt): your Beast Rallies + Slaughters fire an extra time
-  | 'battlecryGrantBeastRitual' // Elderhorn (Ritual): your Beast Echoes fire an extra time
   | 'rallySpreadTribeBuff' // Sunmane Herald: Rally — buff your tribe AND graft this rally onto them
-  | 'scSummonOnlyTribeAura' // Denkeeper Oona: minions you summon in combat enter buffed
   | 'rallyProcLeftmostEcho' // Echohorn Stag: Rally — trigger your left-most friendly Echo
   | 'deathrattleSummonRandomTribe' // Menagerie Mammoth: Echo — summon N random minions of a tribe
   | 'deathrattleSummonRandomTribeSetStats' // Bullseye: Echo — summon a random tribe minion set to fixed stats
   | 'onSummonTribeBuffFlat' // Beardsley: combat-only — a summoned tribe minion gets a flat +atk/+hp
   | 'avengeSummonImps' // Endless Overseer: Avenge (X) — summon N Imps with Taunt + Ward
   | 'avengeSummon' // Dunkey: Avenge (X) — summon a cardId (golden → gilded), no immediate attack
-  | 'deathrattleBuffNextSummon' // Wolvie: Echo — the next Beast summoned this combat gets +atk/+hp (one-shot)
   | 'deathrattleBuffRightmostSlot' // Right Hand Hank: Echo — carry-back buff the right-most Shop slot
   | 'goldSpentBuffRightmostSlot' // Feastmaster Vhal: every N Gold spent, buff the right-most Shop slot
   | 'battlecryGrantSpellPowerRun' // Set 2 — Coppercoat Spellsword (Choose One): permanently raise run-wide spell power
   | 'endOfTurnCopyNeighbour' // Set 2 — Bellringer Voss: every N turns, a plain copy of the board neighbour(s) to hand
-  | 'deathrattleSummonRandomTier' // Set 2 — Gravelight Acolyte (Echo): summon N random minions of an exact tier
   | 'summonImps' // Set 2 — Imp Wrangler: summon N Imps
   | 'rallySummonImpBuffImps' // Errand Fiend (2026-08-04): Rally — summon an Imp AND enchant your Imps +1/+1
   | 'deathrattleSummonRandomHandMinion' // Rope Wrangler (2026-08-04): Echo — summon a random minion FROM YOUR HAND (consumed)
-  | 'rallyImpsAttackNow' // Set 2 — Riot Caller (Rally): your N left-most Imps attack immediately
   | 'onTribePlayedConsumeShop' // Set 2 — Chipper: playing a Demon makes a friendly Demon eat a Shop minion
-  | 'onImpDeathSummonImp' // Set 2 — Endless Overseer: your first N Imp deaths each summon an Imp
-  | 'onImpAttackSummonCopy' // Set 2 — Malphas (Legion): an attacking Imp summons a copy
-  | 'endOfTurnEndDemonsConsumeSides' // Set 2 — Malphas (Feast): the end Demons eat their side of the row
-  | 'onShopRefreshConsume' // Set 2 — Hellrider: every N refreshes, eat the right-most Shop minion
   | 'avengeImproveSummonBuff' // Set 2 — Broodwright: Avenge improves its own summon grant
   | 'onSummonImpBuff' // Set 2 — Broodwright: an Imp you summon gains +X/+Y (improvable via summonBonus)
-  | 'scFillWithImpsAndBuff' // Set 2 — Legion Shepherd: fill the warband with Imps, then buff Imps per one summoned
   | 'onImpAttackBuffImps' // Set 2 — Rouge Rogue: an Imp attacking buffs your Imps, escalating
   | 'battlecryConsumeShopRandom' // Set 2 — Cinder Clerk: Shout — consume a random Shop minion
   | 'consumeShopRightmost' // Set 2 — Demon Horse / Hellrider: consume the right-most Shop minion
   | 'battlecryTargetConsumesShop' // Set 2 — Appetite Agent: the TARGET consumes N Shop minions
   | 'buffShopPermanent' // Set 2 — Contract Butcher / Soul Defiler: permanent buff to minions bought from the Shop
   | 'buffRightmostSlotPermanent' // Set 2 — Market Tormentor (Shout): the right-most Shop SLOT is buffed for the run
-  | 'endOfTurnGainRightmostShopStats' // Set 2 — (legacy Bob Blart) gain the right-most shop minion's stats (no consume)
   | 'onShopRefreshAddToShop' // Set 3 — Indy: every N refreshes (per-instance meter), add a named card (the Golden Monkey token) to the Shop (recruit)
   | 'onShopRefreshGainRightmostShopStats' // Set 2 — Hellrider: every N refreshes, gain the right-most Shop minion's stats (no consume)
   | 'avengeGrantRandomTribeMinion' // Set 2 — Grobbus: Avenge (X) — get a random minion of a tribe
-  | 'scBuffTribe' // Set 2 — Transcendant: Start of Combat, buff every friendly minion of a tribe
   | 'scBuffRandomTribePerAle' // Set 2 — Drunken Oaf: SoC buff a random tribe minion, once + once per Ale cast this turn
   | 'spellCopyTargetExact' // Copycat (rune gift): an EXACT copy of the target friendly minion, to hand
   | 'endOfTurnBuffSpellsAndImps' // Set 2 — Void Curator: buff your spells and Imps
-  | 'onConsumeGoldFlat' // Set 2 — (legacy) the first consume each turn pays a flat Gold amount
   | 'onOtherDemonConsumeEcho' // Set 2 — Avarice Incarnate: another Demon's Shop consume makes Avarice consume too + Gold
   | 'spellCastDemonConsumesShop' // Set 2 — Baal: every N spells, a friendly Demon consumes a Shop minion
-  | 'endOfTurnNeighboursConsumeShop' // Set 2 — Feastmaster Vhal: adjacent minions each consume N Shop minions
-  | 'onBattlecryBuffTribeAdjacentMore' // Karwind: Shout triggers buff your tribe; neighbours get more instead
   | 'onSummonTribeBuffThenDouble' // Set 2 — King Oona: a summoned Beast gets +1/+1, then doubles (gilded: triples)
-  | 'onSummonTribeBuffImproveSelf' // Set 2 — Menagerie Mammoth: a summoned Beast gets +N Attack; the grant improves permanently
-  | 'deathrattleImpsOverflowGrant' // Set 2 — Legion Shepherd: Echo summon Imps; each overflow buffs your Imps everywhere
-  | 'scGrantRightmostEcho'         // Set 2 — Endless Overseer: graft an Imp-summoning Echo onto your right-most minion
-  | 'endOfTurnSelfAndNeighboursConsume' // Set 2 — Feastmaster Vhal: this minion + adjacent Demons each eat
   | 'rallyBuffShopPermanent' // Set 2 — Demon Horse: Rally buffs Shop minions permanently
   | 'deathrattleBuffShopPermanent' // Set 2 — Malphas Echo: death buffs Shop minions permanently
   | 'rallyBuffSelf' // Set 2 — Cinderchef: Rally gains +atk/+hp (`repeatPerShopSpell`: once, then again for each Shop spell cast this turn; `perShopSpell`: for each)
   | 'rallyCastNamedSpell' // Set 2 — Flamebeat Drake: Rally casts a named spell (Dragonflame)
   | 'rallyCastNamedSpellOnRight' // Set 3 Choosey Dragon (owner 2026-10-27): Rally casts a named TARGETED spell (Tribes Choice) on the minion to its right (both phases; golden twice)
   | 'onTribeAttackCastNamedSpell' // Set 2 — Warflame: a friendly Dragon attacks → cast a named spell (Dragonflame)
-  | 'rallyGrantRandomShoutMinion' // Set 2 — Roarcollector: Rally adds a random Shout minion to hand
   | 'rallyTriggerTribeShouts' // Set 2 — Embercrest: Rally re-triggers your Dragon Shouts
   | 'rallyTriggerOwnShout' // Ancients × the Auctioneer (War): a grafted "Rally: trigger this minion's Shout"
   | 'spellBuffRandomPerTribe' // Set 2 — Dragonflame: buff a friendly, repeat per Dragon (random)
   | 'spellBuffHealthGrantFlurryDragon' // Set 2 — Flutter: +Health; a Dragon also gains Flurry
   | 'onRallyProcLeftmostEcho' // Set 2 — Hawkus: any friendly Rally triggers your left-most Echo
   | 'scTriggerLeftmostEchoes' // Set 2 — Spots: Start of Combat triggers your N left-most Echoes
-  | 'spellCastBuffImps' // Set 2 — Rouge Rogue: a Shop spell buffs your Imps everywhere
   | 'rallyGrantSpellPower' // Set 2 — Chorus Drake: Rally raises Shop-spell power
   | 'onBattlecryBuffSelf' // Set 2 — Embermouth Whelp: a triggered Shout grows this minion
   | 'onBattlecryCastNamedSpell' // Firebird (owner batch 2026-10-07): a triggered Shout CASTS a named spell (Dragonflame), both phases
@@ -682,7 +642,6 @@ export type EffectFactoryId =
   | 'orbitBuffLowest' // Equinox Channeler: buff your lowest-Attack / lowest-Health minion
   | 'orbitGrantSpellPower' // Star Cartographer: improve your Shop spells
   | 'orbitCastSpell' // Worldseed Gardener: cast a named spell on the cadence
-  | 'orbitCopyFirstSpell' // Spellwheel Savant (Dawn): copy the turn's first Shop spell
   | 'onOrbitBuffShopRightmost' // Astral Shopkeeper: after N orbits anywhere, buff the right-most Shop offer
   | 'onOrbitBuffAll' // Worldline Weaver: whenever an Orbit triggers, buff your whole board
   | 'onOrbitBuffShop' // Orrery: whenever ANOTHER Orbit triggers, buff the Shop
@@ -698,7 +657,6 @@ export type EffectFactoryId =
   | 'battlecryGetRubies' // Set 2 — Veinbreaker (Choose One): mint N Rubies
   | 'battlecryPlayRubiesAll' // Set 2 — Frenzied Excavator: play a Ruby on every friendly minion
   | 'spellCastBuffAll' // Set 2 — Scalechanter: each Shop spell gives your whole board +Attack
-  | 'battlecryGrantShoutDragon' // Set 2 — Commander Warpath: get a random Dragon that has a Shout
   | 'onTribeAttackBuffAttacker' // Set 2 — Traveling Skald: a friendly Dragon that attacks gets +2/+1
   | 'rallyGrantKeywordRandomTribe' // Raven: Rally — give a random other friendly Beast a keyword (Execute)
   | 'avengeGrantKeywordRandomTribe' // Tort: Avenge (X) — give a random other friendly Beast a keyword (Execute)
@@ -707,7 +665,6 @@ export type EffectFactoryId =
   | 'onFriendlyDemonDamageBuffSelf' // Set 2 — Impossible Todd / Leech / Axeman: buff self (and maybe Imps) when a friendly Demon deals damage
   | 'onFriendlyDemonDamageBuffTribe' // Set 2 — Ruinous Lord (2026-10-10): when a friendly Demon deals damage, give your living `tribe` minions +a/+h for this combat
   // ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29) ──
-  | 'equipmentDemonConsumesShopTarget' // Napkin (Fine Dining): a random friendly Demon Consumes the AIMED Shop minion (`payload.offerUid`; none aimed = a random one). Shop only
   | 'equipmentTargetConsumesShopAll' // Soul Jar (Jargus): the aimed friendly Demon Consumes every minion standing in the Shop. Shop only
   | 'equipmentDiscoverShopSpellOfTier' // Hoard (Keeper Crumb): Discover a Shop spell of exactly your Shop tier (`count` Discovers). Shop only
   | 'onConsumeBuffOthers' // Feast Master: `onConsume` by a friendly `tribe` eater, give your OTHER board minions +a/+h (Shop: Consume is a Shop action)
@@ -717,19 +674,15 @@ export type EffectFactoryId =
   | 'onFriendlyDamagedBuffVictim' // Backdraft (rework 2026-11-30): `onDamaged` on ANY friendly minion (itself included, any source), THAT minion +a/+h PERMANENTLY, before the hit's death check (both phases)
   | 'onTribeDeathDamageRandomEnemy' // Backdraft (rework 2026-12-10): `onDeath` of ANOTHER friendly `tribe` minion, this deals `amount` to `targets` (x2 Gilded) different random enemy minions (combat; the Shop has no enemies)
   | 'onTribeDamagedRetaliate' // Tyrant: `onDamaged` on a friendly `tribe` minion, THAT minion deals `amount` to `targets` random enemy minions; never triggered by this effect's own damage (combat; the Shop has no enemies)
-  | 'afterAttackDamageAllEnemies' // Pit Lord: passive marker read by `simulate` after one of this body's swings resolves, it deals `amount` to every enemy minion (combat)
   | 'deathrattleCastNamedSpellOnRandomTribe' // Spark: Echo, cast the named spell for real on a random other friendly `tribe` minion (both phases; golden twice)
-  | 'rallyCastNamedSpellOnSelf' // Sparkscale: Rally, cast the named spell for real on this minion (both phases; golden twice)
   | 'tribeHealthGainAlsoAttack' // Flashover (evolved): passive marker read where stat gains land (`ctx.buff`, `addBuff`), a board `tribe` minion that gains Health gains that much Attack (both phases; golden double)
   | 'onBattlecryBuffSelfImproving' // Sunscale: `battlecryTriggered`, this gains +(a + its improve tally)/+(h + tally) (both phases; golden doubles)
   | 'cardsPlayedImproveSelf' // Sunscale: `cardsPlayed` every N, raise this copy's improve tally (`summonBonus`) by the step (Shop: cards are played there)
   | 'scPlayRubiesSelfAndAdjacentTribe' // Set 2 — (Kobe's pre-2026-09-18 Start of Combat form): play N permanent Rubies on self + adjacent same-tribe
-  | 'onDamagedPlayRubiesSelfAndAdjacentTribe' // Set 2 — Kobe (owner rework 2026-09-18): when THIS takes damage, play N permanent Rubies on self + adjacent same-tribe
   | 'rallyPlayRubiesSelf' // Set 2 — Boulderdash (Rally): play N permanent Rubies on itself
   | 'rallyPlayRubiesAll' // Set 2 — Blazer (Rally): play a permanent Ruby on all your minions
   | 'onSellGetRubies' // Set 2 — Beggy (onSell): get N Rubies when this is sold
   | 'onSellMultiplySpellPower' // Set 2 — Spellmaiden (onSell, 2026-11-23): multiply the run's Shop spell power (`spellBonus`)
-  | 'startOfTurnGetSpellImproveRubies' // Set 2 — Gemline Martyr (Start of Turn): get a Veinstorm + improve your Rubies
   | 'goldSpentBuffRandomTribe' // Set 2 — Billings (goldSpent): give N random friendly tribe minions +atk/+hp
   | 'onGainCardBuffTribe' // Set 2 — Gangplank (onGainCard): a card added to hand buffs a friendly tribe minion
   | 'minionSoldConsumeRightmost' // Set 2 — Grevlin & Co. (minionSold): every N sells, a Demon consumes the right-most Shop minion
@@ -737,7 +690,6 @@ export type EffectFactoryId =
   | 'deathrattleDamageAllExceptTribe' // Set 2 — Fel Spikes (Echo): deal N to all minions except FRIENDLY <tribe>
   | 'rallyDamageAllExceptTribe' // Set 2 — Gasket (Rally): deal N to all minions except FRIENDLY <tribe> (Fel Spikes' spray)
   | 'deathrattleGrantWardRandom' // Set 2 — Lastlight: Echo — give N friendly minions Ward
-  | 'onConsumeSelfGrantSpell'
   | 'spellPlayRubiesAll' // Ruby Excavation: play N Rubies on every friendly minion
   | 'spellGainSpellPower' // Quick Study (spell): permanently raise the run's spell power
   | 'spellDecoyNextCombat' // Decoy Sigil: bank a next-combat Training Dummy slot-filler
@@ -753,31 +705,20 @@ export type EffectFactoryId =
   | 'onSpellCastFirstBuffSelf' // Ashscribe Whelp: the first spell each turn permanently grows this
   | 'onSpellCastSecondCopyFirst' // Spellkeeper Drake: your 2nd spell each turn copies the 1st
   | 'endOfTurnRecastFirstSpell' // Runic Archivist: End of Turn — re-cast this turn's first spell
-  | 'battlecryGrantShoutExtra' // Orivax (Chorus): your Shouts trigger an additional time
-  | 'battlecryGrantFirstSpellMult' // Orivax (Spellweave): first spell each turn casts N times
-  | 'battlecryGrantTribeAndSpell' // Traveling Skald: Shout — a random tribe minion AND a random spell
   | 'battlecryGrantRandomSpell' // Hoard Chronicler: Shout — add random Tavern spells to hand
   | 'battlecryCopyCastSpell' // Recaller: Shout — copy the first/last spell you cast this turn
   | 'endOfTurnCopyCastSpell' // Spellvault Drake: End of Turn — the same copy, on the EoT beat
-  | 'battlecryBuffOtherTribe' // Embermouth Whelp: Shout — buff one OTHER friendly of a tribe
   | 'deathrattleGrantMagnetic' // Deathrattle: add a random Magnetic minion to your hand after combat (Junkyard Titan)
   | 'deathrattleBuffSpellPower' // Deathrattle: permanently raise the run-wide spell power (+atk/+hp to spells), carried back (Skullblade)
-  | 'deathrattleBuffCardTypeRunWide' // Deathrattle: permanently buff a card type run-wide (board/hand/future), carried back (Grave Knit)
-  | 'deathrattleFillTribe'
-  | 'avengeBuff' // Avenge (X): after X friendly deaths, buff self (combat)
   // Mechs — Divine Shield walls + shield-break payoffs (resolved in combat)
   | 'scTribeBuffPerAle' // Bucky: Start of Combat — buff your tribe +A/+H per Dwarven Ale cast LAST turn
   | 'scCastLeftmostHandSpell' // Quil: Start of Combat — cast the left-most spell in your hand on adjacent Beasts
   | 'deathrattleCastLastSpell' // Sporebat: Echo — cast the run's LAST-cast Shop spell on a random friendly Beast
-  | 'rallyCastRandomTargetedSpell' // Badgington: Rally — cast a random targeted spell on another friendly Beast + copy to hand
   | 'deathrattleTriggerAdjacentRally' // Scavvers: Echo — trigger an adjacent minion's Rally
-  | 'rubyBounceExtra' // Candle Conduit (passive marker): every Ruby played on your side bounces to 1 more minion
   // Trouble (passive marker, set 3): when a Ruby is cast on ANOTHER friendly minion, cast that many on
   // this. Scanned in `playRubyOn` like the bounce above, never dispatched through the bus.
   | 'rubySelfCastPerOtherRuby'
-  | 'avengeCastRandomHandSpell' // Menagerie Mammoth: Avenge (N) — cast a random spell from your hand (kept, not consumed)
   | 'scGrantSpellCastExtra' // Runebloom Matriarch: Start of Combat — your Shop Spells cast N extra times this fight
-  | 'scGrantShieldTribe'
   | 'scGrantReborn' // Gravewarden: Start of Combat — give a friendly Undead (not self) Rise; golden two
   | 'grantEquipment' // the `equip` factory: hands the player the Equipment named by `params.equipmentId`
   | 'equipmentRubyDuel' // Dueling Rubetta's — improve your Rubies, then Ruby your end Kobolds
@@ -786,24 +727,17 @@ export type EffectFactoryId =
   | 'equipmentCastSpell' // an EQUIPMENT SPELL: casts its named Shop spell through the real cast pipeline
   | 'equipmentSetStats' // Titan Hammer: SETS the target's stats rather than adding to them
   | 'deathrattleGrantShield'
-  | 'onShieldBreakGrantShield'
-  | 'onShieldBreakDamage'
-  | 'onShieldBreakBuffAll'
   | 'onLoseWardOnceBuffSelfRegain' // Set 3 Dwarves — Foamguard: the first time THIS loses Ward each combat, gain +a/+h and Ward
   // Demons — Consume / destroy (combat-resolved half)
   | 'scDestroyHighestAttack'
   | 'scGrantEnemyTaunt' // Arena Heckler: Start of Combat — give the enemy's rightmost minion Taunt; golden the two rightmost
   | 'scSummonCopy' // Mirrorhide Rhino: Start of Combat — summon a copy of this minion's current body; golden two
-  | 'scTribeBuffPerSpell' // (legacy) Start of Combat — buff a tribe +N/+N, +M per spell cast this turn
-  | 'scTribeBuffPerProgress' // Runescale Drake (legacy): Start of Combat — buff a tribe +N/+N, +1 per spell cast while this was on board
   | 'scTribeBuffPerSpellImproving' // Runescale Drake: Start of Combat — buff a tribe by (rate × spells cast this turn), rate improves every N spells on board
-  | 'scTribeBuffPerPlayed' // (retired dial) Start of Combat — buff Beasts +N/+N, +M per Beast played this turn
   | 'scTribeBuffImproving' // Pack Leader: Start of Combat — buff Beasts +M/+M (base + accrued), improve permanently
   // recruit-time (resolved by @game/sim, baked into stats before combat)
   | 'battlecryBuffTribe'
   | 'battlecryBuffTarget' // Twilight Emissary: Battlecry — buff a CHOSEN friendly minion +atk/+hp (targetTribe-restricted)
   | 'battlecrySummon'
-  | 'buffOnBuy'
   | 'buffBoardOnBuy' // On buy: buff your whole board (Brightwing Broker)
   | 'battlecryGrantKeyword'
   | 'battlecryGrantSummonEcho' // Runic Beetle (2026-11-29): Shout — graft "Echo: summon <token>" onto a chosen friendly minion
@@ -815,17 +749,13 @@ export type EffectFactoryId =
   | 'battlecryBuffSpellPower' // Battlecry: permanently raise the run-wide spell power (+atk/+hp to spells) (Cinderwing Matron)
   | 'endOfTurnBuff' // End of Turn: buff self (recruit)
   | 'endOfTurnMagnetizeMechs' // End of Turn: merge a token's stats into N friendly Mechs (Combinator)
-  | 'buffFodderEverywhere' // End of Turn: buff the Fodder card type for the whole run (Ritualist)
   // Demons — Consume (recruit-resolved half)
   | 'addTavernFodder' // Maw of the Pit (End of Turn): queue Fodder into the next tavern
   | 'addFodderNextShops' // Soulfeeder (Shout): queue Fodder across the next N shops (fodderSchedule)
-  | 'deathrattleAddFodder' // Burial Imp: Deathrattle queues Fodder into your next tavern, carried back (Demon)
-  | 'deathrattleBuffFodder' // Burial Imp: Deathrattle permanently buffs your Fodder +atk/+hp, carried back (Demon)
   | 'avengeAddFodder' // Pit Supplier: Avenge (N) queues a Fodder into your next shop, carried back (Demon)
   | 'avengeGrantSpellPower' // Spell Appraiser: Avenge (N) permanently raises run-wide spell power, carried back
   | 'avengeImproveSummon' // Kennelmaster: Avenge (X) permanently improves its summon buff
   | 'avengeMaxGold' // Soulsman: Avenge (X) raises your max Gold by 1, carried back (Undead)
-  | 'scConsumeWeakestBuffDemons' // (retired from Speed Demon) Start of Combat — consume your weakest minion, Demons gain % of its stats
   | 'scBuffAlliesPctSelf' // Speed Demon: Start of Combat — give every other friendly minion %-of-self's stats (golden doubles the %)
   | 'rallyGrantNamedCard' // Roarcollector (owner 2026-12-10): Rally — get `cardId` (Help Wanted), golden 2 (both phases)
   | 'rallyGrantSelfCopy' // Herald of the Apocalypse: Rally — add a copy of this minion to your hand (golden 2 per attack)
@@ -833,7 +763,6 @@ export type EffectFactoryId =
   | 'rallyGiveHealthToDragons' // Chimerus: Rally — give this minion's Health to 2 friendly Dragons (Dragon)
   | 'rallyGrantSpell' // Perfect Core: Rally (on-attack) — add a random spell to hand after combat (Mech)
   | 'rallyBuffAttachments' // Chorus Engine: Rally — buff your Magnetic ("Attachment") minions +atk/+hp in combat (Mech)
-  | 'onKillGrantMagnetic' // Chorus Engine: Slaughter (on-kill) — add a random Magnetic minion to hand after combat (Mech)
   | 'avengeBonusGold' // Bone Taxer: Avenge (X) grants +amount Gold into your next shop, carried back (Undead)
   | 'deathrattleMaxGold' // Bone Taxer: Echo — permanently raise your max Gold by +amount, carried back (Undead)
   | 'avengeGrantSpell' // Arcane Weaver: Avenge (X) adds a copy of a spell to your hand after combat (Dragon)
@@ -844,15 +773,10 @@ export type EffectFactoryId =
   | 'endOfTurnGrantTribe' // Frontdrake: every N End-of-Turns, conjure a random minion of a tribe to hand (Dragon)
   | 'endOfTurnGrantRandomTierCard' // Hoard Whelp: End of Turn — conjure a random Tier-N card (spell OR minion) to hand
   | 'onFriendlyAttackBuffTribe' // Raptor: when another friendly minion of a tribe attacks, buff it (Beast)
-  | 'onFriendlyAttackPlayRubies' // Portsmith: when a friendly minion of a tribe attacks, cast permanent Rubies on it
   | 'onAllyAttackBuffAll' // Crypt Drake: when any ally attacks, buff your minions — improving every N attacks
   | 'onAllyAttackCastGrowth' // Taragosa: when any ally attacks, cast Growth (+atk/+hp to all friends); golden ×2
-  | 'onGainAttackBuffAll' // (legacy) when this minion's Attack rises, buff your minions' Health
   | 'onGainAttackBuffImproving' // Hunter: when this gains Attack, buff your minions +M/+M (scaling per-instance)
   | 'battlecryDiscoverMinion' // Sea Urchin: Battlecry — Discover a minion of a tribe (Beast)
-  | 'onConsumeBuffSelf'
-  | 'onConsumeGrantSelfKeyword'
-  | 'onConsumeShieldNextCombat' // Maw of the Pit: on consume, gain a Divine Shield for the next combat only
   // Spells (recruit-resolved): a spell's own effect, and minions that cast spells
   | 'spellBuffTargetAndNeighbours' // Beefy: buff the chosen minion AND its two neighbours
   | 'spellMarkPartingCry'
@@ -870,7 +794,6 @@ export type EffectFactoryId =
   | 'spellSwapStats' // Turnabout: cast — swap the target's Attack and Health
   | 'spellGoldIfLostLast' // Insurance Policy: cast — gain Gold if you lost your last combat
   | 'spellBuffTavern' // Apples (Choose One): cast — buff every current tavern offer (lost on refresh, kept on freeze)
-  | 'spellBuffNextShop' // Apples (Choose One): cast — bank a buff folded onto the NEXT tavern roll's offers
   | 'spellPendingSCBuff' // Fleeting Vigor: cast — bank a one-shot Start-of-Combat buff for the next combat
   | 'spellGrantKeywordNextCombat' // Field Maneuvers / Last Stand / Executioner's Edge: grant a keyword for the next combat only
   | 'spellNextSellBonus' // Quick Sale: cast — the next minion sold this turn is worth more
@@ -912,7 +835,6 @@ export type EffectFactoryId =
   | 'spellGildTarget' // cast: make the target Golden if its tier ≤ targetMaxTier (Eyes of Aresmar)
   | 'spellBuffTargetEscalating' // cast: +X/+X to the target, escalating per cast this run (Front to Back)
   | 'spellGrantTribeAttack' // cast: a tribe gets +Attack for the rest of the run (Lantern of Souls)
-  | 'healHero' // cast: heal the hero (capped at max Resolve — Mend)
   | 'conjureTribeArmy' // cast: conjure N copies of a random buyable minion of a tribe to hand (Undead Army)
   | 'stealTavernMinion' // cast: steal a random minion offer from the tavern into the hand (Lasso)
   // --- combat factories (new content batch) ---
@@ -925,7 +847,6 @@ export type EffectFactoryId =
   | 'spellCastBuffUndeadAttack' // Forsaken Weaver (combat): on spell cast, give your Undead +Attack
   | 'deathrattleGrantCardToHand' // Pillager: Deathrattle — add a specific card to hand after combat
   | 'onKillBuffUndeadAttack' // Karthus: when this kills an enemy, give your Undead +Attack permanently
-  | 'onKillBuffFodderImps' // Commander Impala: when this kills an enemy, buff your Fodder + Imps permanently
   | 'onDamagedGainAttack' // Target Dummy: on taking damage, gain +Attack permanently (once per hit)
   | 'deathrattleBuffImps' // Imp King: Deathrattle — buff all friendly Imps +atk/+hp (combat)
   | 'avengeBuffImps' // Brood Matron: Avenge (X) — buff all friendly Imps +atk/+hp (combat)
@@ -956,12 +877,10 @@ export type EffectFactoryId =
   | 'endOfTurnBuffRandomTribeRepeatPerPlayed' // Nurturer: End of Turn — a random `tribe` +atk/+hp, repeated per Spirit played
   | 'scBuffTribePerTally' // Forest Colossus: Start of Combat — your `tribe` +atk/+hp per point of this body's tally
   | 'tribePlayedEveryNGrantRandomSpell' // Festival Keeper: every `every` `tribe` plays → a random Shop spell
-  | 'tribePlayedGainSelfImproving' // Vaultkeeper (2026-10-13): a `tribes` minion played from hand counts toward the improve; a `gainTribe` one also pays THIS +a/+h x (1 + floor(prior / every))
   | 'goldSpentImproveSelf' // Alchemist Brisbane (2026-10-13): every `every` Gold spent steps this copy's improve accrual (`summonBonus`) by 1
   | 'tribePlayedBuffRandomTribeImproving' // Aspect: each `tribe` play → N random `tribe` +v/+v, v improving every `every`
   | 'tribePlayedTally' // Forest Colossus: count `tribe` plays since this was played
   | 'equipmentBuffRandomTribeBoardAndHand' // Spiritbinder: a random `tribe` on board AND a random `tribe` in hand, +atk/+hp (gilding rides gildedParams)
-  | 'spellCastBuffRandomHand' // Dreamcurrent Mystic: a Shop spell cast → a random minion in hand +atk/+hp
   // ── set 3 SPIRITS (tranche 2, the hand-summon cards) ──
   | 'deathrattleSummonHighestHealthFromHand' // Tide Caller / Dreaming Deep: Echo — a COPY of the highest-Health hand minion (ward: Dreaming Deep)
   | 'rallySummonRandomTribeFromHand' // Seedling Spirit: Rally — a COPY of a random `tribe` minion from hand
@@ -997,12 +916,11 @@ export type EffectFactoryId =
   | 'spellGrantTopTypeMinion' // Set 2 — Reinforcing Ale: get a minion of your most common tribe
   | 'spellDisplace' // Displacement: cast — swap the target friendly minion with a random tavern minion (recruit)
   | 'spellCopyRecent' // Steward of Spells: End of Turn — copy the most recent spell cast to hand (recruit)
+  | 'spellRefreshToShards' // Shardfall: cast, refresh the Shop with 4 different Shards (the Shard Weaver)
+  | 'spellAddLastShard' // Matching Cut: cast, add 2 copies of the last Shard you bought to the Shop
   | 'spellRefreshToSpells' // Spell Cart: cast — refresh the tavern full of spells (recruit)
-  | 'battlecryTargetConsumeFodder' // Godfodder: Battlecry — targeted friendly minion consumes a Fodder from the shop
   // --- Slaughter (on-kill) + random-spell batch ---
   | 'avengeGrantRandomSpell' // Professor Greg: Avenge (X) — get a random tavern-tier spell (golden 2)
-  | 'rallyGrantRandomSpell' // Badgington: Rally — when this attacks, get a random tavern-tier spell
-  | 'onKillGrantRandomSpell' // Badgington: Slaughter — when this kills an enemy, get a random tavern-tier spell
   | 'onKillBuffFodder' // Sword and Bored: Slaughter — when this kills an enemy, buff your Fodder +atk/+hp
   // --- 2026-07-05 content batch ---
   | 'avengeSummonAttack' // Steadfast Champion: Avenge (X) — summon a `cardId` minion that attacks immediately
@@ -1011,9 +929,6 @@ export type EffectFactoryId =
   | 'scBeastAura' // Thunderous (archive; Kennelmaster until 2026-11-14): Start of Combat — Beast aura +N/+N (grown by Avenge), catches combat summons
   | 'rallyTribeAura' // Solaris Fang: Rally — Beast aura +N/+N for the rest of combat (catches combat summons)
   | 'rallyTribeAuraGrowing' // Trophy Stalker: Rally — Beast aura +N/+N (grows +step each attack via summonBonus)
-  | 'rallyGiveDemonAttack' // (retired from Bloodbinder) Rally — give another friendly Demon +Attack = this minion's Attack
-  | 'rallyBuffFodderHalf' // Bloodbinder: Rally — give your Fodder half this minion's Attack, as Attack/Health alternating each turn
-  | 'rallyBuffFodder' // The Godfodder: Rally — permanently buff your Fodder +atk/+hp (carried back)
   | 'rallyDamageRandomEnemy' // Philippe: Rally — also deal its Attack to a random enemy (golden +2), no retaliation
   | 'avengeShieldAttack' // Solaris Fang: Avenge (X) — gain a Divine Shield and attack immediately
   | 'endOfTurnGrantSpellChoice' // Money Maker: every N turns, add a random card from a list to hand (recruit)
@@ -1028,15 +943,11 @@ export type EffectFactoryId =
   | 'equipmentExtraNextSpellCasts' // Set 3 Celestials — Comet (Orrery Artificer's Equipment): bank N extra casts for the next spell (recruit)
   // ── Set 3 Celestials — THE STARFORM ROSTER (owner spec 2026-09-12); the token engine is `packages/sim/src/starform.ts` ──
   | 'battlecryCreateStarformOrBuff' // Star Seed: Shout — create the Starform, or give the existing one +A/+H (recruit)
-  | 'onBuyBuffStarform' // (unused since 2026-09-14; kept for replays) whenever you buy a minion, the Starform gains +A/+H (recruit)
   | 'goldSpentCreateStarformOrBuff' // Stardust Peddler: every N Gold spent, create the Starform, or give the existing one +A/+H (recruit)
   | 'buffThisShop' // Wishing Star (Shout + Echo): every offer in the row right now +A/+H — the Starform keeps it (recruit)
-  | 'equipmentBuffThisShop' // (unused since 2026-09-14) this shop +A/+H, params-only (recruit)
   | 'equipmentCreateStarformThenBuffThisShop' // Stellar Lens (Lens Grinder's Equipment): create the Starform if none, then this shop +A/+H, params-only (recruit)
-  | 'endOfTurnCreateStarformThenBuff' // Roundabout: End of Turn — create a Starform if none is out, then give it +A/+H (recruit)
   | 'battlecryStarformConsumeShop' // Accretion Warden: Shout — the Starform eats the highest-Tier Shop minion, ties right-most (recruit)
   | 'battlecryBuffThisShopPerSpellsThisTurn' // Shooting Star: Shout — this shop +A/+H per Shop spell cast this turn (recruit; live text)
-  | 'endOfTurnBuffStarform' // Orbit Keeper: End of Turn — the Starform gains +A/+H (recruit)
   | 'equipmentAmplifyAll' // Amplification Agnus: a PASSIVE marker (never dispatched) — while on board every Equipment activation is Amplified (recruit reads it: `equipmentAmplifiedByAura`)
   | 'collapseExtraTargets' // Nova Herald: a PASSIVE marker (never dispatched) — while on board every Collapse hits N extra random friendly Celestials, with replacement (recruit reads it: `collapseExtraTargetsOf`)
   | 'equipmentRemoveStarform' // Star Destroyer (the Starform's own Equipment, granted by the offer): the token leaves the Shop silently — no consume / collapse / watcher / buy (recruit)
@@ -1046,14 +957,12 @@ export type EffectFactoryId =
   | 'spellCastBuffStarform' // Zenith: whenever you cast a spell (Rubies too), the Starform gains +A/+H (recruit)
   | 'onStarformRemovedRecreateHalf' // Zenith: when the Starform is consumed / collapses, create a new one with half its stats (recruit)
   | 'spellStarformConsumeShop' // Black Hole (spell): the Starform eats `count` random Shop minions (pick: random | highestHealth | highestTier) (recruit)
-  | 'spellGrantSpell' // Accretion (spell): get N copies of a named spell — the cast-safe twin of battlecryGrantSpell (recruit)
   | 'endOfTurnCastSpellEscalating' // Vineweaver Drake: EoT casts a spell once per End of Turn seen (recruit)
   | 'endOfTurnCastSpellOnSelf' // Arnold: EoT casts a named spell aimed at this minion (recruit)
   | 'battlecryGrantSpell' // Field Mechanic: Battlecry adds a specific spell (Patch Job) to your hand (recruit)
   | 'battlecryGrantMinion' // Attachment Mechanic: Battlecry adds a specific minion (Money Bot) to your hand (recruit)
   | 'endOfTurnAdjacentConsumeFodder' // Abyssal Feeder: EoT — both board-adjacent minions Consume a Fodder (recruit)
   | 'endOfTurnFeastConsume' // Feasting Bogrot: EoT — self Consumes a Fodder + shares its stats to adjacent (recruit)
-  | 'endOfTurnBuffPerTribePlayed' // Spirit Worgen: EoT — gain per Beast/Dragon played this turn, +per spell cast (recruit)
   | 'endOfTurnBuffWeakestDragon' // Skybound Archivist: EoT — weakest Dragon gains N% of strongest Dragon's stats (recruit)
   | 'onSellGainGold' // Hoard Whelp: Sell — gain Gold (recruit)
   | 'battlecryDestroyForSpell' // Graverobber: Battlecry — destroy a friendly (procs its DR), get a spell of its tier (recruit)
@@ -1063,7 +972,6 @@ export type EffectFactoryId =
   | 'copyLeftmostEcho' // Grave Body: Start of Combat / on-summon — copy your leftmost friendly Echo as this minion's combat Deathrattle
   | 'deathrattleBuffAllByImpAura' // Chef Raag: Echo — give your minions stats equal to your Imp Aura (combat)
   | 'buffFodderImpsImproving' // Ritualist: End of Turn — buff Imps + Fodder, escalating each trigger (recruit)
-  | 'spellAddTribe' // Anomaly Reactor: cast — give the target minion an extra tribe (a Mech type) for the run (recruit)
   | 'spellAddAllTribes' // Anomaly Reactor: cast — give the target minion ALL types for the run (recruit)
   | 'onAttackStripKeywords'
   // --- Tier 7 (Summit) minions, 2026-07-20 ---
@@ -1090,7 +998,6 @@ export type EffectFactoryId =
   | 'goldSpentGrantTribeMinion' // Set 2 Dwarves
   | 'combatGrantAle' // Set 2 Dwarves (combat)
   | 'rallyGiveAttackToOthers' // Set 2 Dwarves (combat)
-  | 'echoSummonCopyNoEcho' // Set 2 Dwarves (combat)
   | 'impInheritOnDeath' // Ashen Heir: bank a dying friendly Imp's stats
   | 'impInheritOnSummon' // Ashen Heir: the next Imp to arrive inherits the bank
   | 'echoCastRememberedSpells' // Runesnout Archivist: cast the whole journal on random friendly Beasts
@@ -1108,7 +1015,6 @@ export type EffectFactoryId =
   | 'equipmentSellBonusWindow' // Set 3 Dwarves — Thymepiece: cards sell for +N Gold for the next N clock-seconds
   | 'shopSpellCastGrowSelf' // Set 3 Dwarves — Goldilox: a SHOP-POOL spell cast (any source, any phase) → this gains +a/+h permanently, `handMult`× while in hand
   | 'battlecryGainGoldNextTurn' // Set 2 Dwarves — Paymaster Pimm
-  | 'cardsPlayedPlayRubies' // Set 2 Dwarves — Mountainbond
   | 'onTribeSummonedBuffTribe' // Set 2 Dwarves — Chef Gary Toast (watches OTHER plays, not its own Shout)
   | 'onSpellCastBuffOnePerTribe' // Set 2 — Fatecarver (Choose One A)
   | 'spellCastTriggerAdjacentShouts' // Set 2 Dwarves — High King Mykel // Set 2 — Hoardmaster Krik: every N cards bought, mint Rubies to hand
@@ -1143,7 +1049,6 @@ export type EffectFactoryId =
   | 'rubyStatMultiplier' // Set 2 — Deepdelve Paragon: Rubies applied IN COMBAT are worth 2× (3× Gilded)
   | 'rubyCastConsumeShop' // Set 2 — Gemgorge Fiend: every N Rubies cast, Consume a Shop minion
   // --- RUNE-ONLY minion batch (2026-08-20). Every one of these rides `token: true` (forge-only). ---
-  | 'onGetRubyDuplicate' // Gem Sage: getting a Ruby mints an extra copy (never re-fires `onGetRuby` — no recursion)
   | 'goldSpentScaleSelf' // Ancient Wanderer: HAS +A/+H per N Gold spent this RUN — a synced stored buff, not a per-step grant
   | 'cardDeathScaler' // Spear Warden (owner rework 2026-09-18): HAS +A/+H per copy of `cardId` that DIED this run — a passive marker the combat death site reads (`noteCardDeath`); the grant rides the run-wide `cardBuffs` enchant
   | 'dealtDamageAleMeter' // Han Gover (Set 3 Dwarf/Undead, 2026-09-18; Pummel keyword 2026-09-21; carry-over ruling later that day): "Pummel (40): Get a Dwarven Ale. (Once per combat)" — a passive marker the combat damage site reads (`noteDamageDealt`): a LIFETIME per-instance `damageDealt` tally (seeded from the run card, carried back at settle, snapshotted); each time it crosses a multiple of `params.every` it grants `params.count` (×2 gilded) random Dwarven Ales via `grantToHand` (home through `playerHandGrants`), but at most ONCE per combat (`pummelFired`, fresh each fight) — a second crossing in the same fight is spent, not banked
@@ -1240,7 +1145,6 @@ export type EffectFactoryId =
   | 'duosFirstPassFree' // passive marker: your first pass each turn costs no Gold (Brian's Pal). Read by `duosPassCost`
   | 'teamPassBuffSelf' // `passedCard` / `teamPassedCard`: this gains +attack/+health permanently (Hitchhiker)
   | 'giftTeammateGold' // give your teammate `amount` Gold (Duos runes). Both phases (combat: lands at settle)
-  | 'giftTeammateTripleReward' // give your teammate a Triple Reward (Duos runes). Both phases
   | 'teammateSoldGainStats' // `teammateSold`: this gains the sold minion's stats (`oncePerTurn`; gilded doubles) (Hippie Hulk)
   // ── DUOS-ONLY CARDS, batch A (owner design 2026-10-30) ──
   | 'aleCastBuffShop' // `spellCast` (Ale only): permanently buff every minion in the Shop (Aleus). Both phases
@@ -1256,8 +1160,6 @@ export type EffectFactoryId =
   // ── CASCADES BEASTS (owner 2026-11-29; bodies in `effects/cascadesBeasts.ts`) ──
   | 'onSummonTribeGainSelf' // Cluck: another friendly `tribe` minion is summoned (Shop play / Shop summon / combat summon) -> this gains +attack/+health PERMANENTLY, both phases
   | 'rallyBuffHandTribePerTribePlayedTurn' // War Colt (2026-12-11): Rally, a random `tribe` minion in hand gains +attack/+health for every `tribe` minion played this turn, permanently (both phases)
-  | 'rallyBuffRightPerTribePlayedGame' // War Colt: Rally, the minion to the right gains +attack/+health for every `tribes` minion played this game (the run tally; both phases)
-  | 'rallyBuffRightmostTribe' // Kong: Rally, your right-most `tribe` minion gains +attack/+health (both phases)
   | 'afterTribeAttackBuffTribe' // Bloodmoon: AFTER a friendly `tribe` minion attacks, your `tribe` minions gain +attack/+health (combat: once the swing resolves; Shop: on the Rally broadcast)
   | 'handSummonOnTribeDeath' // Griff (passive marker, read at combat's death site): while this is in HAND, a friendly `tribe` death summons a copy of it (the Spirit hand-summon), once per combat
   | 'equipmentBuffTribeTargetPerPlayed' // Treat Bag: the aimed `tribe` minion gains +attack/+health, repeated for every `tribe` minion played this turn (recruit)
@@ -1403,6 +1305,8 @@ export interface CoreState {
   given: Record<string, number>;
   /** Shards bought this game (the Surge Shard). A Discovered or doubled one is not a purchase. */
   bought: number;
+  /** The last Shard bought, by card id (Matching Cut). */
+  last?: string;
   /** Its Awakening, by id. Never more than one. */
   awake: string[];
   /** Minions sold towards the Hungry Awakening, 0-2. */
@@ -2269,7 +2173,6 @@ export type QuestReward =
       /** Duos batch 2 (owner 2026-11-01). */
       | 'handMeDowns' | 'buddySystem' | 'gildPact' | 'pepTalk'; per?: number; cap?: number; uses?: number }
   | { kind: 'multi'; rewards: QuestReward[] };
-export type QuestRewardKind = QuestReward['kind'];
 /** A run-wide combat modifier a completed quest arms; `simulate()` reads them via `QuestCombatMods`. */
 export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'oldHunt' | 'sharedCircuit'
   | 'deepHunger' | 'contractRewrite' | 'pitWithoutEnd' | 'doubleLeftmostAttack' | 'feedingLine' | 'umbralEnergy' | 'emptyGraves' | 'assemblyLine' | 'crateringMissive' | 'passingSpears'
@@ -3838,8 +3741,6 @@ export interface Minion {
   /** Anvilshade: the Attack floor this summoned body inherited from its summoner. Extra copies of the same summon
    *  (Ancient of Genesis, Echo Warden) inherit it too (R-GENESIS-INHERIT-01). Combat-only. */
   inheritedAttack?: number;
-  /** Derived combat capability (Gnasher): attacks again after a kill. */
-  reAttackOnKill: boolean;
   /** Commander Impala: Critical Strike — per-swing chance (0–1) to deal double damage. From the CardDef. */
   critChance?: number;
   /** Extra magnitude on this minion's summon-buff (Kennelmaster), grown by Avenge in

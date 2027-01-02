@@ -86,26 +86,6 @@ export const FSW_RANGES: Record<Exclude<keyof FlurrySwingConfig, 'slashColor' | 
   glowAlpha: [0, 1, 0.01],
 };
 
-/** One-line definitions, shown as a hover tooltip on each slider's name in the DEV tuner. */
-export const FSW_DESC: Record<keyof FlurrySwingConfig, string> = {
-  power: 'Overall intensity — scales counts, sizes, and speeds.',
-  slashCount: 'Wind-blades — how many crescent slashes at the hit. 0 = none.',
-  slashSize: 'Wind-blades — drawn size (px).',
-  slashLife: 'Wind-blades — how long each slash lasts (ms).',
-  slashSpeed: 'Wind-blades — how fast each is flung outward (px/s).',
-  slashSpread: 'Wind-blades — angular scatter around the blow direction (deg).',
-  slashColor: 'Wind-blades — colour.',
-  sparkCount: 'Sparkles — how many bright motes burst out. 0 = none.',
-  sparkSpeed: 'Sparkles — initial speed (px/s).',
-  sparkLife: 'Sparkles — mote lifetime (ms).',
-  sparkSize: 'Sparkles — drawn mote size (px).',
-  sparkSpread: 'Sparkles — cone width around the blow direction (deg). 360 = all around.',
-  sparkColor: 'Sparkles — colour.',
-  glowSize: 'Glow — soft contact-flash diameter (px). 0 = no glow.',
-  glowAlpha: 'Glow — peak opacity.',
-  glowColor: 'Glow — colour.',
-};
-
 export const FSW_COLOR_KEYS = ['slashColor', 'sparkColor', 'glowColor'] as const;
 
 /** The shipped values, exported so the tuner can mark which controls you have moved away from them. */

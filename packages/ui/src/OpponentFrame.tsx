@@ -112,7 +112,7 @@ export function OpponentFrame() {
             const rune = RUNE_INDEX[id]!;
             const rart = runeArt(rune.id);
             return (
-              <div className={`questbadge runebadge${rune.epic ? ' runebadge-epic' : ''}`} data-tribe={runeAccentTribe(rune)} style={{ '--rt': `var(--t-${runeAccentTribe(rune)})` } as React.CSSProperties} key={`r:${id}`}>
+              <div className={`questbadge runebadge${rune.epic ? ' runebadge-epic' : ''}`} data-tribe={runeAccentTribe(rune)} style={{ '--rt': `var(--t-${runeAccentTribe(rune)})` } as React.CSSProperties} key={`r:${id}`} data-refs={`rune:${id}`}>
                 {rart
                   ? <img decoding="sync" className="questbadge-art" src={rart} alt="" aria-hidden />
                   : <span className="questbadge-emblem" aria-hidden><Icon name="engrave" /></span>}
@@ -127,7 +127,7 @@ export function OpponentFrame() {
             const qart = questArt(def.id);
             const c = def.tribe === 'neutral' ? 'var(--t-neutral)' : `var(--t-${def.tribe})`;
             return (
-              <div className="questbadge" style={{ '--c': c } as CSSProperties} key={`q:${id}`}>
+              <div className="questbadge" style={{ '--c': c } as CSSProperties} key={`q:${id}`} data-refs={`quest:${id}`}>
                 {qart
                   ? <img decoding="sync" className="questbadge-art" src={qart} alt="" aria-hidden />
                   : <span className="questbadge-emblem" aria-hidden><Icon name={TRIBE_ICON[def.tribe] ?? 'star'} /></span>}

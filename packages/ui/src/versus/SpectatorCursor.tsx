@@ -37,13 +37,12 @@ import { useGame } from '../store';
 import { getAimFxConfig } from '../aimFxConfig';
 import { dragTrailStep, newDragTrail } from '../dragTrail';
 import { pixiFx } from '../pixiFx';
+import { fireHardAim } from '../hardAim';
 import { pointAt } from './cursorPlayback';
 import { advanceCursorFeed, cursorFeed, cursorPlayback, endSpring, onCursorFeed, type CursorDrag } from './spectate';
 
 const OPEN_SRC = `${import.meta.env.BASE_URL}cursors/gauntlet_open.svg`;
 const FIST_SRC = `${import.meta.env.BASE_URL}cursors/hand_closed.svg`;
-/** The older wire's draw delay (kept for its tests and for an older player's arrival-stamped samples). */
-export const CURSOR_BUFFER_MS = 100;
 /** Stop the loop this long after the newest message. The hand STAYS drawn where it rests (owner 2026-10-29,
  *  R-SPECTATE-CURSOR-IDLE-01): only a hide (the player's tab went to the background, or their mouse left the game
  *  window) or the end of the stream (`resetCursorFeed`) takes it away. */
@@ -111,6 +110,7 @@ export function SpectatorCursor(): JSX.Element | null {
     // The held card's wind trail, as the player's own drag drew it (dragTrail.ts). Screen px for the FX layer.
     const trail = newDragTrail();
     let aiming = false;
+    let aimedAt: { x: number; y: number } | null = null; // the middle of the minion the watched aim is on
     // The drawn hand (screen px), eased a touch toward the playback point so a seam between two mappings (an anchor
     // and the game box on a different aspect) never reads as a jump.
     let drawn: { x: number; y: number } | null = null;
@@ -141,9 +141,9 @@ export function SpectatorCursor(): JSX.Element | null {
       // The player's AIM LINE (a spell cast, the hero power, Equipment, a Battlecry), drawn by the same `setAimLine`
       // from where it starts to the watched pointer; it goes when the player's does.
       if (p && aim) {
-        aiming = true;
+        aiming = true; aimedAt = aim.on ? aim.end ?? null : null;
         pixiFx.setAimLine({ x: aim.x, y: aim.y }, aim.end ?? { x: p.x, y: p.y }, aim.on, getAimFxConfig(), aim.def);
-      } else if (aiming) { aiming = false; pixiFx.clearAimLine(); }
+      } else if (aiming) { aiming = false; if (aimedAt && !cursorFeed.hidden) fireHardAim(aimedAt); pixiFx.clearAimLine(); } // let go on a minion: it was played
       const live = now - cursorFeed.lastAt < STALE_MS && !cursorFeed.hidden;
       if (live || cursorFeed.pending.length || cursorFeed.landing) raf = requestAnimationFrame(frame);
       else if (!cursorFeed.hidden) lastFrame = 0; // a RESTING hand: the loop sleeps, the hand (and any aim) stays put

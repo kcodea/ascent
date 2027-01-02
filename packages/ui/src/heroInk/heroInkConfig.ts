@@ -238,8 +238,6 @@ export const heroInkStore = store;
 export const getHeroInkConfig = store.get;
 export const clampHeroInkValue = store.clamp;
 export const sanitizeHeroInkConfig = store.sanitize;
-export const setHeroInkValue = store.set;
-export const resetHeroInkConfig = store.reset;
 export const heroInkConfigJson = store.json;
 /** The tuners' preview speed hook (Recruit + the Collection read one per style). Always 1: the Rare tuners have none. */
 export function heroInkPreviewSpeed(): number { return 1; }

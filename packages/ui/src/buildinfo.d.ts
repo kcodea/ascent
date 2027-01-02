@@ -14,9 +14,9 @@ declare const __PUBLIC_ART__: string[];
 interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL?: string;
   readonly VITE_SUPABASE_ANON_KEY?: string;
-  /** THE VERSUS CUTOVER: this build's own Versus Worker (set by `npm run release:web -- --versus-cf`); absent = Supabase only. */
+  /** THE VERSUS CUTOVER: this build's own Versus Worker (set by the release build); absent = the Worker named after the build's engine. */
   readonly VITE_VERSUS_CF_URL?: string;
-  /** The friends hub (`ascent-hub`), baked by `release:web --versus-cf` (R-DM-01). */
+  /** The friends hub (`ascent-hub`), baked by the release build (R-DM-01). */
   readonly VITE_FRIENDS_HUB_URL?: string;
 }
 interface ImportMeta {

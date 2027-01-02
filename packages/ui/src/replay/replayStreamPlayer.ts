@@ -226,5 +226,3 @@ export function streamFightShown(wave: number, fromMs: number, toMs: number): vo
   }, wait);
 }
 
-/** For the tests: the next message to feed. */
-export const streamCursorPos = (): { si: number; mi: number } => ({ si, mi });

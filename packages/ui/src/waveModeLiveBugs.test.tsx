@@ -77,7 +77,7 @@ describe('R-ENDSCREEN-01: live end screens skip the retired course screen work',
     useGame.getState().pickHero('warden');
     const run = useGame.getState().run;
     useGame.setState({ run: { ...run, phase: 'gameover' }, replayActions: [{ type: 'roll' }, { type: 'faceOmen' }] });
-    m = mount(<EndScreen won={false} />);
+    m = mount(<EndScreen />);
     expect(m.container.textContent ?? '', 'the lobby screen rendered').not.toBe('');
     expect(simSpies.replayRun).not.toHaveBeenCalled();
     expect(simSpies.buildTags).not.toHaveBeenCalled();

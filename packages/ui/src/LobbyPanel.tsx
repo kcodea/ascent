@@ -57,6 +57,8 @@ if (import.meta.env.DEV) void import('./lobbyRailTuner2Config');
 
 /** The fallen seat's mark on the rail: the painted Echo medallion (owner 2026-11-03), in place of the flat skull glyph. */
 const RAIL_FALLEN_MEDAL = `${import.meta.env.BASE_URL}medallions/echo.webp`;
+/** The next foe's mark: the Versus mode's VS, in white (owner 2027-01-01: "white instead of gold"). */
+const RAIL_VS_MARK = `${import.meta.env.BASE_URL}medallions/mode-versus-white.webp`;
 
 /** DOCKED (owner review 2026-10-31): a slice's outline as a `clip-path`. */
 function outlineClip(pts: readonly Pt[]): string {
@@ -413,7 +415,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
   const zoneRef = useRef<{ id: string; boxes: ScoutBox[] } | null>(null);
   const zoneFor = (id: string): ScoutBox[] => {
     if (zoneRef.current?.id === id) return zoneRef.current.boxes;
-    const seats = [...(railRef.current?.querySelectorAll('.lobbyseat') ?? [])].map(boxOf).filter((b): b is ScoutBox => !!b);
+    const seats = [...(railRef.current?.querySelectorAll('.lobbyseat') ?? [])].map(hitBoxOf).filter((b): b is ScoutBox => !!b);
     if (!seats.length) return [];
     const rail = { l: Math.min(...seats.map((b) => b.l)), t: Math.min(...seats.map((b) => b.t)), r: Math.max(...seats.map((b) => b.r)), b: Math.max(...seats.map((b) => b.b)) };
     const seatEl = railRef.current?.querySelector(`.lobbyseat[data-seat="${id}"]`);
@@ -735,7 +737,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
         is a scroll container and would clip anything placed outside its box. `.lobbyrailhead` is absolutely
         positioned off the rail's own `right` / `top` / `width` (styles.css), so it takes no layout space and
         moves nothing. */}
-    <div className={`lobbyrailhead${railMods}${vMod}${dock?.wrap ? ' lrv-wrap' : ''}`} style={{
+    <div className={`lobbyrailhead${railMods}${vMod}${dock?.wrap ? ' lrv-wrap' : ''}${staged ? ' railaway' : ''}`} style={{
       ...(dock ? {
         left: dock.head.x, top: dock.head.y, width: dock.head.w, height: dock.head.h, '--dk-s': dock.s, '--mx': `${dock.head.midX}px`,
         ...(dock.wrap ? { '--tah': `${dock.wrap.topH}px`, '--bx': `${dock.wrap.bandX}px` } : {}),
@@ -781,7 +783,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
       stageHost(),
     )}
     {/* `--lby-n`: the seat count, so the Gem rail can hold exactly the height Classic sizes to (lobbyRail.css). */}
-    <div ref={railRef} className={`lobbyrail${railMods}${vMod}`} style={{
+    <div ref={railRef} className={`lobbyrail${railMods}${vMod}${staged ? ' railaway' : ''}`} style={{
       '--lby-n': railRows,
     } as React.CSSProperties}>
       <div className="lobbyhead">
@@ -859,19 +861,21 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
                     <FadeImg className="lobbyface" src={railSliceFace(heroPortrait(seat.heroId, isYou ? runSkins : opponentSkins(showOppSkins, seat.cosmetics)), dp)} alt="" />
                   </span>
                   {dp && <SliceEdge p={dp} />}
+                  {/* The only part of the slice that takes the pointer (R-RAIL-DOCKED-HITBOX-01, lobbyRailDocked.css). */}
+                  <span className="lrv-hit" aria-hidden="true" />
                   {/* The placement, its own small navy box floating just right of the slice (owner 2026-10-31). A Duos
                       table draws one per TEAM instead, across the pair (below, R-DUOS-RAIL-TEAM-02). */}
                   {!dock?.teams && <span className="lrv-rank" data-place={rankOf.get(seat.id)} aria-label={`Place ${rankOf.get(seat.id)}`}>{rankOf.get(seat.id)}</span>}
                   {dp && !dp.dead && isFoe && <SliceEdge p={dp} ring />}
-                  {/* The target (owner 2026-10-31: "the current target needs to be way more obvious"): the crossed swords
-                      the rail has always used for the next foe, on the slice's top-right corner. */}
-                  {isFoe && row.alive && <span className={`lrv-vs${isGhost ? ' ghost' : ''}`} aria-label="Your next opponent"><Icon name="sword" /><Icon name="sword" /></span>}
+                  {/* The target (owner 2026-10-31: "the current target needs to be way more obvious"): the white VS
+                      (owner 2027-01-01; the crossed swords before) on a red chip, on the slice's top-right corner. */}
+                  {isFoe && row.alive && <span className={`lrv-vs${isGhost ? ' ghost' : ''}`} aria-label="Your next opponent"><img src={RAIL_VS_MARK} alt="" draggable={false} decoding="sync" /></span>}
                   {/* No standing medal or crown (owner 2026-10-31: the order says it); the player's NAME sits over the faded
                       side of the art instead. */}
                   {/* The slice's label (Tuner 2 "Slice label"): the player's name (default), the hero's name, or none. Same
                       font, alignment and 2-line ellipsis either way; the fallen follow it too. */}
                   {sliceLabel !== 'none' && <span className="lrv-name"><ClampedName text={sliceLabel === 'hero' ? railHeroName(seat.heroId) ?? seat.label : seat.label} /></span>}
-                  {/* YOUR slice: YOU in a round teal chip on the top-right corner, the twin of the next foe's swords (owner 2026-10-31:
+                  {/* YOUR slice: YOU in a round teal chip on the top-right corner, the twin of the next foe's VS (owner 2026-10-31:
                       "lets have the players YOU in a circle in the top corner, just like the now facing icon"). */}
                   {wearsYou && <span className="lrv-you">You</span>}
                   {/* YOUR TEAMMATE IS READY (R-DUOS-MATE-READY-01): a green check chip in the same corner (it says Locked in, so their
@@ -1067,7 +1071,7 @@ function ScoutRuneSocket({ as: Tag = 'div', className, runeId, src, children }: 
 }): JSX.Element {
   const [open, setOpen] = useState(false);
   return (
-    <Tag className={className}
+    <Tag className={className} data-refs={runeId ? `rune:${runeId}` : undefined}
       onPointerEnter={runeId ? () => setOpen(true) : undefined}
       onPointerLeave={runeId ? () => setOpen(false) : undefined}>
       {children}
@@ -1125,6 +1129,8 @@ const boxOf = (el: Element): ScoutBox | null => {
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0 ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null;
 };
+/** The part of a seat that takes the pointer: a docked slice's hit layer (R-RAIL-DOCKED-HITBOX-01), else the whole row. */
+const hitBoxOf = (seat: Element): ScoutBox | null => boxOf(seat.querySelector('.lrv-hit') ?? seat);
 const inBoxes = (x: number, y: number, boxes: readonly ScoutBox[]): boolean => boxes.some((b) => x >= b.l && x <= b.r && y >= b.t && y <= b.b);
 /** Over a rail seat or a scout card (the hover card stays up). */
 const isScoutTarget = (t: EventTarget | null): boolean => t instanceof Element && !!t.closest('.lobbyseat, .lobbyscout');
@@ -1221,7 +1227,7 @@ function ScoutCard({ lobby, seat, intel, at, pinned, hp, compact, run, teams }: 
         const qart = questArt(def.id);
         const c = def.tribe === 'neutral' ? 'var(--t-neutral)' : `var(--t-${def.tribe})`;
         return (
-          <div className="questbadge" style={{ '--c': c } as React.CSSProperties} key={`q:${id}`}>
+          <div className="questbadge" style={{ '--c': c } as React.CSSProperties} key={`q:${id}`} data-refs={`quest:${id}`}>
             {qart
               ? <img decoding="sync" className="questbadge-art" src={qart} alt="" aria-hidden />
               : <span className="questbadge-emblem" aria-hidden><Icon name="star" /></span>}

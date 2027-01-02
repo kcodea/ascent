@@ -1,5 +1,5 @@
 /**
- * THE PARTY HOME, A PROTOTYPE (owner 2026-11-02, DEV only behind the "Party home (prototype)" switch; see partyHomeFlag.ts).
+ * THE PARTY HOME (owner 2026-11-02).
  *
  * Owner: "can you take inspiration from valorant's party view for our lobby and our duo's party view? should the play
  * button take you into a party screen where you select your mode (solo/duo) from there? then starting the game from that
@@ -9,7 +9,7 @@
  *
  * THE SCREEN IS YOUR PARTY:
  *  - A VERSUS ROOM is a state of this screen, not a page (versusRoomHome.tsx): its seats fill the card row.
- *  - TOP: the app shell's nav (shell/PhTopNav.tsx), the same bar every menu page wears in the prototype.
+ *  - TOP: the app shell's nav (shell/PhTopNav.tsx), the same bar every menu page wears.
  *  - UNDER IT: the mode tabs and one line on the picked mode. A mode sets the party's seats and what START does. In a
  *    party, the solo modes are dimmed with the reason (the party never silently drops a teammate).
  *  - CENTRE: one showcase card per member (chosen portrait, the mode, name, title or level, rank; Ready / In game on the
@@ -22,7 +22,7 @@
  *    Friends (the ONE friends list) and the mode's settings (Practice, Gauntlet, Room rules). Docked at desktop size, the
  *    same drawer on a phone. The card row never moves: same place and size in every mode, START centred under it.
  *
- * STUBBED (prototype): Ready is "seated" (no server ready flag before a game), promote /
+ * STUBBED: Ready is "seated" (no server ready flag before a game), promote /
  * remove have no server call yet, and a party can only queue Ranked Duos (a server party for every mode is production work).
  *
  * PERFORMANCE: static paint; motion is one-shot transform / opacity (the cards rise in, hover lifts). At most four
@@ -51,6 +51,7 @@ import { canBlockPlayer, openBlockPlayer } from '../block/blockPlayer';
 import { DuosResultOverlay, TeamNamePanel, partyPair, usePartyTeamName } from '../versus/DuosParty';
 import { defaultPartyName } from '../versus/playParty';
 import { versusEnabled } from '../versus/versusFlag';
+import { useVersusOpenRooms, versusRoomsTip } from '../versus/versusOpenRooms';
 import { versusRoomRef } from '../versus/versusRemote';
 import { playerCardArt, seatCardSource, useSeatData } from '../versus/versusSeatCard';
 import { createRoom, enterDuosParty, isDuosParty, leaveDuosParty, openVersus, setRoomOptions, startGame, takeSeat, useVersus } from '../versus/versusStore';
@@ -198,6 +199,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   const showLeader = members.length > 1;
 
   // ── the modes: in a party, only the modes that take it ──
+  const openRooms = useVersusOpenRooms();
   const modes = useMemo(() => partyModes({ versus: versusEnabled(), dev: import.meta.env.DEV }), []);
   // A VERSUS ROOM IS A STATE OF THIS SCREEN (versusRoomHome.tsx): the tabs follow it. The host can switch between the Versus
   // modes while the room is open; anything else waits until the room is left, like a party.
@@ -597,8 +599,6 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       </button>}
       {/* DESKTOP AUTO-UPDATE: "Update vX downloaded", under START while the main screen is up (R-UPDATE-NOTICE-SEEN-01). */}
       <UpdateReadyNotice />
-      {/* THE PHONE APP: a newer game is available / downloading / ready, same plate and spot (R-MOBILE-UPDATE-01). */}
-      <MobileUpdateNotice />
       <div className="ph-side ph-side-r">
         {/* On a phone the side panel is a drawer: the mode's settings are one press from START. */}
         {phone && !sideNav && !friendsOpen && modeHasSettings(modeId) && <PhButton size="s" onClick={openModeDrawer}>Options</PhButton>}
@@ -831,7 +831,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
 
       <div ref={modesRef} className={`ph-modes${moreTabs ? ' more' : ''}`}>
         {!sideNav && <PhTabs label="Mode" value={family.id} onChange={pickFamily} onLockedHover={versusRoom ? undefined : setHoverNote} onLocked={(_id, reason) => { sfx.deny(); if (phone) setLockNote(reason); }}
-          tabs={families.map((f) => ({ id: f.id, label: <ModeLabel id={f.id} label={f.label} />, reason: familyReason(f) ?? undefined }))} />}
+          tabs={families.map((f) => ({ id: f.id, label: <ModeLabel id={f.id} label={f.label} open={f.id === 'versus' ? openRooms : 0} />, reason: familyReason(f) ?? undefined }))} />}
         {/* A locked tab's reason takes the description's own line for a moment: it never covers the stage. */}
         {/* `headed`: the stage's head slot holds a plate (the team's name, a room's rule), so the line keeps its own row
             under the tabs and is never drawn on top of that plate (R-PARTY-CAPTION-01). */}
@@ -881,6 +881,8 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
           ? <div className={vh.rowClass} key={mode.id}>{vh.row}</div>
           : <div className={rowClass} key={mode.id}>{row}</div>}
         {actions}
+        {/* THE PHONE APP: a newer game is out / downloading / ready, a big bar along the foot (R-MOBILE-UPDATE-BIG-01). */}
+        <MobileUpdateNotice />
       </main>
 
       {!phone && side}
@@ -929,12 +931,14 @@ const MODE_MEDALLION: Record<ModeFamilyId, string> = { ranked: 'mode-ranked', un
 function modeEmblemSrc(id: ModeFamilyId): string | undefined {
   return (id === 'gauntlet' ? mechMedallionSrc('avenge') : `${import.meta.env.BASE_URL}medallions/${MODE_MEDALLION[id]}.webp`) ?? undefined;
 }
-function ModeLabel({ id, label }: { id: ModeFamilyId; label: string }): JSX.Element {
+/** `open`: Versus rooms waiting that the player could join (R-VERSUS-OPEN-ROOMS-01). */
+function ModeLabel({ id, label, open = 0 }: { id: ModeFamilyId; label: string; open?: number }): JSX.Element {
   const art = modeEmblemSrc(id);
   return (
     <span className="ph-modelbl">
       <span className="ph-emblem cut" aria-hidden="true">{art && <img src={art} alt="" draggable={false} decoding="sync" />}</span>
       <span>{phNum(label)}</span>
+      {open > 0 && <b className="ph-roomsopen" aria-label={versusRoomsTip(open)}>{open} open</b>}
     </span>
   );
 }

@@ -671,26 +671,6 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/bigStatBadge.test.tsx'], lastVerifiedAt: '2026-10-16' },
   },
   {
-    id: 'R-TITLE-CONTINUE-01',
-    title: 'The title screen Continue button shows its round line in full, under the label',
-    statement:
-      'When a run is saved, the gold Continue button on the title screen shows the round line of the saved run (the note) '
-      + 'in full and readable. The note sits on its own line UNDER the CONTINUE label, small and muted on the gold, and '
-      + 'wraps rather than clips. The button keeps its seat in the menu column, and the trash (discard run) button stays '
-      + 'beside it, aligned to the right edge of the column.',
-    domain: 'text',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-18 (screenshot: the gold Continue plaque, the note clipped to "Ra")', quote: 'continue text is cut off' },
-      { kind: 'fix-pr', ref: 'fix/title-continue-clip: packages/ui/src/Title.tsx (.mbstack), packages/ui/src/styles.css (.titlenav .continuerow .menubtn.active)' },
-    ],
-    currentBehaviour:
-      'Conforms, FIXED 2026-10-18. UI pass 2 (#2133) raised the gold CTA label to 34px, so CONTINUE plus a right-aligned '
-      + 'note no longer fit the row (the menu column minus the trash button) and the overflow: hidden on the plaque clipped the '
-      + 'note. The label and note now stack in `.mbstack`; the Continue label steps down to 30px so it fits the narrower seat.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/titleContinue.test.tsx'], lastVerifiedAt: '2026-10-18' },
-  },
-  {
     id: 'R-TEXT-SELL-CAPS-01',
     title: 'Sell is a keyword: every printed use of the sell verb is bold and capitalised',
     statement:
@@ -1455,5 +1435,156 @@ export const TEXT_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2026-12-30.',
     contentIds: ['s6_n2_conductor', 's6_n_symphony', 's6_n_phil'],
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/runBuffsPanel.test.ts'], lastVerifiedAt: '2026-12-30' },
+  },
+  {
+    id: 'R-MEDAL-ECHO-RISE-01',
+    title: 'Echo outranks Rise on the medallion',
+    statement:
+      'When one body has both an Echo and Rise, printed or granted, the medallion shows the Echo skull, whatever the '
+      + 'text order: Rise already shows as the aura around the body. The Echo takes the Rise\'s place in the usual '
+      + 'precedence, so a badge that already beat the Rise still wins, and a Watcher eye still outranks the Echo '
+      + '(R-MEDAL-EYE-01). A body with Rise and no other badge shows the Rise hand.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (screenshot of Harry wearing the Rise hand)', quote: 'harry should have the echo medallion over rise' },
+      { kind: 'code', ref: 'packages/ui/src/mechIcon.ts (MEDALLION_OUTRANKS in resolveMech)' },
+    ],
+    contentIds: ['s6_k_harry', 'u3_noggin', 's6_u3_rodrick'],
+    currentBehaviour:
+      'Conforms as of 2026-12-31. The owner named Harry; the rule is written for every body with both, so Noggin and '
+      + 'Keeper Rodrick, whose text also opens with Rise, moved from the hand to the skull with it.',
+    example: 'Harry ("Ward. Rise. Echo: cast a Ruby on a friendly minion.") shows the Echo skull; Rising Pup ("Taunt. Rise.") keeps the hand.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/mechIcon.test.ts'],
+      lastVerifiedAt: '2026-12-31',
+    },
+  },
+  {
+    id: 'R-MEDAL-QUEST-01',
+    title: 'A Quest minion and an Evolve minion wear the scroll and quill',
+    statement:
+      'Every Quest minion (it prints "Quest: ... Reward: ...") shows the scroll and quill at the base of its frame, in the '
+      + 'Shop, hand, board, combat and the Compendium. It races under the usual precedence, so another badge its text '
+      + 'mentions first would win. An Evolve minion wears the same scroll (owner 2026-12-31), but only the picture is shared: '
+      + 'it is still not a Quest minion for anything else (R-EVOLVE-NOT-QUEST-01). On a normal card the scroll reads as silver, '
+      + 'like the other medallions; on a Gilded card it keeps its gold.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31', quote: 'do we have a quest medallion? what exists that we may be able to use?' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (picking from four shown: A scroll and quill, B goal flag, C map trail, D treasure chest)', quote: 'A' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (his medallion picks)', quote: 'lets change the medallion from the chart to the quill and paper scroll for evolve' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (the scroll on cards)', quote: 'can you make the color a bit more silver? its a bit tan' },
+      { kind: 'code', ref: 'packages/ui/src/mechanics.ts (the quest entry), packages/ui/src/mechMedallion.ts mechMedallionDesatVar, apps/web/public/medallions/quest.webp' },
+    ],
+    contentIds: ['s6_dw_piggy', 's6_k_rookieminer', 's6_eugie', 'n2_whitebeltwalter'],
+    currentBehaviour: 'Conforms as of 2026-12-31. Before, Quest and Evolve minions showed no medallion at all. Evolve is its own mechanic in code and borrows the art.',
+    example: 'Piggy ("Quest: Sell 5 minions. Reward: +1 max Gold.") shows the scroll, and so does Earphones ("When you trigger 4 Shouts, Evolve into Earwing.").',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/mechIcon.test.ts', 'packages/ui/src/mechMedallion.test.ts'],
+      lastVerifiedAt: '2026-12-31',
+    },
+  },
+  {
+    id: 'R-MEDAL-WATCHER-02',
+    title: 'A unit that reacts to somebody else wears the Watcher eye',
+    statement:
+      'A minion whose effect answers another minion (its death, its stat gain), an attack made on it, or something the player does shows the Watcher eye, however the engine wires it. It never shows the Echo skull unless something happens when IT dies.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (picks pasted from the medallion review page)', quote: 'Backdraft: Echo to Watcher' },
+      { kind: 'code', ref: 'packages/ui/src/mechanics.ts, packages/ui/src/mechIcon.ts, packages/ui/src/epicMedallion.ts' },
+    ],
+    contentIds: ['dm_backdraft', 'n2_echomimic', 'n2_huntsman', 's6_dm_isaac', 's6_b_twotusk', 'dw_vaultlord', 'b2_griff', 'k_hothands', 'd2_flashover_lit', 's6_u_waster', 'n2_ninefold'],
+    currentBehaviour: 'PARTIAL as of 2026-12-31: the units listed conform. The effects are named one by one (REACTIVE_DO), so a new passive reaction must be added there.',
+    example: 'Backdraft ("When a friendly Demon dies, deal 3 damage to a random enemy.") shows the eye.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/mechIcon.test.ts'],
+      lastVerifiedAt: '2026-12-31',
+    },
+  },
+  {
+    id: 'R-MEDAL-KEYWORD-LAST-01',
+    title: 'A standing combat keyword gives way to what the unit does',
+    statement:
+      'When a minion has Rise with a Start of Combat, Cleave with a Rally, or Critical Strike with a Spend or Watcher effect, the medallion shows the effect, not the keyword, whatever the text order. A minion with only the keyword still shows it.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (picks pasted from the medallion review page)', quote: 'Kong: Cleave to Rally' },
+      { kind: 'code', ref: 'packages/ui/src/mechanics.ts, packages/ui/src/mechIcon.ts, packages/ui/src/epicMedallion.ts' },
+    ],
+    contentIds: ['b2_kong', 'dm_chosenfiend', 'd2_warflame', 'dw_mountainbond', 's6_u_quote'],
+    currentBehaviour: 'Conforms as of 2026-12-31. Kennelmaster keeps the Avenge fist by the same picks.',
+    example: 'Kong ("Flurry. Cleave. Rally: give your Beasts +8/+8.") shows the Rally flag; Broad-Axe Brakka ("Cleave.") shows Cleave.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/mechIcon.test.ts'],
+      lastVerifiedAt: '2026-12-31',
+    },
+  },
+  {
+    id: 'R-MEDAL-MULTIPLIER-01',
+    title: 'A unit that makes something happen extra times wears the multiplier gem',
+    statement:
+      'A minion whose standing effect makes a trigger, cast or charge happen additional times wears the multiplier gem in place of any other medallion. The list is curated by card id.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-31 (picks pasted from the medallion review page)', quote: 'Suulomades: No badge to Multiplier gem' },
+      { kind: 'code', ref: 'packages/ui/src/mechanics.ts, packages/ui/src/mechIcon.ts, packages/ui/src/epicMedallion.ts' },
+    ],
+    contentIds: ['s6_suulomades', 'd3_morro', 's6_n2_grandarchitect', 's6_k_danny'],
+    currentBehaviour: 'Conforms as of 2026-12-31 for the units in EPIC_UNITS; a new multiplier must be added there by hand.',
+    example: 'Suulomades ("Your targeted spells cast on Dragons from hand cast an additional time.") wears the gem Yazzus wears.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/mechIcon.test.ts'],
+      lastVerifiedAt: '2026-12-31',
+    },
+  },
+  {
+    id: 'R-REFS-EVERYWHERE-01',
+    title: 'Anything that gives, makes, casts or names a card shows that card, on every screen',
+    statement:
+      'Wherever a minion, spell, rune, quest, hero power or Equipment is shown, resting on it (or tapping it on touch) also shows the cards it gives, makes, casts or names, so a choice never needs a trip to another screen. '
+      + 'This holds most of all on the screens where the player decides: a Discover, a Choose One, a hero offer, a rune offer. An Equip minion shows its Equipment first, as a card with its price and rule. '
+      + 'A card that is handed over brings what it names with it (a rune that gives a Jeweler shows the Chisel too) while there is room: at most three cards stand beside what was hovered. '
+      + 'A Choose One option shows only its own cards. A group (an Ale, a Special Ruby, a Reveler, a Whisper, a Gift) shows one of the group, drawn each time. A card named only as an exception is not shown. '
+      + 'Yours print what you would get right now; anybody else\x27s print the printed card. The preview never lies over the words it explains when there is room beside them, and a Choose One preview stands clear of both options. '
+      + 'The cards are found from the rules text and the effects, so new content needs no list.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01', quote: 'there are certain discover moments where when you hover a card, it may be an equip unit that you can select from the discover, but you actually don\x27t see the equip card also on hovering over the unit. [...] it\x27s extremely important that the player has all of the information available to them without having to navigate during those big decision moments.' },
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, on a picture of a Choose One', quote: 'the splintered Ruby looks like it\x27s encroaching on the two options. Can we make sure this is appropriately off to the side?' },
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01', quote: 'Can you also validate that all of these adjustments are possible on mobile as well?' },
+      { kind: 'code', ref: 'packages/ui/src/cardRefs.ts (which cards); packages/ui/src/refPreviewPlacement.ts (refAnchor); packages/ui/src/refViews.ts (their faces and numbers); packages/ui/src/Card.tsx (autoRefs); packages/ui/src/NamedCardsLayer.tsx (data-refs)' },
+    ],
+    example: 'A Discover offers a Jeweler. Resting on it shows the Jeweler, the Chisel (2 Gold: get 4 Rubies) and a Ruby.',
+    currentBehaviour:
+      'Built 2027-01-01. Before, Discover and Choose One options, units in a fight, end screens and saved teams showed no second card, the Equipment was never shown as a card anywhere, and owned runes, quests, hero powers and the Equipment slot only named theirs. '
+      + 'The limit of three, the one card per group and leaving out exceptions are ours, not yet confirmed by the owner. Patch notes and the small boards that open no hover at all are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refsEverywhere.test.tsx', 'packages/ui/src/refViews.test.tsx'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-REFS-DENIED-01',
+    title: 'A previewed card the rule says you do not get is faded and stamped "Not granted"',
+    statement:
+      'When a rule names a card only to say it is not handed over ("a Gold Pouch instead of a Triple Reward", "It does not give a Triple Reward"), its preview is greyed out under a red "Not granted" stamp, so it never reads as part of the reward. The card that is handed over keeps its full color. It is found from the words, for any hero, rune or card.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, on a picture of Midas\x27s power', quote: 'we need to show in this case that the triple reward is not being granted. How can we do that?' },
+      { kind: 'code', ref: 'packages/ui/src/cardRefs.ts (deniedCardNames); packages/ui/src/refViews.ts (withTheirOwn); packages/ui/src/styles.css (.refdenied)' },
+    ],
+    example: 'Midas: the Gold Pouch in full color, the Triple Reward grey with "Not granted" across it.',
+    currentBehaviour: 'Built 2027-01-01: Midas, and the Runes of Golden Bell, Gilded Wings and Carved Fate. The look is ours, not yet confirmed by the owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refsEverywhere.test.tsx'], lastVerifiedAt: '2027-01-01' },
   },
 ];

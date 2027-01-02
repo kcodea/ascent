@@ -15,7 +15,7 @@ and the retirement in [`devlog/2026-10-29-retire-supabase-versus.md`](devlog/202
 | Piece | Where | What it does |
 |---|---|---|
 | **The adapter** | `packages/ui/src/versus/versusRemote.ts` (`versusRemote`) over `versusCfRemote.ts` | Every room and match call goes to the Worker: writes on the room socket, reads answered from its pushes, the room list / my room / create as HTTP. A Worker that cannot be reached is an error the screen shows with Try again. |
-| **The Worker URL** | `VITE_VERSUS_CF_URL`, baked in by `npm run release:web` | Trusted only when it is exactly the Worker for the build's own content revision (`embeddedCfUrl`); otherwise the build talks to the Worker named after its own engine (`ascent-versus-v<protocol>-<content>`). A dev build talks to `npm run versus:cf:dev` (127.0.0.1:8787). |
+| **The Worker URL** | `VITE_VERSUS_CF_URL`, baked in by the release build | Trusted only when it is exactly the Worker for the build's own content revision (`embeddedCfUrl`); otherwise the build talks to the Worker named after its own engine (`ascent-versus-v<protocol>-<content>`). A dev build talks to `npm run versus:cf:dev` (127.0.0.1:8787). |
 | **Records** | Supabase, through the Worker's key-gated writer (`versus_cf_persist`, `spectate_cf_beat`; `versus_cf_live` / `lobby_live_cf` only until the list retirement) | Results, rounds, history, ratings and spectator XP land in the same tables as always; the client reads team names, a settled ranked result and the Duos leaderboard there (`makeVersusRecords`). |
 | **Live Games** | the friends hub's directory (`ascent-hub`, `LiveDirectory`) | Every revision's rooms and live games register there through the `LIVE_DIR` service binding; players read the list, the glow count and one row from the hub (R-LIVE-DIR-01). |
 | **Room references** | `cf:<room id>` | Every invite, Friends "Watch" id and Live Games row names the room `cf:<id>`. A bare id is a retired Supabase room from an older client: the client says "That room has closed." instead of trying it. |
@@ -28,23 +28,22 @@ no new write path from Cloudflare into Postgres.
 ## Releasing
 
 ```
-npm run release:web
+npm run ship
 ```
 
-(needs `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` in the environment). It deploys the Worker for that exact commit
-**first** (`npm run versus:cf:deploy -- --persist`), checks its `/health` answers that engine, gives a NEW Worker its
-result-writer secret (`writer-secret.mjs`; it prints one `insert into public.versus_cf_writer_keys ...` line: run it on
-Supabase before uploading the zip, or that Worker's matches leave no records), deploys the friends hub when its code
-changed, then builds the zip with the Worker URL baked in. Nothing else is deployed for Versus. `--versus-cf` (the old
-opt-in flag) is still accepted and changes nothing; `--versus-cf-no-persist` is for test packs only.
+(needs `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` in the environment; only on "Ship Ascent", see CLAUDE.md). It
+deploys the Worker for that exact commit (`npm run versus:cf:deploy -- --persist`), checks its `/health` answers that
+engine, gives a NEW Worker its result-writer secret, and deploys the friends hub when its code changed. Nothing else is
+deployed for Versus. Older steps below name `npm run release:web`, the Netlify pack that did the same until it was
+removed 2027-01-02.
 
-**The desktop ship** (`npm run ship`) deploys the same two servers. With a standing key (`npm run versus:key`, once per
+With a standing key (`npm run versus:key`, once per
 shipping computer) it gives every new Worker that key, so there is no SQL line per release (R-SHIP-KEY-01). To replace a
 standing key: remove its line from the root `.env`, run the command and its SQL line again, and delete the old row only
 when no Worker still in use was shipped with it.
 
-**Desktop builds** (`scripts/release-desktop.mjs`) do not deploy a Worker. A desktop build talks to the Worker named
-after its own content revision, so ship one only for a commit whose Worker a web release already deployed.
+**A hand-made desktop build** (`npm run package:desktop`) does not deploy a Worker. It talks to the Worker named after its
+own content revision, so Versus works in it only when that commit's Worker is already deployed.
 
 ## Retiring the Supabase host (2026-10-29)
 
@@ -69,9 +68,8 @@ is `supabase/migrations/2026-11-14-retire-supabase-versus.sql`.
    `npx --yes supabase@2.120.0 functions delete versus-resolve --project-ref zcwhbejpqcdcfdpfxeza`. An old tab still in
    a Supabase match after that would freeze at the round's close (its resolver is gone); the check queries are what
    rule that out.
-5. Follow-up PR (after step 4): delete `supabase/functions/versus-resolve/`, `npm run versus:bundle`
-   (`packages/tools/src/versus-bundle.ts`) and the `bundle` / `remote` modes of `npm run versus:parity` (keep its
-   `generate`, which builds the sim's parity fixture). Later still, once no pre-retirement build is in use: drop
+5. Done 2027-01-02: the function's source, its bundle script and the parity tool's `bundle` / `remote` modes are removed from the
+   repository. Later still, once no pre-retirement build is in use: drop
    `versus_host_config` and its read, and the Supabase room / match functions. Never drop the data tables (results,
    rounds, history, ratings).
 
@@ -84,7 +82,7 @@ Default (`workers/versus/wrangler.toml`): `https://ascent-game-web.netlify.app,h
 To add a custom domain without a code change, deploy with the list in the environment:
 
 ```
-VERSUS_ALLOWED_ORIGINS="https://ascent-game-web.netlify.app,https://play.example.com,http://localhost:*,http://127.0.0.1:*" npm run release:web
+VERSUS_ALLOWED_ORIGINS="https://ascent-game-web.netlify.app,https://play.example.com,http://localhost:*,http://127.0.0.1:*" npm run versus:cf:deploy -- --persist
 ```
 
 `deploy.ts` validates each entry (https origins, or http on localhost / 127.0.0.1) and echoes the list.

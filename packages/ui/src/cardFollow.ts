@@ -137,6 +137,8 @@ export class CardFollow {
   private readonly unit: HTMLElement;
   /** From the middle of its box to the middle of its frame (CSS px). */
   private vx = 0; private vy = 0;
+  /** The same, for a look that sits on another point of the card. */
+  get mid(): { x: number; y: number } { return { x: this.vx, y: this.vy }; }
   private kids = 0; private nth = 0; private left = 0;
   private drag: HTMLElement | null = null;
 

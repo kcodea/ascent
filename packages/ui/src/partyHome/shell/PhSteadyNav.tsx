@@ -1,5 +1,5 @@
 /**
- * THE SHELL's ONE NAV (party home prototype): mounted once by `Game` over every menu screen, so it never unmounts between pages.
+ * THE SHELL's ONE NAV: mounted once by `Game` over every menu screen, so it never unmounts between pages.
  * A page still loading keeps the nav, and its highlight follows the store on the very next frame, whatever the page is doing. The
  * pages' own bars stay in their layout for spacing but are hidden (shell.css).
  */

@@ -98,6 +98,8 @@ export interface PackShopProps {
   /** Every cosmetic the player owns: what is lit in a pack's contents (R-PROG-PACK-24). Omitted = none. */
   owned?: ReadonlySet<string>;
   onClose?: () => void;
+  /** The shop is on screen whole (its room, its packs, its own pictures): the door's trip may land in it. Called once. */
+  onReady?: () => void;
   /** A modal stands over the shop (the sign-in gate): its Esc is that modal's, so the shop ignores Esc meanwhile. */
   modalAbove?: boolean;
   reducedMotion?: boolean;
@@ -108,6 +110,9 @@ export interface PackShopProps {
   /** The countdown reached zero: fetch the new day's offers. */
   onRefresh?: () => void;
 }
+
+/** The shop says it is ready this long after it opens even if a picture is still out. */
+export const READY_GIVE_UP_MS = 8000;
 
 /** "HH:MM:SS" for a span of ms (never negative). */
 export function refreshClock(ms: number): string {
@@ -332,6 +337,26 @@ export function PackShop(props: PackShopProps) {
     let raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => setEntering(false)); });
     return () => cancelAnimationFrame(raf);
   }, [entering]);
+
+  /**
+   * READY TO BE SEEN (R-PROG-PACK-47): the scene has drawn itself whole (none to wait for in the plain shop) and every picture
+   * of the shop's own page has loaded or failed. A picture that stalls never keeps the player outside for good.
+   */
+  const [sceneReady, setSceneReady] = useState(false);
+  const onReadyRef = useRef(props.onReady); onReadyRef.current = props.onReady;
+  const saidReadyRef = useRef(false);
+  useEffect(() => {
+    if (saidReadyRef.current) return undefined;
+    const say = (): void => { if (saidReadyRef.current) return; saidReadyRef.current = true; onReadyRef.current?.(); };
+    const giveUp = window.setTimeout(say, READY_GIVE_UP_MS);
+    let raf = 0;
+    const look = (): void => {
+      if ([...(dialogRef.current?.querySelectorAll('img') ?? [])].every((i) => i.complete)) { say(); return; }
+      raf = requestAnimationFrame(look);
+    };
+    if (reduced || sceneReady) look();
+    return () => { window.clearTimeout(giveUp); cancelAnimationFrame(raf); };
+  }, [reduced, sceneReady]);
 
   // Latest values for the scene's handlers and the async purchase.
   const offersRef = useRef(offers); offersRef.current = offers;
@@ -904,6 +929,7 @@ export function PackShop(props: PackShopProps) {
     const stage = (r: ScreenRect): StageRect => rectToStage(r);
     const scene = sceneFactory(host, {
       onUnavailable: () => { if (live && mountedRef.current) setPixiFailed(true); },
+      onReady: () => { if (live) setSceneReady(true); },
       onHover: (id, rect) => {
         if (!live) return;
         setHover(id && rect && offersRef.current.some((o) => o.offerId === id) ? { id, rect: stage(rect) } : null);

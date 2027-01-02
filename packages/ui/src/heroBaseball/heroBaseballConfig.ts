@@ -341,7 +341,6 @@ const store = configStore<HeroBaseballConfig>({
 export const heroBaseballStore = store;
 export const getHeroBaseballConfig = store.get;
 export const clampHeroBaseballValue = store.clamp;
-export const sanitizeHeroBaseballConfig = store.sanitize;
 export const heroBaseballConfigJson = store.json;
 /** The preview speed hook (Recruit + the Collection read one per style). Always 1: the tuner has no speed buttons. */
 export function heroBaseballPreviewSpeed(): number { return 1; }
@@ -353,7 +352,6 @@ export function baseballTierDials(tier: TierNum, c: HeroBaseballConfig = store.g
 // ─── the variation roll (pure) ──────────────────────────────────────────────────────────────────────────────────────
 
 export type BaseballVariant = 1 | 2 | 3;
-export const BASEBALL_VARIANTS: readonly BaseballVariant[] = [1, 2, 3];
 /** Tier 2's hits, by variant. */
 export const HOT_SHOTS: Record<BaseballVariant, string> = { 1: 'screaming liner', 2: 'one-hop grounder', 3: 'foul tip boomerang' };
 

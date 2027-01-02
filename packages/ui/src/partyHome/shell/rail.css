@@ -9,7 +9,7 @@ html { --ph-rail-w: 0px; }
 html[data-ph-rail] { --ph-rail-w: calc(80 * var(--phu)); --phr-dw: calc(368 * var(--phu)); }
 
 /* The pages under the shell keep clear of the rail: their content ends at its edge. */
-html[data-ph-rail] :is(.lbpage, .modepick.sb-host), html[data-ph-rail] .ph-bookpage { padding-right: var(--ph-rail-w) !important; box-sizing: border-box; }
+html[data-ph-rail] .lbpage, html[data-ph-rail] .ph-bookpage { padding-right: var(--ph-rail-w) !important; box-sizing: border-box; }
 /* The home: a third grid column holds the rail's place, so the docked drawer sits directly left of it. The stage keeps START on
    Play's axis (the nav's spacer column below grows by the same width). */
 html[data-ph-rail] .ph { grid-template-columns: minmax(0, 1fr) var(--fw) var(--ph-rail-w); }

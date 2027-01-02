@@ -25,6 +25,11 @@ export const EPIC_UNITS: ReadonlySet<string> = new Set([
   'dw_edward',               // Edward Keg-hands — hand-cast Dwarven Ales have double effect
   'ce3_constellationprime',  // Constellation Prime — Star Crashes cast an additional time
   'k_deepdelve',             // Deepdelve Paragon — Rubies in combat give 2× stats (owner ask 2026-09-23)
+  // Owner picks 2026-12-31 (the medallion review).
+  's6_suulomades',           // Suulomades — targeted spells on Dragons cast an additional time
+  'd3_morro',                // Queen Morro — Shop spells cast an additional time in combat
+  's6_n2_grandarchitect',    // Grand Architect — Equipment gains an additional charge
+  's6_k_danny',              // Danny — Rubies cast on this cast an additional time
 ]);
 
 export function isEpicUnit(cardId: string): boolean {

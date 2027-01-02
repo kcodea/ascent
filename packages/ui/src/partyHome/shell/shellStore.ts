@@ -1,5 +1,5 @@
 /**
- * THE APP SHELL's small shared state (party home prototype, DEV only): the ONE friends list's drawer, a one-shot "look
+ * THE APP SHELL's small shared state: the ONE friends list's drawer, a one-shot "look
  * here" pulse for it, what an Invite does right now (the party home registers it; menu pages have none), and the nav's
  * intent for the Collection page (the Crates tab opens it on the crate shop). No persistence, nothing ticks.
  */
@@ -116,7 +116,6 @@ export function pressRail(id: RailId): void {
   }
   usePhShell.setState({ rail: s.rail === id ? null : id });
 }
-export const openRail = (id: RailId): void => { if (usePhShell.getState().rail !== id) usePhShell.setState({ rail: id }); };
 export const closeRail = (): void => { if (usePhShell.getState().rail !== null) usePhShell.setState({ rail: null }); };
 /** Is the home's side panel on screen, so the rail docks on it (and shows MODE)? Only on a desktop home with nothing over it:
  *  a page, the Compendium and the Pack Shop all cover it (R-PH-RAIL-04). */

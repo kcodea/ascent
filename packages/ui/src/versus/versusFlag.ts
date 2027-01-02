@@ -1,6 +1,6 @@
 /**
- * VERSUS's door on the mode picker. OFF for players until the Versus migration and the `versus-resolve` finalize
- * deploy are live (2026-10-13): on in dev builds, or anywhere with `localStorage['ascent.versus'] = '1'`. When the
+ * VERSUS's door on the mode picker. It was OFF for players until the server side was
+ * live (2026-10-13): on in dev builds, or anywhere with `localStorage['ascent.versus'] = '1'`. When the
  * mode ships, flip `VERSUS_PUBLIC` and add the patch note in the same PR.
  */
 export const VERSUS_PUBLIC = true; // owner 2026-10-14: "make it public"

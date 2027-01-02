@@ -18,7 +18,7 @@
  * Attack-first (Pre-emptive Assault) is OUT of every Versus pool (owner ruling 2026-10-13, `poolOf` in versus mode).
  *
  * SERVER BUNDLE: this module imports only `@game/core`, `@game/content` and pure siblings (types are erased), so
- * `npm run versus:bundle` can ship it to the `versus-resolve` Edge Function. Never import `../state` or
+ * the Versus Worker can bundle it. Never import `../state` or
  * `../reducer` VALUES here.
  */
 import { CARD_INDEX } from '@game/content';

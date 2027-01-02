@@ -28,7 +28,7 @@ const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  *  "summon … from your hand") raises a pill but is body text, so it is NOT coloured. Exported for the sweep test. */
 export const COLOURED_TERMS: readonly string[] = Array.from(new Set([
   ...TRIBE_TERMS,
-  ...KEYWORD_GLOSSARY.filter((d) => !d.match).flatMap((d) => [d.name, ...d.aliases]),
+  ...KEYWORD_GLOSSARY.filter((d) => !d.match && d.coloured !== false).flatMap((d) => [d.name, ...d.aliases]),
 ]));
 
 /** Glossary entries whose `match` pins them to a keyword FORM (Sell → "Sell:" only): coloured by that pattern,

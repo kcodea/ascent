@@ -263,7 +263,6 @@ export function placementAwardsAt(pos: RankPosition | number, rules: RankRules =
 
 /** RETIRED gate helpers: always false under the MMR ladder (kept for stored v1 results and old call sites). */
 export function isPromotionReady(_pos: RankPosition, _rules: RankRules = RANK_RULES): boolean { return false; }
-export function isDemotionReady(pos: RankPosition): boolean { return pos.demotionReady === true; }
 
 /**
  * The one-time v1 → v2 conversion (owner 2026-11-28: "convert in place"). A v1 standing is `100 × division +

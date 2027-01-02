@@ -42,8 +42,6 @@ export const healthToAttackLanding = (): boolean => healthToAttackDepth > 0;
 
 /** The marker Flashover's becomes-form carries (`on: 'passive'`), read by both phases' stat-gain hooks. */
 export const HEALTH_TO_ATTACK_EFFECT = 'tribeHealthGainAlsoAttack';
-/** The marker Pit Lord carries (`on: 'passive'`), read by the simulator after one of its swings resolves. */
-export const AFTER_ATTACK_VOLLEY_EFFECT = 'afterAttackDamageAllEnemies';
 
 /**
  * How much Attack a board minion gets per point of Health it gains, from the Flashovers standing on `bodies`: one per
@@ -76,11 +74,6 @@ export const CASCADES_DD_EFFECTS = {
     const pick = pickAutoTarget(arena.rng(), pool);
     if (!pick) return;
     arena.castNamedSpellOn(str(params.spellId), pick, true);
-  },
-
-  /** SPARKSCALE — Rally: cast the NAMED spell for real on this body. Golden = two casts. */
-  rallyCastNamedSpellOnSelf(arena: EffectArena, params: Record<string, unknown>): void {
-    arena.castNamedSpellOn(str(params.spellId), arena.self);
   },
 
   /** SUNSCALE — a Shout fired on your side: this body gains +(a + tally)/+(h + tally), the tally being this copy's

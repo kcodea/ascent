@@ -429,8 +429,10 @@ describe('fxDef channel', () => {
     expect(mockAnchors).toHaveBeenCalledWith(null, 'b');
     expect(mockPlayDef).toHaveBeenCalledTimes(1);
     expect(mockPlayDef).toHaveBeenCalledWith('ward-gain-snap', { target: { x: 5, y: 7 } },
-      // the uids ride alongside the anchors so the effect can find the CARD it wards, and it follows that card
-      expect.objectContaining({ uids: { source: null, target: 'b' }, trackUnits: true }));
+      // the uids ride alongside the anchors so the effect can find the CARD it wards
+      expect.objectContaining({ uids: { source: null, target: 'b' } }));
+    // It follows that card by itself (R-FX-WARD-HELD-01): the player moving it as well would move it twice.
+    expect(mockPlayDef.mock.calls[0]![2]).not.toHaveProperty('trackUnits');
   });
 
   it('no-ops when canPlayDefs() is false (production: defs do not ship)', () => {

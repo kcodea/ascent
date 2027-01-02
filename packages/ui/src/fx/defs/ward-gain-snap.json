@@ -5,7 +5,7 @@
   "layers": [
     {
       "primitive": "wardSnap",
-      "name": "plates, ring and flash",
+      "name": "swirl, tiles and flash",
       "anchor": "target",
       "at": 0,
       "stagger": 85,

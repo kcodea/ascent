@@ -9,7 +9,7 @@
  *    and comes back when restored; a disabled category becomes a locked "Soon" tab.
  * No native tooltips, no em dashes.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import type { ProgressionProfile } from '@game/progression';
 import { mount, type Mounted } from '../renderedText.mount';
@@ -31,6 +31,14 @@ import { setCrateFxFactoryForTests } from './crateFx/crateFxPixi';
 import { useGame } from '../store';
 
 const noopFx = (): CrateFx => new Proxy({}, { get: (_t, k) => (k === 'then' ? undefined : k === 'mount' ? async () => true : () => {}) }) as CrateFx;
+
+// The drawn page is a lazy chunk: load it once, so every test's mount paints at once.
+beforeAll(async () => {
+  useProgression.setState({ capability: 'on', cratesCapability: 'on' });
+  const warm = mount(<CollectionPage reducedMotion />);
+  await vi.waitFor(async () => { await act(async () => { await new Promise((r) => setTimeout(r, 10)); }); expect(document.querySelector('.phc')).not.toBeNull(); }, 60_000);
+  warm.unmount();
+}, 120_000);
 
 let ui: Mounted | null = null;
 afterEach(() => { ui?.unmount(); ui = null; setCrateFxFactoryForTests(null); resetProgressionForTests(); });
@@ -55,9 +63,15 @@ function open(over: Partial<ProgressionProfile> = {}): void {
 const $ = (sel: string): HTMLElement | null => document.querySelector<HTMLElement>(sel);
 const $$ = (sel: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(sel)];
 const text = (sel: string): string => ($(sel)?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const tab = (label: string): HTMLButtonElement => $$('.colls-tab').find((t) => t.querySelector('.colls-tab-name')?.textContent === label) as HTMLButtonElement;
-const tile = (name: string): HTMLButtonElement => $$('.colls-tile').find((t) => t.querySelector('.colls-tile-name')?.textContent === name) as HTMLButtonElement;
-const tileNames = (): string[] => $$('.colls-tile .colls-tile-name').map((n) => n.textContent ?? '');
+const tab = (label: string): HTMLElement => $$('.phc-cat').find((t) => t.querySelector('.phk-rowtitle')?.textContent === label)!;
+const rowButton = (label: string): HTMLButtonElement => { const r = tab(label); return (r.tagName === 'BUTTON' ? r : r.querySelector('button')) as HTMLButtonElement; };
+const go = (label: string): void => { act(() => { rowButton(label).click(); }); };
+/** "2/75" on a category's row. */
+const countOn = (label: string): string => (/(\d+) of (\d+)/.exec(rowButton(label).getAttribute('aria-label') ?? '') ?? []).slice(1).join('/');
+/** "9 / 1262": the whole collection, in the title row. */
+const meter = (): string => text('.phc-meter .phk-meterval');
+const tile = (name: string): HTMLButtonElement => $$('.phc-tile').find((t) => t.querySelector('.phc-tile-name')?.textContent === name) as HTMLButtonElement;
+const tileNames = (): string[] => $$('.phc-tile .phc-tile-name').map((n) => n.textContent ?? '');
 const button = (label: string): HTMLButtonElement | undefined => [...document.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === label);
 const settle = async (): Promise<void> => { await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); }); };
 const clean = (): void => { expect(document.body.textContent).not.toMatch(/[—–]/); expect(document.querySelector('[title]')).toBeNull(); };
@@ -66,15 +80,15 @@ describe('the Heroes and Minions tabs', () => {
   it('are live (not locked), with counts; the header total includes the skins', () => {
     open();
     expect(tab('Heroes').className).not.toMatch(/\blocked\b/);
-    expect(tab('Heroes').querySelector('.colls-tab-count')?.textContent).toBe('1/197'); // + twenty Holiday hero skins, skins batch 36 (2026-12-22); + thirteen 32 Bit hero skins, skins batch 35 (2026-12-12); + a hundred style-pack hero skins, skins batch 34 (2026-12-07) // skins batch 32 (2026-12-07): twenty Chibi hero skins (was 1/44); skins batch 20 (2026-11-12): three Priestess hero skins (was 1/41); skins batch 10 (2026-10-21): seven hero skins (was 1/34); skins batch 8 (2026-10-03): eleven hero skins (was 1/23); skins batch 7 (2026-10-01): Goth Merrin, Iron Guardian, Robin Hood (was 1/20)
+    expect(countOn('Heroes')).toBe('1/197'); // + twenty Holiday hero skins, skins batch 36 (2026-12-22); + thirteen 32 Bit hero skins, skins batch 35 (2026-12-12); + a hundred style-pack hero skins, skins batch 34 (2026-12-07) // skins batch 32 (2026-12-07): twenty Chibi hero skins (was 1/44); skins batch 20 (2026-11-12): three Priestess hero skins (was 1/41); skins batch 10 (2026-10-21): seven hero skins (was 1/34); skins batch 8 (2026-10-03): eleven hero skins (was 1/23); skins batch 7 (2026-10-01): Goth Merrin, Iron Guardian, Robin Hood (was 1/20)
     // 2026-09-28: three Black Belt Brian skins and one Bellringer Voss skin, so Minions is 1/4 and the album 22 items (30 with the eight hero attacks, 2026-09-28); skins batch 2 (2026-09-28) adds 13 minion skins: Minions 1/17, the album 43; the 33 hero titles (2026-09-29) make it 76; the ninth hero attack, Inferno (2026-09-29), 77; Grave Call (2026-09-29), 78; the Stampede (2026-09-29), 79; Oona's Banana Cannon (2026-09-29), 80; Hemorrhage (2026-09-29), 81; skins batch 3 (2026-09-29) adds 4 minion skins (Minions 1/21) and a Frantic Frank hero skin (Heroes 1/3), +5; skins batch 4 (2026-09-30) adds 16 minion skins (Minions 1/37) and 16 hero skins (Heroes 1/19), +32; skins batch 5 (2026-09-30) adds 11 minion skins (Minions 1/48) and Influencer Indy (Heroes 1/20), +12; skins batch 6 (2026-10-01) adds 9 minion skins (Minions 1/57), +9; skins batch 9 (2026-10-07) adds Canyon Drake and Thunderchorus Drake (Minions 1/59), +2; frames batch 9 (2026-10-07) adds 5 portrait frames, +5
-    expect(tab('Minions').querySelector('.colls-tab-count')?.textContent).toBe('1/725'); // + forty Holiday minion skins, skins batch 36 (2026-12-22); + twenty-one 32 Bit minion skins, skins batch 35 (2026-12-12); + twenty more Chibi minion skins, skins batch 33 (2026-12-07); + twenty Chibi minion skins, skins batch 32 (2026-12-07); + thirty Watercolor skins, skins batch 31 (2026-12-06); + forty Sci-Fi skins, skins batch 30 (2026-11-27); + seventy Sports and Stained Glass skins, skins batches 28-29 (2026-11-27); + 220 skins in six style sets, skins batches 22-27 (2026-11-27); + Dad Kobebe, skins batch 21 (2026-11-13); + 8 Bit Wrangler, skins batch 19 (2026-11-12); + nine skins batch 18 (2026-11-12); + five skins batch 17 (2026-11-12); + fifty-five skins batch 16 (2026-11-11); + fifty-eight skins batch 15 (2026-11-11); + eight skins batch 14 (2026-11-02); + twenty-nine skins batch 13 (2026-10-27); + nine Plushie skins batch 12 (2026-10-27); + twenty-two skins batch 11 (2026-10-26); + seven skins batch 10 (2026-10-21); + Astral Fatecarver (2026-10-10)
-    expect(text('.colls-meter-num')).toBe('9 / 1262'); // 2026-12-29: the two new hero titles (+2), four heroes back (+4). 2026-12-22: the Holiday set (+63). 2026-12-12: thirty-four 32 Bit skins, skins batch 35 (+34). 2026-12-07: a hundred style-pack hero skins, skins batch 34 (+100). 2026-12-07: twenty Chibi minion skins, skins batch 33 (+20). 2026-12-07: twenty-four crate emotes, emotes batch 3 (+24). 2026-12-07: forty Chibi skins, skins batch 32 (+40). 2026-12-06: the seven hero attacks (+7). 2026-12-06: thirty Watercolor minion skins, skins batch 31 (+30). 2026-12-05: Cindara's hero title (+1). 2026-12-03: Rossler's hero title (+1). 2026-11-29: card plates batch 9 (+20). 2026-11-27: skins batch 30, the Sci-Fi set (+40). 2026-11-27: skins batches 28-29, the Sports and Stained Glass sets (+70). 2026-11-27: skins batches 22-27, six style sets (+220). 2026-11-20: Ascenteerianologist (+1). // 2026-11-13: Dad Kobebe (+1). 2026-11-13: the batch of eight hero attacks (+8). 2026-11-12: skins batch 20 (+3). 2026-11-12: frames batch 10 (+6), skins batch 19 (+1). 2026-11-12: skins batch 18 (+9), card plates batch 8 (+7). 2026-11-12: skins batch 17 (+5). 2026-11-11: skins batch 16 (+55). 2026-11-11: skins batch 15 (+58). 2026-11-11: titles batch 2 (+8). 2026-11-02: skins batch 14 (+8). 2026-11-02: Golazo (+1). 2026-11-02: Charge the Mound (+1).  2026-10-26: skins batch 11 (+22). 2026-10-22: the five Comms emotes, owned by all (+5 / +5). 2026-10-18: nine more crate emotes (+9). 2026-10-17: Phoenix removed (-1), Goop (+1), three more card plates (+3), after thirteen (+13). 2026-10-16: the Chrome card plate (+1). 2026-10-16: seven more card plates (+7). 2026-10-15: Sad Wrangler retired (-1). 2026-10-15: Zen Brian, the one starter emote, owned by all (+1). 2026-10-15: no starter emotes (owned -4), thirteen crate emotes in the total (+10 net, Angry Mushy retired). + the six card plates (2026-10-14/15), + the four starter emotes (2026-10-13), + six hero titles (2026-10-15)
+    expect(countOn('Minions')).toBe('1/725'); // + forty Holiday minion skins, skins batch 36 (2026-12-22); + twenty-one 32 Bit minion skins, skins batch 35 (2026-12-12); + twenty more Chibi minion skins, skins batch 33 (2026-12-07); + twenty Chibi minion skins, skins batch 32 (2026-12-07); + thirty Watercolor skins, skins batch 31 (2026-12-06); + forty Sci-Fi skins, skins batch 30 (2026-11-27); + seventy Sports and Stained Glass skins, skins batches 28-29 (2026-11-27); + 220 skins in six style sets, skins batches 22-27 (2026-11-27); + Dad Kobebe, skins batch 21 (2026-11-13); + 8 Bit Wrangler, skins batch 19 (2026-11-12); + nine skins batch 18 (2026-11-12); + five skins batch 17 (2026-11-12); + fifty-five skins batch 16 (2026-11-11); + fifty-eight skins batch 15 (2026-11-11); + eight skins batch 14 (2026-11-02); + twenty-nine skins batch 13 (2026-10-27); + nine Plushie skins batch 12 (2026-10-27); + twenty-two skins batch 11 (2026-10-26); + seven skins batch 10 (2026-10-21); + Astral Fatecarver (2026-10-10)
+    expect(meter()).toBe('9 / 1262'); // 2026-12-29: the two new hero titles (+2), four heroes back (+4). 2026-12-22: the Holiday set (+63). 2026-12-12: thirty-four 32 Bit skins, skins batch 35 (+34). 2026-12-07: a hundred style-pack hero skins, skins batch 34 (+100). 2026-12-07: twenty Chibi minion skins, skins batch 33 (+20). 2026-12-07: twenty-four crate emotes, emotes batch 3 (+24). 2026-12-07: forty Chibi skins, skins batch 32 (+40). 2026-12-06: the seven hero attacks (+7). 2026-12-06: thirty Watercolor minion skins, skins batch 31 (+30). 2026-12-05: Cindara's hero title (+1). 2026-12-03: Rossler's hero title (+1). 2026-11-29: card plates batch 9 (+20). 2026-11-27: skins batch 30, the Sci-Fi set (+40). 2026-11-27: skins batches 28-29, the Sports and Stained Glass sets (+70). 2026-11-27: skins batches 22-27, six style sets (+220). 2026-11-20: Ascenteerianologist (+1). // 2026-11-13: Dad Kobebe (+1). 2026-11-13: the batch of eight hero attacks (+8). 2026-11-12: skins batch 20 (+3). 2026-11-12: frames batch 10 (+6), skins batch 19 (+1). 2026-11-12: skins batch 18 (+9), card plates batch 8 (+7). 2026-11-12: skins batch 17 (+5). 2026-11-11: skins batch 16 (+55). 2026-11-11: skins batch 15 (+58). 2026-11-11: titles batch 2 (+8). 2026-11-02: skins batch 14 (+8). 2026-11-02: Golazo (+1). 2026-11-02: Charge the Mound (+1).  2026-10-26: skins batch 11 (+22). 2026-10-22: the five Comms emotes, owned by all (+5 / +5). 2026-10-18: nine more crate emotes (+9). 2026-10-17: Phoenix removed (-1), Goop (+1), three more card plates (+3), after thirteen (+13). 2026-10-16: the Chrome card plate (+1). 2026-10-16: seven more card plates (+7). 2026-10-15: Sad Wrangler retired (-1). 2026-10-15: Zen Brian, the one starter emote, owned by all (+1). 2026-10-15: no starter emotes (owned -4), thirteen crate emotes in the total (+10 net, Angry Mushy retired). + the six card plates (2026-10-14/15), + the four starter emotes (2026-10-13), + six hero titles (2026-10-15)
   });
 
   it('tiles show the art and the target; unowned are dimmed + blurred (missing) with a lock', () => {
     open();
-    act(() => tab('Minions').click());
+    go('Minions');
     expect(tileNames().sort()).toEqual([
       'Beefy Arnold', 'Blown Glass Recaller', 'Bouncer Pimm', 'Candy Cane Venom', 'Cashier Drakko', 'Chrome Scalefeather',
       'Clocktower Voss', 'Crimson Chimerus', 'Crowd Surf Drakko', 'Double Agent Zyff', 'Edward Colada Hands', 'Epic Baal',
@@ -132,24 +146,24 @@ describe('the Heroes and Minions tabs', () => {
       'Action Transcendant', 'Bonaparte Flamus', 'Boxer Knocked', 'Bug Collector', 'Carnival Demon Horse', 'Ceremonial Bearer', 'Here is Axeman', 'Holo Grobbus', 'Home Alone Shrieker', 'Infomercial Grevlin', 'Jungle Leech', 'Poly Malphas', 'Puffer Spike', 'Queen Bee Matron', 'Salesman Grevlin', 'Steamworks Gasket', 'Taiko Flamebeat', 'Whack-a-Mole Breaker', 'Alien Queen Matron', 'Bebop Wrangler', 'Cactus Spike', 'Chrome Grobbus', 'Colossal Hydraskus', 'Double O Agent', 'Fire Eater Defiler', 'Foam Finger Heckler', 'Hammock Knocked', 'Ink Transcendant', 'Jelly Enigma', 'Kaiju Chomper', 'Lifeguard Overseer', 'Mech Overseer', 'Origami Karwind', 'Pastoral Shepherd', 'Proton Gasket', 'Retro Game Chipper', 'Rider Demonhorse', 'Sea Witch Defiler', "Sorcerer's Conductor", 'Cookie Chomper', 'DJ Conductor', 'Friendship Horse', 'Keyboard Warrior', 'Knit Tauntbreaker', 'Lich Grobbus', 'Pop Star Defiler', 'Powerup Karwind', 'Powerup Transcendant', 'Purple Reign Orivax', 'Scribble Legion', 'Timber Axeman', 'Comic Wrangler', 'Voxel Orivax', 'Wraith Shrieker', 'Baby Voicekeeper',
     ].sort());
     const owned = tile('Sheriff Brian');
-    expect(owned.className).toMatch(/\bskin\b/);
+    expect(owned.className).toMatch(/\bhasart\b/);
     expect(owned.className).toMatch(/\bowned\b/);
-    expect(owned.querySelector('img.colls-tile-art')?.getAttribute('src')).toContain('skin_blackbelt_1');
-    expect(owned.querySelector('.colls-tile-for')?.textContent).toBe('Black Belt Brian');
+    expect(owned.querySelector('.phc-tile-art img')?.getAttribute('src')).toContain('skin_blackbelt_1');
+    expect(owned.querySelector('.phc-tile-for')?.textContent).toBe('Black Belt Brian');
     const missing = tile('Glitch Brian');
     expect(missing.className).toMatch(/\bmissing\b/);
-    expect(missing.querySelector('.colls-tile-lock')).not.toBeNull();
+    expect(missing.querySelector('.phc-tile-lock')).not.toBeNull();
     expect(missing.getAttribute('aria-label')).toBe('Glitch Brian, for Black Belt Brian, Epic, not owned');
     clean();
   });
 
   it('the worn hero skin is ribboned and selected; the detail panel shows it large with "Use default art"', () => {
     open();
-    act(() => tab('Heroes').click());
+    go('Heroes');
     expect(tile('Surf Day Albus').className).toMatch(/\bworn\b/);
-    expect(text('.colls-detail .colls-kicker')).toBe('Hero skin');
+    expect(text('.phc-detail .phc-kind')).toBe('Hero skin');
     expect($('.colls-heroring .hero .f img.heroimg')?.getAttribute('src')).toContain('skin_albus_1');
-    expect(text('.colls-detail')).toContain('Albus');
+    expect(text('.phc-detail')).toContain('Albus');
     expect(button('Use default art')).toBeTruthy();
     clean();
   });
@@ -158,7 +172,7 @@ describe('the Heroes and Minions tabs', () => {
 describe('equipping a skin', () => {
   it('Equip sends slot + target + id; the returned profile moves the ribbon', async () => {
     open();
-    act(() => tab('Minions').click());
+    go('Minions');
     act(() => tile('Sheriff Brian').click());
     equipCosmeticRemote.mockResolvedValue({ status: 'ok', value: null, profile: { ...base, revision: 10, loadout: { ...base.loadout, minionSkinByCardId: { blackbelt: 'skin_blackbelt_1' } } } });
     await act(async () => { button('Equip')!.click(); });
@@ -170,13 +184,13 @@ describe('equipping a skin', () => {
 
   it('Use default art sends null (Default); a refusal keeps the skin on and says so', async () => {
     open();
-    act(() => tab('Heroes').click());
+    go('Heroes');
     equipCosmeticRemote.mockResolvedValue({ status: 'error', reason: 'not_owned' });
     await act(async () => { button('Use default art')!.click(); });
     await settle();
     expect(equipCosmeticRemote).toHaveBeenCalledWith('hero_skin', 'albus', null);
     expect(tile('Surf Day Albus').className).toMatch(/\bworn\b/);
-    expect(text('.coll-error')).toBe('Could not change your skin. Try again.');
+    expect(text('.phc-error')).toBe('Could not change your skin. Try again.');
     equipCosmeticRemote.mockResolvedValue({ status: 'ok', value: null, profile: { ...base, revision: 11, loadout: {} } });
     await act(async () => { button('Use default art')!.click(); });
     await settle();
@@ -185,17 +199,17 @@ describe('equipping a skin', () => {
 
   it('an unowned skin has no Equip, only how to find it', () => {
     open();
-    act(() => tab('Heroes').click());
+    go('Heroes');
     act(() => tile('Bath Day Warden').click());
     expect(button('Equip')).toBeUndefined();
-    expect(text('.colls-hint')).toBe('Open chests to find it.');
+    expect(text('.phc-facts')).toBe('How to getFound in chests.');
   });
 });
 
 describe('the kill switch in the Collection (retired = hidden, owned or not; restored = back)', () => {
   it('a retired OWNED skin leaves the album and the counts; restoring brings it back owned', () => {
     open();
-    act(() => tab('Minions').click());
+    go('Minions');
     expect(tileNames()).toContain('Sheriff Brian');
     act(() => applyServerCatalogState({ retiredIds: ['skin_blackbelt_1'], disabledCategories: [] }));
     expect(tileNames()).toEqual([ // rarest first, then catalog order
@@ -211,11 +225,11 @@ describe('the kill switch in the Collection (retired = hidden, owned or not; res
       'Joyride Jensen & Fi', 'Potion Stand Steward', 'Double Agent Zyff', 'Beefy Arnold', 'Starform Recaller', 'Bouncer Pimm', 'Mecha Scalefeather', 'Lavish Date',
       'Soul Surf Wayfinder', 'Hexhunter Wardkeeper', 'Amber Deepvein', 'Static Deepvein', 'Frost Wardkeeper', 'Infernal Wayfinder', 'Plushie Hawkus', 'Plushie Oona', 'Plushie Panther', 'Plushie Tort', 'Plushie Beardsley', 'Plushie Beev', 'Plushie Sunmane', 'Frontier Prospector', 'Star Prospector', 'Anime Lastlight', 'Cuckoo Chronos', 'Tiki Tapkeeper', 'Puppet Tormentor', 'Jello Blart', 'Scribble Kobebes', '60s Candy Assembler', 'Voxel Tunneller', 'Runegate Portsmith', 'Vintage Brisbane', 'Galaxy Brain Billy', 'Chalkboard Billy', 'Itamae Striker', 'Arcade Coinfire', 'Woodland Warhorn', 'Lightdisk Thrower', 'Pizza Thrower', 'Voxel Brakka', 'Impslayer Brakka', 'Lighthouse Kringle', 'Kristmas Kringle', 'Safe Thane', 'Carved Mountainbond', 'Bonsai Earthbreaker', 'Action Transcendant', 'Bonaparte Flamus', 'Boxer Knocked', 'Bug Collector', 'Carnival Demon Horse', 'Ceremonial Bearer', 'Here is Axeman', 'Holo Grobbus', 'Home Alone Shrieker', 'Infomercial Grevlin', 'Jungle Leech', 'Poly Malphas', 'Puffer Spike', 'Queen Bee Matron', 'Salesman Grevlin', 'Steamworks Gasket', 'Taiko Flamebeat', 'Whack-a-Mole Breaker', 'Mystic Arts Yazzus', 'Storybook Beggy', 'Voxel Beggy', 'Voxel Buddy Buddy', 'Voxel Cheap Date', 'Voxel Ember Whelp', 'Voxel Geode Guardian', 'Voxel Knocked', 'Voxel Mirrorwing', 'Voxel Overseer', 'Voxel Paymaster Pimm', 'Voxel Striker', 'Voxel T-Rex', 'Voxel Void Panther', 'Sketch Beggy', 'Sketch Broodfire', 'Sketch Cheap Date', 'Sketch Cinderchef', 'Sketch Hank', 'Sketch Knocked', 'Sketch Pimm', 'Sketch Spellsword', 'Sketch Striker', 'Sketch T-Rex', 'Sketch Void Panther', 'Crayon Brain Billy', 'Crayon Cheap Date', 'Crayon Packstrider', 'Crayon Prospector', 'Crayon Spellsword', 'Crayon Wolvie', 'Encore Agent', 'Encore Cheap Date', 'Encore Ember Whelp', 'Encore Guardian', 'Encore Knocked', 'Encore Mirrorwing', 'Encore Orin', 'Encore Packstrider', 'Encore Prospector', 'Encore Spellsword', 'Encore Striker', 'Encore Wolvie', '8 Bit Appetite Agent', '8 Bit Brain Billy', '8 Bit Cheap Date', '8 Bit Cinderchef', '8 Bit Leech', '8 Bit Mirrorwing', '8 Bit Packstrider', '8 Bit Paymaster Pimm', '8 Bit Prospector', '8 Bit Ruby Mender', '8 Bit Spellsword', '8 Bit Wolvie', 'Low Poly Broodfire', 'Low Poly Buddy Buddy', 'Low Poly Cheap Date', 'Low Poly Ember Whelp', 'Low Poly Knocked', 'Low Poly Prospector', 'Low Poly Scrapper', 'Poly Kennelmaster', 'Poly Oathshield Orin', 'Poly Right Hand Hank', 'Poly Void Panther', 'Poly Warhorn Captain', 'Badminton Mender', 'Boxing Striker', 'Climber Leech', 'Linebacker Orin', 'Long Jump Panther', 'Ping Pong Cheap Date', 'Skater Mirrorwing', 'Slugger Agent', 'Tennis Whelp', 'Glass Broodfire', 'Glass Buddy Buddy', 'Glass Cheap Date', 'Glass Cinderchef', 'Glass Kennelmaster', 'Glass Overseer', 'Glass Packstrider', 'Glass Paymaster Pimm', 'Glass Ruby Mender', 'Stained Glass Beggy', 'Stained Glass Billy', 'Stained Glass Leech', 'Sci-Fi Beggy', 'Sci-Fi Buddy Buddy', 'Sci-Fi Cheap Date', 'Sci-Fi Ember Whelp', 'Sci-Fi Hank', 'Sci-Fi Leech', 'Sci-Fi Mirrorwing', 'Sci-Fi Pimm', 'Sci-Fi Scrapper', 'Sci-Fi T-Rex', 'Sci-Fi Void Panther', 'Sci-Fi Warhorn', 'Aqua Reflektion', 'Aqua Voicekeeper', 'Watercolor Beetle', 'Watercolor Beev', 'Watercolor Bullseye', 'Watercolor Humphry', 'Watercolor Pickles', 'Watercolor Scrapper', 'Chibi Aleus', 'Chibi Fel Spikes', 'Chibi Grim', 'Chibi Lastlight', 'Chibi Mushy', 'Chibi Overseer', 'Chibi Reflektion', 'Chibi Salvatore', 'Chibi Arena Heckler', 'Chibi Beardsley', 'Chibi Bullseye', 'Chibi Cave Cutter', 'Chibi Cinderchef', 'Chibi Portsmith', 'Chibi Sharpshooter', 'Chibi T-Rex', '32 Bit Bullseye', '32 Bit Flutterbutter', '32 Bit Overseer', '32 Bit Sea Urchin', '32 Bit Voicekeeper', '32 Bit Wolvie', 'Advent Capsule', 'Candy Cane Rookie', 'Cocoa Pourman', 'Cookie Thief Beggy', 'Earmuff Earphones', 'Mistletoe Cheap Date', 'Sugarplum Mender',
     ]);
-    expect(tab('Minions').querySelector('.colls-tab-count')?.textContent).toBe('0/724');
-    expect(text('.colls-meter-num')).toBe('8 / 1261'); // 2026-12-29: the two new hero titles (+2), four heroes back (+4). 2026-12-22: the Holiday set (+63). 2026-12-12: thirty-four 32 Bit skins, skins batch 35 (+34). 2026-12-07: a hundred style-pack hero skins, skins batch 34 (+100). 2026-12-07: twenty Chibi minion skins, skins batch 33 (+20). 2026-12-07: twenty-four crate emotes, emotes batch 3 (+24). 2026-12-07: forty Chibi skins, skins batch 32 (+40). 2026-12-06: the seven hero attacks (+7). 2026-12-06: thirty Watercolor minion skins, skins batch 31 (+30). 2026-12-05: Cindara's hero title (+1). 2026-12-03: Rossler's hero title (+1). 2026-11-29: card plates batch 9 (+20). 2026-11-27: skins batch 30 (+40). 2026-11-27: skins batches 28-29 (+70). 2026-11-27: skins batches 22-27 (+220). 2026-11-20: Ascenteerianologist (+1). // 2026-11-13: the batch of eight hero attacks (+8)
+    expect(countOn('Minions')).toBe('0/724');
+    expect(meter()).toBe('8 / 1261'); // 2026-12-29: the two new hero titles (+2), four heroes back (+4). 2026-12-22: the Holiday set (+63). 2026-12-12: thirty-four 32 Bit skins, skins batch 35 (+34). 2026-12-07: a hundred style-pack hero skins, skins batch 34 (+100). 2026-12-07: twenty Chibi minion skins, skins batch 33 (+20). 2026-12-07: twenty-four crate emotes, emotes batch 3 (+24). 2026-12-07: forty Chibi skins, skins batch 32 (+40). 2026-12-06: the seven hero attacks (+7). 2026-12-06: thirty Watercolor minion skins, skins batch 31 (+30). 2026-12-05: Cindara's hero title (+1). 2026-12-03: Rossler's hero title (+1). 2026-11-29: card plates batch 9 (+20). 2026-11-27: skins batch 30 (+40). 2026-11-27: skins batches 28-29 (+70). 2026-11-27: skins batches 22-27 (+220). 2026-11-20: Ascenteerianologist (+1). // 2026-11-13: the batch of eight hero attacks (+8)
     act(() => applyServerCatalogState({ retiredIds: [], disabledCategories: [] }));
     expect(tile('Sheriff Brian').className).toMatch(/\bowned\b/);
-    expect(text('.colls-meter-num')).toBe('9 / 1262'); // 2026-12-29: the two new hero titles (+2), four heroes back (+4). 2026-12-22: the Holiday set (+63). 2026-12-12: thirty-four 32 Bit skins, skins batch 35 (+34). 2026-12-07: a hundred style-pack hero skins, skins batch 34 (+100). 2026-12-07: twenty Chibi minion skins, skins batch 33 (+20). 2026-12-07: twenty-four crate emotes, emotes batch 3 (+24). 2026-12-07: forty Chibi skins, skins batch 32 (+40). 2026-12-06: the seven hero attacks (+7). 2026-12-06: thirty Watercolor minion skins, skins batch 31 (+30). 2026-12-05: Cindara's hero title (+1). 2026-12-03: Rossler's hero title (+1). 2026-11-29: card plates batch 9 (+20). 2026-11-27: skins batch 30, the Sci-Fi set (+40). 2026-11-27: skins batches 28-29, the Sports and Stained Glass sets (+70). 2026-11-27: skins batches 22-27, six style sets (+220). 2026-11-20: Ascenteerianologist (+1). // 2026-11-13: Dad Kobebe (+1). 2026-11-13: the batch of eight hero attacks (+8). 2026-11-12: skins batch 20 (+3). 2026-11-12: frames batch 10 (+6), skins batch 19 (+1). 2026-11-12: skins batch 18 (+9), card plates batch 8 (+7). 2026-11-12: skins batch 17 (+5). 2026-11-11: skins batch 16 (+55). 2026-11-11: skins batch 15 (+58). 2026-11-11: titles batch 2 (+8). 2026-11-02: skins batch 14 (+8). 2026-11-02: Golazo (+1). 2026-11-02: Charge the Mound (+1).  2026-10-26: skins batch 11 (+22). 2026-10-22: the five Comms emotes (+5 / +5). 2026-10-17: Phoenix removed (-1), Goop (+1), three more card plates (+3), after thirteen (+13). 2026-10-16: the Chrome card plate (+1). 2026-10-16: seven more card plates (+7). 2026-10-15: Sad Wrangler retired (-1). 2026-10-15: Zen Brian, the one starter emote, owned by all (+1). 2026-10-15: no starter emotes (owned -4), thirteen crate emotes in the total (+10 net, Angry Mushy retired). + the six card plates (2026-10-14/15), + the four starter emotes (2026-10-13), + six hero titles (2026-10-15)
+    expect(meter()).toBe('9 / 1262'); // 2026-12-29: the two new hero titles (+2), four heroes back (+4). 2026-12-22: the Holiday set (+63). 2026-12-12: thirty-four 32 Bit skins, skins batch 35 (+34). 2026-12-07: a hundred style-pack hero skins, skins batch 34 (+100). 2026-12-07: twenty Chibi minion skins, skins batch 33 (+20). 2026-12-07: twenty-four crate emotes, emotes batch 3 (+24). 2026-12-07: forty Chibi skins, skins batch 32 (+40). 2026-12-06: the seven hero attacks (+7). 2026-12-06: thirty Watercolor minion skins, skins batch 31 (+30). 2026-12-05: Cindara's hero title (+1). 2026-12-03: Rossler's hero title (+1). 2026-11-29: card plates batch 9 (+20). 2026-11-27: skins batch 30, the Sci-Fi set (+40). 2026-11-27: skins batches 28-29, the Sports and Stained Glass sets (+70). 2026-11-27: skins batches 22-27, six style sets (+220). 2026-11-20: Ascenteerianologist (+1). // 2026-11-13: Dad Kobebe (+1). 2026-11-13: the batch of eight hero attacks (+8). 2026-11-12: skins batch 20 (+3). 2026-11-12: frames batch 10 (+6), skins batch 19 (+1). 2026-11-12: skins batch 18 (+9), card plates batch 8 (+7). 2026-11-12: skins batch 17 (+5). 2026-11-11: skins batch 16 (+55). 2026-11-11: skins batch 15 (+58). 2026-11-11: titles batch 2 (+8). 2026-11-02: skins batch 14 (+8). 2026-11-02: Golazo (+1). 2026-11-02: Charge the Mound (+1).  2026-10-26: skins batch 11 (+22). 2026-10-22: the five Comms emotes (+5 / +5). 2026-10-17: Phoenix removed (-1), Goop (+1), three more card plates (+3), after thirteen (+13). 2026-10-16: the Chrome card plate (+1). 2026-10-16: seven more card plates (+7). 2026-10-15: Sad Wrangler retired (-1). 2026-10-15: Zen Brian, the one starter emote, owned by all (+1). 2026-10-15: no starter emotes (owned -4), thirteen crate emotes in the total (+10 net, Angry Mushy retired). + the six card plates (2026-10-14/15), + the four starter emotes (2026-10-13), + six hero titles (2026-10-15)
   });
 
   it('a disabled CATEGORY becomes a locked Soon tab', () => {
@@ -223,6 +237,6 @@ describe('the kill switch in the Collection (retired = hidden, owned or not; res
     act(() => applyServerCatalogState({ retiredIds: [], disabledCategories: ['hero_skin'] }));
     expect(tab('Heroes').className).toMatch(/\blocked\b/);
     expect(tab('Heroes').textContent).toContain('Soon');
-    expect(text('.colls-meter-num')).toBe('8 / 1065'); // 2026-12-29: the two new hero titles (+2), four heroes back (+4). 2026-12-22: the Holiday set (+43; its hero skins are in the disabled category). 2026-12-12: twenty-one 32 Bit minion skins, skins batch 35 (+21; its hero skins are in the disabled category). 2026-12-07: twenty Chibi minion skins, skins batch 33 (+20). 2026-12-07: twenty-four crate emotes, emotes batch 3 (+24). 2026-12-07: twenty Chibi minion skins, skins batch 32 (+20; its hero skins are in the disabled category). 2026-12-06: the seven hero attacks (+7). 2026-12-06: thirty Watercolor minion skins, skins batch 31 (+30). 2026-12-05: Cindara's hero title (+1). 2026-12-03: Rossler's hero title (+1). 2026-11-29: card plates batch 9 (+20). 2026-11-27 skins batch 30 (+40 minion skins). 2026-11-27 skins batches 28-29 (+70 minion skins). 2026-11-27 skins batches 22-27 (+220 minion skins). 2026-11-20: Ascenteerianologist (+1). // 2026-11-13 Dad Kobebe (+1). 2026-11-13: the batch of eight hero attacks (+8). 2026-11-12 skins batch 20 (+3 hero skins, all hidden with the category, so no change). 2026-11-12 frames batch 10 (+6), skins batch 19 (+1). 2026-11-12 skins batch 18 (+9), card plates batch 8 (+7). 2026-11-12 skins batch 17 (+5). 2026-11-11 skins batch 16 (+55). 2026-11-11 skins batch 15 (+58). 2026-11-11 titles batch 2 (+8). 2026-11-02 skins batch 14 (+8)
+    expect(meter()).toBe('8 / 1065'); // 2026-12-29: the two new hero titles (+2), four heroes back (+4). 2026-12-22: the Holiday set (+43; its hero skins are in the disabled category). 2026-12-12: twenty-one 32 Bit minion skins, skins batch 35 (+21; its hero skins are in the disabled category). 2026-12-07: twenty Chibi minion skins, skins batch 33 (+20). 2026-12-07: twenty-four crate emotes, emotes batch 3 (+24). 2026-12-07: twenty Chibi minion skins, skins batch 32 (+20; its hero skins are in the disabled category). 2026-12-06: the seven hero attacks (+7). 2026-12-06: thirty Watercolor minion skins, skins batch 31 (+30). 2026-12-05: Cindara's hero title (+1). 2026-12-03: Rossler's hero title (+1). 2026-11-29: card plates batch 9 (+20). 2026-11-27 skins batch 30 (+40 minion skins). 2026-11-27 skins batches 28-29 (+70 minion skins). 2026-11-27 skins batches 22-27 (+220 minion skins). 2026-11-20: Ascenteerianologist (+1). // 2026-11-13 Dad Kobebe (+1). 2026-11-13: the batch of eight hero attacks (+8). 2026-11-12 skins batch 20 (+3 hero skins, all hidden with the category, so no change). 2026-11-12 frames batch 10 (+6), skins batch 19 (+1). 2026-11-12 skins batch 18 (+9), card plates batch 8 (+7). 2026-11-12 skins batch 17 (+5). 2026-11-11 skins batch 16 (+55). 2026-11-11 skins batch 15 (+58). 2026-11-11 titles batch 2 (+8). 2026-11-02 skins batch 14 (+8)
   });
 });

@@ -1,6 +1,6 @@
 /**
- * THE APP SHELL's TOP NAV (party home prototype, owner 2026-11-02: "the new party home's TOP NAV becomes the app shell for
- * every menu page: the left sidebar goes away"). DEV only, behind the "Party home (prototype)" switch.
+ * THE APP SHELL's TOP NAV (owner 2026-11-02: "the new party home's TOP NAV becomes the app shell for
+ * every menu page: the left sidebar goes away").
  *
  * One bar across the top of the party home AND of every menu page (Career, Collection, Leaderboard, Recent Games, Live
  * Games, Patch Notes, Settings) and the Compendium. On a page it stands in for the left `MenuSidebar` (MenuSidebar.tsx
@@ -26,6 +26,7 @@ import { openSceneBuilderPanel } from '../../sceneBuilderPanel';
 import { getTitleText } from '../../titleTextConfig';
 import { warmPhPages } from './phWarm';
 import { useLiveCount } from '../../live/liveCount';
+import { useVersusOpenRooms, versusRoomsTip } from '../../versus/versusOpenRooms';
 import { clearDevToolsSlot, setDevToolsSlot } from './devToolsSlot';
 import { closeRail, leaveCrates, openCrates, openPackShopDoor, setFriendsOpen as setPhoneFriendsOpen, toggleFriends, usePhShell, pulseFriends } from './shellStore';
 import { usePhCompact } from './useCompact';
@@ -93,6 +94,8 @@ export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = fa
   const newRewards = useHasNewRewards();
   // LIVE GAMES (owner 2026-11-20): the tab glows green while anyone is playing, with the count on its icon's foot.
   const liveCount = useLiveCount();
+  // VERSUS ROOMS WAITING (R-VERSUS-OPEN-ROOMS-01): a count on Play from every menu page; the home's Versus tab says it too.
+  const openRooms = useVersusOpenRooms();
   const friendsOpen = usePhShell((s) => s.friendsOpen);
   const drawerIsMode = usePhShell((s) => s.drawerIsMode);
   const lv = progressionOn && mirror ? levelProgress(mirror.accountXp) : null;
@@ -218,7 +221,7 @@ export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = fa
     return (
       <>
         <PhSideNav moreOpen={moreOpen} onMore={() => { sfx.pulse(); setFriendsOpen(false); setMoreOpen((o) => !o); }} onCloseMore={() => setMoreOpen(false)}
-          items={[{ id: 'home', label: txt.play, icon: medal('play'), on: home, run: () => { setMoreOpen(false); toHome(); } }, ...pick(['crates', 'collection', 'live']).map((i) => (i.id === 'live' ? { ...i, label: 'Live', aria: i.aria ?? 'Live Games' } : i))]}
+          items={[{ id: 'home', label: txt.play, icon: medal('play'), on: home, dot: openRooms > 0, aria: openRooms > 0 ? `${txt.play}, ${versusRoomsTip(openRooms)}` : undefined, run: () => { setMoreOpen(false); toHome(); } }, ...pick(['crates', 'collection', 'live']).map((i) => (i.id === 'live' ? { ...i, label: 'Live', aria: i.aria ?? 'Live Games' } : i))]}
           more={[...pick(['career', 'rankings', 'compendium', 'recent', 'patchnotes']),
             { id: 'settings', label: txt.settings, icon: medal('settings'), on: current === 'settings', run: () => { setMoreOpen(false); if (current !== 'settings') hop('settings'); } },
             ...(atHome ? [] : [friends])]}
@@ -261,8 +264,9 @@ export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = fa
         <nav className="ph-nav" aria-label="Pages" role="tablist">
           <div className="ph-navgrp l" role="presentation">{tabs.slice(0, splitAt).map(tab)}</div>
           {home && !shopOpen && !compact && <PlayAura />}
-          <button type="button" role="tab" aria-selected={home && !shopOpen} className={`ph-navtab ph-play${home && !shopOpen ? ' on' : ''}`} aria-current={home && !shopOpen ? 'page' : undefined} aria-label={txt.play} onClick={toHome}>
+          <button type="button" role="tab" aria-selected={home && !shopOpen} className={`ph-navtab ph-play${home && !shopOpen ? ' on' : ''}`} aria-current={home && !shopOpen ? 'page' : undefined} aria-label={openRooms > 0 ? `${txt.play}, ${versusRoomsTip(openRooms)}` : txt.play} onClick={toHome}>
             <MenuMedal name="play" className="menumedal ph-navicon" /><span className="ph-navlbl" data-text={txt.play}>{txt.play}</span>
+            {openRooms > 0 && <b className="ph-roomsopen" aria-hidden="true">{openRooms} open</b>}
           </button>
           <div className="ph-navgrp r" role="presentation">{tabs.slice(splitAt).map(tab)}</div>
         </nav>

@@ -29,9 +29,6 @@ export function decodeAhead(urls: readonly string[]): void {
   }
 }
 
-/** How many pictures are tracked (tests). */
-export const decodeAheadCount = (): number => images.size;
-
 /** What the End Turn transition draws that the shop does not: the pressed (cracked) gem, the falling gate, its poster,
  *  the combat board and its shadow. Desktop only: a phone draws its own small copies and keeps its bounded picture
  *  memory as it is. (The gem is a 1196 x 1312 file drawn about 74 px wide: an 18 to 21 ms decode in the press frame

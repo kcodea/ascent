@@ -37,6 +37,7 @@ import './secondPowerConfig';
 import './spellMedallionConfig';
 import './stepCounterConfig';
 import './tavernUpConfig';
+import './titleConfig';
 import './tribeColorConfig';
 import './uiThemeConfig';
 import './wardConfig';

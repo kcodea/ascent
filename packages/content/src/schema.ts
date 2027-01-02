@@ -80,7 +80,6 @@ export const EffectFactoryIdSchema = z.enum([
   'teamPassBuffSelf',
   'teammateSoldGainStats',
   'giftTeammateGold',
-  'giftTeammateTripleReward',
   // DUOS-ONLY CARDS, batch A (owner design 2026-10-30)
   'aleCastGiftTeammate',
   'aleCastBuffShop',                 // Aleus (2026-11-25): an Ale cast permanently buffs the Shop
@@ -97,32 +96,19 @@ export const EffectFactoryIdSchema = z.enum([
   'deathrattleSummonOverflowBuff',
   'buffOnSummon',
   'deathrattleBuffTribe',
-  'reAttackOnKill',
-  'onKillBuffSelf',
   'onKillBuffSpellPower',
-  'onKillGrantFreeRolls',
   'onKillGrantAttachmentRefreshes',
   'onKillGrantGold',
-  'onKillCastSpell',
   'rallyCastSpell',
-  'rallyCastRandomStatSpell',
-  'avengeCastRandomStatSpell',
   'deathrattleDamageAll',
   'deathrattleDestroyKiller',
   'deathrattleBuffTribeByTally',
   'scDamage',
-  'scSplitDamage',
-  'scAoePerTribe',
   'scArmBleed',
   'scEngraveNeighbor',
-  'deathrattleBuffRandom',
-  'deathrattleBuffAllRandomStat',
-  'onFriendDeathBuffRandom',
   'rallyBuff',
   'rallyProcDeathrattle',
   'deathrattleGrantSpell',
-  'battlecryBuffTribeImproving',
-  'onBattlecryImproveSelf',
   'deathrattleQueueNextSpellCopy',
   'battlecryArmGrimoire',
   'onBattlecryRearmGrimoire',
@@ -132,7 +118,6 @@ export const EffectFactoryIdSchema = z.enum([
   'onRallyPlayRubiesTribe',
   'onRallyBuffOnePerTribe',
   'onSpellCastOnThisRecast',
-  'onSpellCastOnThisSpreadAdjacent',
   'onSpellCastOnThisSpreadRandom',
   'onSpellCastOnThisRecastNamed', // Crash Course (2026-09-18; replaced the Adept's spread)
   'battlecryBuffNextSpell',
@@ -141,12 +126,11 @@ export const EffectFactoryIdSchema = z.enum([
   'equipmentExtraNextSpellCasts',
   'equipmentRoyalEdict', // Vellum's Royal Edict (Set 3 T7, 2026-10-23): spell power + next-N-hand-spells extra-cast charges
   'battlecryCreateStarformOrBuff',
-  'onBuyBuffStarform', 'goldSpentCreateStarformOrBuff',
+  'goldSpentCreateStarformOrBuff',
   'buffThisShop',
-  'equipmentBuffThisShop', 'equipmentCreateStarformThenBuffThisShop', 'endOfTurnCreateStarformThenBuff',
+  'equipmentCreateStarformThenBuffThisShop', 
   'battlecryStarformConsumeShop',
   'battlecryBuffThisShopPerSpellsThisTurn',
-  'endOfTurnBuffStarform',
   'deathrattleGiveMaxStatsRandomTribe',
   'onStarformGainedBuffSelf',
   'battlecryCollapseStarform',
@@ -157,83 +141,58 @@ export const EffectFactoryIdSchema = z.enum([
   'deathrattleBuffStarform', // Set 3 design pass: Rune of Stellar Echoes' graft
   'onStarformRemovedRecreateHalf',
   'spellStarformConsumeShop',
-  'spellGrantSpell',
-  'onRubyPlayedSpreadAdjacent',
   'onRubyPlayedSpreadRandom',
   'scTriggerTribeShouts',
-  'rallyTriggerLeftmostTribeShout',
   'onSpellCastBuffRandomTribe',
-  'onSpellCastPlayRubiesAdjacent',
   'onSpellCastPlayRubiesSelfAndRandomTribe', // Livewire (2026-09-18)
   'summonBuffTribeAsym',
   'onSpellCastImproveSummon',
   'battlecryCastTaughtSpell',
   'grantMagePupTaught',
   'battlecryGrantBeastHunt',
-  'battlecryGrantBeastRitual',
   'rallySpreadTribeBuff',
-  'scSummonOnlyTribeAura',
   'rallyProcLeftmostEcho',
   'deathrattleSummonRandomTribe',
   'deathrattleSummonRandomTribeSetStats',
   'onSummonTribeBuffFlat',
   'avengeSummonImps',
   'avengeSummon',
-  'deathrattleBuffNextSummon',
   'deathrattleBuffRightmostSlot',
   'goldSpentBuffRightmostSlot',
   'battlecryGrantSpellPowerRun',
   'endOfTurnCopyNeighbour',
-  'deathrattleSummonRandomTier',
   'summonImps',
   'rallySummonImpBuffImps',
   'deathrattleSummonRandomHandMinion',
-  'rallyImpsAttackNow',
   'onTribePlayedConsumeShop',
   'avengeImproveSummonBuff',
-  'onImpDeathSummonImp',
-  'onImpAttackSummonCopy',
-  'endOfTurnEndDemonsConsumeSides',
-  'onShopRefreshConsume',
   'onSummonImpBuff',
-  'scFillWithImpsAndBuff',
   'onImpAttackBuffImps',
   'battlecryConsumeShopRandom',
   'consumeShopRightmost',
   'battlecryTargetConsumesShop',
   'buffShopPermanent',
   'buffRightmostSlotPermanent',
-  'endOfTurnGainRightmostShopStats',
   'onShopRefreshGainRightmostShopStats', // Hellrider (2026-08-14): every N refreshes, copy the right-most offer's stats
   'onShopRefreshAddToShop', // Indy (2026-10-13): every N refreshes, add a named card (Golden Monkey) to the Shop
   'avengeGrantRandomTribeMinion',        // Grobbus (2026-08-14): Avenge (X) — get a random Demon
-  'scBuffTribe',                         // Transcendant (2026-08-17): SoC buff your Dragons (Engrave is a live aura)
   'scBuffRandomTribePerAle',             // Drunken Oaf (2026-08-14): SoC buff a random Dwarf, once per Ale + 1
   'spellCopyTargetExact',
   'endOfTurnBuffSpellsAndImps',
-  'onConsumeGoldFlat',
   'onOtherDemonConsumeEcho',
-  'endOfTurnNeighboursConsumeShop',
-  'onBattlecryBuffTribeAdjacentMore',
   'onSummonTribeBuffThenDouble',
-  'onSummonTribeBuffImproveSelf',
-  'deathrattleImpsOverflowGrant',
-  'scGrantRightmostEcho',
-  'endOfTurnSelfAndNeighboursConsume',
   'rallyBuffShopPermanent',
   'deathrattleBuffShopPermanent',
   'rallyBuffSelf',
   'rallyCastNamedSpell',
   'rallyCastNamedSpellOnRight', // Choosey Dragon (Set 3, 2026-10-27): Rally casts Tribes Choice on the minion to its right
   'onTribeAttackCastNamedSpell',
-  'rallyGrantRandomShoutMinion',
   'rallyTriggerTribeShouts',
   'rallyTriggerOwnShout',
   'spellBuffRandomPerTribe',
   'spellBuffHealthGrantFlurryDragon',
   'onRallyProcLeftmostEcho',
   'scTriggerLeftmostEchoes',
-  'spellCastBuffImps',
   'rallyGrantSpellPower',
   'onBattlecryBuffSelf',
   'onBattlecryCastNamedSpell', // Firebird (2026-10-07) — a triggered Shout casts a named spell
@@ -245,7 +204,6 @@ export const EffectFactoryIdSchema = z.enum([
   'orbitBuffLowest',
   'orbitGrantSpellPower',
   'orbitCastSpell',
-  'orbitCopyFirstSpell',
   'onOrbitBuffShopRightmost',
   'onOrbitBuffAll',
   'onOrbitBuffShop',
@@ -261,23 +219,20 @@ export const EffectFactoryIdSchema = z.enum([
   'battlecryGetRubies',
   'battlecryPlayRubiesAll',
   'spellCastBuffAll',
-  'battlecryGrantShoutDragon',
   'onTribeAttackBuffAttacker',
   'rallyGrantKeywordRandomTribe', 'avengeGrantKeywordRandomTribe', 'onTribeAttackBuffAttackerAndSelf', 'onSummonBuffTribeAll', // owner beast/dragon batch 2026-09-24
   'onFriendlyDemonDamageBuffSelf',
   'onFriendlyDemonDamageBuffTribe', // Ruinous Lord (2026-10-10)
   // Cascades, Demons + Dragons (owner batch 2026-11-29)
-  'equipmentDemonConsumesShopTarget', 'equipmentTargetConsumesShopAll', 'equipmentDiscoverShopSpellOfTier',
-  'onConsumeBuffOthers', 'onFriendlyDamagedBuffVictim', 'onTribeDeathDamageRandomEnemy', 'onTribeDamagedRetaliate', 'afterAttackDamageAllEnemies',
-  'deathrattleCastNamedSpellOnRandomTribe', 'rallyCastNamedSpellOnSelf', 'tribeHealthGainAlsoAttack',
+  'equipmentTargetConsumesShopAll', 'equipmentDiscoverShopSpellOfTier',
+  'onConsumeBuffOthers', 'onFriendlyDamagedBuffVictim', 'onTribeDeathDamageRandomEnemy', 'onTribeDamagedRetaliate', 
+  'deathrattleCastNamedSpellOnRandomTribe', 'tribeHealthGainAlsoAttack',
   'onBattlecryBuffSelfImproving', 'cardsPlayedImproveSelf',
   'scPlayRubiesSelfAndAdjacentTribe',
-  'onDamagedPlayRubiesSelfAndAdjacentTribe', // Kobe (2026-09-18)
   'rallyPlayRubiesSelf',
   'rallyPlayRubiesAll',
   'onSellGetRubies',
   'onSellMultiplySpellPower', // Spellmaiden (Set 2 token, 2026-11-23)
-  'startOfTurnGetSpellImproveRubies',
   'goldSpentBuffRandomTribe',
   'onGainCardBuffTribe',
   'minionSoldConsumeRightmost',
@@ -285,7 +240,6 @@ export const EffectFactoryIdSchema = z.enum([
   'deathrattleDamageAllExceptTribe',
   'rallyDamageAllExceptTribe',
   'deathrattleGrantWardRandom',
-  'onConsumeSelfGrantSpell',
   'spellPlayRubiesAll',
   'spellGainSpellPower',
   'spellDecoyNextCombat',
@@ -301,27 +255,17 @@ export const EffectFactoryIdSchema = z.enum([
   'onSpellCastFirstBuffSelf',
   'onSpellCastSecondCopyFirst',
   'endOfTurnRecastFirstSpell',
-  'battlecryGrantShoutExtra',
-  'battlecryGrantFirstSpellMult',
-  'battlecryGrantTribeAndSpell',
   'battlecryGrantRandomSpell',
   'battlecryCopyCastSpell',
   'endOfTurnCopyCastSpell',
-  'battlecryBuffOtherTribe',
   'deathrattleGrantMagnetic',
   'deathrattleBuffSpellPower',
-  'deathrattleBuffCardTypeRunWide',
-  'buffFodderEverywhere',
-  'deathrattleFillTribe',
-  'avengeBuff',
   'scTribeBuffPerAle',
   'scCastLeftmostHandSpell',
   'deathrattleCastLastSpell',
-  'rallyCastRandomTargetedSpell',
   'deathrattleTriggerAdjacentRally',
   'battlecryCastNamedSpell',
   'grantRandomChooseOne',
-  'discoverChooseOne',
   'discoverRuby',                    // Prismatic Pick (2026-09-24): Discover one of the special Rubies
   'onGetRubyRandomRuby',             // Gem Sage (2026-09-24): when you get a Ruby, also get a random Ruby
   'getRandomRubies',                 // Ruby Shipment (2026-09-24): get N random Rubies (all six types)
@@ -330,32 +274,22 @@ export const EffectFactoryIdSchema = z.enum([
   'armChooseBoth',
   'grantChooseBothCharges',
   'chooseOnePlayedPlayRubies',
-  'rubyBounceExtra',
   'rubySelfCastPerOtherRuby',
-  'avengeCastRandomHandSpell',
   'scGrantSpellCastExtra',
-  'scGrantShieldTribe',
   'scGrantReborn',
   'grantEquipment', // the `equip` factory: hands the player the Equipment named by `params.equipmentId`
   'equipmentBuffTarget', // Bloodpot: one Equipment TRIGGER — +atk/+hp onto the chosen friendly minion
   'equipmentCastSpell', // an EQUIPMENT SPELL: casts its named Shop spell through the real cast pipeline
   'equipmentSetStats', // Titan Hammer: SETS the target's stats rather than adding to them
   'deathrattleGrantShield',
-  'onShieldBreakGrantShield',
-  'onShieldBreakDamage',
-  'onShieldBreakBuffAll',
   'onLoseWardOnceBuffSelfRegain', // Foamguard (set 3 Dwarf, 2026-10-21): first Ward loss each combat → +a/+h and Ward
   'scDestroyHighestAttack',
   'scGrantEnemyTaunt',
   'scSummonCopy',
-  'scTribeBuffPerSpell',
-  'scTribeBuffPerProgress',
   'scTribeBuffPerSpellImproving',
-  'scTribeBuffPerPlayed',
   'scTribeBuffImproving',
   'battlecryBuffTribe',
   'battlecrySummon',
-  'buffOnBuy',
   'buffBoardOnBuy',
   'battlecryGrantKeyword',
   'battlecryGrantSummonEcho', // Runic Beetle (2026-11-29): graft "Echo: summon <token>" onto the chosen friend
@@ -370,10 +304,6 @@ export const EffectFactoryIdSchema = z.enum([
   'endOfTurnMagnetizeMechs',
   'addTavernFodder',
   'addFodderNextShops',
-  'deathrattleAddFodder',
-  'deathrattleBuffFodder',
-  'rallyBuffFodderHalf',
-  'rallyBuffFodder',
   'avengeAddFodder',
   'avengeGrantSpellPower',
   'avengeImproveSummon',
@@ -382,9 +312,6 @@ export const EffectFactoryIdSchema = z.enum([
   'deathrattleGrantReborn',
   'deathrattleBuffAll',
   'battlecryTriggeredOwnDeathrattle',
-  'onConsumeBuffSelf',
-  'onConsumeGrantSelfKeyword',
-  'onConsumeShieldNextCombat',
   'spellBuffTarget',
   'spellBuffTargetAndNeighbours', // Beefy: the target AND its neighbours
   'spellMarkPartingCry',
@@ -415,14 +342,12 @@ export const EffectFactoryIdSchema = z.enum([
   'spellGildTarget',
   'spellBuffTargetEscalating',
   'spellGrantTribeAttack',
-  'healHero',
   'conjureTribeArmy',
   'stealTavernMinion',
   'endOfTurnGrantTribe',
   'endOfTurnGrantRandomTierCard',
   'avengeGiveAttack',
   'onFriendlyAttackBuffTribe',
-  'onFriendlyAttackPlayRubies',
   'battlecryDiscoverMinion',
   'spellSetStats',
   'spellStealAdjacentRubies', // Ruby Transfer — steal adjacent Ruby buffs
@@ -430,10 +355,8 @@ export const EffectFactoryIdSchema = z.enum([
   'spellSwapStats',
   'spellGoldIfLostLast',
   'onAllyAttackBuffAll',
-  'onGainAttackBuffAll',
   'onGainAttackBuffImproving',
   'spellBuffTavern',
-  'spellBuffNextShop',
   'spellPendingSCBuff',
   'spellGrantKeywordNextCombat',
   'spellTauntNextSummons',
@@ -476,9 +399,8 @@ export const EffectFactoryIdSchema = z.enum([
   'rallyGainAttackPerSpiritsPlayed', 'battlecryBuffRandomTribeBoardAndHand', 'revelerSell', 'battlecryGrantRandomReveler',
   'minionSoldRevelerDiscount', 'minionSoldRevelerReturn', 'battlecryBuffRandomTribePlusReveler', 'battlecryDiscoverTribeIfControl',
   'endOfTurnBuffRandomTribeRepeatPerPlayed', 'scBuffTribePerTally', 'tribePlayedEveryNGrantRandomSpell',
-  'tribePlayedGainSelfImproving', // Vaultkeeper (2026-10-13): gain on a Dragon play, improving every N Dragons or Dwarves played
   'goldSpentImproveSelf', // Alchemist Brisbane (2026-10-13): every N Gold spent improves this copy
-  'tribePlayedBuffRandomTribeImproving', 'tribePlayedTally', 'equipmentBuffRandomTribeBoardAndHand', 'spellCastBuffRandomHand',
+  'tribePlayedBuffRandomTribeImproving', 'tribePlayedTally', 'equipmentBuffRandomTribeBoardAndHand', 
   // set 3 Spirits (tranche 2 — the hand-summon cards)
   'deathrattleSummonHighestHealthFromHand', 'rallySummonRandomTribeFromHand', 'scGainStatsOfHighestHealthHand',
   'rallyGiveTribeAttackOfHighestAttackHand', 'onDamagedBuffRandomHand', 'tribePlayedBuffSelfInHand',
@@ -488,7 +410,6 @@ export const EffectFactoryIdSchema = z.enum([
   'goldSpentBuffFodder',
   'goldSpentMagnetize',
   'onKillBuffUndeadAttack',
-  'onKillBuffFodderImps',
   'onDamagedGainAttack',
   'rallyGrantMagnetic',
   'deathrattleBuffImps',
@@ -517,11 +438,10 @@ export const EffectFactoryIdSchema = z.enum([
   'spellDisplace',
   'spellCopyRecent',
   'spellRefreshToSpells',
-  'battlecryTargetConsumeFodder',
+  'spellRefreshToShards',
+  'spellAddLastShard',
   // Slaughter (on-kill) + random-spell batch
   'avengeGrantRandomSpell',
-  'rallyGrantRandomSpell',
-  'onKillGrantRandomSpell',
   'onKillBuffFodder',
   // 2026-07-05 content batch
   'avengeSummonAttack',
@@ -530,7 +450,6 @@ export const EffectFactoryIdSchema = z.enum([
   'scBeastAura',
   'rallyTribeAura',
   'rallyTribeAuraGrowing',
-  'rallyGiveDemonAttack',
   'rallyDamageRandomEnemy',
   'avengeShieldAttack',
   'endOfTurnGrantSpellChoice',
@@ -543,7 +462,6 @@ export const EffectFactoryIdSchema = z.enum([
   'endOfTurnCastSpellOnSelf',
   'endOfTurnAdjacentConsumeFodder',
   'endOfTurnFeastConsume',
-  'endOfTurnBuffPerTribePlayed',
   'endOfTurnBuffWeakestDragon',
   'onSellGainGold',
   'battlecryDestroyForSpell',
@@ -554,9 +472,7 @@ export const EffectFactoryIdSchema = z.enum([
   'battlecryCopyEcho',
   'rallyGrantSpell',
   'rallyBuffAttachments',
-  'onKillGrantMagnetic',
   'endOfTurnBonusGold',
-  'scConsumeWeakestBuffDemons',
   'scBuffAlliesPctSelf',
   'rallyGrantSelfCopy',
   'rallyGrantNamedCard', // Roarcollector (2026-12-10): Rally, get a named card
@@ -566,7 +482,6 @@ export const EffectFactoryIdSchema = z.enum([
   'rallyGiveHealthToDragons',
   'spellBloodlust',
   'copyLeftmostEcho',
-  'spellAddTribe',
   'spellAddAllTribes',
   'deathrattleBuffAllByImpAura',
   'buffFodderImpsImproving',
@@ -586,7 +501,7 @@ export const EffectFactoryIdSchema = z.enum([
   'cardsBoughtGetRubies',
   'goldSpentGetRubiesPlayOnTribe', // Mountainbond (2026-08-14)
   'grantRandomAle', 'battlecryBuffTribeOthersAttack', 'battlecryGainKeyword', 'goldSpentBuffTribeAttack', 'battlecryBuffTargetPerGoldSpent', 'endOfTurnBuffEndsTribePerCard', 'cardsBoughtGrantRandomSpell', 'battlecryGildTarget', 'goldSpentGrantTribeMinion',
-  'combatGrantAle', 'rallyGiveAttackToOthers', 'echoSummonCopyNoEcho', 'echoSummonInheritAttackAndCharge',
+  'combatGrantAle', 'rallyGiveAttackToOthers', 'echoSummonInheritAttackAndCharge',
   // Set 3 Dwarves (2026-09-09)
   'minionSoldBuffSelf', 'endOfTurnBuffAdjacentPerCard', 'equipmentCastRandomAle', 'minionSoldBuffRandomTribeOthers',
   'minionSoldTally', 'tribePlayedBuffTribeSellImproving', // Set 3 Dwarves: Leeds (2026-10-21)
@@ -602,11 +517,11 @@ export const EffectFactoryIdSchema = z.enum([
   'battlecryDestroyForDiscover', 'equipmentRiseThenDestroy', 'avengeCastTribeAttack',
   'impInheritOnDeath', 'impInheritOnSummon', 'echoCastRememberedSpells', 'echoResummonDeadBeasts',
   'setArmor',
-  'battlecryGainGoldNextTurn', 'cardsPlayedPlayRubies', 'onTribeSummonedBuffTribe', 'onSpellCastBuffOnePerTribe', 'spellCastTriggerAdjacentShouts', // Hoardmaster Krik: every N cards bought, mint Rubies to hand
+  'battlecryGainGoldNextTurn', 'onTribeSummonedBuffTribe', 'onSpellCastBuffOnePerTribe', 'spellCastTriggerAdjacentShouts', // Hoardmaster Krik: every N cards bought, mint Rubies to hand
   'rallyGetRubies',   // Rally: get N Rubies (carried back to hand after combat)
   'rallyGiveAttackToRight', // Rune of Aggressive Golems' graft (2026-09-25)
   // ── CASCADES BEASTS (owner 2026-11-29) ──
-  'onSummonTribeGainSelf', 'rallyBuffRightPerTribePlayedGame', 'rallyBuffHandTribePerTribePlayedTurn', 'rallyBuffRightmostTribe', 'afterTribeAttackBuffTribe',
+  'onSummonTribeGainSelf', 'rallyBuffHandTribePerTribePlayedTurn', 'afterTribeAttackBuffTribe',
   'handSummonOnTribeDeath', // Griff: a passive marker read at combat's death site
   'equipmentBuffTribeTargetPerPlayed', 'equipmentReturnToHandBuff', 'equipmentDestroyGiveStats', // Treat Bag, Leash, Culling Knife
   'rallyGoldNextTurn', // Ancient of War × Tradesman's graft (2026-10-02)
@@ -639,7 +554,6 @@ export const EffectFactoryIdSchema = z.enum([
   'rubyStatMultiplier', // Deepdelve Paragon: Rubies applied IN COMBAT are worth 2x (3x Gilded)
   'rubyCastConsumeShop', // Gemgorge Fiend: every N Rubies cast, Consume a Shop minion
   // --- RUNE-ONLY minion batch (2026-08-20) ---
-  'onGetRubyDuplicate',           // Gem Sage
   'goldSpentScaleSelf',           // Ancient Wanderer
   'cardDeathScaler',              // Spear Warden (2026-09-18): HAS +A/+H per death of its card type this run
   'dealtDamageAleMeter',          // Han Gover (2026-09-18; Pummel 2026-09-21): Pummel (N) — the first time this deals N damage in a combat, get an Ale (once per combat)
@@ -664,7 +578,6 @@ export const EffectFactoryIdSchema = z.enum([
   // ── Set 3 Kobolds, owner handoff 2026-09-19 ──
   'dealtDamageSummonToken',       // Impossible Todd (2026-10-10): Pummel (20) - the same meter, a summon-a-token body (an Imp), once per combat
   'endOfTurnDemonsConsumeShop',   // Hydraskus (2026-10-10): End of Turn, EVERY friendly Demon consumes a random Shop minion, left to right
-  'dealtDamageGetRandomSpell',    // Tauntbreaker (2026-10-03): Pummel (25) — the same meter, a random-Shop-Spell body, once per combat
   // ── Set 3 Kobolds, owner batch 2026-10-22 ──
   'battlecryGrantFreeRolls',      // Boy Scout: Shout, gain N free Refreshes (x2 gilded)
   'friendlyAttacksPlayRubiesSelf', // Frack Attack: every 3 friendly attacks, cast 3 Rubies on this

@@ -41,6 +41,8 @@ export class FireBuf {
   /** `max`: how many pictures it holds. One layer that carries a whole row of minions needs more than one minion's worth. */
   constructor(readonly max: number = MAX_PICTURES) { this.v = new Float32Array(STRIDE * max); }
   reset(): void { this.n = 0; this.free(); }
+  /** Pictures of these kinds go to another buffer, which is drawn in its own way (moveFx/lookStage.ts). */
+  aside: { takes(kind: number): boolean; to: FireBuf } | null = null;
 
   // ── with a card that has moved (cardCarry.ts, R-FX-CARD-FOLLOW-01) ──
   private card: Home | null = null;
@@ -54,11 +56,13 @@ export class FireBuf {
 
   /** One picture: centre, half sizes, turn, then heat (0 dark .. 1 white hot), alpha, how additive, and shape dials. */
   q(kind: number, x: number, y: number, w: number, h: number, rot: number, heat: number, alpha: number, add: number, seed = 0, p0 = 0, p1 = 1, p2 = 0): void {
-    if (alpha <= 0.003 || w <= 0 || h <= 0 || this.n >= this.max) return;
+    if (alpha <= 0.003 || w <= 0 || h <= 0) return;
     if (this.card) { const { s, tilt } = this.card.off!, p = carry(this.card, x, y); x = p.x; y = p.y; w *= s; h *= s; rot += tilt; }
     else if (this.row) { const p = along(this.row, x, y); x = p.x; y = p.y; }
-    const v = this.v, o = this.n * STRIDE;
-    this.n += 1;
+    const into = this.aside?.takes(kind) ? this.aside.to : this;
+    if (into.n >= into.max) return;
+    const v = into.v, o = into.n * STRIDE;
+    into.n += 1;
     v[o] = x; v[o + 1] = y; v[o + 2] = w; v[o + 3] = h;
     v[o + 4] = kind; v[o + 5] = heat; v[o + 6] = alpha; v[o + 7] = add;
     v[o + 8] = seed; v[o + 9] = p0; v[o + 10] = p1; v[o + 11] = p2;
@@ -229,7 +233,14 @@ const oneRamp = (C: readonly string[]): string => `vec3 ramp(float h) {
   c = mix(c, ${C[2]}, smoothstep(1., 2., h)); c = mix(c, ${C[3]}, smoothstep(2., 3., h));
   return mix(c, ${C[4]}, smoothstep(3., 4., h));
 }`;
-export const frag = (fuel: Fuel): string => /* glsl */ `#version 300 es
+const FRAGS = new WeakMap<Fuel, string>();
+/** A fuel's shader text: put together once (about 14 KB for the board's looks), then the same string for every layer that burns it (R-PERF-FX-STAGE-REUSE-01). */
+export const frag = (fuel: Fuel): string => {
+  let text = FRAGS.get(fuel);
+  if (text === undefined) FRAGS.set(fuel, text = fragOf(fuel));
+  return text;
+};
+const fragOf = (fuel: Fuel): string => /* glsl */ `#version 300 es
 precision highp float;
 in vec2 uv; in float heat; in float alpha; in vec3 p; in vec2 at;
 flat in float kind; flat in float add; flat in float seed;

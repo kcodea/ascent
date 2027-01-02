@@ -18,7 +18,7 @@
   Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
-# The release record (scripts/release-web.mjs): the daily health check reads it, so it must never be stale.
+# The release record (written by the old Netlify release script): the daily health check reads it, so it must never be stale.
 /release.json
   Cache-Control: no-cache
 

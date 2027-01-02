@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 /**
- * VERSUS ROOMS OPEN on the menus (owner 2026-10-17: "can we add a way to show if a lobby is up in versus mode so
- * players know to look"; R-VERSUS-OPEN-ROOMS-01). Pinned against the real Title, side menu, store and shared poller,
- * with the network faked:
- *   - count > 0: the Mode screen's Versus tile glows with "N open", the title's Play and the side menu's Play carry the
- *     badge, and each says "N Versus rooms open" in the game's data-tip bubble (no title=);
- *   - count 0, offline, Versus not public, or the migration not run: nothing shows;
+ * VERSUS ROOMS OPEN, the count behind the indicator (owner 2026-10-17: "can we add a way to show if a lobby is up in versus
+ * mode so players know to look"; R-VERSUS-OPEN-ROOMS-01), against the real store and shared poller with the network faked:
+ *   - offline, Versus not public, or the migration not run: nothing shows;
  *   - no request while a game is on screen (the title hidden) or a Versus match of mine is being played, including
  *     on the 45 s tick; one timer serves every surface.
- * The viewer's own room is left out by the SQL itself (versusOpenRooms.db.test.ts).
+ * Where it shows is pinned in versusOpenRoomsHome.test.tsx. The viewer's own room is left out by the SQL itself
+ * (versusOpenRooms.db.test.ts).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
@@ -33,7 +31,7 @@ vi.mock('./versusRemote', async (importOriginal) => {
   };
 });
 
-import { Title } from '../Title';
+import { PhTopNav } from '../partyHome/shell/PhTopNav';
 import { useGame } from '../store';
 import { useVersus } from './versusStore';
 import { __versusOpenRooms } from './versusOpenRooms';
@@ -47,73 +45,41 @@ beforeEach(() => {
   Object.assign(net, { open: 2, remote: true, versus: true, fail: null, calls: 0 });
   __versusOpenRooms.resetDeployed();
   useVersus.setState({ match: null });
-  useGame.setState({ showTitle: true, titleView: 'modes', savedRun: null, practiceSetupOpen: false });
+  useGame.setState({ showTitle: true, savedRun: null, practiceSetupOpen: false });
 });
 afterEach(() => { ui?.unmount(); ui = null; vi.useRealTimers(); useGame.setState({ titleView: 'menu' }); });
 
-describe('the open Versus rooms indicator', () => {
-  it('shows on the Versus tile, the title Play and the side menu Play while rooms are open, and hides at 0', async () => {
-    ui = mount(<Title onSettings={() => {}} />);
-    await poll();
-    const tile = $('.modecard[data-mp="versus"]')!;
-    expect(tile.classList.contains('vs-open')).toBe(true);
-    expect(tile.querySelector('.vs-openchip')?.textContent).toBe('2 open');
-    expect(tile.dataset.tip).toBe('2 Versus rooms open');
-    expect($('.titlenav .vs-badge')?.textContent).toBe('2');
-    expect($('.titlenav .tn-item')?.dataset.tip).toBe('2 Versus rooms open');
-    expect($('.msb .sb-play .vs-badge')?.textContent).toBe('2');
-    expect($('.msb .msb-item')?.dataset.tip).toBe('2 Versus rooms open');
-    expect(document.querySelector('[title]')).toBeNull();
-
-    net.open = 1;
-    await poll();
-    expect(tile.dataset.tip).toBe('1 Versus room open');
-
-    net.open = 0;
-    await poll();
-    expect($('.modecard[data-mp="versus"]')!.classList.contains('vs-open')).toBe(false);
-    expect(document.querySelector('.vs-openchip, .vs-badge')).toBeNull();
-    expect($('.modecard[data-mp="versus"]')!.dataset.tip).toBeUndefined();
-    expect($('.titlenav .tn-item')).toBeNull(); // no saved run, no rooms: Play is unwrapped again
-  });
-
+describe('when the indicator stays away', () => {
   it('shows nothing offline, when Versus is not public, or before the migration runs (then stops asking)', async () => {
-    ui = mount(<Title onSettings={() => {}} />);
+    ui = mount(<PhTopNav current="career" />);
     await poll();
-    expect($('.vs-badge')).not.toBeNull();
+    expect($('.ph-roomsopen')).not.toBeNull();
 
     net.remote = false;
     await poll();
-    expect($('.vs-badge')).toBeNull();
+    expect($('.ph-roomsopen')).toBeNull();
     net.remote = true;
 
     net.versus = false;
     await poll();
-    expect($('.vs-badge')).toBeNull();
+    expect($('.ph-roomsopen')).toBeNull();
     net.versus = true;
 
     net.fail = 'not_deployed';
     await poll();
-    expect($('.vs-badge')).toBeNull();
+    expect($('.ph-roomsopen')).toBeNull();
     const calls = net.calls;
     net.fail = null;
     await poll();
     expect(net.calls).toBe(calls); // not deployed: no more requests this session
-    expect($('.vs-badge')).toBeNull();
-  });
-
-  it('a saved run keeps its warning on Play, with the rooms line after it', async () => {
-    ui = mount(<Title onSettings={() => {}} />);
-    await poll();
-    act(() => { useGame.setState({ savedRun: { wave: 3 } as never }); });
-    expect($('.titlenav .tn-item')?.dataset.tip).toMatch(/^New run\. Replaces your saved run\..* 2 Versus rooms open\.$/);
+    expect($('.ph-roomsopen')).toBeNull();
   });
 });
 
 describe('no polling during a game (R-VERSUS-OPEN-ROOMS-01)', () => {
   it('asks nothing while the title is hidden or a Versus match of mine is live, on the tick or on demand', async () => {
     vi.useFakeTimers();
-    ui = mount(<Title onSettings={() => {}} />);
+    ui = mount(<PhTopNav current="career" />);
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     expect(menuPollRunning()).toBe(true);
     const start = net.calls;

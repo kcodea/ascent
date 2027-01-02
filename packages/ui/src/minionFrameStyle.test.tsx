@@ -96,8 +96,8 @@ describe('the minion frame style setting', () => {
     expect(all().some((u) => u.includes('minion-classic'))).toBe(true);
   });
 
-  it('both settings menus carry the picker', () => {
-    for (const f of ['EscMenu.tsx', 'partyHome/pages/PhSettings.tsx']) {
+  it('Settings carries the picker', () => {
+    for (const f of ['partyHome/pages/PhSettings.tsx']) {
       const src = readFileSync(join(HERE, f), 'utf8');
       expect(src, f).toContain('setMinionFrameStyle(st)');
       expect(src, f).toContain('Minion frames');

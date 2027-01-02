@@ -1,4 +1,4 @@
-/* ── SETTINGS under the app shell (party home prototype, DEV only; PhSettings.tsx). Shell tokens only (shell.css).
+/* ── SETTINGS under the app shell (PhSettings.tsx). Shell tokens only (shell.css).
    Valorant's settings grammar: tabs in the header, a centred column of sections, one row per setting (name + note left,
    control right). Static paint; the switch knob moves on `transform`. No `cursor` here (the gauntlet rule paints buttons).
    The plate is painted on a `::before` (the section itself never clips). The dropdowns are the kit's PhSelect (their list opens in a layer above the page). ── */

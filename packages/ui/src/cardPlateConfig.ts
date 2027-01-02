@@ -73,22 +73,6 @@ export const PLATE_RANGES: Record<keyof CardPlateConfig, [number, number, number
   tribeNameSize: [0.02, 0.12, 0.002],
 };
 
-export const PLATE_DESC: Record<keyof CardPlateConfig, string> = {
-  scale: 'Plate WIDTH as a multiple of the card width. >1 pushes the ornate border outside the card.',
-  top: 'Plate vertical offset from the top of the card. Negative lifts it up.',
-  radius: 'Corner radius of the plate box. Cosmetic — the art paints its own corners.',
-  bucketM: 'Character count at which rules text steps down to the MEDIUM font size. NOT live on cards already ' +
-    'on screen — Card is memoized, so a shown card only picks up the new threshold next time it re-renders ' +
-    '(new card drawn, its text changing, etc.).',
-  bucketL: 'Character count at which rules text steps down to the SMALL font size. NOT live on cards already ' +
-    'on screen — see bucketM.',
-  bucketXl: 'Character count at which rules text steps down to the SMALLEST font size. NOT live on cards ' +
-    'already on screen — see bucketM.',
-  tribeNameY: 'Tribe-name label — how far DOWN a tribe plate it sits (fraction; 1 = the very bottom gem).',
-  tribeNameX: 'Tribe-name label — horizontal offset from centre (× card width; + = right).',
-  tribeNameSize: 'Tribe-name label — font size (× card width).',
-};
-
 const KEY = 'ascent.cardplate';
 let cfg: CardPlateConfig = (() => {
   // DEV-ONLY localStorage override: a tuner's saved tweaks must never beat the shipped DEFAULTS in a

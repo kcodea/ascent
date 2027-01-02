@@ -6,6 +6,7 @@ import { coerceDef, FX_DEF_VERSION } from './defStore';
 // what lets `getPrimitive(layer.primitive)` — and therefore the params-key check below — see them at all.
 import './primitives';
 import { getPrimitive } from './registry';
+import { LOOKS } from '../moveFx/looks';
 
 /**
  * The guard that makes HAND-AUTHORED def JSON safe.
@@ -106,11 +107,24 @@ describe('committed fx defs', () => {
       if (!Array.isArray(raw.layers)) {
         problems.push(`${path}: layers is not an array`);
       } else {
-        if (raw.layers.length === 0) problems.push(`${path}: layers is empty`);
+        if (raw.layers.length === 0 && !isRecord(raw.marks)) problems.push(`${path}: layers is empty`);
         raw.layers.forEach((layer: unknown, i: number) => {
           if (!isRecord(layer)) problems.push(`${path} / layer ${i}: not an object`);
         });
       }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  // An effect drawn by code keeps only its sounds and its times (`marks`): an old drawing left in would ship and never show.
+  it('an effect drawn by code carries no drawing of its own, and no other effect is missing its drawing', () => {
+    const byCode = new Set([...Object.keys(LOOKS), 'dragonflame', 'growth-effect', 'waking-rift-fx', 'oona-banana', 'coin-ale']);
+    const problems: string[] = [];
+    for (const { path, raw } of ENTRIES) {
+      if (!isRecord(raw) || !Array.isArray(raw.layers)) continue;
+      const code = byCode.has(String(raw.id));
+      if (code !== isRecord(raw.marks)) problems.push(`${path}: ${code ? 'no marks' : 'marks, but nothing draws it'}`);
+      if (code && raw.layers.some((l: unknown) => isRecord(l) && l.primitive !== 'sound')) problems.push(`${path}: still has a drawing`);
     }
     expect(problems).toEqual([]);
   });

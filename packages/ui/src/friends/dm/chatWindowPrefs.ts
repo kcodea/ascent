@@ -33,7 +33,6 @@ export const resizeChatGeom = (start: ChatGeom, edge: ChatEdge, dx: number, dy: 
 
 export const dmChatPrefs = createChatPrefs('ascent.chatWindow.v1');
 export const useChatWindow = dmChatPrefs.use;
-export const setChatGeom = dmChatPrefs.setGeom;
 export const setChatPinned = dmChatPrefs.setPinned;
 /** Tests: forget this device's window (and re-read storage). */
 export const resetChatWindowForTests = dmChatPrefs.reset;

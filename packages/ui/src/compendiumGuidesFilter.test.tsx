@@ -12,7 +12,7 @@ vi.mock('./remoteBoards', async (importOriginal) => ({
   remoteEnabled: () => false,
 }));
 
-import { MinionBook } from './MinionBook';
+import { PhCompendium } from './partyHome/pages/PhCompendium';
 import { useGame } from './store';
 
 let ui: Mounted | null = null;
@@ -22,10 +22,10 @@ afterEach(() => { ui?.unmount(); ui = null; act(() => { useGame.setState({ showB
 describe('R-COMPENDIUM-GUIDES-FILTER-01', () => {
   it('Guides shows its own tribe filter even with Runes lit before it', () => {
     act(() => { useGame.setState({ showTitle: true, showBook: true } as never); });
-    ui = mount(<MinionBook />);
+    ui = mount(<PhCompendium />);
     click([...ui.container.querySelectorAll('.book-cat')].find((b) => b.textContent === 'Runes'));
     expect(ui.container.querySelector('.book-chart-cap')?.textContent).toBe('runes by tribe');
-    click([...ui.container.querySelectorAll('.book-gloss')].find((b) => b.textContent?.trim() === 'Guides'));
+    click([...ui.container.querySelectorAll('.phk-tab')].find((b) => b.textContent === 'Guides'));
     expect(ui.container.querySelector('.book-chart-cap')?.textContent).toBe('guides by tribe');
     expect(ui.container.querySelector('[aria-label="Filter runes by tribe"]')).toBeNull();
   });

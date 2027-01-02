@@ -42,14 +42,15 @@ beforeEach(() => {
   useGame.setState({ showTitle: true, titleView: 'modes', heroChoices: null, heroReroll: null, pendingMode: 'lobby', pendingSeed: undefined, rankedEntry: null, savedRun: null, replaying: false, playerName: 'Mike' });
 });
 
-const rerollButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('.hcreroll')];
+const rerollButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('.hss-reroll')];
 
 describe('the hero re-roll (R-HERO-REROLL-01)', () => {
-  it('Ranked: one press swaps exactly that slot for a seeded, never-offered hero from the tribe-gated pool; then it is gone', () => {
+  it('Ranked: one press swaps exactly that slot for a seeded, never-offered hero from the tribe-gated pool; then it is gone', async () => {
     act(() => { void useGame.getState().startLobby(); });
     const before = [...useGame.getState().heroChoices!];
     const seed = useGame.getState().pendingSeed!;
     ui = mount(<HeroSelect />);
+    for (let i = 0; i < 300 && !rerollButtons().length; i++) await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); // the showcase is its own chunk
     expect(rerollButtons()).toHaveLength(before.length);
 
     act(() => rerollButtons()[1]!.click());

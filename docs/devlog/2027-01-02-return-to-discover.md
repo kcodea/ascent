@@ -9,3 +9,4 @@
 - While an offer waits the reducer refuses every Shop action by returning the same run, and nothing on screen said so. The store now reports a refused player action
   (`offerNudge.ts`) and the button flares with the `pulse` sound. End Turn commits by its own path (`commitPresentationAction`), so it reports there as well.
 - Four small loops, opacity and transform only, and only while an offer is hidden.
+- Phones draw the button smaller (`--pr` in `touchUi.css`), and where it wraps beside whole cards the socket grows with the words.

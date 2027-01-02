@@ -24717,18 +24717,22 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PROG-PACK-51',
-    title: 'A stack of the same pack can be opened in one go, one pack after another',
+    title: 'A whole stack of packs opens itself from one click',
     statement:
-      'A stack of two or more of the same pack on the Pack Shop counter offers to open them all. Each pack is still opened by the player in the normal way; when its cards are in the deck the next one comes up by itself, without the pedestal charge (R-PROG-PACK-21), and the shelf stays away until the last. The screen says which pack this is and how many there are. Stopping, Escape, or picking a pack up off the counter ends it: a pack already torn finishes, and every pack not opened stays owned.',
+      'A stack of two or more of the same pack on the Pack Shop counter offers to open them all. From that one click the stack plays by itself to the end: every pack comes up, tears and drops its sleeve, all five cards fan out at once and turn over in a quick wave, they are held for a look, and they go to the deck as the next pack comes up. Every card is shown. The run is quick, but it slows for the great pulls: a holographic version, a Legendary and an Ancient play at the same speed as in a pack opened by hand, and an Epic a little slower than the rest. No pack gets faster than the one before, no screen lists every card at the end, and a click does not hurry it. The screen says which pack this is and how many there are. "Stop here" or Escape ends it: a pack already torn finishes, and every pack not opened stays sealed and owned. A pack that could not be opened ends the run and is still owned.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, picks sent from the playable page "Pack shop lab"', quote: 'Open a whole stack at once = Yes' },
-      { kind: 'code', ref: 'packages/ui/src/progression/packShop/PackShop.tsx (openStack, run, openerGone), packOpening/PackOpener.tsx (run, pkop-run)' },
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-02, after trying the first build (the player opened each pack)', quote: 'when you click that button, it should start opening the packs from the full card pack opening animation to clicking each card and revealing every single card over and over again, very in an expedited fashion' },
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-02, on a holographic skin', quote: 'I want that to slow down back to standard speed. Same with anything that is legendary and better. Epic can slow down a little bit, but not down to full standard speed.' },
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-02, picks sent from the playable page "Open all lab"', quote: 'Version: Rapid fire, Open one pack: 1200 ms, Between cards: 140 ms, Extra time on an Epic: 500 ms, Each pack is faster by: 0 %, Show every card at the end: no, Click to hurry a pack along: no ... awesome lets build it' },
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-02', quote: 'lets bump the look at all five to 650ms' },
+      { kind: 'code', ref: 'packages/ui/src/progression/packOpening/stackRun.ts (STACK_RUN, runPace, runPlan), StackOpener.tsx, packScene.ts (nextPack, handOffStack, lightCard), packShop/PackShop.tsx (openStack, runNext)' },
     ],
     currentBehaviour:
-      'Built 2027-01-01. How it plays (one after another, rather than every card at once) is a choice of the build, for the owner to confirm. The first pack charges on the pedestal. Each pack is still its own request to the server, so a failure can only touch the pack that is open.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShop.test.tsx', 'packages/ui/src/progression/packOpening/PackOpener.test.tsx'], lastVerifiedAt: '2027-01-02' },
+      'Rebuilt 2027-01-02 as a run that plays itself (the first build, a day earlier, had the player open each pack). The first pack charges on the pedestal. Each pack is its own request to the server, so a failure can only touch the pack that is open. Under reduced motion, or without the drawn scene, the same run plays with fades. Choices of the build, for the owner to confirm: the great cards step forward while they have their moment, the packs to come wait in the lower left corner, and a second Escape leaves at once.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/stackRun.test.ts', 'packages/ui/src/progression/packOpening/StackOpener.test.tsx', 'packages/ui/src/progression/packShop/PackShop.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-PROG-PACK-52',

@@ -59,6 +59,7 @@ const sceneFactory: NonNullable<PackOpenerProps['sceneFactory']> = (_host, _look
     setLit: (on) => { f.calls.push('lit:' + on); },
     aetherFlow: (_from, to, progress) => { f.calls.push(`flow:${to.x},${to.y}`); progress(1, true); },
     aetherBurst: () => undefined,
+    nextPack: () => undefined, handOffStack: () => null, lightCard: () => undefined, // (a whole stack's: StackOpener.test.tsx)
     setSpeed: (m) => { f.calls.push('speed:' + m); },
     destroy: () => { f.calls.push('destroy'); },
   };
@@ -352,28 +353,6 @@ describe('PackOpener', () => {
     click(next);
     expect(btn('Open next')).toBeUndefined();
     expect(document.activeElement).toBe(document.querySelector('[role="dialog"]'));
-  });
-
-  it('part of a whole stack: says which pack this is, and "Stop here" or Escape ends the run (R-PROG-PACK-51)', async () => {
-    const stop = vi.fn(); const onClose = vi.fn();
-    render({ run: { at: 2, of: 3, stop }, onClose });
-    expect(document.querySelector('[data-testid="pkop-run"]')!.textContent).toContain('Pack 2 of 3');
-    // once torn, the pack is opened: it plays out, and only the run ends
-    toZoom();
-    await settle(ok(mk(5)));
-    click(btn('Stop here'));
-    expect(stop).toHaveBeenCalledTimes(1);
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it('the last pack of a stack has nothing left to stop', () => {
-    render({ run: { at: 3, of: 3, stop: vi.fn() } });
-    expect(document.querySelector('[data-testid="pkop-run"]')!.textContent).toBe('Pack 3 of 3');
-  });
-
-  it('a pack opened on its own says nothing about a stack', () => {
-    render();
-    expect(document.querySelector('[data-testid="pkop-run"]')).toBeNull();
   });
 
   it('the summary lines every face up in one row', async () => {

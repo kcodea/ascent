@@ -9,6 +9,7 @@ import { act } from 'react';
 import { COSMETIC_RARITIES, RARITY_LABELS, rarityPackOdds, type BuyPackOutcome, type OwnedPack, type PackOffer, type PackShelf } from '@game/progression';
 import { mount, type Mounted } from '../../renderedText.mount';
 import type { PackOpenerProps } from '../packOpening/PackOpener';
+import type { StackOpenerProps } from '../packOpening/StackOpener';
 
 vi.hoisted(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']; });
 
@@ -20,6 +21,10 @@ vi.mock('./shopSounds', () => ({
 }));
 
 let openerProps: PackOpenerProps | null = null;
+let stackProps: StackOpenerProps | null = null;
+vi.mock('../packOpening/StackOpener', () => ({
+  StackOpener: (p: StackOpenerProps) => { stackProps = p; return <div data-testid="fake-stack" />; },
+}));
 vi.mock('../packOpening/PackOpener', () => ({
   PackOpener: (p: PackOpenerProps) => {
     openerProps = p;
@@ -457,11 +462,11 @@ describe('PackShop', () => {
   describe('opening a whole stack (R-PROG-PACK-51)', () => {
     beforeEach(() => { vi.useFakeTimers(); });
     afterEach(() => { vi.useRealTimers(); });
-    const queue = (): string | null => document.querySelector('[data-testid="fake-opener"]')?.getAttribute('data-queue') ?? null;
+    const running = (): boolean => document.querySelector('[data-testid="fake-stack"]') !== null;
     const all = (): HTMLButtonElement | undefined => [...document.querySelectorAll<HTMLButtonElement>('.pks-openall')][0];
     const epic = (packId: string): OwnedPack => ({ packId, look: look('epic', 'Epic Pack') });
-    const open1 = (packId: string): void => { act(() => { openerProps!.onOpened!({ packId, pack: look('rare', 'Rare Pack'), cards: [] }); }); };
-    const leave = (): void => { act(() => { openerProps!.onClose!(); }); act(() => { openerProps!.onClosed!(); }); };
+    const open1 = (packId: string): void => { act(() => { stackProps!.onOpened(packId, { packId, pack: look('rare', 'Rare Pack'), cards: [] }); }); };
+    const leave = (): void => { act(() => { stackProps!.onClose(); }); expect(running()).toBe(true); act(() => { stackProps!.onClosed(); }); };
     const begin = (): void => {
       render({ hand: [owned('h1'), epic('x'), owned('h2'), owned('h3')] });
       click(all()!);
@@ -475,39 +480,36 @@ describe('PackShop', () => {
       expect(all()!.textContent).toBe('Open all 2');
     });
 
-    it('plays every pack of that type, one after another, and no other; the shelf comes back after the last', () => {
+    it('hands the run every pack of that type, one at a time, and no other; the shop comes back after it', () => {
       begin();
       expect(fake().calls).toContain('playFromCounter:h1');
-      expect(queue()).toBe('h1');
-      expect(openerProps!.run).toMatchObject({ at: 1, of: 3 });
-      open1('h1');
-      act(() => { openerProps!.showcase!.start(); });
+      expect(running()).toBe(true);
+      expect(document.querySelector('[data-testid="fake-opener"]')).toBeNull();
+      expect(stackProps!.count).toBe(3);
+      for (const id of ['h1', 'h2', 'h3']) { expect(stackProps!.next()).toBe(id); open1(id); }
+      expect(stackProps!.next()).toBeNull();
       leave();
-      expect(queue()).toBe('h2');
-      expect(openerProps!.run).toMatchObject({ at: 2, of: 3 });
-      expect(fake().calls).not.toContain('showcase:false'); // the shelf stays away in between
-      open1('h2'); leave();
-      expect(queue()).toBe('h3');
-      open1('h3'); leave();
-      expect(queue()).toBeNull();
-      expect(fake().calls).toContain('showcase:false');
+      expect(running()).toBe(false);
       expect(handLabels()).toEqual(['Epic Pack, Open']);
     });
 
-    it('a stop finishes the pack that is open and leaves the rest', () => {
+    it('the packs a stopped run left sealed stay on the counter', () => {
       begin();
       open1('h1');
-      act(() => { openerProps!.run!.stop(); });
       leave();
-      expect(queue()).toBeNull();
+      expect(running()).toBe(false);
       expect(handLabels()).toHaveLength(3);
+      expect(all()!.textContent).toBe('Open all 2');
     });
 
-    it('a sealed pack closed unopened ends it', () => {
+    it('what the run opens joins the session deck, and its duplicates reach the wallet', () => {
       begin();
+      open1('h1');
+      const r = { packId: 'h1', pack: look('rare', 'Rare Pack'), cards: [{ rewardId: 'x', rarity: 'common' as const, guaranteed: false, duplicate: null }] };
+      act(() => { stackProps!.onLanded(r); stackProps!.onAether(20); });
+      expect(stackProps!.session).toEqual([r]);
       leave();
-      expect(queue()).toBeNull();
-      expect(handLabels()).toHaveLength(4);
+      expect(document.querySelector('[data-testid="pks-deck"]')!.getAttribute('aria-label')).toContain('View all 1 rewards');
     });
   });
 

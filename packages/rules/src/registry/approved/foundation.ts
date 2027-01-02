@@ -13073,8 +13073,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Try again), never a room made on another backend. Every room reference that leaves the client is `cf:<id>`; a bare id (a '
       + 'retired Supabase room from an older client) is reported as "That room has closed." instead of tried. Supabase keeps only '
       + 'the RECORDS the Worker writes through its limited writer (results, rounds, history, ratings, Live Games rows, spectator '
-      + 'XP) and the record reads the screens make (team names, a settled ranked result, the Duos leaderboard). Every pack '
-      + '(`npm run release:web`) deploys the Worker for its own commit first and bakes its URL in; a build with no trusted URL '
+      + 'XP) and the record reads the screens make (team names, a settled ranked result, the Duos leaderboard). Every release '
+      + '(`npm run ship`) deploys the Worker for its own commit first; a build with no trusted baked URL '
       + 'talks to the Worker named after its own engine. Live lobby / Practice games publish to the Worker too (no switch read); '
       + 'a game whose Worker does not answer is still listed through the Supabase listing for that game (R-LIVE-CF-01).',
     domain: 'foundation',
@@ -13082,7 +13082,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the lead, 2026-10-29', quote: 'why are we using supabase for versus instead of cloudflare? stop doing that' },
       { kind: 'owner-chat', ref: 'Kevin, standing rule (via the lead)', quote: 'never switch modes back to Supabase; fix forward on Cloudflare' },
-      { kind: 'code', ref: 'packages/ui/src/versus/versusRemote.ts (versusRemote, makeVersusRecords), packages/ui/src/versus/versusCfRemote.ts, packages/ui/src/versus/versusHost.ts, packages/ui/src/friends/friendsGo.ts (goToVersusRoom), scripts/release-web.mjs, supabase/migrations/2026-11-14-retire-supabase-versus.sql' },
+      { kind: 'code', ref: 'packages/ui/src/versus/versusRemote.ts (versusRemote, makeVersusRecords), packages/ui/src/versus/versusCfRemote.ts, packages/ui/src/versus/versusHost.ts, packages/ui/src/friends/friendsGo.ts (goToVersusRoom), scripts/ship.mjs, scripts/lib/deployServers.mjs, supabase/migrations/2026-11-14-retire-supabase-versus.sql' },
     ],
     currentBehaviour: 'Built 2026-10-29 (chore/retire-supabase-versus). Before: the cutover router (R-VERSUS-CF-CUTOVER-01) read versus_host_config and, when a Cloudflare create timed out, silently made the room on Supabase, where the versus-resolve Edge Function settled its rounds; every pack had to redeploy that function. The server half (switch pinned to cf, Supabase room creation refused, the versus-sweep job unscheduled) is live once 2026-11-14-retire-supabase-versus.sql is applied.',
     example: 'The Worker is down when Kev presses Create room: the room screen says "Connection problem. Try again." and no room is made anywhere. Ann accepts an old invite that names a bare room id from before the move: "That room has closed."',

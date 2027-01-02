@@ -657,7 +657,7 @@ pinpoint the fix.
 
 **First, always test the packed/prod build, not the dev server.** `npm run dev` runs unminified through Vite
 with HMR *and* React **StrictMode**, which double-invokes every render and effect. The packed zip
-(`npm run package:itch`, or `npm run build:web && npm run preview -w apps/web`) is dramatically smoother and
+(`npm run package:desktop`, or `npm run build:web && npm run preview -w apps/web`) is dramatically smoother and
 is what players actually run. Always confirm a "slow" report against the prod build before chasing it — it's
 often partly the dev overhead.
 
@@ -893,7 +893,7 @@ The rules:
 - **Cache headers are part of the fix** (public art rules revised 2026-11-04, see §3n). `apps/web/public/_headers` makes `/assets/*` (hashed)
   `immutable` for a year and `index.html` `no-cache`. Without it Netlify sends `max-age=0, must-revalidate`, so a
   returning player's browser re-asks the server about every image (722 revalidations in one measured warm
-  visit) before it may use its own copy. `npm run release:web` refuses a build without it.
+  visit) before it may use its own copy.
 - **The boot splash is a LOADING GATE (2026-09-30).** Owner: *"i think id rather load everything. i dont want
   blurry images, i wanna stop pop in."* `Boot` holds the splash until everything a session on the live set can
   show is fetched AND decoded (`preloadBootArt` returns the list, `whenArtReady` waits on it), and the splash bar

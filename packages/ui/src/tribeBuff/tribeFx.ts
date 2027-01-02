@@ -30,6 +30,7 @@ import type { TribeArt } from './tribeArt';
 import { TRIBE_ART } from './tribeDraw';
 import { buffLookOf } from './buffLook';
 import { clearCoreGlass, playCoreGlass } from './coreGlass';
+import { clearCoreShells, playCoreShell } from './coreShell';
 import { halo, type Node, pulse, type Row, RY } from './tribeKit';
 import { CardLightMesh, MOST_NUMBERS, noLight, OVER_FUEL, Pen, TRIBE_FUEL } from './tribeMesh';
 import { JOIN_MS, setOf, TRIBE_CARD_W, tribeEndAt, tribeHitAt, type TribeLook } from './tribeTiming';
@@ -49,7 +50,7 @@ export interface TribeEnd { uid: string | null; el: Element | null; x: number; y
 export interface TribeAsk { look: TribeLook; from: TribeEnd; to: TribeEnd; enemy?: boolean; speed?: number; shop?: boolean; /** Nobody gives it: nothing is drawn where it starts. */ quiet?: boolean; /** The giver's own gain, beside its gifts (`lightGiver`): `to` is `from`. */ own?: boolean }
 
 /** `follow`: where its card is right now (null: it has left the board, and its light stays where it stood). */
-interface Member { node: Node; el: Element | null; follow: CardFollow | null; mesh: CardLightMesh | null; painted: boolean; pictured: boolean; moved: boolean }
+interface Member { node: Node; el: Element | null; follow: CardFollow | null; mesh: CardLightMesh | null; painted: boolean; pictured: boolean; moved: boolean; shelled?: boolean }
 /** An Attack or a Health on a card: where it is from the card's middle, at the card's own size. Light that crosses over cards leaves it out. */
 export interface Num { follow: CardFollow; x: number; y: number; r: number }
 interface Run { look: TribeLook; key: string; from: number; asked: number; end: number; first: number; row: Row; giver: Member; allies: Map<string, Member>; /** The giver raised itself too, and is lit like the rest at its `hit`. */ shares: boolean; gone: boolean; begun: boolean; sound: SfxHandle | null }
@@ -221,6 +222,7 @@ function beats(play: Play, r: Run, t: number): void {
     if (el && TRIBE_ART[r.look].src.to > 0) { const m = moveOf(r.look, true, play.scale, isSliding(el)); r.giver.follow?.own(moveCard(el, m.frames, m.ms, play.speed)); }
   }
   for (const m of r.shares ? [r.giver, ...r.allies.values()] : r.allies.values()) {
+    if (TRIBE_ART[r.look].shell && !m.shelled) { m.shelled = true; if (m.el) playCoreShell(m.el, m.node.hit - t, play.speed); }
     if (m.moved || t < m.node.hit + TRIBE_ART[r.look].pose.from) continue;
     m.moved = true;
     if (!m.el) continue;
@@ -296,7 +298,7 @@ function start(o: TribeAsk, a: Spot, b: Spot, scale: number, speed: number, now:
   const giver = member(o.from, a, 9, 0, 1, art.set);
   if (giver.follow && art.giver) giver.mesh = play.stage.take();
   const run: Run = {
-    look: o.look, key: '', from: play.t, asked: now, end: 0, first: Infinity, giver, allies: new Map(), shares: false, gone: o.from.el === null && o.quiet !== true, begun: false, sound: null,
+    look: o.look, key: '', from: play.t, asked: now, end: 0, first: Infinity, giver, allies: new Map(), shares: false, gone: o.from.el === null && o.quiet !== true && !art.shell, begun: false, sound: null,
     row: { S: giver.node, T: [], ln: o.enemy ? 1 : -1, lite: play.runs.length >= FULL, key: 0 },
   };
   play.runs.push(run);
@@ -379,6 +381,7 @@ export function clearTribeBuffs(): void {
   for (const p of [...live]) { for (const r of p.runs) r.sound?.stop(); p.end(); }
   asked.length = 0;
   clearCoreGlass();
+  clearCoreShells();
 }
 
 let warmed = false;

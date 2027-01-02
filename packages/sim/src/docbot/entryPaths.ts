@@ -212,6 +212,7 @@ export const ENTRY_ORPHAN_EXCUSED: Readonly<Record<string, string>> = {
   shard_giant: SHARD,
   shard_twin: SHARD,
   shard_resonant: SHARD,
+  shard_boundless: SHARD,
   sp_shardfall: CORE_SPELL,
   sp_matchingcut: CORE_SPELL,
   pip: "The Storyteller's starting minion (owner 2026-12-25): put on the board by `createRun` (state.ts `grantPip`), which is not an entry-site file. Driven for real in packages/sim/src/story.test.ts",

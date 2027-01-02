@@ -3,7 +3,7 @@ import { playDef } from './fx/playDef';
 import { DESCEND_PRESETS, descendPreset } from './descendPresets';
 import { getBuffFxConfig, tunedDescend } from './buffFxConfig';
 import { sfx } from './sfx';
-import type { AncientId, CoreGift } from '@game/sim';
+import { CORE_ID, type AncientId, type CoreGift } from '@game/sim';
 import { ancientTendrilDef, ancientTendrilLandingMs } from './fx/ancientTendrils';
 import { shopSourceBuffDefFor } from './choreo/bindings';
 import { getDef } from './fx/fxDefs';
@@ -120,6 +120,7 @@ const OWN_EFFECT: ReadonlySet<string> = new Set([THANE_ID, GRIM_ID, RACHEL_ID]);
  *  keeps the ribbon, or it is not a minion. `fight`: a card's own effect may be the Shop's only (Broodfire). */
 export function tribeLookFor(cardId: string, o: { ancient?: AncientId; core?: CoreGift; shout?: unknown; fight?: unknown; arrived?: boolean } = {}): TribeLook | null {
   if (o.ancient || OWN_EFFECT.has(forkBaseId(cardId)) || (o.shout && cardId === CAPTAIN_ID) || shopSourceBuffDefFor(cardId)) return null;
+  if (cardId === CORE_ID && o.fight && o.arrived && !o.core) return 'coreBorn'; // the Boundless Core's waiting Echo and Rally (R-CORE-BOUNDLESS-01)
   const look = buffLookOf(cardId, !o.fight, o.core);
   return look === 'greenLights' && o.arrived ? null : look; // a Beast summoned after Armadiyo's Echo: his lights are long gone, it keeps the ribbon
 }

@@ -19,7 +19,7 @@ import { packRun } from './looks/packRun';
 import { greenLights } from './looks/greenLights';
 import { emerge } from './looks/emerge';
 import { soulDive } from './looks/soulDive';
-import { coreEcho, coreGiant, coreGlass, coreMirror, coreRally, coreWave } from './looks/core';
+import { coreBorn, coreEcho, coreGiant, coreGlass, coreMirror, coreRally, coreWave } from './looks/core';
 import type { TribeArt } from './tribeArt';
 import type { TribeLook } from './tribeTiming';
 
@@ -42,4 +42,5 @@ export const TRIBE_ART: Readonly<Record<TribeLook, TribeArt>> = {
   coreGlass,
   coreMirror,
   coreGiant,
+  coreBorn,
 };

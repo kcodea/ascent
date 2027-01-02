@@ -23,8 +23,10 @@ export const HERO_MINION_EFFECTS = {
     const steps = Math.floor(Math.max(0, arena.self.spellProgress ?? 0) / Math.max(1, num(params.improveEvery, 4)));
     arena.buff(arena.self, (num(params.attack) + steps * num(params.stepAttack)) * g, (num(params.health) + steps * num(params.stepHealth)) * g);
   },
-  /** BATTLE SHARD: "Rally: give your minions +N/+N." The Core is one of them (owner 2026-12-27: all friendly minions, not just adjacent). */
+  /** BATTLE SHARD: "Rally: give your minions +N/+N." The Core is one of them (owner 2026-12-27: all friendly minions, not just adjacent).
+   *  `reach` (the Boundless Core): minions summoned later in the fight get it too, like R-AURA-03. */
   rallyBuffAll(arena: EffectArena, params: Record<string, unknown>): void {
+    if (params.reach === true) { arena.buffAllOfTribe([...arena.friends()], ['any'], num(params.attack), num(params.health)); return; }
     for (const m of [...arena.friends()]) arena.buff(m, num(params.attack), num(params.health));
   },
   /** GIANT CORE: "Start of Combat: give adjacent minions this minion's stats." Read once, before the first gift. */

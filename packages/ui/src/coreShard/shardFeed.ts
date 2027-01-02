@@ -23,6 +23,7 @@ export function shardsRaised(was: readonly { uid: string }[], now: readonly { ui
 export const CRYSTAL_AT: Record<string, readonly [number, number, number]> = {
   shard_stone: [0.867, 0.008, 0.039], shard_pulse: [0.828, 0.062, 0.031], shard_ember: [0.836, 0.07, 0.031], shard_battle: [0.805, 0.102, 0.07],
   shard_mirror: [0.797, 0.086, 0.062], shard_hungry: [0.828, 0.094, 0.047], shard_tampered: [0.828, 0.109, 0.062], shard_giant: [0.773, 0.094, 0.055],
+  shard_boundless: [0.801, 0.079, 0.049],
 };
 const HOT = { duration: 700, fill: 'both' } as const;
 

@@ -5170,7 +5170,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-CORE-SHARDS-01',
     title: 'Shards grow with your Shop Tier, and each Awakening adds its own',
     statement:
-      'The Core is a 0/3 that starts at +1 Attack to its left and +1 Health to its right at End of Turn; only Shards raise that, turns never do. A Shard\'s number is the one for your Shop Tier when you buy it, and never changes after. Everyone can be offered Stone, Pulse, Ember and Battle, and Surge from Tier 4; all of them stack. Battle\'s Rally and Ember\'s Echo both give all your minions their stats. Ember\'s Echo reaches only the minions there when it triggers, not the ones summoned later in the fight. At Tiers 4 to 6 a Shard grows faster than below, because it has fewer turns left to pay out, and a Giant Shard (2 Gold) gives what two Stones (1 Gold each) give. The first Shop of every turn holds a Shard, a frozen one included, and each refresh has a 50% chance of one. The 6th Shard awakens the Core, once a game: choose 1 of 3 out of 8. Each Awakening adds its own stackable Shard: from then on it is always the one in the first Shop of a turn, and half of the others. A Shard is a plain spell and not a Shop spell: it goes straight into the Core and can\'t be copied or repeated. Surge gives +4/+4 for each Shard bought this game, itself included; a doubled or Discovered Shard is not a purchase.',
+      'The Core is a 0/3 that starts at +1 Attack to its left and +1 Health to its right at End of Turn; only Shards raise that, turns never do. A Shard\'s number is the one for your Shop Tier when you buy it, and never changes after. Everyone can be offered Stone, Pulse, Ember and Battle, and Surge from Tier 4; all of them stack. Battle\'s Rally and Ember\'s Echo both give all your minions their stats. Ember\'s Echo reaches only the minions there when it triggers, not the ones summoned later in the fight. At Tiers 4 to 6 a Shard grows faster than below, because it has fewer turns left to pay out, and a Giant Shard (2 Gold) gives what two Stones (1 Gold each) give. The first Shop of every turn holds a Shard, a frozen one included, and each refresh has a 50% chance of one. The 6th Shard awakens the Core, once a game: choose 1 of 3 out of 9. Each Awakening adds its own stackable Shard: from then on it is always the one in the first Shop of a turn, and half of the others. A Shard is a plain spell and not a Shop spell: it goes straight into the Core and can\'t be copied or repeated. Surge gives +4/+4 for each Shard bought this game, itself included; a doubled or Discovered Shard is not a purchase.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -24672,5 +24672,40 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Crossing the open seat\x27s own overhang to its card is ours (the runes on the card must stay reachable), not a separate owner ruling.',
     example: 'Ann moves the pointer from the End Turn gem across the navy end of Soren\x27s slice: nothing opens. She reaches his Health number: his card opens.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailDockedClickThrough.test.ts', 'packages/ui/src/lobbyRailDockedModes.test.tsx'], lastVerifiedAt: '2026-12-31' },
+  },
+  {
+    id: 'R-CORE-BOUNDLESS-01',
+    title: 'The Boundless Core\'s Echo and Rally also reach minions summoned later in the fight',
+    statement:
+      'Once The Core awakens as the Boundless Core, its Echo and its Rally give their stats to every friendly minion and to every friendly minion that arrives later in the same fight, of any type. '
+      + 'A later minion gets the Echo and every Rally so far, added up. Its own Shard gives the Core both effects at once, and the stats from Ember and Battle Shards reach as far. In the Shop there is no later minion, so only the ones on your board are reached. '
+      + 'Without this Awakening the Core\'s Echo and Rally reach only the minions there at that moment (R-CORE-SHARDS-01).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Project thread, 2026-12-31', quote: 'i think the friendly and summoned thing should be an awakening somehow, i think it\'s too strong otherwise.' },
+      { kind: 'owner-chat', ref: 'Project thread, 2027-01-02, the ask', quote: 'make a concept for an awakened core where the echo + rally buffs reach all friendly and summoned minions in combat, and the shard gives +x/+y to both of those effects' },
+      { kind: 'owner-chat', ref: 'Project thread, 2027-01-02, on the concept at +5/+7/+9', quote: 'This will be extremely strong. These values need to be turned down a bit but the idea is strong. Build it with new art' },
+      { kind: 'code', ref: 'packages/sim/src/nexusCore.ts (compileCore); packages/core/src/effects/arena.ts (deathrattleBuffAll); packages/core/src/effects/heroMinionEffects.ts (rallyBuffAll)' },
+    ],
+    example: 'The Core holds +8/+8 from Boundless Shards, attacks once and dies. A 1/1 Pup summoned after that is 17/17.',
+    currentBehaviour: 'Conforms as of 2027-01-02. The numbers (+2/+2, then +3, +4 and +5 at Tiers 4 to 6), the 2 Gold cost, the name, and that Rallies add up are ours, not yet confirmed by the owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/nexusCore.test.ts', 'packages/ui/src/coreSheet.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-FX-CORE-BORN-01',
+    title: 'A minion the Boundless Core was waiting for arrives inside a crystal',
+    statement:
+      'When a minion arrives after the Boundless Core\'s Echo or Rally, it arrives inside a closed blue and green crystal. The crystal opens once and its numbers go up as it opens, with the whole total in one hit however many Rallies there were. '
+      + 'Nothing leaves the Core and nothing waits on the table between arrivals. The crystal never covers an Attack or a Health, goes wherever the card goes, and looks the same on both sides.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Project thread, 2027-01-02, after the concept page with looks A to D', quote: 'the idea is strong. Build it with new art' },
+      { kind: 'code', ref: 'packages/ui/src/tribeBuff/coreShell.ts; packages/ui/src/tribeBuff/looks/core.ts (coreBorn); packages/ui/src/choreo/hitReactions.ts (coreGreets)' },
+    ],
+    example: 'The Core has died. Your next Pup arrives in a crystal as a 1/1; it opens and the Pup is 17/17.',
+    currentBehaviour: 'Conforms as of 2027-01-02. The owner asked for the build without naming a look, so look D and its sounds (the concept page\'s own) are our pick.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tribeBuff/tribeBuff.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
 ];

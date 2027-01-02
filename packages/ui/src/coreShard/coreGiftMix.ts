@@ -11,4 +11,5 @@ export const CORE_GIFT_MIX = {
   coreGlass: [raw(20, 'fx/multicast-shimmer', 0.35), raw(340, 'fx/evolve-whoosh', 0.36, 1.1), raw(530, 'fx/rune-buff-trail-impact', 0.44)],
   coreMirror: [raw(110, 'fx/multicast-shimmer', 0.35), raw(380, 'fx/evolve-whoosh', 0.34, 1.15), raw(560, 'fx/rune-buff-trail-impact', 0.4, 1.08)],
   coreGiant: [raw(0, 'fx/evolve-charge', 0.32, 0.85), raw(160, 'fx/evolve-whoosh', 0.4, 0.8), raw(330, 'fx/sonic-whoomp', 0.5, 0.8)],
+  coreBorn: [raw(0, 'fx/multicast-shimmer', 0.35, 1.1), raw(380, 'fx/glass-pop', 0.5, 0.95), raw(385, 'fx/rune-buff-trail-impact', 0.4, 1.05)],
 };

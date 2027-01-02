@@ -1,3 +1,4 @@
+import { CORE_ID } from '@game/sim';
 import { presentationPolicyFor, type CombatEvent } from '@game/core';
 
 /**
@@ -133,7 +134,24 @@ export function chainEligible(events: readonly CombatEvent[], start: number, end
 
 /** How many ticks a moment's reaction run plays as (1 when it is not a chain). */
 export function chainTickCount(events: readonly CombatEvent[], start: number, end: number): number {
-  return chainEligible(events, start, end) ? reactionTicks(events, start, end).length : 1;
+  if (!chainEligible(events, start, end)) return 1;
+  const n = reactionTicks(events, start, end).length;
+  return n > 1 && coreGreets(events, start, end) ? 1 : n;
+}
+
+/** The Boundless Core's Echo and every Rally so far, given to one minion as it arrives (R-FX-CORE-BORN-01): one crystal, one hit, one total,
+ *  however many there are. Those grants carry the summoner's stamp, so the Core is known by a gift it gave earlier in the log. */
+function coreGreets(events: readonly CombatEvent[], start: number, end: number): boolean {
+  const came = events[start - 1], uid = came?.type === 'summon' ? came.minion.uid : came?.type === 'reborn' ? came.target : undefined;
+  if (uid === undefined) return false;
+  let from: string | undefined;
+  for (let i = start; i < end; i++) {
+    const e = events[i]!;
+    if (e.type !== 'buff') continue;
+    if (e.target !== uid || e.source === uid || (from !== undefined && e.source !== from)) return false;
+    from = e.source;
+  }
+  return from !== undefined && events.some((e, i) => i < start && e.type === 'buff' && e.source === from && e.srcCard === CORE_ID);
 }
 
 /** Particles one stock buff tendril spawns (`tendril-trail-<tribe>.json`: a 72-shard and a 136-shard burst; the gold `rune-buff-trail` lands 190) and how long it

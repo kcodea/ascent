@@ -11,7 +11,7 @@ import { CORE_ID, type CoreGift } from '@game/sim';
 import { isWhipGiver } from '../spinWhip/whipTiming';
 
 export type TribeLook = 'dwarf' | 'demon' | 'spirit' | 'mech' | 'neutral' | 'paragon' | 'uncoil' | 'softBreath' | 'packRun' | 'greenLights' | 'emerge' | 'soulDive'
-  | 'coreWave' | 'coreRally' | 'coreEcho' | 'coreGlass' | 'coreMirror' | 'coreGiant';
+  | 'coreWave' | 'coreRally' | 'coreEcho' | 'coreGlass' | 'coreMirror' | 'coreGiant' | 'coreBorn';
 
 // ── WHO PLAYS WHAT: the one place that decides it ──
 /** What every minion of a tribe plays. A tribe that is not here keeps the ribbon.
@@ -61,6 +61,7 @@ const HIT: Readonly<Record<TribeLook, readonly [number, number]>> = {
   coreGlass: [530, 0],
   coreMirror: [560, 0],
   coreGiant: [380, 0],
+  coreBorn: [380, 0],
 };
 export const tribeHitAt = (look: TribeLook, gap: number): number => HIT[look][0] + Math.abs(gap) * HIT[look][1];
 /** No ally of a full row is reached later than this. */
@@ -85,6 +86,7 @@ const TAIL: Readonly<Record<TribeLook, number>> = {
   coreGlass: 780,
   coreMirror: 780,
   coreGiant: 680,
+  coreBorn: 780,
 };
 export const tribeEndAt = (look: TribeLook, lastHit: number): number => lastHit + TAIL[look];
 

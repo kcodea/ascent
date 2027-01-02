@@ -46,10 +46,12 @@ const whole = (core: CoreState): CoreState => { core.given ??= {}; core.bought ?
 export function compileCore(state: RunState, card: BoardCard): void {
   const core = whole(card.core!);
   const fx: EffectDef[] = [];
-  const add = (on: EffectDef['on'], effect: EffectDef['do'], params: Record<string, number> = {}): void => { fx.push({ on, do: effect, params: { ...params, core: true } }); };
-  const ember = core.given.shard_ember ?? 0, battle = core.given.shard_battle ?? 0;
-  if (ember) add('onDeath', 'deathrattleBuffAll', { attack: ember, health: ember });
-  if (battle) add('onAttack', 'rallyBuffAll', { attack: battle, health: battle });
+  const add = (on: EffectDef['on'], effect: EffectDef['do'], params: Record<string, number | boolean> = {}): void => { fx.push({ on, do: effect, params: { ...params, core: true } }); };
+  // A BOUNDLESS Shard is both, and the Boundless Core's Echo and Rally also wait for every minion summoned later in the fight (`reach`).
+  const both = core.given.shard_boundless ?? 0, reach: Record<string, boolean> = core.awake.includes('boundless') ? { reach: true } : {};
+  const ember: number = (core.given.shard_ember ?? 0) + both, battle = (core.given.shard_battle ?? 0) + both;
+  if (ember) add('onDeath', 'deathrattleBuffAll', { attack: ember, health: ember, ...reach });
+  if (battle) add('onAttack', 'rallyBuffAll', { attack: battle, health: battle, ...reach });
   if (core.awake.includes('giant')) add('startOfCombat', 'scGiveStatsToAdjacent');
   if (core.awake.includes('resonant')) add('passive', 'coreResonant');
   if (ancientCoreIs(state, 'war')) add('passive', 'coreFollowsAttacks');

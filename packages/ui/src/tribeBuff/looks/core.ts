@@ -5,6 +5,7 @@
  *  coreRally: blue energy to every ally, inside the pull back of the swing. coreEcho: one green light each, no fire.
  *  coreGlass: a Mirror Shard, to both neighbours. coreMirror: the Mirror Core copies a gain across. (The glass itself: `coreGlass.ts`.)
  *  coreGiant: Start of Combat, it hands its size to its neighbours.
+ *  coreBorn: the Boundless Core's Echo and Rally on a minion that was summoned later. Nothing leaves the Core: the minion arrives in a crystal (`coreShell.ts`).
  * One light, one plain action; nothing shakes and nothing darkens. Pure: time in, pictures out.
  */
 import { R } from '../../felFire/fireMesh';
@@ -184,4 +185,21 @@ export const coreGiant: TribeArt = {
   giver(l, t) { l.flash = 0.32 * rise(t, 440); l.tint = 3; },
   pose: { from: -230, to: 640, at: (b) => ({ s: 1 + 0.32 * rise(b + 230, 870, 0.36), y: 0 }) },
   src: { to: 520, at: (t) => 1 + 0.34 * rise(t, 520, 0.36) },
+};
+
+// ───────────── Boundless: a minion summoned after the Echo or Rally ─────────────
+/** One ring in the Rally's blue and one in the Echo's green, as the crystal opens. */
+export const coreBorn: TribeArt = {
+  set: SET.sapphire,
+  draw(e, t, X) {
+    for (const c of X.T) {
+      e.on(c);
+      e.set = SET.sapphire; calm(e, t - c.hit, c, 0.9, 1.42);
+      e.set = SET.beast; calm(e, t - c.hit - 60, c, 0.8, 1.28);
+    }
+  },
+  ally(l, b) { lift(l, b); },
+  shell: true,
+  pose: gain(0.13),
+  src: { to: 0, at: () => 1 },
 };

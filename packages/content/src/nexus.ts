@@ -32,6 +32,7 @@ export const CORE_SHARDS: readonly CoreShard[] = [
   shard('giant', 'Giant', 2, 'Give the Core **+{N}/+{N}**.', late(10, 20, 30, 40), { awake: 'giant' }),
   shard('twin', 'Twin', 2, '**Discover** a **Shard**. It is added twice.', undefined, { awake: 'twin' }),
   shard('resonant', 'Resonant', 2, 'Give a random friendly **Echo** minion **Rise**, or a random **Rally** minion **Flurry**.', undefined, { awake: 'resonant' }),
+  shard('boundless', 'Boundless', 2, 'Give the Core "**Echo and Rally:** give friendly and summoned minions **+{N}/+{N}**".', late(2, 3, 4, 5), { awake: 'boundless' }),
 ];
 export const CORE_SHARD_INDEX: Readonly<Record<string, CoreShard>> = Object.fromEntries(CORE_SHARDS.map((s) => [s.id, s]));
 
@@ -90,5 +91,6 @@ export const CORE_AWAKENINGS: readonly CoreAwakening[] = [
   { id: 'frothing', name: 'Frothing Core', text: 'Every **10 Gold** you spend, get a random **Dwarven Ale**. Casting an Ale triggers the Core\'s **End of Turn**.' },
   { id: 'spellbound', name: 'Spellbound Core', text: `Every **${SPELLBOUND_EVERY}** Shop spells you cast, give your minions **+{P}/+{P}**.` },
   { id: 'giant', name: 'Giant Core', text: '**Start of Combat:** give adjacent minions this minion\'s stats.' },
+  { id: 'boundless', name: 'Boundless Core', text: 'The Core\'s **Echo** and **Rally** reach all friendly and summoned minions.' },
 ];
 export const CORE_AWAKENING_INDEX: Readonly<Record<string, CoreAwakening>> = Object.fromEntries(CORE_AWAKENINGS.map((a) => [a.id, a]));

@@ -24,6 +24,9 @@ describe('what the Core says', () => {
   it('a socket says what all the Shards of its kind give, and an empty one how far off the Awakening is', () => {
     const c = core({ shards: { shard_ember: 2, shard_stone: 1 }, given: { shard_ember: 12, shard_stone: 3 } });
     expect(socketTip('shard_ember', c)).toEqual({ title: '2 Ember Shards', text: '**Echo:** give your minions **+12/+12**.' });
+    const far = core({ shards: { shard_ember: 1, shard_boundless: 2 }, given: { shard_ember: 8, shard_boundless: 7 }, awake: ['boundless'] });
+    expect(socketTip('shard_ember', far)!.text).toBe('**Echo:** give friendly and summoned minions **+8/+8**.');
+    expect(socketTip('shard_boundless', far)!.text).toBe('**Echo and Rally:** give friendly and summoned minions **+7/+7**.');
     expect(socketTip('shard_stone', c)!.title).toBe('Stone Shard');
     expect(socketTip('', c)!.text).toBe('**3** more Shards and the Core awakens.');
     for (const d of CORE_SHARDS) {

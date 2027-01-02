@@ -12,6 +12,8 @@ export interface TribeArt {
   side?: (d: number) => number;
   /** The giver's face turns to glass and shows who stands beside it (`coreGlass.ts`): both of them, or the one the gain came from. */
   glass?: 'shard' | 'copy';
+  /** Every ally arrives inside a closed crystal that opens as it is reached (`coreShell.ts`). */
+  shell?: true;
   /** Light that goes OVER the cards. It lies on the numbers too, so it is cut out round every Attack and Health of the row. */
   over?: (e: Pen, t: number, X: Row) => void;
   /** How it lands on a card, `b` ms after: also drawn on a giver that raised itself too, in a look that otherwise shows nothing on it. */

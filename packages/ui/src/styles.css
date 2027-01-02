@@ -14345,6 +14345,8 @@ body.playline-preview .playline-guides { display: block; }
 .playline-guide.spell span { left: 50%; transform: translateX(-50%); }
 
 /* THE CORE'S EFFECTS (R-FX-CORE-GIFTS-01). One-shot, compositor-only: the Mirror Core's glass (coreGlass.ts), what it just learned (coreCard.ts). */
+/* Born in crystal (coreShell.ts): over the frame, under the Attack and Health badges. */
+.coreshell { position: absolute; z-index: 5; pointer-events: none; }
 .coreglass { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; will-change: opacity; background: #59666f; }
 .coreglass .cg-half { position: absolute; inset: 0; overflow: hidden; }
 .coreglass .cg-half.l { right: 50%; }

@@ -5,6 +5,7 @@ import {
 import { planClatter, type SlotRect } from './hitClatter/clatterPlan';
 import { playMomentClatter } from './hitClatter/playMoment';
 import { liveCombatSpeed } from './floatConfig';
+import { markShake } from './combatFxStore';
 import { toStage } from './stage';
 import { TunerPanel } from './TunerPanel';
 import type { TunerAction, TunerControl, TunerSpec, TunerUnit } from './tunerSchema';
@@ -122,8 +123,8 @@ function testHit(amount: number): void {
     onShake: () => {
       const app = document.querySelector('.app');
       if (!app) return;
-      app.classList.add('shaking-crit');
-      window.setTimeout(() => app.classList.remove('shaking-crit'), 300);
+      markShake(app, 'crit', true);
+      window.setTimeout(() => markShake(app, 'crit', false), 300);
     },
   });
 }

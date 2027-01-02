@@ -9,7 +9,7 @@
  * sprite scale via the texture's natural pixel size), so a value tuned on the rig transfers verbatim.
  *
  * The CRIT layers: an amplified core flash + saturated shockwave, a bold ring, a wide spark burst, a "CRIT!"
- * text pop, and a red defender flash. (The board SHAKE is a separate CSS keyframe — `.app.shaking-crit` — fired
+ * text pop, and a red defender flash. (The board SHAKE is a separate CSS keyframe — `.app[data-shake~='crit']` — fired
  * from the replay at contact; its `shakePx`/`shakeMs` here document the tuned feel the keyframe reproduces.)
  */
 export interface CritFxConfig {
@@ -30,8 +30,8 @@ export interface CritFxConfig {
   textPop: number;        // initial overshoot scale (springs down to 1)
   cardFlashAlpha: number; // 0..1 peak red overlay alpha on the defender card
   cardFlashMs: number;    // ms — red flash fade
-  shakePx: number;        // px — board shake amplitude (reproduced by the .shaking-crit keyframe)
-  shakeMs: number;        // ms — board shake decay (reproduced by the .shaking-crit keyframe)
+  shakePx: number;        // px — board shake amplitude (reproduced by the boardshake-crit keyframe)
+  shakeMs: number;        // ms — board shake decay (reproduced by the boardshake-crit keyframe)
   colorCore: string;
   colorShock: string;
   colorRing: string;

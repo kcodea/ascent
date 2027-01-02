@@ -25,11 +25,14 @@ export class FireStage {
     this.overBox.addChild(this.over.mesh);
     this.underBox.addChild(this.under.mesh);
   }
-  /** `above`: both on the canvas over a full screen that covers the board, one on the other. */
-  mount(scale: number, above = false): void {
+  /** `above`: both on the canvas over a full screen that covers the board, one on the other. `behind: false`: this play never draws behind the
+   *  minions, so that canvas is left alone: with anything mounted on it, even an empty box, it is cleared and shown again every frame
+   *  (R-PERF-FX-UNDER-IDLE-01). */
+  mount(scale: number, above = false, behind = true): void {
     this.overBox.scale.set(scale);
     this.underBox.scale.set(scale);
-    this.offs = above ? [pixiFx.mountLayer(this.underBox, 'above'), pixiFx.mountLayer(this.overBox, 'above')] : [pixiFx.mountLayer(this.overBox), pixiFx.mountLayer(this.underBox, 'under')];
+    this.offs = above ? [pixiFx.mountLayer(this.underBox, 'above'), pixiFx.mountLayer(this.overBox, 'above')] : [pixiFx.mountLayer(this.overBox)];
+    if (!above && behind) this.offs.push(pixiFx.mountLayer(this.underBox, 'under'));
   }
   /** Bring what is in front of the minions over the card in the player's hand (it is held above the usual canvas), or put it back. */
   lift(up: boolean): void {

@@ -41,9 +41,9 @@ export class LookStage extends FireStage {
     sendMist(this.over.buf, over.buf);
     sendMist(this.under.buf, under.buf);
   }
-  override mount(scale: number, above = false): void {
+  override mount(scale: number, above = false, behind = true): void {
     for (const m of this.mists) m.cover();
-    super.mount(scale, above);
+    super.mount(scale, above, behind);
   }
   /** Start a frame from empty. */
   begin(): void { this.over.buf.reset(); this.under.buf.reset(); for (const m of this.mists) m.buf.reset(); }

@@ -252,10 +252,12 @@ export class Placard {
   destroy(): void { this.view.destroy({ children: true }); }
 }
 
-/** Load an image as a texture (never blocks; `done` is not called on failure or after `alive` turns false). */
-export function loadTexture(src: string, alive: () => boolean, done: (t: Texture) => void): void {
-  if (typeof Image === 'undefined') return;
+/** Load an image as a texture (never blocks; `done` is not called on failure or after `alive` turns false). `settled` is
+ *  called once either way, after `done`: the picture is in, or it is not coming. */
+export function loadTexture(src: string, alive: () => boolean, done: (t: Texture) => void, settled?: () => void): void {
+  if (typeof Image === 'undefined') { settled?.(); return; }
   const img = new Image();
-  img.onload = () => { if (alive()) { try { done(Texture.from(img)); } catch { /* keep the plain plate */ } } };
+  img.onload = () => { if (alive()) { try { done(Texture.from(img)); } catch { /* keep the plain plate */ } } settled?.(); };
+  img.onerror = () => settled?.();
   img.src = src;
 }

@@ -79,7 +79,9 @@ describe('the Docked rail in every mode', () => {
     // THE SHIPPED LOOK (owner 2026-10-31, "this is perfect"): each slice carries its hero's name.
     expect(c.querySelectorAll('.lrv-name')).toHaveLength(2);
     expect(c.querySelectorAll('.lrv-tileart .lobbyface')).toHaveLength(2);
-    expect(c.querySelector('[data-seat="s1"] .lrv-vs')).not.toBeNull();
+    // The next foe's chip wears the white VS, and nothing else (owner 2027-01-01).
+    expect(c.querySelector('[data-seat="s1"] .lrv-vs > img')?.getAttribute('src')).toContain('medallions/mode-versus-white.webp');
+    expect(c.querySelector('[data-seat="s1"] .lrv-vs svg')).toBeNull();
   });
 
   it.each([3, 4])('Versus Group of %i: one slice per player, each with their state', (n) => {

@@ -3,7 +3,7 @@ import type { WikiEntry } from './types';
 // Checked against packages/sim/src/lobby/runLobby.ts (pairRunLobby, ghostFor, closeRunLobbyRound), rank.ts,
 // lobbyStrength.ts, lobby/practiceBots.ts, reducer.ts (practice curtain), state.ts (PracticeConfig), and
 // packages/ui/src LobbyPanel.tsx, Title.tsx, PracticeOptions.tsx, EscMenu.tsx, Recruit.tsx (drag/cast/timer),
-// Career.tsx, Rankings.tsx, Leaderboard.tsx, RecentGames.tsx, EndScreen.tsx, replay/ReplayOverlay.tsx,
+// Career.tsx, Rankings.tsx, Leaderboard.tsx, RecentGames.tsx, EndScreen.tsx, replay/ReplayTheater.tsx,
 // touchInput.ts, bug-report/ and store.ts on 2026-09-28. Re-checked 2026-11-27 against the party home (partyHome/:
 // partyModes.ts, PhTopNav.tsx, PhSettings.tsx, ModeOptions.tsx, pages/), GameMenu.tsx (R-ESC-SETTINGS-01), the Docked
 // lobby rail (LobbyPanel.tsx), strengthBands.ts (R-LOBBY-22), sim/versus/ (constants.ts, vitals.ts, options.ts,

@@ -10,6 +10,7 @@
  * (see ./audio/config); this file just builds + tunes the graph from that config.
  */
 
+import { scrubHushed } from './replay/replayRate';
 import { forkBaseId } from '@game/core';
 import { installAudioUnlock, needsResume } from './audioUnlock';
 import {
@@ -166,7 +167,7 @@ export function setVolume(v: number): void {
 /** True while the tab is backgrounded — we suppress sound then, so a pile-up doesn't blast on tab-in. Also true behind
  *  the desktop launcher until the player clicks Enter Ascent (`entered.ts`): the game makes no sound before it. Every
  *  new-sound guard in this file reads this one check. The music (music.ts) does not, by design. */
-const silentNow = (): boolean => (typeof document !== 'undefined' && document.hidden) || !isEntered();
+const silentNow = (): boolean => scrubHushed() || (typeof document !== 'undefined' && document.hidden) || !isEntered();
 
 /** Timestamp (ms) of the last trigger-pulse sound — used to dedupe simultaneous pulses (see triggerPulse). */
 let lastTriggerPulse = 0;

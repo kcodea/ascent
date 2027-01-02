@@ -25,3 +25,8 @@ export const fxSlowRate = (): number => slow;
 export function setFxSlowRate(replaySpeed: number): void {
   slow = Number.isFinite(replaySpeed) && replaySpeed > 0 ? Math.min(1, replaySpeed) : 1;
 }
+
+let hushed = false;
+/** True while a replay's handle is dragged: every moment it passes would otherwise play its own sound (R-REPLAY-SCRUB-01). */
+export const scrubHushed = (): boolean => hushed;
+export const setScrubHush = (on: boolean): void => { hushed = on; };

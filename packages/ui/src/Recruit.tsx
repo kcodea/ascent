@@ -496,6 +496,7 @@ import { useDuosViewingClass } from './duosViewing';
 import { finishVersusMatch, useVersusPaused, versusEndCombatPressed, versusMatchEndsAtPress } from './versus/versusStore';
 import { noteSpectatorBeat, overlayMinOf, spectatorFightCovered, spectatorResumePending, spectatorStrikeLanded, spectatorStrikeStarted, takeSpectatorResume, useSpectate } from './versus/spectate';
 import { useReplayStream } from './replay/replayStreamPlayer';
+import { attachFightArena, noteFightBeat } from './replay/fightSeek';
 import { replayFightSpeed } from './replay/replayRate';
 import { notePlayerBeat, tapOdds, tapOverlay, tapSkipCombat } from './versus/spectateTap';
 import { WatchersBadge } from './versus/WatchersBadge';
@@ -3815,7 +3816,18 @@ export function Recruit() {
   // (perf 2026-09-17) — same order, same bodies — so they land in the commit where the row moves even when
   // that commit was a drag decision that never re-rendered `Recruit`. The refs above are theirs to write.
 
-  const replay = useCombatReplay(run.lastCombat, { active: fighting, findEl, combatSpeed, paused: overlayOpen || versusPaused || combatHalted, rampEnabled });
+  /** A paused replay holds its fight too, not only the Shop. */
+  const replayHeld = useGame((s) => !!s.replaySession && !s.replaySession.playing);
+  const replayRunning = useGame((s) => s.replaySession !== null);
+  const replay = useCombatReplay(run.lastCombat, { active: fighting, findEl, combatSpeed, paused: overlayOpen || versusPaused || combatHalted || replayHeld, rampEnabled });
+  // THE REPLAY'S HAND ON THE FIGHT (R-REPLAY-SCRUB-01): its bar reads the beat on screen here and can put any beat there.
+  const replayArena = useRef({ seek: replay.seekTo, end: replay.skip });
+  replayArena.current = { seek: replay.seekTo, end: replay.skip };
+  useEffect(() => {
+    if (!replayRunning || !fighting || !replay.beatCount) return undefined;
+    return attachFightArena({ seek: (k) => replayArena.current.seek(k), end: () => replayArena.current.end() }, replay.beatCount);
+  }, [replayRunning, fighting, run.lastCombat, replay.beatCount]);
+  useEffect(() => { if (replayRunning && fighting) noteFightBeat(replay.beatIdx, combatSpeed); }, [replayRunning, fighting, replay.beatIdx, combatSpeed]);
   /** The screen's root: the board shake is an attribute on it (`CombatShake`). */
   const appRef = useRef<HTMLDivElement>(null);
   // (PHONES. Desktop skips the play, see below: its layers are held canvases.)

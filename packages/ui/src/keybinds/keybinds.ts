@@ -39,7 +39,11 @@ export type KeyActionId =
   | 'replayStepBack'
   | 'replayStepForward'
   | 'replayRoundStart'
-  | 'replayRoundEnd';
+  | 'replayRoundEnd'
+  | 'replayRoundPrev'
+  | 'replayRoundNext'
+  | 'replayMomentPrev'
+  | 'replayMomentNext';
 
 export type KeyGroup = 'game' | 'spectate' | 'replay';
 export const KEY_GROUPS: readonly { id: KeyGroup; label: string }[] = [
@@ -78,8 +82,12 @@ export const KEY_ACTIONS: readonly KeyAction[] = [
   { id: 'replayPlayPause', label: 'Play or pause', group: 'replay', defaults: ['Space'] },
   { id: 'replayStepBack', label: 'Step back', group: 'replay', defaults: ['ArrowLeft'] },
   { id: 'replayStepForward', label: 'Step forward', group: 'replay', defaults: ['ArrowRight'] },
-  { id: 'replayRoundStart', label: 'Start of round', group: 'replay', defaults: ['Home'] },
-  { id: 'replayRoundEnd', label: 'End of round', group: 'replay', defaults: ['End'] },
+  { id: 'replayRoundStart', label: 'This round\'s Shop', group: 'replay', defaults: ['Home'] },
+  { id: 'replayRoundEnd', label: 'This round\'s fight', group: 'replay', defaults: ['End'] },
+  { id: 'replayRoundPrev', label: 'Last round', group: 'replay', defaults: ['ArrowUp'] },
+  { id: 'replayRoundNext', label: 'Next round', group: 'replay', defaults: ['ArrowDown'] },
+  { id: 'replayMomentPrev', label: 'Last big moment', group: 'replay', defaults: ['b'] },
+  { id: 'replayMomentNext', label: 'Next big moment', group: 'replay', defaults: ['n'] },
 ];
 
 export const KEY_ACTION_INDEX: Readonly<Record<KeyActionId, KeyAction>> = Object.freeze(

@@ -163,11 +163,10 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { PhBackdrop } from './partyHome/shell/PhBackdrop';
 import { PhBackContext, PhCoveredContext, PhPageGuard } from './partyHome/shell/PhPageGuard';
 import { phBack, phEnable, phLayer } from './partyHome/shell/phHistory';
-import { ReplayOverlay } from './replay/ReplayOverlay';
+import { ReplayTheater } from './replay/ReplayTheater';
 import { ReplayDragGhost } from './replay/ReplayDragGhost';
 import { ReplayCursorGhost } from './replay/ReplayCursorGhost';
 import { SpectatorCursorLayer } from './versus/SpectatorCursorLayer';
-import { RoundRail } from './replay/RoundRail';
 import { PixiFxLayer } from './PixiFxLayer';
 import { CastPreviewLayer } from './CastPreviewLayer';
 import { StudyCardStock } from './studyCast/StudyCardStock';
@@ -1018,8 +1017,7 @@ export function Game() {
           `.app`, so it paints over the whole HUD, the Equipment slot included (R-SPECTATE-CURSOR-LAYER-01). */}
       <SpectatorCursorLayer />
       <ReplayDragGhost />
-      <RoundRail />
-      <ReplayOverlay />
+      <ReplayTheater />
       </RunSkins>
       {/* Tutorial coaching overlay — self-gates on a `tutorial`-mode run; renders nothing otherwise. Mounted
           at the root (a sibling of `.app`) so its focus mask floats above everything without being z-trapped

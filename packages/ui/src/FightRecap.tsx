@@ -161,7 +161,7 @@ export const FightRecap = memo(function FightRecap({ result, combatOdds, lastCom
 
   const stopSound = useRef<(() => void) | null>(null);
   useEffect(() => {
-    stopSound.current = playRecapOpen(gains.length);
+    stopSound.current = playRecapOpen();
     return () => stopSound.current?.();
     // once per opening: odds or a run change arriving while it is up never replay the sound
   }, []);

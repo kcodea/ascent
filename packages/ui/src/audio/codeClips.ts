@@ -63,7 +63,6 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/stars-boom',
   'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-357164-3',
   'fx/stereogenicstudio-swish-swoosh-woosh-sfx-39-357160',
-  'fx/summary-hush',
   'fx/summary-hush-open',
   'fx/taunt-whoosh',
   'fx/triple-impact',

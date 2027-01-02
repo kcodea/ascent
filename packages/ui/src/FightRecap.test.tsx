@@ -111,11 +111,11 @@ describe('the fight Summary', () => {
     expect(played).toEqual(['fx/summary-hush-open', 'fx/summary-hush-open']); // the opening, then the way back once
   });
 
-  it('plays only muffled swooshes: one for the opening, and a smaller one per gain', () => {
+  it('plays one muffled swoosh as it opens, and the gains land in silence', () => {
     const win: CombatResult = { ...empty, result: 'win', playerFreeRolls: 2, playerMaxGoldGain: 1 };
     ui = mount(<FightRecap {...props({ result: 'win', lastCombat: win })} />);
     ui.render(<FightRecap {...props({ result: 'win', lastCombat: win, combatOdds: odds })} />); // the odds arrive late
-    expect(played).toEqual(['fx/summary-hush-open', 'fx/summary-hush', 'fx/summary-hush']);
+    expect(played).toEqual(['fx/summary-hush-open']);
     ui.unmount(); played.length = 0;
     ui = mount(<FightRecap {...props()} />);
     expect(played).toEqual(['fx/summary-hush-open']);

@@ -108,17 +108,17 @@ describe('the fight Summary', () => {
     expect(onClose).not.toHaveBeenCalled();
     act(() => { vi.advanceTimersByTime(700); });
     expect(onClose).toHaveBeenCalledOnce();
-    expect(played).toEqual(['inspect', 'clickthock', 'inspect']); // the opening, then the way back once
+    expect(played).toEqual(['fx/summary-hush-open', 'fx/summary-hush-open']); // the opening, then the way back once
   });
 
-  it('plays interface sounds: the opening once, a soft swoosh per gain, and a ting only for a win', () => {
+  it('plays only muffled swooshes: one for the opening, and a smaller one per gain', () => {
     const win: CombatResult = { ...empty, result: 'win', playerFreeRolls: 2, playerMaxGoldGain: 1 };
     ui = mount(<FightRecap {...props({ result: 'win', lastCombat: win })} />);
     ui.render(<FightRecap {...props({ result: 'win', lastCombat: win, combatOdds: odds })} />); // the odds arrive late
-    expect(played).toEqual(['inspect', 'clickthock', 'fx/quest-arrive', 'fx/tiny-swoosh', 'fx/tiny-swoosh']);
+    expect(played).toEqual(['fx/summary-hush-open', 'fx/summary-hush', 'fx/summary-hush']);
     ui.unmount(); played.length = 0;
     ui = mount(<FightRecap {...props()} />);
-    expect(played).toEqual(['inspect', 'clickthock']);
+    expect(played).toEqual(['fx/summary-hush-open']);
   });
 
   it('nothing in its stylesheet loops, and reduced motion drops every animation', () => {

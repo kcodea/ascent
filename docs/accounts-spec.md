@@ -174,7 +174,7 @@ An Edge Function `submit-result` is the only writer of `profiles.rating`:
 1. Takes `{ runId, seed, placement, mode, patch }` from an authenticated client.
 2. Rejects: duplicate `runId` (replay attack), `mode !== 'lobby'`, a placement outside 1–8, and results
    arriving faster than a lobby can physically be played (rate limit per `user_id`).
-3. Computes the delta **server-side** with the shared `resolveLobbyRating` from `@game/sim` — the same pure
+3. Computes the delta **server-side** with the shared medal rules in `@game/sim` (`rank.ts`) — the same pure
    function the client uses, so the number is never in dispute.
 4. Writes `profiles.rating` with the service role.
 

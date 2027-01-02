@@ -683,6 +683,102 @@ export const RETIRED_RULES: RetiredRule[] = [
     retiredAt: '2026-12-30',
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsAyse.test.ts"], lastVerifiedAt: '2026-12-30' },
   },
+  {
+    id: 'R-VERSUS-STANDS-01',
+    why: 'The full-screen Versus room this describes was replaced by the room on the party home (live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus".',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/versusRoomOnHome.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-VERSUS-HAND-HOVER-01',
+    why: 'The full-screen Versus room this describes was replaced by the room on the party home (live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus".',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/versusRoomOnHome.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-VERSUS-ROOM-PILLS-01',
+    why: 'The full-screen Versus room this describes was replaced by the room on the party home (live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus".',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/versusRoomOnHome.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-VERSUS-ROOM-PLAY-01',
+    why: 'The full-screen Versus room this describes was replaced by the room on the party home (live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus".',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/versusRoomOnHome.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-VERSUS-ROOM-ENTER-01',
+    why: 'The full-screen Versus room this describes was replaced by the room on the party home (live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus".',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/versusRoomOnHome.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-VERSUS-ROOM-POLISH-01',
+    why: 'The full-screen Versus room this describes was replaced by the room on the party home (live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus".',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/versusRoomOnHome.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-VERSUS-ROOM-POLISH-02',
+    why: 'The full-screen Versus room this describes was replaced by the room on the party home (live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus".',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/versusRoomOnHome.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-VERSUS-ROOM-POLISH-03',
+    why: 'The full-screen Versus room this describes was replaced by the room on the party home (live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus".',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/versusRoomOnHome.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-VERSUS-ROOM-STANDS-01',
+    why: 'The full-screen Versus room this describes was replaced by the room on the party home (live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus".',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/versusRoomOnHome.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-VERSUS-ROOM-MOUNTED-01',
+    why: 'The full-screen Versus room this describes was replaced by the room on the party home (live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus".',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/versusRoomOnHome.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-VERSUS-SEAT-DROP-01',
+    why: 'The full-screen Versus room this describes was replaced by the room on the party home (live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus".',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/versusRoomOnHome.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-MENU-VIEW-SWAP-01',
+    why: 'The old mode screen this describes was replaced by the party home (R-PH-PRODUCTION-01, live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus".',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/partyHomeProduction.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-TITLE-CONTINUE-01',
+    why: 'The old mode screen this describes was replaced by the party home (R-PH-PRODUCTION-01, live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus".',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/partyHomeProduction.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-RANKED-DUOS-MODECARD-01',
+    why: 'The old mode screen this describes was replaced by the party home (R-PH-PRODUCTION-01, live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus".',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/partyHomeProduction.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-VERSUS-OPEN-PLATE-01',
+    why: 'The old mode screen this describes was replaced by the party home (R-PH-PRODUCTION-01, live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus". The open-room count on the party home is pinned by versusOpenRooms.',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusOpenRooms.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-VERSUS-BROWSER-01',
+    why: 'The old mode screen this describes was replaced by the party home (R-PH-PRODUCTION-01, live since 2026-11-05) and its code deleted 2027-01-02 on the owner\x27s pick "Remove: The old menus". The room list is the party home\x27s own page.',
+    retiredAt: '2027-01-02',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/partyHomeProduction.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
 ];
 
 export const RETIRED_IDS: ReadonlySet<string> = new Set(RETIRED_RULES.map((r) => r.id));

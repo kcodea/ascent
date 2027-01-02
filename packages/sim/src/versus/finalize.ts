@@ -1,6 +1,6 @@
 /**
- * VERSUS — the server's round finalization (the `versus-resolve` Edge Function's `finalize` action), written as a
- * pure handler over an injected store so Node tests drive exactly what Deno runs.
+ * VERSUS — the server's round finalization (the Versus Worker's `finalize` action), written as a
+ * pure handler over an injected store so Node tests drive exactly what the Worker runs.
  *
  * 1. Read the match. Only a match in `resolving` at the requested round is finalized; anything else answers with
  *    the current row (a late or duplicate caller is not an error, it is a client catching up).

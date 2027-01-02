@@ -28,9 +28,7 @@ describe('party home prototype', () => {
     expect(partyModeOf('group').slots).toBe(4);
     expect(partyModeOf('duos').ranked && partyModeOf('ranked').ranked).toBe(true);
   });
-  it('is on in every production build, and lazy (R-PH-PRODUCTION-01)', () => {
-    const flag = here('./partyHomeFlag.ts');
-    expect(flag).toMatch(/if \(!import\.meta\.env\.DEV\) return true;/);
+  it('is the one home, and lazy (R-PH-PRODUCTION-01)', () => {
     expect(here('../Title.tsx')).toMatch(/= lazy\(\(\) => import\('\.\/partyHome\/PartyHome'\)\)/);
     expect(here('../MenuSidebar.tsx')).toMatch(/= lazy\(\(\) => import\('\.\/partyHome\/shell\/PhPageChrome'\)\)/);
   });
@@ -141,8 +139,8 @@ describe('mode bar 2026-12-02 (R-PH-MODE-BAR-01): Ranked, Unranked, Versus, Gaun
 describe('tab changes (owner 2026-11-04: no scrollbar wobble, a gentle entrance)', () => {
   const css = readFileSync(fileURLToPath(new URL('./kit/kit.css', import.meta.url)), 'utf8');
   it('the page host never shows a bar and the old host rise is off under the shell', () => {
-    expect(css).toMatch(/:is\(\.lbpage, \.modepick\.sb-host\) \{ scrollbar-width: none; \}/);
-    expect(css).toMatch(/\.lbpage\.hop > :not\(\.msb\):not\(\.mbd\)[^{]*\{ animation: none; \}/);
+    expect(css).toMatch(/html\[data-ph-shell\] \.lbpage \{ scrollbar-width: none; \}/);
+    expect(css).toMatch(/\.lbpage\.hop > :not\(\.msb\)[^{]*\{ animation: none; \}/);
   });
   it('a nav press never waits on a frame: no view transition anywhere in the shell', () => {
     for (const f of ['./shell/PhTopNav.tsx', './PartyHome.tsx']) {
@@ -160,12 +158,12 @@ describe('one steady backdrop (owner 2026-11-04: the old background must never f
   it('only Game mounts the backdrop: no page, chrome or home brings its own', () => {
     for (const f of ['./PartyHome.tsx', './shell/PhBookNav.tsx']) expect(read(f)).not.toMatch(/PhBackdrop|MenuBackdrop/);
     expect(read('./shell/PhPageChrome.tsx')).not.toMatch(/<PhBackdrop|<MenuBackdrop|import \{ (?:PhBackdrop|MenuBackdrop)/);
-    expect(read('../Game.tsx')).toMatch(/PhSteady && \(shellMenus/);
+    expect(read('../Game.tsx')).toMatch(/\{\(shellMenus [^\n]*<PhSteady steady/);
   });
   it('the grounds under it are cleared in the eager stylesheet', () => {
     const css = read('../styles.css');
     expect(css).toMatch(/\.titlescreen\.ph-clear \{ background: none;/);
-    expect(css).toMatch(/html\[data-ph-shell\] :is\(\.lbpage, \.modepick\.sb-host\) \{ background: none; \}/);
+    expect(css).toMatch(/html\[data-ph-shell\] \.lbpage \{ background: none; \}/);
   });
 });
 

@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createRef, type MutableRefObject } from 'react';
 import { HEROES, getHero, heroTip, practiceHeroChoiceIds } from '@game/sim';
 import { mount, type Mounted } from '../renderedText.mount';
-import { setPartyHome } from '../partyHome/partyHomeFlag';
 import { rememberAncient } from '../HeroAncients';
 import { setHeroShowcase } from './heroShowcaseFlag';
 import { HeroShowcase, type HeroShowcaseProps } from './HeroShowcase';
@@ -73,8 +72,8 @@ const show = (...ps: HeroShowcaseProps[]): HTMLElement => { ui = mount(host(...p
 const click = (el: Element | null | undefined): void => { act(() => { (el as HTMLElement).click(); }); };
 const keyOn = (el: EventTarget, key: string): void => { act(() => { el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); }); };
 
-beforeEach(() => { act(() => { setPartyHome(true); setHeroShowcase(true); }); rememberAncient('death'); });
-afterEach(() => { ui?.unmount(); ui = null; act(() => { setPartyHome(false); setHeroShowcase(false); }); });
+beforeEach(() => { act(() => { setHeroShowcase(true); }); rememberAncient('death'); });
+afterEach(() => { ui?.unmount(); ui = null; act(() => { setHeroShowcase(false); }); });
 
 describe('Hero Select showcase body', () => {
   it('renders one tile per offer with name, Health and Armor; the selected slot is .on', () => {
@@ -363,7 +362,7 @@ describe('Hero Select with the showcase body', () => {
   };
   const open = async (o: { showcase?: boolean; mode?: 'ascent' | 'practice' | 'versus'; choices?: string[] } = {}): Promise<HTMLElement> => {
     act(() => {
-      setPartyHome(true);
+      
       setHeroShowcase(o.showcase ?? true);
       useGame.setState({ pendingMode: o.mode ?? 'ascent', heroChoices: o.choices ?? [...OFFER], heroReroll: null, rankedEntry: null, pendingSeed: 4242 });
     });
@@ -543,7 +542,7 @@ describe('Hero Select with the showcase body', () => {
   });
 
   it('watch mode: no Select Hero; a watched pick selects that hero and plays the ceremony', async () => {
-    act(() => { setPartyHome(true); setHeroShowcase(true); useGame.setState({ heroChoices: null }); });
+    act(() => { setHeroShowcase(true); useGame.setState({ heroChoices: null }); });
     const frame = (picked: string | null): HeroSelectFrame => ({ offer: [...OFFER], picked, reroll: null, canReroll: false, mode: 'lobby' });
     ui = mount(<HeroSelect watch={{ frame: frame(null), fx: false, clock: 'none' }} />);
     await settle();
@@ -562,7 +561,7 @@ describe('Hero Select with the showcase body', () => {
   });
 
   it('a forced jump (hss-snap) does not leak into the next offer', async () => {
-    act(() => { setPartyHome(true); setHeroShowcase(true); useGame.setState({ heroChoices: null }); });
+    act(() => { setHeroShowcase(true); useGame.setState({ heroChoices: null }); });
     const frame = (offer: string[], picked: string | null): HeroSelectFrame => ({ offer, picked, reroll: null, canReroll: false, mode: 'lobby' });
     ui = mount(<HeroSelect watch={{ frame: frame([...OFFER], null), fx: false, clock: 'none' }} />);
     await settle();

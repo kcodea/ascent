@@ -1,8 +1,7 @@
 /**
- * SETTINGS under the APP SHELL (party home prototype, DEV only; owner 2026-11-02: "all of these menus should get revamped to
- * work with the new setup", "take a lot of inspiration from valorant's menus"). EscMenu.tsx's `SettingsPage` swaps this in
- * while the "Party home (prototype)" switch is on and the player is on the menus; off, or in a game, Settings is exactly as
- * before (`SettingsPanel`).
+ * SETTINGS under the APP SHELL (owner 2026-11-02: "all of these menus should get revamped to
+ * work with the new setup", "take a lot of inspiration from valorant's menus"). EscMenu.tsx's `SettingsPage` draws it,
+ * on the menus and in a game.
  *
  * THE LAYOUT (Valorant's settings): the page header carries the CATEGORY TABS (Game, Audio, Video, Cosmetics, Social,
  * Keybindings, Account), so a
@@ -10,15 +9,14 @@
  * left, its control on the right (a switch, a slider with its number, a dropdown, a button). The last tab is remembered on
  * this device (a convenience, localStorage).
  *
- * EVERY SETTING OF `SettingsPanel` IS HERE, wired to the same stores and the same calls (the parity test,
- * phSettings.test.tsx, fails when one is added there and not here):
+ * EVERY SETTING IS HERE (phSettings.test.tsx):
  *   Game     combat speed, auto-ramp, lobby reveal, Save and Quit Match (in a game), Quit game (desktop)
  *   Audio    Master, Game sounds, Music, Announcer: each a slider and a mute (all four shown: the tab has room, so the old
- *            "Advanced Controls" fold is not needed here); Hover sounds (shell only, 2026-11-20)
- *   Video    board backdrop, max frame rate, FPS counter (shell only, 2026-11-20), fullscreen (desktop), touch UI size (touch), phone diagnostics (phones)
- *   Cosmetics opponent cosmetics, then one switch per cosmetic category (shell only, R-SETTINGS-COSMETICS-01)
+ *            "Advanced Controls" fold is not needed here); Hover sounds (2026-11-20)
+ *   Video    board backdrop, max frame rate, FPS counter (2026-11-20), fullscreen (desktop), touch UI size (touch), phone diagnostics (phones)
+ *   Cosmetics opponent cosmetics, then one switch per cosmetic category (R-SETTINGS-COSMETICS-01)
  *   Social   spectator emotes, lobby chat, friends activity, the message filter
- *   Keys     every rebindable key (shell only, R-SETTINGS-KEYBINDS-01; keybinds.ts), the fixed keys listed
+ *   Keys     every rebindable key (R-SETTINGS-KEYBINDS-01; keybinds.ts), the fixed keys listed
  *   Account  sign in / sign out
  *
  * Static paint. The switch knob slides on `transform` only. No `cursor` here (the gauntlet rule paints it).

@@ -1,5 +1,9 @@
 # Replay v2 — state-replay: design handoff
 
+> **The viewer described here was replaced on 2027-01-02.** The transport bar, the round rail and the metrics drawer (sections 7
+> and 10) are now one screen, `packages/ui/src/replay/ReplayTheater.tsx`, over one timeline
+> (`packages/ui/src/replay/replayTimeline.ts`). See `docs/devlog/2027-01-02-replay-theater.md`. The recording format is unchanged.
+
 > **Update: replay v2 has since SHIPPED** (`packages/ui/src/replay/`, `docs/replay-v2-causality.md`). This is the original
 > design spec, kept because code comments cite it; the status below and some file names are historical.
 >

@@ -10,6 +10,7 @@
  * (see ./audio/config); this file just builds + tunes the graph from that config.
  */
 
+import { scrubHushed } from './replay/replayRate';
 import { forkBaseId } from '@game/core';
 import { installAudioUnlock, needsResume } from './audioUnlock';
 import {
@@ -58,6 +59,7 @@ import { WARD_GROUP_MS, WARD_MIX, WARD_MIXES, wardGroupLevel, type WardCue } fro
 import { WRAP_MIX } from './dawnclawWrap/wrapMix';
 import { WHIP_CLIPS, type WhipCue } from './spinWhip/whipMix';
 import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
+import { FORGE_MIX } from './tankerForge/forgeMix';
 import { AXE_THROW } from './gallowsAxe/axeMix';
 import { STUDY_CLIPS, studyMix } from './studyCast/studyMix';
 import { PICKY_MIX } from './pickyChoice/pickyMix';
@@ -165,7 +167,7 @@ export function setVolume(v: number): void {
 /** True while the tab is backgrounded — we suppress sound then, so a pile-up doesn't blast on tab-in. Also true behind
  *  the desktop launcher until the player clicks Enter Ascent (`entered.ts`): the game makes no sound before it. Every
  *  new-sound guard in this file reads this one check. The music (music.ts) does not, by design. */
-const silentNow = (): boolean => (typeof document !== 'undefined' && document.hidden) || !isEntered();
+const silentNow = (): boolean => scrubHushed() || (typeof document !== 'undefined' && document.hidden) || !isEntered();
 
 /** Timestamp (ms) of the last trigger-pulse sound — used to dedupe simultaneous pulses (see triggerPulse). */
 let lastTriggerPulse = 0;
@@ -1954,6 +1956,7 @@ export const CHARGE_DECOY_MIX: { charge: Record<'build' | 'flare' | 'swish' | 'd
 };
 // FLASHOVER'S FUSE (R-FX-FLASHOVER-FUSE-01): its mix is `FLASHOVER_FUSE_MIX` (flashoverFuse/fuseSound.ts).
 let lastFlashoverFuseAt = -Infinity;
+let forgeBurstAt = -Infinity; // when the last sounded one bursts
 let lastDawnclawCallAt = -Infinity;
 
 export const sfx = {
@@ -2159,6 +2162,19 @@ export const sfx = {
       const v = playFxSound(clip, { gain, delayMs: at / speed });
       if (v) voices.push(v);
     }
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  /** Boot: have Tankerchief's two sounds decoded before the first one. A phone does it when he is in play. */
+  warmForge: (): void => { if (!LITE_ART) for (const m of FORGE_MIX) loadSample(m[1]); },
+  /** Tankerchief's burst, `hitIn` ms (wall) from now (R-TANKERCHIEF-FORGE-01). Two of him on one trigger sound once. */
+  forgeBurst: (hitIn: number, speed = 1): SfxHandle | null => {
+    const hit = (typeof performance !== 'undefined' ? performance.now() : 0) + hitIn;
+    if (Math.abs(hit - forgeBurstAt) < 120) return null;
+    forgeBurstAt = hit;
+    const voices = FORGE_MIX.map(([at, clip, gain, rate]) => {
+      const ms = hitIn + at / speed; // asked for late, it starts part way in, so the hammer is still on the numbers
+      return playFxSound(clip, { gain, rate, delayMs: Math.max(0, ms), startOffsetMs: Math.max(0, -ms) * rate });
+    }).filter((v) => v !== null);
     return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
   /** One Echo of Grim's, from the moment the purple skull bursts. `lands`: his shards have someone to strike. */

@@ -3,7 +3,7 @@
  * The Compendium's SET PICKER (owner ask 2026-09-24): "add a set drop down ... so you can view any card sets.
  * default to the active set, though."
  *
- * Mounts the real `MinionBook` from the title (the pre-run book) and checks the three promises:
+ * Mounts the real Compendium page from the title (the pre-run book) and checks the three promises:
  *   1. it opens on the ACTIVE set,
  *   2. picking another set swaps the listed cards (and the tribe rail) to that set's,
  *   3. it is VIEW-ONLY: the active set and the store's run are untouched afterwards.
@@ -14,27 +14,26 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act } from 'react';
 import { EPIC_RUNES, RUNES, SETS, setListName, setPlaceName, activeSet, liveSets, poolFor, runeOfferedIn, type SetId } from '@game/content';
-import { MinionBook } from './MinionBook';
+import { PhCompendium } from './partyHome/pages/PhCompendium';
 import { useGame } from './store';
 import { mount, type Mounted } from './renderedText.mount';
 
+/** The rail's rows, without the "All minions" row at its top. */
 const railLabels = (el: HTMLElement): string[] =>
-  [...el.querySelectorAll('.book-rail .book-cat')].map((b) => b.getAttribute('aria-label') ?? '');
-const subtitle = (el: HTMLElement): string => el.querySelector('.book-sub')?.textContent ?? '';
+  [...el.querySelectorAll('.book-rail .book-cat:not(.phb-all)')].map((b) => b.getAttribute('aria-label') ?? '');
+const subtitle = (el: HTMLElement): string => el.querySelector('.phb-sub')?.textContent ?? '';
 const pickerBtn = (el: HTMLElement): HTMLButtonElement => el.querySelector('.book-setpick-btn') as HTMLButtonElement;
 const options = (el: HTMLElement): HTMLElement[] => [...el.querySelectorAll<HTMLElement>('.book-setpick-opt')];
 const minionCount = (setId: SetId): number => poolFor(setId).buyable.length;
-
-// The book itself, whichever way the production switch reads: a production render otherwise takes the shell's lazy page.
-vi.mock('./partyHome/partyHomeFlag', async (real) => ({ ...(await real<object>()), usePartyHome: () => false }));
 
 describe('Compendium set picker', () => {
   let m: Mounted;
   let prevShowTitle: boolean;
   beforeEach(() => {
+    localStorage.clear(); // the Compendium reopens on the last rail row
     prevShowTitle = useGame.getState().showTitle;
     useGame.setState({ showTitle: true });
-    m = mount(<MinionBook />);
+    m = mount(<PhCompendium />);
   });
   afterEach(() => {
     m.unmount();
@@ -166,6 +165,7 @@ describe('Compendium set picker', () => {
 describe('Compendium set picker is dev-only', () => {
   let prevShowTitle: boolean;
   beforeEach(() => {
+    localStorage.clear(); // the Compendium reopens on the last rail row
     prevShowTitle = useGame.getState().showTitle;
     useGame.setState({ showTitle: true });
   });
@@ -182,7 +182,7 @@ describe('Compendium set picker is dev-only', () => {
 
   it('a DEV render shows the picker', () => {
     vi.stubEnv('DEV', true);
-    const m = mount(<MinionBook />);
+    const m = mount(<PhCompendium />);
     try {
       expect(pickerBtn(m.container)).toBeTruthy();
       expect(pickerBtn(m.container).getAttribute('aria-label')).toContain(setListName(activeSet()));
@@ -191,7 +191,7 @@ describe('Compendium set picker is dev-only', () => {
 
   it('a PROD render with several places live lists those and no other set (R-SEASON-01)', () => {
     vi.stubEnv('DEV', false);
-    const m = mount(<MinionBook />);
+    const m = mount(<PhCompendium />);
     try {
       expect(options(m.container).map((o) => o.textContent?.replace(/Live$/, ''))).toEqual(liveSets().map(setPlaceName));
     } finally { m.unmount(); }
@@ -203,12 +203,12 @@ describe('Compendium set picker is dev-only', () => {
     for (const s of rest) s.enabled = false;
     onTestFinished(() => { for (const s of rest) s.enabled = true; });
     vi.stubEnv('DEV', true);
-    const dev = mount(<MinionBook />);
+    const dev = mount(<PhCompendium />);
     const devView = snapshot(dev.container);
     dev.unmount();
 
     vi.stubEnv('DEV', false);
-    const m = mount(<MinionBook />);
+    const m = mount(<PhCompendium />);
     try {
       expect(m.container.querySelector('.book-setpick')).toBeNull();
       expect(m.container.querySelector('.book-setpick-btn')).toBeNull();

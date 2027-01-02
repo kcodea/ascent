@@ -1,6 +1,5 @@
 /**
- * A MENU PAGE's SHELL CHROME (party home prototype, DEV only): the top nav, which `MenuSidebar` renders instead of the left rail
- * while the switch is on. The backdrop and its page dim are `Game`'s (PhBackdrop.tsx): a page never brings its own.
+ * A MENU PAGE's SHELL CHROME: the top nav, which `MenuSidebar` renders over a page on the menus. The backdrop and its page dim are `Game`'s (PhBackdrop.tsx): a page never brings its own.
  */
 import { PhTopNav, type PhNavCurrent } from './PhTopNav';
 

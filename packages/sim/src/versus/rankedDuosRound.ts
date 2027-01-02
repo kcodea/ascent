@@ -1,6 +1,6 @@
 /**
  * RANKED DUOS: one round of the four-team table (owner design 2026-10-26; docs/design/2026-10-26-ranked-duos.md
- * section 5.3). Pure and deterministic; bundle-safe (rides `versus-resolve`'s `finalize_ranked_duos`).
+ * section 5.3). Pure and deterministic; bundle-safe (rides the Versus Worker).
  *
  * - PAIRING over TEAMS with the lobby's own rule (`pairRunLobby`, R-LOBBY pairing): a seeded shuffle, an exhaustive
  *   matching that never repeats a pairing within 3 rounds unless nothing else is left, and at an odd count a BYE taken

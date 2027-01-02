@@ -11,7 +11,7 @@ import type { BoardCard, RunState } from './state';
  * The cross-phase bodies (the Lantern Light casts, Sunscale's gain) are in `core/effects/cascadesDemonsDragons.ts`;
  * the combat halves are in `core/effects/factories.ts` and `simulate.ts` under the same heading.
  *
- *  - Napkin (Fine Dining), Soul Jar (Jargus), Hoard (Keeper Crumb): the three Equipment effects.
+ *  - Soul Jar (Jargus; also Fine Dining's Napkin), Hoard (Keeper Crumb): the Equipment effects.
  *  - Feast Master: a friendly Demon's Consume pays your other minions.
  *  - Backdraft: a friendly Demon's hit on your own minion (a Shop-fired Gasket Rally or Fel Spikes Echo).
  *  - Flashover (its becomes-form): a board Dragon's Health gain also gives Attack, read in `addBuff`.
@@ -32,26 +32,6 @@ export function shopOfferIsMinion(offer: { cardId: string } | undefined): boolea
 /** The indexes of the edible minions in the Shop row, left to right. */
 function edibleShopIndexes(state: RunState): number[] {
   return state.shop.map((_, i) => i).filter((i) => shopOfferIsMinion(state.shop[i]));
-}
-
-/**
- * NAPKIN (Fine Dining): "choose a minion in the Shop. A random friendly Demon Consumes it." `offerUid` is the aimed
- * offer. With none aimed, or once it is gone (the second trigger of an Amplified use, a free re-fire), the meal is a
- * random Shop minion (R-TARGET-07). The eater is one seeded pick among the board's `tribe` minions, drawn before the
- * meal (Gold for Grub's order). `times` is the Equipment's own gilding (2 = "gains double its stats"). Returns whether
- * anything was eaten.
- */
-export function equipmentDemonConsumesShopTarget(state: RunState, params: Record<string, unknown>, offerUid: string | undefined): boolean {
-  const tribe = (str(params.tribe) || 'demon') as Tribe;
-  const eaters = state.board.filter((c) => isTribe(c, tribe));
-  const edible = edibleShopIndexes(state);
-  if (eaters.length === 0 || edible.length === 0) return false;
-  const rng = makeRng(state.rngCursor);
-  const eater = eaters[rng.int(eaters.length)]!;
-  const aimed = offerUid ? edible.find((i) => state.shop[i]!.uid === offerUid) : undefined;
-  const meal = aimed ?? edible[rng.int(edible.length)]!;
-  state.rngCursor = rng.state();
-  return consumeShopMinion(state, eater, meal, Math.max(1, num(params.times, 1)));
 }
 
 /**

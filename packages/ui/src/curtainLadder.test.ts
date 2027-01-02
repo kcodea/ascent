@@ -118,11 +118,10 @@ describe('the combat <-> shop curtain outranks every in-game layer (R-PRESENT-17
     expect(Number(flash![1])).toBeLessThan(curtainZ);
   });
 
-  it('while it is up, the menus and replay controls rise over it at their own z + 2600, under the dev tools', () => {
+  it('while it is up, the menus and the recorded cursor rise over it at their own z + 2600, under the dev tools', () => {
     const rules = zRules(css);
     const zOf = (sel: string): number | undefined => rules.find((r) => r.selectors.includes(sel))?.z;
-    for (const sel of ['.gmenu', '.inspect-ov', '.disc-toggle.disc-peek.inspect-act', '.replay-cursor', '.acctpanel',
-      '.roundrail-wrap', '.bgrov', '.replaybar', '.bgrtoast']) {
+    for (const sel of ['.gmenu', '.inspect-ov', '.disc-toggle.disc-peek.inspect-act', '.replay-cursor', '.acctpanel', '.bgrov', '.bgrtoast']) {
       const base = zOf(sel);
       const lifted = zOf(`body.wipe-up ${sel}`);
       expect(base, sel).toBeDefined();

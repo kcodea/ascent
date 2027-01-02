@@ -532,7 +532,6 @@ describe('set 2 — Menagerie Mammoth (owner rework 2026-08-12: Echo, summon 3 r
     expect(e, 'no random-Beast Echo wired').toBeDefined();
     expect(e!.on).toBe('onDeath');
     expect(e!.params).toMatchObject({ tribe: 'beast', count: 3, excludeSelf: true });
-    expect(d.effects.some((x) => x.do === 'avengeCastRandomHandSpell'), 'old hand-caster gone').toBe(false);
   });
 
   // Only the Mammoth's OWN summons (a summoned Beast could cascade its own Echo); the event's `source` is the

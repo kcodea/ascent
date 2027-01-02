@@ -1111,8 +1111,7 @@ Split `Recruit.tsx` (~2.5k — proposed seams: `recruitViews` / `useCardDrag` / 
 and `run.test.ts` (~3.9k → per-area suites); extract `RECRUIT_FACTORIES` from
 `recruit.ts` (2k); consider sub-reducers in `reducer.ts` as actions grow.
 
-**Dead-code purge** (audited 2026-07-29 — the old estimates were wrong in four places; see
-[`docs/dead-effect-ids.md`](dead-effect-ids.md) for the method and the evidence):
+**Dead-code purge** (audited 2026-07-29 — the old estimates were wrong in four places):
 - ✅ **Dead CSS — done.** The OMEN block, `.chip`, `.toast`, `.legend`, `.tavernbox`, `.zt`/`.zh`/`.hint` and
   the `.emberproj` popup (reachable only via `.chip.g:hover`, so dead with it) are gone. **`.disc-gem` and
   `.ob` were NOT dead** and stay: `.disc-gem` is rendered by `Recruit.tsx` and its rule is a deliberate
@@ -1124,12 +1123,8 @@ and `run.test.ts` (~3.9k → per-area suites); extract `RECRUIT_FACTORIES` from
   `Application` (`shieldApp`, after the main canvas and `discoverFx`) with its `underParent` mount contract —
   which a previous pass had only ticker-stopped as "dormant". `shatterAt`/`rebornSummon` are kept, still fired
   by the death-burst/reborn path via `choreo/channels/aura.ts`. Total emitted JS −13,452 bytes, measured.
-- ⬜ **69 dead effect-factory ids** (not ~17): the verified inventory is in
-  [`docs/dead-effect-ids.md`](dead-effect-ids.md), each with the files to sweep. Engine-owned; re-run the
-  sweep first, since an id goes live the moment one card adopts it.
-- ⬜ **`reAttackOnKill`/`REATTACK_GUARD`/`reAttackCache`.** No card uses the id, but the machinery in
-  `minion.ts` + `simulate.ts` is live code — deleting it removes a working mechanic, so it's an owner call
-  rather than a pure cleanup.
+- ✅ **Unused effect ids: done 2027-01-02.** 100 removed, `reAttackOnKill` included; `packages/content/src/unusedEffects.test.ts`
+  now fails when a new one appears.
 - ❌ **`battlecryGrantKeyword` is NOT dead** — `cards/set1/beasts.ts` uses it twice. Struck from the purge.
 - ❌ **The Reborn-tears DOM is already gone** — nothing left to remove.
 
@@ -1161,10 +1156,9 @@ and `run.test.ts` (~3.9k → per-area suites); extract `RECRUIT_FACTORIES` from
 
 The hardening gate before ASCENT faces a public (non-friend-scale) audience.
 
-- **Retire the last of the Supabase Versus host (after `supabase functions delete versus-resolve`).** Delete
-  `supabase/functions/versus-resolve/`, `versus:bundle` and the `bundle` / `remote` modes of `versus:parity`; later,
-  once no pre-2026-10-29 build is in use, drop `versus_host_config` and the Supabase room / match functions (never the
-  data tables). Order and waits: `docs/versus-cf-cutover.md` "Retiring the Supabase host".
+- **Retire the last of the Supabase Versus host.** The function's source is gone (2027-01-02). Left: an owner deletes the
+  deployed `versus-resolve`, if it is still listed; then, once no pre-2026-10-29 build is in use, drop `versus_host_config`
+  and the Supabase room / match functions (never the data tables). Order: `docs/versus-cf-cutover.md` "Retiring the Supabase host".
 
 - **Versus Shop turns are not server-checked (cheating gap, MUST FIX before go-live; owner 2026-10-25).**
   The Versus Worker (Cloudflare, the only host since 2026-10-29) only resolves fights: it takes each player's locked board on trust and never checks how the

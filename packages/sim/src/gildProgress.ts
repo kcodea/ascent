@@ -56,8 +56,8 @@ export const GILD_PROGRESS_TRACKERS: readonly Tracker[] = [
   { field: 'playTick', owner: (e) => e.on === 'cardsPlayed', ownerOnly: true, shape: 'clamp', fallbackEvery: 8 },
   // "Every N spells or Rubies cast" (Gemgorge Fiend): a running count, payouts on each multiple crossed.
   { field: 'rubyCastTick' },
-  // "Every N Shouts" (Scalechanter, Living Grimoire).
-  { field: 'shoutTick', owner: (e) => e.do === 'onBattlecryImproveSelf' || e.do === 'onBattlecryRearmGrimoire', shape: 'clamp', fallbackEvery: 3 },
+  // "Every N Shouts" (Living Grimoire).
+  { field: 'shoutTick', owner: (e) => e.do === 'onBattlecryRearmGrimoire', shape: 'clamp', fallbackEvery: 3 },
   // "Orbit (N)" and "after N Orbits".
   { field: 'orbitTick', owner: (e) => (e.on === 'orbit' || e.on === 'orbitFired') && hasEvery(e), shape: 'clamp' },
   // "When you sell N minions" (Runic Archivist, Mariet, Grevlin & Co, Valyou, Leeds).

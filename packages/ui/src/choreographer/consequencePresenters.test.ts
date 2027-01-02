@@ -49,6 +49,18 @@ describe('every consequence type has a presenter', () => {
     expect(b.statGain).toHaveBeenCalledWith('tgt', 'board', 2, 2, undefined);
   });
 
+  it('what a minion gave ITSELF never runs a ribbon to it from the beat\'s source; the rest of the gain still does (R-TANKERCHIEF-FORGE-01)', () => {
+    const kringle = { id: 'beat:1', source: { kind: 'minion', id: 'dw_foreman', uid: 'src' } } as CompiledBeat;
+    const play = (attack: number, health: number, has: boolean) => {
+      const ownGain = vi.fn(() => has), ctx = { ...spyContext(), ownGain };
+      presentConsequence({ consequence: { type: 'statsChanged', id: 'e', sequence: 1, step: 1, target: { zone: 'board', uid: 't', cardId: 'dw3_tankerchief', side: 'player' }, attack, health, permanent: true, own: { attack: 1, health: 4 } } as ConsequenceEvent, beat: kringle, ctx });
+      return [ownGain.mock.calls[0], ctx.statGain.mock.calls.length];
+    };
+    expect(play(1, 4, true)).toEqual([['t', 'dw3_tankerchief', { attack: 1, health: 4 }, false], 0]);
+    expect(play(2, 6, true)).toEqual([['t', 'dw3_tankerchief', { attack: 2, health: 6 }, true], 1]);
+    expect(play(1, 4, false)[1]).toBe(1); // nobody drew it: as before
+  });
+
   it('Shop damage is a hit with its number, never a loss drawn as a gain; what is left once it is taken out is one (R-FX-SHOP-STRIKE-01)', () => {
     const hurt = (health: number, struck: number) => {
       const strikeLand = vi.fn(), ctx = { ...spyContext(), strikeLand };

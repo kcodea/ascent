@@ -1,5 +1,5 @@
 /**
- * THE COLLECTION, IN THE PARTY HOME SHELL (DEV only, behind the "Party home (prototype)" switch; owner 2026-11-02: "all of
+ * THE COLLECTION, IN THE PARTY HOME SHELL (owner 2026-11-02: "all of
  * these menus should get revamped to work with the new setup", "take a lot of inspiration from valorant's menus").
  *
  * The SAME page as `CollectionScreen.tsx`: every number, list, rule and handler is computed there and handed over as one
@@ -76,7 +76,7 @@ export interface CollectionPhView {
   /** Crates was asked for but the shop cannot be reached: the page shows the plain offline note. */
   shopOffline: boolean; closeShop: () => void;
   cratesOn: boolean; cratesLoading: boolean; sealed: readonly CrateQueueItem[]; bayTier: ChestTier; nextCrateLevel: number; guest: boolean;
-  oddsLine: string; shopBusy: boolean; openBay: () => void; openAllBay: () => void; openAccount: () => void;
+  shopBusy: boolean; openBay: () => void; openAllBay: () => void; openAccount: () => void;
   /** Packs are on (spec section 11): sealed chests show with no Open / Open all and the frozen line; none held, no chest at all. */
   chestsFrozen?: boolean;
   /** THE HOLOGRAPHIC VERSIONS (R-PROG-PACK-35): the minion skins whose version this account has found, the ones

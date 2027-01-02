@@ -1,4 +1,4 @@
-/* ── THE LEADERBOARD ON THE APP SHELL (party home prototype, DEV only; PhLeaderboard.tsx). Tokens: ../../shell/shell.css.
+/* ── THE LEADERBOARD ON THE APP SHELL (PhLeaderboard.tsx). Tokens: ../../shell/shell.css.
    Static paint: hover is a colour or a one-shot transform, nothing loops. Scoped to `.phl-page` under html[data-ph-shell]. ── */
 
 /* The page is the size container for the narrow-layout rules below (the stage scales the layout, so a viewport @media

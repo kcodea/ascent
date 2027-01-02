@@ -1,6 +1,6 @@
 /**
- * THE APP SHELL's TOP NAV (party home prototype, owner 2026-11-02: "the new party home's TOP NAV becomes the app shell for
- * every menu page: the left sidebar goes away"). DEV only, behind the "Party home (prototype)" switch.
+ * THE APP SHELL's TOP NAV (owner 2026-11-02: "the new party home's TOP NAV becomes the app shell for
+ * every menu page: the left sidebar goes away").
  *
  * One bar across the top of the party home AND of every menu page (Career, Collection, Leaderboard, Recent Games, Live
  * Games, Patch Notes, Settings) and the Compendium. On a page it stands in for the left `MenuSidebar` (MenuSidebar.tsx

@@ -1,7 +1,7 @@
 import { loseContextSoon } from '../locationReveal/glRelease';
 import { canRun, PHONE_SCENE } from '../locationReveal/rippleSupport';
 import { playFxSound, type FxSoundHandle } from '../sfx';
-import { rectToStage, stageHost, toStage } from '../stage';
+import { onStageChange, rectToStage, stageHost, stageTheaterScale, toStage } from '../stage';
 import { artOf, paintCard } from './cardPaint';
 import { BreakGL } from './gl';
 import { clamp } from './math';
@@ -114,7 +114,8 @@ class Stage {
   }
   private async load(): Promise<boolean> {
     const epoch = this.epoch, gone = (): boolean => epoch !== this.epoch, cv = document.createElement('canvas');
-    cv.className = 'rfb-canvas'; cv.setAttribute('aria-hidden', 'true');
+    cv.className = 'rfb-canvas pixi-screen'; // drawn in window px: in the spectate / replay frame the class undoes the smaller game's scale (stage.ts)
+    cv.setAttribute('aria-hidden', 'true');
     this.canvas = cv;
     const G = new BreakGL(cv);
     this.G = G;
@@ -215,7 +216,7 @@ class Stage {
     };
     if (!this.up) this.lone = !!pill?.classList.contains('forge-reroll-spent');
     const u = toStage(k), a = (pill?.offsetWidth ?? 0) / u, b = (toggle?.offsetWidth ?? 0) / u, left = SPOT.title[0] - (a + PILLS.gap + b) / 2;
-    const below = y + (PILLS.y + (toggle?.offsetHeight ?? 0) / u / 2 + 8) * k <= window.innerHeight;
+    const below = y + (PILLS.y + (toggle?.offsetHeight ?? 0) / u / 2 + 8) * k <= window.innerHeight * stageTheaterScale(); // the game's own foot, above the frame's bar
     const bar = document.querySelector('.statcell.time')?.getBoundingClientRect(), [bl, br, bm] = bar?.width ? [(bar.left - x) / k, (bar.right - x) / k, (bar.top + bar.height / 2 - y) / k] : CLOCK;
     if (below) put(root, 'reroll', left, PILLS.y); else put(root, 'reroll', bl - PILL_GAP - a, bm);
     if (!below || this.real.k >= 1) put(toggle, 'look', br + PILL_GAP, bm);
@@ -288,11 +289,12 @@ class Stage {
       if (!ok || epoch !== this.epoch || this.phase === 'idle' || !this.canvas) return;
       stageHost().appendChild(this.canvas); this.soften();
       this.fit(this.rowsCap); this.measure(); this.repaint(offer);
-      window.addEventListener('resize', this.onResize);
+      window.addEventListener('resize', this.onResize); this.unstage?.(); this.unstage = onStageChange(this.onResize); // the frame opened or closed (heard again once it has settled)
       if (!o.seen) this.sound('open');
       this.last = performance.now(); this.raf = requestAnimationFrame(this.tick);
     });
   }
+  private unstage: (() => void) | null = null;
   private onResize = (): void => { if (this.G && this.canvas?.isConnected) { this.fit(this.rowsCap); this.measure(); if (this.phase !== 'picking') this.repaint(this.offer); } };
   private heard: HTMLElement | null = null;
   private listen(root: HTMLElement): void {
@@ -401,7 +403,7 @@ class Stage {
   leave(): void { if (this.phase === 'idle') return; this.pickInfo?.onSlam(); this.end(true); this.tell('idle'); }
   private end(fade = false): void {
     this.epoch++; window.clearTimeout(this.dropT); cancelAnimationFrame(this.raf); this.raf = 0;
-    window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('resize', this.onResize); this.unstage?.(); this.unstage = null;
     this.slide(0); this.lift(false); this.rows = []; this.rowsAt = 0; this.unturned.clear(); this.cover(false); this.clear(false); this.blur(false); this.say(false);
     { const soft = this.soft; this.soft = null; if (soft) window.setTimeout(() => soft.remove(), 320); }
     window.clearTimeout(this.lateT); this.hush(180);

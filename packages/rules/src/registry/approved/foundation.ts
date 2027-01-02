@@ -2348,7 +2348,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/GuestSignIn.tsx (GuestSignInButton, PortraitSignInGate, accountsAvailable); packages/ui/src/Title.tsx (the account corner); packages/ui/src/cosmetics/CosmeticsWindow.tsx (the guest guard in CosmeticsWindow); styles.css .guestsignin / guestsigninblink' },
     ],
     currentBehaviour:
-      'Conforms, built 2026-09-29. The title account corner is the only place the player identity and the portrait picker '
+      'Since the party home (2026-11-05) the sign-in control is the top bar\x27s Sign in pill (R-PH-SIGNIN-NAV-01), not the blinking button; the old button was removed 2027-01-02. The portrait lock is the guard in the cosmetics window. '
+      + 'Conforms, built 2026-09-29. The title account corner is the only place the player identity and the portrait picker '
       + 'live. The chosen portrait itself is still stored on the device (localStorage); the gate is a client-side nudge, not a server check.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/GuestSignIn.test.tsx'], lastVerifiedAt: '2026-09-29' },
   },
@@ -4708,15 +4709,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Implemented on Gauntlet PR 4 (2026-09-29), but NOT live until the owner pastes supabase/migrations/2026-09-29-gauntlet-progress.sql into the Supabase SQL editor and deploys the gauntlet-clear function; until then a signed-in clear stays in the retrying clear queue and counts on the account mirror, and no crate is granted. The server trusts the client\x27s clear and only checks the stage is 1 to 10. "Signed in" means a non-anonymous account: a guest (anonymous session) is treated exactly like no session. Pinned by the database test (first clear = one row + one crate, replay grants nothing, stage validation, a crate even with crates switched off, client roles cannot write), the handler test (403 for a guest), the account-progress test (account vs device store, no import on sign-in, the crate queued once, a replay grants nothing), the clear-queue test, and the stage-select and end-screen tests (the not-signed-in warning, the replay note, the crate only for the stage just cleared). PARTIAL pin: the no-crate-for-guests path is enforced by the handler refusing anonymous callers and the client never queueing a guest clear; there is no end-to-end test against a deployed function.',
     enforcement: {
       kind: 'scenario',
-      refs: [
-        'packages/progression/src/gauntlet.db.test.ts',
-        'packages/progression/src/gauntlet.test.ts',
-        'packages/ui/src/gauntlet/gauntletAccountProgress.test.ts',
-        'packages/ui/src/gauntlet/gauntletClearQueue.test.ts',
-        'packages/ui/src/gauntlet/StageSelect.test.tsx',
-        'packages/ui/src/gauntlet/GauntletEndScreen.test.tsx',
-      ],
-      lastVerifiedAt: '2026-09-29',
+      refs: ['packages/progression/src/gauntlet.db.test.ts', 'packages/progression/src/gauntlet.test.ts', 'packages/ui/src/gauntlet/gauntletAccountProgress.test.ts', 'packages/ui/src/gauntlet/gauntletClearQueue.test.ts', 'packages/ui/src/gauntlet/GauntletEndScreen.test.tsx'],
+      lastVerifiedAt: '2027-01-02',
     },
   },
   {
@@ -5883,7 +5877,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'timer choice survives a God Mode game); the half that is not is the draft itself, where no test checks that '
       + 'the draft\'s heroes / health / tribes survive a God Mode game (reopening Practice is pinned to keep the '
       + 'draft\'s time setting only).',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/PracticeOptionsGodMode.test.tsx', 'packages/sim/src/godMode.test.ts', 'packages/ui/src/godModeStore.test.ts'], lastVerifiedAt: '2026-10-08' },
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/godMode.test.ts', 'packages/ui/src/godModeStore.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   // ── Overall strength caps per medal, on top of the early / late bands (owner 2026-10-09) ─────────────────────────
   {
@@ -6177,7 +6171,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/rank/rankedEntry.ts (RankedEntry, RANKED_CONFIRM_TEXT / _YES / _NO, RANKED_ENTRY_PLACEMENT, load / save / clearRankedEntry); packages/ui/src/Title.tsx (rankedConfirm: onPlay and the tutorial nudge\x27s skip both open it, only Yes calls startLobby); packages/ui/src/store.ts (BOOT_ENTRY, rankedEntry, startLobby resumes a live entry, pickHero spends it, abandonRankedEntry, settleAbandonedEntry); packages/ui/src/HeroSelect.tsx (the two-press Back); packages/ui/src/EscMenu.tsx (Abandon match in place of Save & Quit on the ranked hero select)' },
     ],
     currentBehaviour:
-      'Conforms as of 2026-10-11 (feat/ranked-entry-confirm). Before it the Play card opened hero select at once, '
+      'Since the party home (2026-11-05) the confirmation opens from START, in the party home\x27s window. '
+      + 'Conforms as of 2026-10-11 (feat/ranked-entry-confirm). Before it the Play card opened hero select at once, '
       + 'Back from hero select was free and re-rolled the heroes on the next Play, and nothing was settled until a '
       + 'hero was picked. PARTIAL on two points, both by design for now: the entry lives in this device\x27s local '
       + 'storage, so wiping it dodges the 8th and re-rolls the heroes (the same client-side gap R-RANK-05 has); and '
@@ -6255,7 +6250,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'A Platinum player sets Practice to Bronze: no seated run has a weighted strength over 40, and its early score '
       + 'is 0 to 20 unless the band had to widen. They then play a rated game: none of the runs fetched for that '
       + 'Bronze Practice game is a candidate for it.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/practiceRank.test.ts', 'packages/ui/src/PracticeOptionsRank.test.tsx', 'packages/ui/src/opponentPool/poolLoader.test.ts'], lastVerifiedAt: '2026-10-13' },
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/practiceRank.test.ts', 'packages/ui/src/opponentPool/poolLoader.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-ENDGATE-01',
@@ -7450,7 +7445,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'fix-pr', ref: "fix/player-list-frames (2026-10-16): fetchPortraitLoadouts reads hero_skin + portrait_frame; Rankings and RecentGames pass each row\x27s frameId" },
       { kind: 'owner-chat', ref: 'Mike, 2026-11-19 (new shaped rank medals: keep the tier ring around them or stand alone)', quote: 'Drop the ring' },
     ],
-    currentBehaviour: "Conforms as of 2026-10-16. Before, the Leaderboard read only the hero_skin slot and passed no frame, so every other player showed the default gold ring; Recent Games showed neither the recorded frame nor the recorded skin.",
+    currentBehaviour: 'PARTIAL since the party home (2026-11-05): the Leaderboard and Recent Games draw the hero\x27s art without a portrait ring, so no frame shows there. The skin still does. '
+      + "Conforms as of 2026-10-16. Before, the Leaderboard read only the hero_skin slot and passed no frame, so every other player showed the default gold ring; Recent Games showed neither the recorded frame nor the recorded skin.",
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/ladderPages.test.tsx'], lastVerifiedAt: '2026-10-16' },
   },
   {
@@ -7481,27 +7477,6 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusSeatCard.test.tsx', 'packages/ui/src/versus/versusRecords.db.test.ts'], lastVerifiedAt: '2026-10-16' },
   },
   {
-    id: 'R-VERSUS-STANDS-01',
-    title: 'Versus room spectators are a hand of player cards; hovering one shows it full size',
-    statement:
-      'In the Versus room every spectator is the same real player card as the seats (R-VERSUS-PLAYER-CARD-01: picture, '
-      + 'name, title, wins / losses, equipped plate), small, fanned and overlapped along the bottom like the hand, tighter '
-      + 'the more there are, so all 20 fit. Hovering one lifts it upright to full size with a transform only (no layout '
-      + 'read, no looping animation). Seats and spectators are read in ONE batched call (at most 22 ids), never one call '
-      + 'per card. No one watching shows the Spectators label and "No one is watching yet." The room is laid on the '
-      + 'empty arena painting (versuspng2) with a static vignette; the VS mark is display-font text until it has art.',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-16', quote: 'spectators should show as cards in hand so you can mouse over to view their cards too' },
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-16', quote: "use versuspng2 for the background now. you\x27ll have to add your own text / vs. here etc now" },
-      { kind: 'code', ref: 'packages/ui/src/versus/VersusRoom.tsx (SpectatorFan, Seat); packages/ui/src/versus/versus.css (.vsbench, .vsbcard, .vsmark, .vsvignette)' },
-    ],
-    currentBehaviour: 'Conforms as of 2026-10-16 (feat/versus-room-v2). Before, spectators were portrait rings in eight painted bench slots with a +N chip.',
-    example: 'Four spectators: four small cards fanned under the Spectators label; hovering Claudebot2 lifts its card to full size showing 57 / 61 and Lantern Bearer.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusSeatCard.test.tsx', 'packages/ui/src/versus/versusRoomGeometry.test.ts'], lastVerifiedAt: '2026-10-16' },
-  },
-  {
     id: 'R-VERSUS-DRAG-SEAT-01',
     title: 'In an open Versus room you drag your own card to a seat to take it, and up to the stands to spectate',
     statement:
@@ -7522,37 +7497,10 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin, 2026-10-17', quote: "for spectator in versus etc, the player should drag their card to a slot to take it, and drag their card from a slot up to 'sell it' to go to the spectate. optionally, have a join button and spectate button, but make it smooth and lower the spectator hand so it looks more like the in game location." },
       { kind: 'code', ref: 'packages/ui/src/versus/seatDrag.ts; packages/ui/src/versus/useSeatDrag.tsx; packages/ui/src/versus/versusStore.ts (takeSeat, seatMove); packages/ui/src/versus/VersusRoom.tsx; packages/ui/src/versus/versus.css (.vsbench, THE SEAT DRAG)' },
     ],
-    currentBehaviour: 'Conforms as of 2026-10-17 (feat/versus-drag-seats). Before, seats changed only through the Take seat and Move to the stands buttons, which waited on the server.',
+    currentBehaviour: 'The room on the party home (the only one since 2027-01-02): your card drags between the seats and the spectator strip. '
+      + 'Conforms as of 2026-10-17 (feat/versus-drag-seats). Before, seats changed only through the Take seat and Move to the stands buttons, which waited on the server.',
     example: 'Claudebot2 drags their card from the hand onto the empty blue seat: it lands at once and every client sees it fly up from the hand. Claudebot1 tries the same seat a moment later: the card springs back with the deny buzz.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/seatDrag.test.tsx', 'packages/ui/src/versus/versusSeatCard.test.tsx'], lastVerifiedAt: '2026-10-17' },
-  },
-  {
-    id: 'R-VERSUS-HAND-HOVER-01',
-    title: 'The Versus room spectator hand pops a card on hover without flickering, and the popped card stays grabbable',
-    statement:
-      'The hover of a spectator card in the room is decided by still, transparent hit pads, never by the card that pops: the card and its lift live on an element that takes no pointer. Each card has its strip of the fan (its plate width, or the fan pitch once the cards overlap) reaching down past the stage edge; while hovered the strip is a little wider (a dead band between neighbours) and a pad covers the popped card above the fan, so the hand can move up onto it and grab it. Sweeping across the fan pops each card once; a resting hand never flickers. While a seat drag is live the pads take no pointer.',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-20 (Versus and spectating polish)', quote: 'the hand/spectator area can allow for really janky pop previews similar to our old hand related bugs. make it easier to grab and not pop in/out a million times in certain spots' },
-    ],
-    currentBehaviour: 'Before, the hovered card itself rose two card widths and scaled up from its foot, so a hand on the lower half of a resting card was no longer over it: it dropped, re-hovered and popped again every frame (100 to 128 hover changes in one slow sweep across six cards).',
-    example: 'Rest the hand on the lower half of a spectator card: it pops once and stays up; slide sideways and each neighbour pops in turn; move up onto the big card and press to drag it.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusSeatCard.test.tsx'], lastVerifiedAt: '2026-10-20' },
-  },
-  {
-    id: 'R-VERSUS-ROOM-PILLS-01',
-    title: 'Every Versus room card wears the in-game stat pills at the same proportion, in every state',
-    statement:
-      'A room card (a seated player, a hand card at rest, a hand card lifted on hover, the drag ghost) shows the in-game minion Attack / Health pills scaled with the card itself (`scale: var(--vspcard-k)` about the card corner), so the pill to card proportion is the in-game one everywhere. No room card carries its own pill size.',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-21 (Versus room polish)', quote: 'look at the damage pills in versus - make them uniform size.' },
-    ],
-    currentBehaviour: 'Before, the seat card scaled its pills x1.45 while a hand card kept the unscaled 60px pill, so a lifted hand card showed pills about 1.7x bigger relative to the card than the same player seated.',
-    example: 'Hover a spectator card: its pills are the same size relative to the card as the seated cards.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusRoomPolish.test.tsx'], lastVerifiedAt: '2026-10-21' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/seatDrag.test.ts', 'packages/ui/src/partyHome/versusRoomOnHome.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-VERSUS-ROOM-HAND-01',
@@ -7564,9 +7512,10 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-21 (Versus room polish)', quote: 'when a player joins/creates a room, by default put them in the hand.' },
     ],
-    currentBehaviour: 'Before, the creator was seated as player 1 and the list\'s Join took a seat.',
+    currentBehaviour: 'On the party home the spectators are a strip, not a hand of cards. '
+      + 'Before, the creator was seated as player 1 and the list\'s Join took a seat.',
     example: 'Create a room: your card is in the hand at the bottom, both seats open.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusRoomPolish.test.tsx'], lastVerifiedAt: '2026-10-21' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusRoomArrive.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-VERSUS-ROOM-SELL-01',
@@ -7580,153 +7529,10 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-29, asked if the Fountain should play in Versus rooms too', quote: 'Yes on versus rooms.' },
       { kind: 'code', ref: 'packages/ui/src/goldFountain/fountainFx.ts; packages/ui/src/partyHome/roomSale.ts' },
     ],
-    currentBehaviour: 'The fountain since 2026-12-29; the plain `coin` def before that, and still when the fountain cannot be drawn. The party home (the room players see) had only the mover\'s own sell sound until 2026-12-29; another member\'s move there shows the coins without a sound. At first the card glided back to the hand with no sale presentation.',
+    currentBehaviour: 'The party home is the only room since 2027-01-02, so the hand card that formed back is gone; the fountain and the sound are the whole of it. '
+      + 'The fountain since 2026-12-29; the plain `coin` def before that, and still when the fountain cannot be drawn. The party home (the room players see) had only the mover\'s own sell sound until 2026-12-29; another member\'s move there shows the coins without a sound. At first the card glided back to the hand with no sale presentation.',
     example: 'Drag your seated card down to the hand: coins burst at the seat, then your card forms in the hand.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusRoomPolish.test.tsx', 'packages/ui/src/partyHome/roomSale.test.ts'], lastVerifiedAt: '2026-12-29' },
-  },
-  {
-    id: 'R-VERSUS-ROOM-PLAY-01',
-    title: 'A card taking a Versus seat lands like a minion played to the board',
-    statement:
-      'When any member moves into a seat, the card glides home and, as it settles, every client plays the authored `landing-dust-room` def at the card (sized to it, +50% dense, as the shop\'s own landing) with the play sound. My own drop already played the sound on release.',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-21 (Versus room polish)', quote: 'play the dust animation/settle just like it is in game when a player plays their card in a seat.' },
-    ],
-    currentBehaviour: 'Before, the card glided into the seat silently with no landing.',
-    example: 'Drag your hand card onto an open seat: it lands with the board\'s landing dust and thump.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusRoomPolish.test.tsx'], lastVerifiedAt: '2026-10-21' },
-  },
-  {
-    id: 'R-VERSUS-ROOM-ENTER-01',
-    title: 'Entering a Versus room plays a short, skippable entrance',
-    statement:
-      'Opening a room plays one beat of about 1.2 s: the room opens out of the dark, the backdrop settles from a push-in, the two seats stride in from their sides, the VS mark slams down with the authored `ground-slam` def and the gate\'s open cue, the hand rises card by card and the chrome fades in. One-shot transform / opacity keyframes only; any click or key finishes it at once; reduced motion skips it. Members joining later form in place (plate coalesce) and members leaving burn off (plate dissolve).',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-21 (Versus room polish)', quote: 'i also want entering a versus lobby to be more exciting/feel like you\'re entering a lobby.' },
-    ],
-    currentBehaviour: 'Before, the room appeared in one frame.',
-    example: 'Join a room: the fighters stride in, VS slams, the hand rises; click to skip.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusRoomPolish.test.tsx'], lastVerifiedAt: '2026-10-21' },
-  },
-  {
-    id: 'R-VERSUS-ROOM-POLISH-01',
-    title: 'The Versus room stage: a blurred static backdrop, low close seats, a lower smaller hand pop, one line of status',
-    statement:
-      'The room\'s backdrop is a pre-blurred copy of the arena (a static image, never a live blur) under a static grade. The seats sit low and close across the VS mark, with one action area under them (R-VERSUS-ROOM-POLISH-02); the heading plate names the room, its host and the watchers. A hovered hand card rises one card width (half the old rise) and grows to 90% of the seat card\'s size, its grab pad re-derived over it.',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-21 (Versus room polish)', quote: 'blur the background and improve the UI dramatically. this is a 1.5/10, i need an 8/10 minimum here.' },
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-21 (hand pop tweak)', quote: 'make the hand pop 50% lower for a spectator mousing over their card, and 10% smaller' },
-    ],
-    currentBehaviour: 'Before, a crisp busy arena, seats high and far apart, Host / Player / Open seat / Spectators pills, and the hand pop rose two card widths to x2.3.',
-    example: 'Open a room: the cards read first against a soft arena, with the hand at the bottom.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusRoomPolish.test.tsx', 'packages/ui/src/versus/versusRoomGeometry.test.ts'], lastVerifiedAt: '2026-10-21' },
-  },
-  {
-    id: 'R-VERSUS-ROOM-POLISH-02',
-    title: 'The Versus room has a header plate, a crowned host and recessed open seats',
-    statement:
-      'The header is a plate at the top centre with the room name and "Hosted by <name>", level with Back and fully on screen. The host wears the crown icon in their card\'s top slot (seat or hand); there is no Host pill. An open seat is a recessed slot of the seat card\'s footprint (the plate drawn only along its wireframe, dim) whose text is the only waiting cue: "Drag your card here" for someone in the stands, "Waiting for an opponent" for a seated player. When the second fighter sits, the VS slams once (one-shot) with the ground slam. The open-seat card stays mounted under a seated card, so it fades out as a card lands and fades back in (about 250 ms, opacity and a slight scale) as the seat empties, never snapping.',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-21 (Versus room polish, round 2)', quote: 'the versus ui still looks unfinished and cluttered/gross. can you please find ways to polish this further?' },
-    ],
-    currentBehaviour: 'Before, three rows of floating controls (HOST pill, a greyed Start game with a caption, Join and Add bot under the open seat), a small clipped title, and a detailed stone open seat that competed with the real card.',
-    example: 'Two fighters sit: the VS slams and the host sees one gold-edged Start game with Spectate beside it.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusRoomPolish.test.tsx', 'packages/ui/src/versus/seatDrag.test.tsx', 'packages/ui/src/versus/versusSeatCard.test.tsx'], lastVerifiedAt: '2026-10-21' },
-  },
-  {
-    id: 'R-VERSUS-ROOM-POLISH-03',
-    title: 'Versus seats are taken and left only by dragging; Start game arrives only with two fighters; nothing moves under the cursor',
-    statement:
-      'There is no Join, Spectate or waiting pill in the room: a seat is taken by dragging your card onto it and left by dragging it back to the hand. The action area under the VS is empty until both seats are filled; then the host\'s Start game (everyone else: "Host starts the match", in the same place) fades in and floats up (about 250 ms, transform and opacity); if a seat empties it fades and sinks away. Add bot (test tools) shows only to the host, only on an empty seat, at one fixed place under the seat\'s footprint, and no room control moves on hover or press.',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-21 (Versus room polish, round 3)', quote: 'Joining stays by dragging your card into a seat; leaving a seat stays by dragging back to the hand.' },
-    ],
-    currentBehaviour: 'Before, "Waiting for two fighters" / "Waiting for an opponent" pills, Join buttons inside the empty seats and a Spectate button; Add bot moved with the layout and its plate nudged on hover.',
-    example: 'The second player drags into a seat: Start game rises into place for the host.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusRoomPolish.test.tsx', 'packages/ui/src/versus/seatDrag.test.tsx'], lastVerifiedAt: '2026-10-21' },
-  },
-  {
-    id: 'R-VERSUS-ROOM-STANDS-01',
-    title: 'The Versus spectators sit along the bottom as a hand of cards',
-    statement:
-      'The spectators read as a hand of cards along the bottom, the way the shop\'s hand does: no box or band behind them, a flat row on one baseline (no tilt, no arc), each card a little over its neighbour, every plate on the shop hand\'s static drop shadow, and a quiet "Spectators n / 20" name pill centred on the row just above the cards. It never clips the cards or the hand\'s hover pads. No card carries a "You" marker.',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-21 (Versus bench)', quote: "add a bench/hand area in the bottom so it\x27s slightly more obvious that players in the 'hand' are spectators" },
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-21 (Versus bench edge)', quote: "fade the box up a bit so it\x27s less of a hard line" },
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-21 (Versus bench, after #2196)', quote: 'versus spectator area looks terrible. clean that up then otherwise we\'re good to go i think.' },
-    ],
-    currentBehaviour: 'Before, a dark navy panel band sat behind the spectator cards, reading as a muddy box with dead space round them.',
-    example: 'Join a room: your card sits in the spectators row at the bottom, under the Spectators pill, until you drag it into a seat.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusRoomPolish.test.tsx'], lastVerifiedAt: '2026-10-21' },
-  },
-  {
-    id: 'R-VERSUS-ROOM-MOUNTED-01',
-    title: 'A Versus room card moving between a seat and the hand is a transform change only',
-    statement:
-      'Every room member has ONE card element for as long as they are in the room. Taking a seat, leaving a seat, switching seats and the hand closing up or opening around someone only change that card\'s transform (a seat at full size, a hand slot at the hand\'s smaller scale); the card is never unmounted and remounted, and no layout property is written on it. The slots are read from the layout once per seating change and once per resize, never per frame. Everything the moves already showed is unchanged: the glide, the landing dust and play sound, the sale\'s coins and the coalesce into the hand, the open seat fading, the hand\'s hover pads and pop, the drag and the entrance. So a move costs no card mount, unmount or layout on any client (the drag ghost stays mounted between drags too).',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-21 (Versus room perf, after #2196 / #2197)', quote: 'keep ONE card element per room member mounted for the life of the room' },
-      { kind: 'owner-chat', ref: 'Kevin, FPS bar 2026-10-09', quote: '>160 fps at all times' },
-    ],
-    currentBehaviour: 'Before, a move unmounted the card in one container and mounted a new one in the other, then laid it out: one 12-18 ms frame on the mover and on every watcher.',
-    example: 'Drag your card from the spectators onto an open seat: the same card (the same element) glides up and lands; a friend watching sees that move in a frame of about 5 ms instead of 10.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusSeatMounted.test.tsx'], lastVerifiedAt: '2026-10-21' },
-  },
-  {
-    id: 'R-VERSUS-SEAT-DROP-01',
-    title: 'A card dropped on a Versus seat lands from where it was let go, at its own size, in one smooth settle',
-    statement:
-      'Dropping your card on a seat (from the hand, or from another seat) lands it from exactly the box the drag ghost was drawn in at the release, then settles into the seat at the seat size in one transform-only glide. A hand card that was hover-popped when it was picked up does not carry its pop into the seat: a seated card has no hand pop and drops it with no transition. Dropping to the stands keeps the sale (coins, then the card forms in the hand).',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-26 (Versus room seat drag)', quote: 'when dragging the player portrait to a lobby slot it kinda does a pop/plop that looks janky. the card gets really big like it\'s being dropped from higher than where it was when it actually was dropped.' },
-    ],
-    currentBehaviour: 'Before, the hand card\'s hover pop (one card up, x2) eased away over 0.14 s on top of the landing glide, and a quick flick started the landing at the held size rather than the size the ghost had grown to, so the card landed big and from above.',
-    example: 'Drag your card from the hand onto an open seat and let go: it shrinks from under the cursor straight into the seat, with no bounce up first.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusSeatDrop.test.ts'], lastVerifiedAt: '2026-10-26' },
-  },
-  {
-    id: 'R-VERSUS-BROWSER-01',
-    title: 'The Versus room list is a clean panel of room cards with Create room as the call to action',
-    statement:
-      'The room browser is one panel sized to its content: Create room with its name field built in (prefilled "<name>\'s room"), then each room as a card with the host\'s portrait ring and name, the two seats as filled or empty sockets, a status pill, the watchers with the eye icon, and Join (open) or Watch (running). The list refreshes itself, so there is no Refresh button; no rooms shows one line, "No rooms open. Create one and invite a friend."',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-21 (Versus room list)', quote: 'improve the versus lobby viewer so it looks modernized and clean. this looks like a 1999 menu' },
-    ],
-    currentBehaviour: 'Before, a big empty panel of plain-text rows with a Refresh button.',
-    example: 'Open Versus: a room shows as a card with its host and two seat sockets, Join on the right.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusRoomPolish.test.tsx'], lastVerifiedAt: '2026-10-21' },
-  },
-  {
-    id: 'R-VERSUS-OPEN-PLATE-01',
-    title: 'The Versus tile\'s name plate turns red while a room is open',
-    statement:
-      'While at least one Versus room is open, the Mode screen\'s Versus tile name plate takes the red of the "N open" chip (both pill looks), next to the existing "N open" chip; at 0 it goes back to the normal plate. Static colour, no loop.',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-21 (Versus tile)', quote: 'just go back to X open, but also make the Versus pill red if there\'s a room open so it\'s more obvious' },
-    ],
-    currentBehaviour: 'Before, only the small "N open" chip and the tile glow marked an open room.',
-    example: 'Someone opens a room: the Versus plate on the tile turns red.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusRoomPolish.test.tsx', 'packages/ui/src/versus/versusOpenRooms.test.tsx'], lastVerifiedAt: '2026-10-21' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/roomSale.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-LOBBY-SERVE-01',
@@ -8919,30 +8725,6 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms as of 2026-10-20 (fix/spectator-view). Found in two-client testing: a publisher restarted its seq at 1 after a reload, so every spectator dropped its frames as stale and the server kept the old keyframe; the stands froze on the round before the reload until the match ended.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/spectatorView.test.ts'], lastVerifiedAt: '2026-10-20' },
   },
-  {
-    id: 'R-MENU-VIEW-SWAP-01',
-    title: 'The mode screen shifts only its content between the home and its views',
-    statement:
-      'The mode home (Play, Practice, Versus, Gauntlet, Learn) and its views (the Practice setup, the Gauntlet stages, the '
-      + 'Learn hub, the Versus browser) are one screen: the sidebar, the painted backdrop and the scroller stay put, and only '
-      + 'the content beside the sidebar changes. Going into a view or back to the home, the old content fades and lifts out '
-      + 'over about 0.14 s while the new content rises and fades in a beat later (about 0.2 s), transform and opacity only. '
-      + 'No frame shows the old content at full opacity over the new, no frame is blank, and nothing fades the whole screen. '
-      + 'With reduced motion the content switches at once.',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Owner, 2026-10-21', quote: "clicking into gauntlet, learn, and versus all have a glitchy flash of the 'play modes' before entering their view. practice does a quick fade out/in of the full ui. I don\x27t want the full fade out/in, but i want the janky flash of the old ui gone, too. it should be a clean, seamless menu shift going into the different views." },
-      { kind: 'code', ref: 'packages/ui/src/MenuViewSwap.tsx; packages/ui/src/Title.tsx (the .mp-shell host); packages/ui/src/styles.css (the mode screen view swap block)' },
-    ],
-    currentBehaviour:
-      'Conforms from 2026-10-21 (fix/menu-mode-transitions). Before, Gauntlet, Learn and Versus each mounted a second '
-      + 'full-screen host that faded in whole over 0.3 s, while the home under it remounted its content (a key change) and '
-      + 'replayed its tile entrance, so the mode tiles showed through. Practice closed the title flag, which unmounted the '
-      + 'whole title, and mounted its own host with the same 0.3 s fade.',
-    example: 'Modes, then Gauntlet: the mode tiles fade up and out while the stage grid rises in; the rail and the hall never move.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/menuViewSwap.test.tsx'], lastVerifiedAt: '2026-10-21' },
-  },
   // ── Desktop jank pass (2026-10-18): frame-time fixes with no visible change ───────────────────────────────────────
   {
     id: 'R-PERF-AIM-CURSOR-01',
@@ -9750,9 +9532,10 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-25', quote: 'Improve the room settings layout and center it/darken the background when opened' },
       { kind: 'code', ref: 'packages/ui/src/versus/versusOptionsUi.tsx (VersusOptionsPanel, versusOptionsSummary); packages/ui/src/versus/VersusRoom.tsx (.vsroommode, Room options); packages/ui/src/versus/versusStore.ts (setRoomOptions, optionsNotice); packages/ui/src/versus/VersusTitle.tsx (.vsrcard-mode)' },
     ],
-    currentBehaviour: 'Since 2026-10-24 (feat/versus-group-ui, phase 2). The centered window with Mode / Modifier cards since 2026-10-25 (fix/versus-room-settings-modal); before, a small bottom-left panel with Practice\x27s segmented pills and no scrim.',
+    currentBehaviour: 'Since 2027-01-02 the old room screen and its options window are gone: the party home shows the options in its side panel, where the host picks them and everyone else reads them. '
+      + 'Since 2026-10-24 (feat/versus-group-ui, phase 2). The centered window with Mode / Modifier cards since 2026-10-25 (fix/versus-room-settings-modal); before, a small bottom-left panel with Practice\x27s segmented pills and no scrim.',
     example: 'Bob hosts and picks 3-4 players and Summit. Ann, in the stands, sees "Room options changed: 3-4 players · Summit" and the chip under the room\x27s name changes; when she opens the window the room darkens, and the 3-4 players and Summit cards are lit but greyed for her.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusGroupRoom.test.tsx', 'packages/ui/src/versus/versusOptionsModal.test.tsx'], lastVerifiedAt: '2026-10-25' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/versusRoomOnHome.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-VERSUS-GROUP-03',
@@ -9810,7 +9593,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Since 2026-10-24 (feat/versus-group-ui, phase 2).',
     example: 'Three friends sit in a 3-4 player room: Start game appears for the host; a fourth can still take the last seat before it is pressed.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusGroupRoom.test.tsx'], lastVerifiedAt: '2026-10-24' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/versusRoomOnHome.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-VERSUS-GROUP-06',
@@ -9832,7 +9615,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Since 2026-10-24 (feat/versus-group-ui, phase 2), once 2026-10-24-versus-group-knockout-stands.sql is applied (before it, the player stays in their seat and still lands on the watch screen).',
     example: 'Four players. Dan loses his last heart in round 9: he watches that fight, the gate closes, and he is watching Ann vs Bob from the stands with "4TH" on screen; his card is now in the room\x27s hand.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/versus/versusGroup.db.test.ts', 'packages/ui/src/versus/versusGroupRoom.test.tsx'], lastVerifiedAt: '2026-10-24' },
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/versus/versusGroup.db.test.ts', 'packages/ui/src/versus/versusGroupKnockout.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-VERSUS-GROUP-07',
@@ -10787,7 +10570,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-10-29 (real phone, prod build)', quote: 'Mobile dragging still feels stutter/janky. Can you improve that? Feels like it is stuttering trying to catch up' },
-      { kind: 'code', ref: 'packages/ui/src/styles.css + replay/RoundRail.tsx (.roundrail-wrap.rr-dragging, was .dragging); packages/ui/src/Recruit.tsx (RowFlip: the dragging branch is CSS-only; startDragSession captures no Flip state)' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (the old replay rail\x27s .roundrail-wrap.dragging, renamed, and gone with the rail on 2027-01-02); packages/ui/src/Recruit.tsx (RowFlip: the dragging branch is CSS-only; startDragSession captures no Flip state)' },
     ],
     currentBehaviour: 'Conforms since 2026-10-29 (perf/mobile-drag-smooth). Before, the replay rail\x27s `.roundrail-wrap.dragging *` cursor rule shared its class with `body.dragging`, so every pickup and every drop restyled the whole document (476 elements, ~20 ms at a 4x-throttled phone profile), and each slot crossing ran a GSAP `Flip.from` plus a `Flip.getState` that completed it in the same task (never visible: the CSS transition did the glide) at the cost of two forced style + layout passes and a zero-offset tween on the other row.',
     example: 'Drag a Shop minion across the Shop and down onto the board on a phone: the offers part and close as before, and the card stays under your finger the whole way, with no hitch at the pickup or at each slot.',
@@ -10861,27 +10644,6 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/versus/rankedDuosParty.db.test.ts', 'packages/sim/src/versus/versusLockOrder.test.ts'], lastVerifiedAt: '2026-10-26' },
   },
   {
-    id: 'R-RANKED-DUOS-MODECARD-01',
-    title: 'Solo | Duo lives on the mode screen\x27s Ranked card (top-right, eclipsing its edge, on an opaque plate), not on the sidebar or main menu',
-    statement:
-      'ONE Solo | Duo switch sits on the mode screen\x27s Ranked card, anchored at its top-right corner and overlapping the card\x27s top edge '
-      + '(half on the art, half above), in PLAY\x27s gold family, on a fully opaque dark plate so the art never shows through the unpicked side; '
-      + 'the card\x27s "Last played" tag sits top-left to stay clear of it. On phones it sits in the same spot, '
-      + 'finger-sized. The menu sidebar and the main menu carry no switch: their Play always opens the mode screen, whichever side is picked. '
-      + 'The card\x27s PLAY with Solo is the solo ranked flow (tutorial nudge for a new player, then the ranked confirmation); with Duo it asks '
-      + 'the Ranked Duos confirmation, whose Yes opens the player\x27s party. The choice stays remembered per viewer.',
-    domain: 'foundation',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Owner via the coordinator, 2026-10-26 (screenshot of the Choose a mode screen)', quote: 'move the solo/duo toggle so that it is here, not at the main menu. put it in the bottom left corner below/eclipsing the play art' },
-      { kind: 'owner-chat', ref: 'Owner, 2026-10-28 (screenshot of the Ranked card)', quote: 'can you move this toggle to the top right of the play section? make the dark blue of the "duo" section full 100% opaccity' },
-      { kind: 'code', ref: 'packages/ui/src/Title.tsx (mode picker, onPlay); packages/ui/src/versus/playParty.tsx; packages/ui/src/styles.css (.mc-party); packages/ui/src/phoneMenus.css; packages/ui/src/MenuSidebar.tsx' },
-    ],
-    currentBehaviour: 'Moved 2026-10-26 on fix/solo-duo-on-mode-card; to the top right on an opaque plate 2026-10-28 on fix/duo-toggle-top-right. PARTIAL pin: the tests pin that the switch is on the card, not which corner (that is CSS only).',
-    example: 'Kevin opens Play from the sidebar with Duo remembered: the mode screen opens, the Ranked card shows Duo lit at its top-right, and its PLAY asks the Ranked Duos confirmation.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rank/rankedEntry.test.tsx', 'packages/ui/src/MenuSidebar.test.tsx'], lastVerifiedAt: '2026-10-26' },
-  },
-  {
     id: 'R-RANKED-DUOS-SPLIT-01',
     title: 'Ranked Duos: the party is its own screen (team name, Invite player, Start game, Back), never in Versus menus; leaving it before the game costs nothing',
     statement:
@@ -10902,9 +10664,10 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner via the coordinator, 2026-10-27', quote: 'make the team naming more obvious in lobby' },
       { kind: 'code', ref: 'supabase/migrations/2026-11-02-ranked-duos-party-split.sql; packages/ui/src/versus/VersusRoom.tsx (party chrome); packages/ui/src/versus/versusStore.ts (openVersus, enterDuosParty, leaveDuosParty, rejoinMyRoom); packages/ui/src/versus/VersusTitle.tsx (DuosDoor); packages/ui/src/Title.tsx (duos / duos-party views)' },
     ],
-    currentBehaviour: 'Built 2026-10-27 on feat/ranked-duos-lobby-split. Before, the party was a Versus room with its controls, the parties and Versus rooms shared one list RPC, and a test-tools Versus room could switch to Ranked Duos.',
+    currentBehaviour: 'Since 2027-01-02 the old party screen is gone: the party lives on the party home. The pins cover keeping the two kinds of room apart, not the party\x27s layout. '
+      + 'Built 2026-10-27 on feat/ranked-duos-lobby-split. Before, the party was a Versus room with its controls, the parties and Versus rooms shared one list RPC, and a test-tools Versus room could switch to Ranked Duos.',
     example: 'Kevin picks Duo, presses Play and lands in his party: "Your team" over "Invite a teammate", with Invite player and Back. Lemon joins; the header reads "Kevin & Lemon". Kevin presses Back: he leaves the party, sees the mode screen, and his rating is untouched.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/rankedDuosSplit.test.tsx', 'packages/sim/src/versus/rankedDuosPartySplit.db.test.ts'], lastVerifiedAt: '2026-10-27' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/rankedDuosSplit.test.ts', 'packages/sim/src/versus/rankedDuosPartySplit.db.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-VERSUS-READY-01',
@@ -11650,7 +11413,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Built 2026-10-27 (fix/versus-client-reliability). The audit named a same-topic swap handing back a leaving channel; against the shipped realtime-js 2.108.2 the leave closes locally at once, so that exact path did not reproduce in the fake-server test. What did reproduce: a channel the server closed was never re-opened (nothing watched the join status), leaving the client on the 4 s heartbeat and 12 s polls. SUPERSEDED 2026-10-29 (R-VERSUS-CF-ONLY-01): the Supabase Realtime channel is gone with the Supabase host; the room pushes ride its own socket on the Worker, which reconnects by itself and never hangs an open (R-VERSUS-CF-CONNECT-01). Its Realtime test was retired with the code.',
     example: 'The Realtime server closes the match channel mid-round: one second later the client joins again and re-reads the match and its rounds, so the fight still arrives on the wake-up, not the next poll.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/rankedDuosPartyCf.test.tsx', 'workers/versus/test/clientConnect.test.ts'], lastVerifiedAt: '2026-10-29' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/rankedDuosPartyCf.test.ts', 'workers/versus/test/clientConnect.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-VERSUS-RELIABLE-02',
@@ -12568,7 +12331,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Fixed 2026-10-29 (fix/ranked-duos-party-cf). Before, a Cloudflare room socket that could not open retried for ever and its connect() never settled; Duo + Play awaits a read of the held room first, so it sat on "Opening your party..." with no error.',
     example: 'Kev presses Duo + Play. His account still points at a Cloudflare room that is gone. The read gives up after 10 s, the Worker drops the stale claim, and his new party opens. If nothing answers at all, after 20 s the door says "Your party did not open. Try again."',
-    enforcement: { kind: 'scenario', refs: ['workers/versus/test/clientConnect.test.ts', 'workers/versus/test/staleClaim.test.ts', 'packages/ui/src/versus/rankedDuosPartyCf.test.tsx'], lastVerifiedAt: '2026-10-29' },
+    enforcement: { kind: 'scenario', refs: ['workers/versus/test/clientConnect.test.ts', 'workers/versus/test/staleClaim.test.ts', 'packages/ui/src/versus/rankedDuosPartyCf.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-HUD-POWER-TIP-OVER-EQUIP-01',
@@ -12937,7 +12700,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-29 (follow-up, feat/esc-leave-under-resume)', quote: 'put "Leave" or "Quit" under resume instead, and make the button red' },
       { kind: 'code', ref: 'packages/ui/src/GameMenu.tsx (GameMenu, handleEscape, openMenu), packages/ui/src/gameMenuParts.tsx (ResumeButton, SidebarShopClock, LeaveButton, leaveKindOf, refuseInGame), packages/ui/src/MenuSidebar.tsx (in-game form), packages/ui/src/EscMenu.tsx (SettingsPage, SettingsPanel), packages/ui/src/store.ts (gameMenuOpen, goTo settings), packages/ui/src/Recruit.tsx (drag drop, overlayOpen), packages/ui/src/styles.css (.gmenu)' },
     ],
-    currentBehaviour: 'Built 2026-10-29 (feat/esc-sidebar); the same day (feat/esc-leave-under-resume) the leave button moved from the very foot (under Settings, a navy plaque that only turned red when armed) to right under Resume, red at rest. Before: Escape opened a centred Settings modal everywhere, with Save & Quit (or Concede, Leave replay, ...) at its top and a Resume / Done button at its foot.',
+    currentBehaviour: 'Since the party home (2026-11-05) the menus wear a top bar; the sidebar is the in-game menu\x27s alone. '
+      + 'Built 2026-10-29 (feat/esc-sidebar); the same day (feat/esc-leave-under-resume) the leave button moved from the very foot (under Settings, a navy plaque that only turned red when armed) to right under Resume, red at rest. Before: Escape opened a centred Settings modal everywhere, with Save & Quit (or Concede, Leave replay, ...) at its top and a Resume / Done button at its foot.',
     example: 'Mid-shop with 0:38 left, Ann presses Escape: the sidebar slides in over her dimmed board, showing Resume, a red Save & Quit under it, then 0:38. She opens Collection, then Settings, and turns the music down. She presses Escape and is back in the Shop. Later she taps Save & Quit once, it asks "Tap again to quit", and the second tap takes her to the main menu.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/gameMenu.test.tsx', 'packages/ui/src/MenuSidebar.test.tsx'], lastVerifiedAt: '2026-10-29' },
   },
@@ -12952,7 +12716,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-29', quote: 'patch notes should also be a page i think' },
       { kind: 'code', ref: 'packages/ui/src/PatchNotesPage.tsx (PatchNotesPage), packages/ui/src/PatchNotesBody.tsx (PatchNotesBody, lazy chunk), packages/ui/src/MenuSidebar.tsx (patchnotes plaque), packages/ui/src/store.ts (MenuDest patchnotes, PAGES_CLOSED, anyPageOpen), packages/ui/src/GameMenu.tsx (handleEscape)' },
     ],
-    currentBehaviour: 'Built 2026-10-29 (feat/patch-notes-page). Before: Patch Notes was a centred overlay with its own close, opened from the title button and, in a game, from the in-game sidebar only; the menu sidebar had no Patch Notes plaque.',
+    currentBehaviour: 'Since the party home (2026-11-05) a menu page wears the top bar, not the sidebar; the in-game page closes with Back. '
+      + 'Built 2026-10-29 (feat/patch-notes-page). Before: Patch Notes was a centred overlay with its own close, opened from the title button and, in a game, from the in-game sidebar only; the menu sidebar had no Patch Notes plaque.',
     example: 'On Career, Ann taps Patch Notes on the sidebar: Career closes and Patch Notes opens beside the same sidebar. Mid-shop she presses Escape, taps Patch Notes, reads the Systems tab over her dimmed board, then presses Escape and is back in the Shop.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/patchNotesPage.test.tsx', 'packages/ui/src/PatchNotesBody.test.tsx', 'packages/ui/src/MenuSidebar.test.tsx'], lastVerifiedAt: '2026-10-29' },
   },
@@ -12982,7 +12747,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-10-29', quote: 'give live games the same granularity that friends show' },
       { kind: 'code', ref: 'packages/ui/src/live/LiveGames.tsx (.lv-game), packages/ui/src/live/liveTargets.ts (liveGameStatusOf), packages/ui/src/friends/gameStatus.ts (lobbyStatusNow), packages/ui/src/live/livePublisher.ts (myStatus), packages/ui/src/live/liveRemote.ts (status column, p_status), workers/versus/src/core/liveCore.ts (status pass-through), supabase/migrations/2026-11-13-lobby-live-status.sql' },
     ],
-    currentBehaviour: 'Built 2026-10-29 (feat/live-games-rich-status). Lobby games need 2026-11-13-lobby-live-status.sql applied and, on the Cloudflare host, the Worker redeployed; until then the rows show the step from the round and phase only (never an error). Versus and Ranked Duos rows show the step and players only: their rows are written by the server, which holds no per-player status.',
+    currentBehaviour: 'PARTIAL since the party home (2026-11-05): the page draws its own compact rows (step, place, Health) from the same status shape. '
+      + 'Built 2026-10-29 (feat/live-games-rich-status). Lobby games need 2026-11-13-lobby-live-status.sql applied and, on the Cloudflare host, the Worker redeployed; until then the rows show the step from the round and phase only (never an error). Versus and Ranked Duos rows show the step and players only: their rows are written by the server, which holds no per-player status.',
     example: 'Ann is in round 6 of a Practice game, fighting Cat, 2nd of 5 left with 21 Health and 4 Armor on tier 4. Her Live Games row reads PRACTICE, then "Round 6 · Fighting Cat", "2nd of 5", the heart 21 and armor 4 pills and "Tier 4". A Versus match beside it reads VERSUS 1V1 and "Round 3 · Fighting" under "Cat vs Dan".',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveStatus.test.tsx', 'workers/versus/test/liveCore.test.ts'], lastVerifiedAt: '2026-10-29' },
   },
@@ -13086,7 +12852,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Built 2026-10-29 (chore/retire-supabase-versus). Before: the cutover router (R-VERSUS-CF-CUTOVER-01) read versus_host_config and, when a Cloudflare create timed out, silently made the room on Supabase, where the versus-resolve Edge Function settled its rounds; every pack had to redeploy that function. The server half (switch pinned to cf, Supabase room creation refused, the versus-sweep job unscheduled) is live once 2026-11-14-retire-supabase-versus.sql is applied.',
     example: 'The Worker is down when Kev presses Create room: the room screen says "Connection problem. Try again." and no room is made anywhere. Ann accepts an old invite that names a bare room id from before the move: "That room has closed."',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusCfOnly.test.ts', 'packages/ui/src/versus/rankedDuosPartyCf.test.tsx'], lastVerifiedAt: '2026-10-29' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusCfOnly.test.ts', 'packages/ui/src/versus/rankedDuosPartyCf.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-AUDIO-MEMORY-02',
@@ -13173,7 +12939,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-30 (board cutout)', quote: 'can we re-increase the sizing of the elements inside?' },
       { kind: 'code', ref: 'packages/ui/src/EscMenu.tsx (SettingsPanel .esccol); packages/ui/src/styles.css (#root .lbpage.set-page .escpanel); packages/ui/src/touchUi.css' },
     ],
-    currentBehaviour: 'Conforms since 2026-10-30 (feat/settings-two-columns), checked at 2000x1077 with Advanced Controls open. Before, one column at 0.8 size ran off the bottom of the screen once Advanced Controls opened.',
+    currentBehaviour: 'Since the party home (2026-11-05) Settings is one tab per group of settings, each a page that fits, not two columns. '
+      + 'Conforms since 2026-10-30 (feat/settings-two-columns), checked at 2000x1077 with Advanced Controls open. Before, one column at 0.8 size ran off the bottom of the screen once Advanced Controls opened.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/settingsFit.test.ts'], lastVerifiedAt: '2026-10-30' },
   },
   {
@@ -15329,7 +15096,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'The party home is the production UI',
     statement:
       'Every production build, the desktop app included, runs the party home and its top bar shell, with no way back to the old menus. '
-      + 'A development client runs it too and may turn it off from the DEV menu to compare. No part of the shell sits behind a development-only gate. '
+      + 'A development client runs it too. No part of the shell sits behind a development-only gate. '
       + 'Sample data stays development-only.',
     domain: 'foundation',
     status: 'approved',
@@ -15337,7 +15104,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin, 2026-11-05', quote: "yeah please fix this so it's on main and is THE production UI" },
       { kind: 'code', ref: 'packages/ui/src/partyHome/partyHomeFlag.ts (partyHomeOn)' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-05 (feat/party-home-production). Before, the flag was false outside DEV and each shell piece was null in production.',
+    currentBehaviour: 'Since 2027-01-02 the old menus and the DEV switch back to them are deleted. '
+      + 'Conforms from 2026-11-05 (feat/party-home-production). Before, the flag was false outside DEV and each shell piece was null in production.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/partyHomeProduction.test.ts', 'scripts/ph-flows/solo.mjs'], lastVerifiedAt: '2026-11-05' },
   },
   {
@@ -15484,7 +15252,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'fix-pr', ref: 'fix/recent-games-sfx-blur: packages/ui/src/Game.tsx (MENU_SFX_SKIP drops .gs-item, .gs-list, .lp-tile, .lp-back)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-11-07 (fix/recent-games-sfx-blur). From 2026-10-16 these were silent on purpose (owner then: remove the blip from clicking between games or opponents). '
+      'PARTIAL since the party home (2026-11-05): lobby tiles and Back are buttons and sound; a game row is a list option, not a button, so the menu sounds do not reach it. '
+      + 'Conforms from 2026-11-07 (fix/recent-games-sfx-blur). From 2026-10-16 these were silent on purpose (owner then: remove the blip from clicking between games or opponents). '
       + 'Tabs, hero filter chips, range toggles and Leaderboard rows stay silent under that older ruling.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/pages/recentGamesPolish.test.ts'], lastVerifiedAt: '2026-11-07' },
   },
@@ -16400,7 +16169,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Built 2026-11-10. Before, a timeout surfaced as "timeout" and a dropped socket as "closed", so the recovery paths never ran: after a 15 s stall the End Turn gem relit while the server could still hold the lock.',
     example: 'Bob presses End Turn as his connection stalls. 15 s later the call is lost; the game reads his seat from the server: it is locked, so the gem stays pressed.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/rankedDuosPartyCf.test.tsx'], lastVerifiedAt: '2026-11-10' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/rankedDuosPartyCf.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-VERSUS-CF-FETCH-TIMEOUT-01',
@@ -18221,7 +17990,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/content/src/sets.ts (SetDef.location); packages/sim/src/practiceTribes.ts (practiceSetOptions, practiceSetOf); packages/ui/src/locationReveal/pendingLocation.ts' },
     ],
     currentBehaviour: 'PARTLY SUPERSEDED 2026-11-25 by R-LOCATION-11: Set 1 is the Scrapyard and Set 4 the Rune Barriers, and Practice offers all four.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/practiceDevSet.test.ts', 'packages/ui/src/PracticeOptionsSet.test.tsx', 'packages/ui/src/locationReveal/locationReveal.test.ts'], lastVerifiedAt: '2026-11-25' },
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/practiceDevSet.test.ts', 'packages/ui/src/locationReveal/locationReveal.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-LOCATION-02',
@@ -18602,7 +18371,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/locationReveal/locations.ts (scrapyard, runebarriers); scripts/locations/layers.py; scripts/locations/watermap.py; scripts/locations/sound.mjs' },
     ],
     currentBehaviour: 'Built 2026-11-25 (feat/scrapyard-rune-barriers). The owner has not seen or heard it yet. Guardians hang at the Rune Barriers (owner 2026-11-25: "Add guardians to the rune barriers") though no set has the tribe yet: that parchment opens nothing.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/locationReveal/locationReveal.test.ts', 'packages/ui/src/PracticeOptionsSet.test.tsx'], lastVerifiedAt: '2026-11-25' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/locationReveal/locationReveal.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-LOCATION-12',
@@ -19299,7 +19068,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: "code", ref: "packages/content/src/sets.ts SETS.set5 (enabled: true since feat/cascades-live; set2 false; location, inherits, excludes, own); packages/content/src/cards/set5/; packages/content/src/fixtures/originMainPools.json (written by packages/tools/src/set-pool-fixture.ts); packages/ui/src/locationReveal/locations.ts locationOfSet" },
     ],
     currentBehaviour: "Live from feat/cascades-live (2026-12-14), which ships with the Season 0 reset (R-RANK-SEASON-01); before that it was developer builds only. Built 2026-11-29; its place (developer builds only) has its painting, The Outskirts' parchments and its announcer line since 2026-11-30, not yet seen or heard by the owner, and no travel or ambience sound (those cues are silent). Not done: no Cascades achievements (none is designed yet) and no guides, bots only, the new cards have no art, and its balance is untested. 194 buyable minions and 74 Shop spells.",
-    enforcement: { kind: "scenario", refs: ["packages/content/src/cascadesRoster.test.ts", "packages/content/src/setsUnchangedFromMain.test.ts", "packages/sim/src/lobby/cascadesLobby.test.ts", "packages/ui/src/locationReveal/locationReveal.test.ts", "packages/ui/src/PracticeOptionsSet.test.tsx"], lastVerifiedAt: "2026-11-29" },
+    enforcement: { kind: "scenario", refs: ["packages/content/src/cascadesRoster.test.ts", "packages/content/src/setsUnchangedFromMain.test.ts", "packages/sim/src/lobby/cascadesLobby.test.ts", "packages/ui/src/locationReveal/locationReveal.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
   {
     id: "R-LOCATION-15",
@@ -20502,7 +20271,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'size again; the choice is remembered on this device. The stage\x27s coordinate rule: its origin moves right by the '
       + 'rail\x27s width (StageFit.ox; oy stays 0), so a measured X POSITION converts through xToStage / xToScreen and a length '
       + 'by the scale alone, and bubbles, pings, emotes, the spectator\x27s cursor, inspect popups and effects land where they '
-      + 'did; the window-sized effect canvases take the inverse scale about their top-right corner, which cancels both.',
+      + 'did; the window-sized effect canvases take the inverse scale about their top-right corner, which cancels both: that holds for every canvas drawn in window px, '
+      + 'whatever draws it (the Runeforge scene included).',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -20511,10 +20281,11 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04', quote: 'i kinda want the view shrinking for spectate to maintain the 1:1 view so that it doesnt jumble the way the game looks' },
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (round 3 review)', quote: 'put the bar back at the bottom though' },
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-12-04 (round 5)', quote: 'i wonder if the game browser being on the left side is cleaner since it kinda competes with the lobby rail' },
+      { kind: 'owner-chat', ref: 'Casey (Kevin), project chat 2027-01-02, passing on Lemon\x27s picture of a replay', quote: 'looks like the runeforge is off' },
     ],
     example: 'At 1920 x 1080 the rail is the left 340 px, the game is drawn at 0.823 in the top-right 1580 x 889, and the bar is the bottom 191 px. Tab: the game is 1920 x 1080 again, laid out exactly as before.',
-    currentBehaviour: 'Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows round 3: the 1:1 scale replaced the round 2 re-layout beside the rail; round 5: the rail moved to the left, the game anchored top-right).',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2026-12-04' },
+    currentBehaviour: 'The Runeforge scene and the Good Luck star joined on 2027-01-02. Conforms in code as of 2026-12-04 (fix/spectate-theater-shadows round 3: the 1:1 scale replaced the round 2 re-layout beside the rail; round 5: the rail moved to the left, the game anchored top-right).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/stageTripwire.test.ts', 'packages/ui/src/live/liveTheater.test.ts', 'packages/ui/src/live/liveTheaterHud.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-SPECTATE-LIVERAIL-01',
@@ -23681,7 +23452,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'With one location live the row stays a developer tool. A developer build lists every location in Sandbox Mode; God Mode lists the live ones only. The two modes share one pick.',
     example: 'A Practice pick of The Sunken Archive is dropped while only Cascades is live.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts', 'packages/ui/src/PracticeOptionsSet.test.tsx', 'packages/sim/src/season1Places.test.ts'], lastVerifiedAt: '2026-12-28' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/season1Places.test.ts', 'packages/sim/src/season1Places.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-SEASON-04',
@@ -24994,5 +24765,63 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Crossing the open seat\x27s own overhang to its card is ours (the runes on the card must stay reachable), not a separate owner ruling.',
     example: 'Ann moves the pointer from the End Turn gem across the navy end of Soren\x27s slice: nothing opens. She reaches his Health number: his card opens.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lobbyRailDockedClickThrough.test.ts', 'packages/ui/src/lobbyRailDockedModes.test.tsx'], lastVerifiedAt: '2026-12-31' },
+  },
+  {
+    id: 'R-REPLAY-THEATER-01',
+    title: 'A replay is watched in the spectate screen\x27s frame, and its controls never cover the game',
+    statement:
+      'On desktop and tablet a replay draws the game whole and smaller at the window\x27s top right, in the same frame as the spectate screen '
+      + '(R-SPECTATE-THEATER-03): the rounds down the left, the controls across the bottom, outside the game. Each round is one tile with who it '
+      + 'was against, the result, the damage, the win chance and its big moments; the tile opens that round\x27s Shop and its result opens that '
+      + 'round\x27s fight. Tab hides the frame and brings it back, and the choice is kept. A recording that starts late says which rounds it has. '
+      + 'A phone keeps the game at full size, and the controls come up over it only when asked for.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Casey (Kevin), project chat 2027-01-02', quote: 'Branch off - we\x27re going to massively improve the replay ui so that it fits better with the spectate ui etc. scrubbing and the round selectors etc feel really really bad right now. I want a full ui redesign for replays and significant utility improvements' },
+      { kind: 'code', ref: 'packages/ui/src/replay/ReplayTheater.tsx; packages/ui/src/replay/replayTheater.css; packages/ui/src/live/liveTheaterLogic.ts (theaterFrame)' },
+    ],
+    currentBehaviour:
+      'Built 2027-01-02. Before it a floating bar covered the hand and a floating table covered the Tier button. The layout of the tiles and the bar is ours, not a separate owner ruling.',
+    example: 'Ann opens a replay: the board, the hand and every button are in view. She clicks the red -10 on round 6 and round 6\x27s fight starts.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/replay/ReplayTheater.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-REPLAY-SCRUB-01',
+    title: 'A replay can be put at any moment, inside a fight too, and stays exactly there',
+    statement:
+      'A replay is one timeline: every think in the Shop and every beat of every fight has its own place on it, at its real length. Dropping the '
+      + 'handle anywhere shows that moment and leaves the handle there; it never snaps to the last action or to a fight\x27s end. Dragging holds the '
+      + 'game still and silent, the handle follows the pointer at once, and play goes on from where it is let go if it was playing. Pause stops '
+      + 'everything, a fight included. Jumping to another frame plays no effects from what was passed.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Casey (Kevin), project chat 2027-01-02', quote: 'Branch off - we\x27re going to massively improve the replay ui so that it fits better with the spectate ui etc. scrubbing and the round selectors etc feel really really bad right now. I want a full ui redesign for replays and significant utility improvements' },
+      { kind: 'code', ref: 'packages/ui/src/replay/replayTimeline.ts; packages/ui/src/replay/replayPlayer.ts (seekReplayTo, replayPlayheadMs); packages/ui/src/replay/fightSeek.ts; packages/ui/src/Recruit.tsx (replayHeld)' },
+    ],
+    currentBehaviour:
+      'Conforms since 2027-01-02. Before, a round\x27s bar ended as its fight began, a drop in the middle of a think snapped back to the last action, and pause left the fight playing. '
+      + 'A fight the recorded player skipped is given its whole length. Within a fight the place is a beat: the swing under way starts from its beginning.',
+    example: 'Ann drags to the middle of round 9\x27s fight while paused: both boards stand as they were then. She presses play and the fight goes on from there.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/replay/replayScrub.test.ts', 'packages/ui/src/replay/replayPlayer.test.ts'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-REPLAY-TOOLS-01',
+    title: 'The replay tools: what plays, skip waits, steps, big moments and the preview',
+    statement:
+      'A replay can play everything, only its fights or only its Shops; what is left out is jumped over. Skip waits jumps over long thinks and is '
+      + 'off until the viewer turns it on, because a recording plays word for word by default. A step is one action in the Shop or one beat in a '
+      + 'fight, and pauses. Big moments (a higher Tier, a triple, a rune, an Ancient, Health lost) are found from the recording and shown from '
+      + 'just before they happen. Pointing at a bar shows the boards at that moment without moving the replay. Every speed is one click.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Casey (Kevin), project chat 2027-01-02', quote: 'Branch off - we\x27re going to massively improve the replay ui so that it fits better with the spectate ui etc. scrubbing and the round selectors etc feel really really bad right now. I want a full ui redesign for replays and significant utility improvements' },
+      { kind: 'code', ref: 'packages/ui/src/replay/replayPlayer.ts (setReplayShow, setReplaySkipWaits, stepReplay, stepReplayRound, stepReplayMoment); packages/ui/src/replay/replayTimeline.ts (keyMomentsOf); packages/ui/src/replay/ReplayTheater.tsx (PeekCard)' },
+    ],
+    currentBehaviour:
+      'Built 2027-01-02. Which tools, and what counts as a big moment or a long wait (over 2.4 s), are ours, not a separate owner ruling. Word for word by default is the owner\x27s ruling of 2026-08-19.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/replay/replayScrub.test.ts', 'packages/ui/src/replay/ReplayTheater.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
 ];

@@ -1,6 +1,6 @@
 import type { BounceProvenance, CardDef, CombatContext, EffectDef, EffectFactoryId, Keyword, Minion, Side, Tribe } from '../types';
 import { bodyIsTribe, defIsTribe } from '../combat/tribe';
-import { ARENA_EFFECTS, improvingGrant, rubyCastGainOf, pickAutoTarget, spellRefusesTarget, runVaultPulse, withWound, woundActive, type ArenaBody, type EffectArena } from './arena';
+import { ARENA_EFFECTS, canCopy, improvingGrant, rubyCastGainOf, pickAutoTarget, spellRefusesTarget, runVaultPulse, withWound, woundActive, type ArenaBody, type EffectArena } from './arena';
 import { ALE_IDS, rubyOnSelfExtraCasts, alignAllows, aleGrantCount, boardShoutContributors, chronosOfFire, drakkoOfFire, extraTriggerContributors, extraTriggerFires } from '../types';
 import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
@@ -263,22 +263,6 @@ export function playRubyOn(ctx: CombatContext, self: Minion, target: Minion, per
       if (others.length === 0) break;
       if (!hopped) { ctx.log({ type: 'questTrigger', flag: 'runeConduit', side: self.side }); hopped = true; }
       applyRubyStats(ctx, self, ctx.rng.pick(others), a, h, engraved, { from: target.uid, kind: 'ruby' });
-    }
-  }
-  // CANDLE CONDUIT (owner rework 2026-08-07): every Ruby played on this side bounces to 1 more minion per
-  // Conduit (golden 2). The bounce is STATS ONLY (`applyRubyStats`, never the watchers below), which is the
-  // same no-rebounce guard Resonance Idol's bounce uses — a bounce can never trigger another bounce.
-  for (const m of ctx.living(self.side)) {
-    if (m.dead) continue;
-    for (const eff of m.effects) {
-      if (eff.on !== 'rubyPlayedAnywhere' || eff.do !== 'rubyBounceExtra') continue;
-      const bounces = m.golden ? 2 : 1;
-      for (let b = 0; b < bounces; b++) {
-        const others = ctx.living(self.side).filter((x) => x !== target && !x.dead);
-        if (others.length === 0) break;
-        // A cross-target hop off the Ruby that landed on `target` — stamped for the UI's `ruby-bounce` ribbon.
-        applyRubyStats(ctx, self, ctx.rng.pick(others), a, h, permanent, { from: target.uid, kind: 'ruby' });
-      }
     }
   }
   // DOUBLE TROUBLE (set 3): when a Ruby is cast on ANOTHER friendly minion, it casts that many on itself.
@@ -1018,7 +1002,7 @@ const COMBAT_END_OF_TURN: Readonly<Record<string, (ctx: CombatContext, self: Min
     if (i < 0) return;
     for (const n of [board[i - 1], ...(self.golden ? [board[i + 1]] : [])]) {
       const d = n ? ctx.getCard(n.cardId) : undefined;
-      if (d && !d.spell && !d.ruby) ctx.grantToHand(d.id, self.side, self.uid);
+      if (d && !d.spell && !d.ruby && canCopy(d.id)) ctx.grantToHand(d.id, self.side, self.uid);
     }
   },
   endOfTurnBonusGold: (ctx, self, params) => { ctx.grantBonusGold(num(params.amount, 1) * mul(self), self.side, self.uid); },
@@ -1229,22 +1213,6 @@ export function triggerEcho(ctx: CombatContext, self: Minion, target: Minion, so
   else runProcs();
 }
 
-/** Pick a random stat-granting Tavern spell (spellBuffTarget / spellBuffAll) and return its buff with combat
- *  spell power folded in and scaled by `scale` (golden). Returns null if the pool is empty or the picked spell
- *  grants nothing. Used by the combat spell-cast cards (Spell Drummer, Spark Capacitor). */
-function randomStatSpellBuff(ctx: CombatContext, scale: number, side: Side): { spellId: string; attack: number; health: number } | null {
-  const pool = ctx
-    .allCards()
-    .filter((c) => c.spell && !c.singleCast && c.effects.some((e) => e.do === 'spellBuffTarget' || e.do === 'spellBuffAll'));
-  if (pool.length === 0) return null;
-  const spell = ctx.rng.pick(pool);
-  const eff = spell.effects.find((e) => e.do === 'spellBuffTarget' || e.do === 'spellBuffAll')!;
-  const sp = ctx.spellPowerFor(side); // per-side: an enemy caster folds the OPPONENT's spell power
-  const attack = (num(eff.params?.attack, 0) + sp.attack) * scale;
-  const health = (num(eff.params?.health, 0) + sp.health) * scale;
-  return attack > 0 || health > 0 ? { spellId: spell.id, attack, health } : null;
-}
-
 /**
  * Resolve ONE cast of a Shop Spell mid-fight (owner ruling 2026-08-07): everything that has a meaning outside
  * the tavern resolves in combat — stat buffs, spell power, Gold, free rolls, Rubies, card grants, Discovers
@@ -1427,7 +1395,7 @@ function resolveCombatSpellCastInner(ctx: CombatContext, self: Minion, def: Card
         ctx.grantFreeRolls(1, side); did = true; break;
       // The Shard Weaver's own spells: there is no Shop in a fight, so the cast is carried home and pays in the next turn's first Shop.
       case 'spellRefreshToShards': case 'spellAddLastShard': ctx.queueDiscoverCast?.(def.id, side); did = true; break;
-      case 'spellBuffShop': case 'spellBuffTavern': case 'spellBuffNextShop': {
+      case 'spellBuffShop': case 'spellBuffTavern': {
         const sa = num(eff.params?.attack, 2), sh = num(eff.params?.health, 2);
         ctx.gainNextShopBuff?.(sa, sh, side);
         ctx.log({ type: 'sc', source: self.uid, side, text: `+${sa}/+${sh} next Shop` }); // shown above the caster (R-SHOP-STIR-02)
@@ -1462,17 +1430,13 @@ function resolveCombatSpellCastInner(ctx: CombatContext, self: Minion, def: Card
   return did;
 }
 
-/** The targeted spells `resolveCombatSpellCast` can actually execute — Badgington's random pool. Extend BOTH
- *  when a targeted family lands in the resolver. */
-const COMBAT_TARGETED_SPELL_DOS = new Set(['spellBuffTarget', 'spellBuffTargetEscalating', 'rubyStatGain', 'spellBuffTargetAndNeighbours', 'spellBuffByTier']);
-
 /** Every effect id the resolver's switch executes — the PURE half of the resolvability question, so a caller
  *  can decline to cast at all (and never count a cast) when the spell would fizzle. Kept beside the switch:
  *  a family added there without extending this set silently counts fizzling casts again. */
 const COMBAT_CASTABLE_SPELL_DOS = new Set([
   'spellBuffTarget', 'spellBuffAll', 'spellBuffRandomFriendlies', 'spellBuffLeftmost', 'spellBuffTargetEscalating',
   'spellGainSpellPower', 'gainEmbers', 'grantFreeRolls', 'spellRefreshToSpells', 'spellRefreshToShards', 'spellAddLastShard', 'spellRefreshToTribe',
-  'spellRefreshTierUp', 'spellBuffShop', 'spellBuffTavern', 'spellBuffNextShop', 'getRubies', 'getRandomRubies', 'rubyStatGain',
+  'spellRefreshTierUp', 'spellBuffShop', 'spellBuffTavern', 'getRubies', 'getRandomRubies', 'rubyStatGain',
   'spellGainRandomMinion', 'spellGrantTopTypeMinion', 'spellBuffRandomPerTribe', 'spellBuffHealthGrantFlurryDragon',
   'spellBuffTargetAndNeighbours', 'spellBuffByTier', // Beefy + Lantern Light (2026-08-19)
   'spellGainOfTargetTribe', // Tribes Choice in combat (Choosey Dragon, owner 2026-10-27): a random minion of the target's type
@@ -1819,14 +1783,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.deathrattleBuffTribe(combatArena(ctx, self), params);
   },
 
-  /** Wolvie (owner add 2026-08-12) — Echo: queue a one-shot buff for the NEXT `tribe` minion you summon this
-   *  combat (+atk/+hp, golden doubled). The summon chokepoint applies + consumes the front of the queue. */
-  deathrattleBuffNextSummon: (ctx, self, params, payload) => {
-    if ((payload as MinionPayload).minion !== self) return;
-    ctx.queueNextSummonBuff(self.side, (str(params.tribe) || 'beast') as Tribe,
-      num(params.attack, 2) * mul(self), num(params.health, 4) * mul(self), self.uid);
-  },
-
   /** Deathrattle (Grim): give your `tribe` Aura +attack/+health per Echo triggered this game (the run-wide
    *  base + this combat's player Echoes, snapshotted now — Grim's own death is counted, owner 2026-09-24).
    *  Registers a rest-of-combat aura at that magnitude, then buffs the friends already on the board.
@@ -1837,26 +1793,12 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.deathrattleBuffTribeByTally(combatArena(ctx, self), params);
   },
 
-  /** On kill (Gnasher): buff self by +atk/+hp. Pairs with Engraved so the gain is permanent. The onKill
-   *  payload carries the killer as `attacker`, so only the minion that scored the kill fires. */
-  onKillBuffSelf: (ctx, self, params, payload) => {
-    if ((payload as { attacker?: Minion }).attacker !== self) return;
-    ctx.buff(self, num(params.attack) * mul(self), num(params.health) * mul(self), self.uid);
-  },
-
   /** On kill (Gnasher): each kill permanently raises run-wide spell power +atk/+hp (golden doubles).
    *  Player carry-back via `CombatResult.playerSpellPower` → applied in settleCombat. Same attacker-guard
    *  as onKillBuffSelf (the onKill payload carries the killer as `attacker`). */
   onKillBuffSpellPower: (ctx, self, params, payload) => {
     if ((payload as { attacker?: Minion }).attacker !== self) return;
     ctx.grantSpellPower(num(params.attack, 1) * mul(self), num(params.health) * mul(self), self.side, self.uid);
-  },
-
-  /** Moe — Slaughter (on kill): bank `count` free rerolls for your next shop (golden doubles). Carried back
-   *  via CombatResult like the other on-kill economy grants. Attacker-guarded (only Moe's own kills). */
-  onKillGrantFreeRolls: (ctx, self, params, payload) => {
-    if ((payload as { attacker?: Minion }).attacker !== self) return;
-    ctx.grantFreeRolls(num(params.count, 2) * mul(self), self.side);
   },
 
   /** Moe — Slaughter (on kill): bank `count` free refreshes next turn AND make that many upcoming shops each
@@ -1916,26 +1858,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     runVaultPulse(() => ARENA_EFFECTS.onGainAttackBuffAdjacentTribe(combatArena(ctx, self), { ...params, all }));
   },
 
-  /** Hoardbreaker Drake — Slaughter (on kill): "cast" a board-wide stat spell (Growth) — buff all living
-   *  friends by the spell's +atk/+hp PLUS combat spell power. Golden doubles the grant. Attacker-guarded, so
-   *  it fires once per kill this minion lands (extra kills re-cast). */
-  onKillCastSpell: (ctx, self, params, payload) => {
-    if ((payload as { attacker?: Minion }).attacker !== self) return;
-    const spell = ctx.getCard(str(params.spellId));
-    const eff = spell?.effects.find((e) => e.do === 'spellBuffAll' || e.do === 'spellBuffTarget');
-    if (!eff) return;
-    const sp = ctx.spellPowerFor(self.side); // per-side: enemy Hoardbreaker scales with the OPPONENT's spell power
-    const a = num(eff.params?.attack, 0) + sp.attack;
-    const h = num(eff.params?.health, 0) + sp.health;
-    if (a <= 0 && h <= 0) return;
-    // Golden "casts Growth twice" = TWO genuine casts (mul = 2), not one doubled cast — so it procs in-combat
-    // spell reactions (Guel, transforms, spell-count payoffs) twice, matching how a hand-played "twice" resolves.
-    castInCombat(ctx, self, () => {
-      const targets = eff.do === 'spellBuffAll' ? ctx.living(self.side) : ctx.living(self.side).filter((m) => m !== self);
-      for (const t of targets) ctx.buff(t, a, h, self.uid);
-    }, spell!.id);
-  },
-
   /** Hoardbreaker Drake (Rally): on its OWN attack, "cast Growth" — the Slaughter twin (onKillCastSpell) on the
    *  attack trigger. Buffs the board by the spell's stats + combat spell power (golden doubles) and counts as a
    *  real cast. Fires once per swing (Windfury → twice). */
@@ -1970,13 +1892,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.rallyCastNamedSpellOnRight(combatArena(ctx, self), params);
   },
 
-  // ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29). Bodies: `cascadesDemonsDragons.ts`. ──
-  // The two passive markers are stubs written on three lines: Doc Bot's source scans read an entry up to its own
-  // closing `},` line, and a one-line `() => {},` would swallow the entry after it.
-  /** Pit Lord: a passive marker `simulate` reads after its swing (`performAttack`), never dispatched. */
-  afterAttackDamageAllEnemies: () => {
-    // read by simulate, nothing to run here
-  },
   /** Flashover (evolved): a passive marker `ctx.buff` reads, never dispatched. */
   tribeHealthGainAlsoAttack: () => {
     // read by simulate, nothing to run here
@@ -2069,12 +1984,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   /** Black Ice: a passive marker the combat sim reads on every Ward change (`syncWardTaunt`), never dispatched. */
   tauntWhileWarded: () => {
     // read by simulate, nothing to run here
-  },
-  /** Sparkscale (Rally): cast the named spell (Lantern Light) on this minion. Its own attack (or forced Rally) only. */
-  rallyCastNamedSpellOnSelf: (ctx, self, params, payload) => {
-    const { minion } = payload as MinionPayload;
-    if (self.dead || minion !== self) return;
-    CASCADES_DD_EFFECTS.rallyCastNamedSpellOnSelf(combatArena(ctx, self), params);
   },
   /** Spark (Echo): cast the named spell (Lantern Light) on a random other friendly `tribe` minion. Its own death only. */
   deathrattleCastNamedSpellOnRandomTribe: (ctx, self, params, payload) => {
@@ -2190,15 +2099,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.onTribeAttackCastNamedSpell(combatArena(ctx, self), { ...params, attacker: minion });
   },
 
-  /** Set 2 — Roarcollector (Rally): on its OWN attack, add a random SHOUT minion (one with a real `onPlay`) to
-   *  your hand, tier-capped by the run pool — carried back after combat like every combat hand-grant. Golden = 2. */
-  // ARENA-MIGRATED (Rally family): one body in arena.ts; the payload guard stays with dispatch.
-  rallyGrantRandomShoutMinion: (ctx, self, params, payload) => {
-    const { minion } = payload as MinionPayload;
-    if (self.dead || minion !== self) return; // Rally: this minion's own attack only
-    ARENA_EFFECTS.rallyGrantRandomShoutMinion(combatArena(ctx, self), params);
-  },
-
   /** Set 2 — Embercrest (Rally): on its OWN attack, re-trigger the Shouts of your other `tribe` (Dragon) minions.
    *  Routed through the SAME machinery every Shout re-trigger uses (`replayCombatBattlecry` for the effect, then
    *  the `battlecryTriggered` emit so Karwind / Bane / Embermouth watchers proc) — see
@@ -2216,44 +2116,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const { minion } = payload as MinionPayload;
     if (self.dead || minion !== self) return; // Rally: this minion's own attack only
     ARENA_EFFECTS.rallyTriggerOwnShout(combatArena(ctx, self), params);
-  },
-
-  /** Spell Drummer — Rally: cast a random stat spell on a random friendly minion (its buff + combat spell power,
-   *  golden-scaled). It's a REAL cast — fires in-combat spell reactions (Guel, Forsaken Weaver…) — then adds a
-   *  copy of THAT SPELL to your hand (carried back via `playerHandGrants`). */
-  rallyCastRandomStatSpell: (ctx, self, _params, payload) => {
-    if ((payload as { minion?: Minion }).minion !== self) return;
-    const friends = otherFriends(ctx, self); // never itself (R-TARGET-03)
-    if (friends.length === 0) return;
-    const pick = randomStatSpellBuff(ctx, mul(self), self.side);
-    if (!pick) return;
-    // `randomStatSpellBuff` already folded the golden multiplier into `pick`, so the cast wrapper must not
-    // apply it a second time — pass a non-golden self and let it own only the extra-cast repetitions.
-    castInCombat(ctx, { ...self, golden: false } as Minion, () => {
-      ctx.buff(ctx.rng.pick(friends), pick.attack, pick.health, self.uid); // the stat spell on a random friend
-    }, pick.spellId);
-    ctx.grantToHand(pick.spellId, self.side, self.uid); // add a copy of THAT spell to your hand
-  },
-
-  /** Spark Capacitor — Avenge (N): cast a random stat spell on your lowest-Health friendly Mech (its buff +
-   *  combat spell power, golden-scaled). A real cast — fires in-combat spell reactions + counts. */
-  avengeCastRandomStatSpell: (ctx, self, params, payload) => {
-    const { side, count } = payload as { side: Side; count: number };
-    if (self.dead || side !== self.side) return;
-    const x = Math.max(1, num(params.count, 4));
-    const seen = avengeCountFor(self, count); // a risen body counts from its rebirth
-    if (seen <= 0 || seen % x !== 0) return;
-    const mechs = ctx
-      .living(self.side)
-      .filter((m) => m.tribe === 'mech' || m.tribe2 === 'mech' || (!!m.universalTribe || !!ctx.getCard(m.cardId)?.universalTribe));
-    if (mechs.length === 0) return;
-    const target = mechs.reduce((a, b) => (b.health < a.health ? b : a)); // lowest Health
-    const pick = randomStatSpellBuff(ctx, mul(self), self.side);
-    if (!pick) return;
-    // As above: `pick` already carries the golden scaling.
-    castInCombat(ctx, { ...self, golden: false } as Minion, () => {
-      ctx.buff(target, pick.attack, pick.health, self.uid);
-    }, pick.spellId);
   },
 
   /** Deathrattle (Blaster): deal `amount` to every living minion on BOTH sides (friendly included).
@@ -2425,7 +2287,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   deathrattleSummonHighestHealthFromHand: (ctx, self, params, payload) => {
     if ((payload as MinionPayload).minion !== self) return;
     for (let i = 0; i < mul(self); i++) {
-      const pool = ctx.handMinionsFor(self.side).filter((h) => !h.locked && !ctx.getCard(h.cardId)?.spell);
+      const pool = ctx.handMinionsFor(self.side).filter((h) => !h.locked && canCopy(h.cardId) && !ctx.getCard(h.cardId)?.spell);
       if (pool.length === 0) return;
       const top = pool.reduce((a, b) => (b.health > a.health ? b : a));
       ctx.summonCopyFromHand(self.side, top.uid, self.uid, params.ward === true);
@@ -2440,7 +2302,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     for (let i = 0; i < mul(self); i++) {
       const pool = ctx.handMinionsFor(self.side).filter((h) => {
         const d = ctx.getCard(h.cardId);
-        return !h.locked && !!d && !d.spell && defIsTribe(d, tribe);
+        return !h.locked && !!d && !d.spell && canCopy(d.id) && defIsTribe(d, tribe);
       });
       if (pool.length === 0) return;
       ctx.summonCopyFromHand(self.side, ctx.rng.pick(pool).uid, self.uid, false);
@@ -2747,9 +2609,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   battlecryGrantBeastHunt: (ctx, self, params) => {
     ARENA_EFFECTS.battlecryGrantBeastHunt(combatArena(ctx, self), params);
   },
-  battlecryGrantBeastRitual: (ctx, self, params) => {
-    ARENA_EFFECTS.battlecryGrantBeastRitual(combatArena(ctx, self), params);
-  },
   getRubies: (ctx, self, params) => {
     ctx.mintRubies(num(params.count, 1) * mul(self), self.side, self.uid);
   },
@@ -2853,15 +2712,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (killer && !killer.dead && killer.health > 0) ctx.damage(killer, killer.health + 999, false, true);
   },
 
-  /**
-   * Capability marker (Gnasher). The re-attack is control flow, resolved by the
-   * simulator via the derived `Minion.reAttackOnKill` flag; this handler is a
-   * no-op so the card can still declare the effect as data.
-   */
-  reAttackOnKill: () => {
-    /* handled in simulate() */
-  },
-
   // --- Start of Combat (Dragons). Player SC resolves first, left→right (A.3). ---
 
   /** Deal `amount` to the leftmost / a random / every living enemy. */
@@ -2877,36 +2727,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.scArmBleed(combatArena(ctx, self), params);
   },
 
-  /** Deal damage equal to self's Attack, as 1-damage hits split across random enemies. */
-  scSplitDamage: (ctx, self, params) => {
-    const foe: Side = self.side === 'player' ? 'enemy' : 'player';
-    if (ctx.living(foe).length === 0) return;
-    ctx.log({ type: 'sc', source: self.uid, text: str(params.text) || `${self.name} splits its breath`, cast: true });
-    let n = self.attack;
-    while (n-- > 0) {
-      const targets = ctx.living(foe);
-      if (targets.length === 0) break;
-      ctx.damage(ctx.rng.pick(targets), 1);
-    }
-  },
-
-  /** Deal `base` to every enemy, then `perTribe` more to a random enemy per other friendly `tribe`. */
-  scAoePerTribe: (ctx, self, params) => {
-    const foe: Side = self.side === 'player' ? 'enemy' : 'player';
-    if (ctx.living(foe).length === 0) return;
-    ctx.log({ type: 'sc', source: self.uid, text: str(params.text) || `${self.name} rains fire`, cast: true });
-    const base = num(params.base, 3) * mul(self);
-    const per = num(params.perTribe, 3) * mul(self);
-    const tribe = str(params.tribe) as Tribe;
-    for (const t of ctx.living(foe)) ctx.damage(t, base);
-    const others = ctx.living(self.side).filter((m) => m !== self && (m.tribe === tribe || m.tribe2 === tribe || (!!m.universalTribe || !!ctx.getCard(m.cardId)?.universalTribe))).length;
-    for (let i = 0; i < others; i++) {
-      const targets = ctx.living(foe);
-      if (targets.length === 0) break;
-      ctx.damage(ctx.rng.pick(targets), per);
-    }
-  },
-
   /** Taurus — Start of Combat: grant Engraved (EG) to BOTH adjacent minions on self's own side, so they
    *  keep whatever stats they gain this fight. A GOLDEN Taurus additionally doubles those neighbors' combat
    *  stat-gains (`gainMult = 2`). Granting EG to the *combat* Minion (not its run board CardDef) is
@@ -2919,23 +2739,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.scEngraveNeighbor(combatArena(ctx, self), params);
   },
 
-  /** TRANSCENDENCE (owner add 2026-08-14) — Start of Combat: Engrave the adjacent `tribe` minions (Dragons), then
-   *  give ALL of your `tribe` +atk/+hp. Transcendant's Engrave half is NOT here any more (owner respec
-   *  2026-08-17): it is a live adjacency aura evaluated inside `ctx.buff`, so this buff is engraved for its
-   *  neighbours purely by virtue of Transcendant being alive when it lands. Golden doubles the grant. */
-  scBuffTribe: (ctx, self, params) => {
-    if (self.dead) return;
-    const tribe = (str(params.tribe) || 'dragon') as Tribe;
-    const isTribe = (m: Minion | undefined): m is Minion =>
-      !!m && !m.dead && m.health > 0 && (m.tribe === tribe || m.tribe2 === tribe || (!!m.universalTribe || !!ctx.getCard(m.cardId)?.universalTribe));
-    const a = num(params.attack, 3) * mul(self);
-    const h = num(params.health, 3) * mul(self);
-    if (a <= 0 && h <= 0) return;
-    ctx.log({ type: 'sc', source: self.uid, text: str(params.text) || `${self.name} engraves the flight (+${a}/+${h})` });
-    const skipSelf = !!params.excludeSelf; // Transcendant buffs your OTHER Dragons
-    for (const m of ctx.living(self.side)) if (isTribe(m) && !(skipSelf && m.uid === self.uid)) ctx.buff(m, a, h, self.uid);
-  },
-
   /** Start of Combat (Taurus the Truth Bringer): Engrave EVERY friendly minion (self included) — each keeps its
    *  combat stat-gains (carried back via `playerPermaBuffs`). "Triggers first": it runs in a priority SoC pass
    *  before the others, so later Start-of-Combat buffs are engraved too. */
@@ -2945,24 +2748,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   },
 
   // --- Undead (combat-time Deathrattle / on-death value) ---
-
-  /** Deathrattle: buff a random living friend (both stats). */
-  deathrattleBuffRandom: (ctx, self, params, payload) => {
-    if ((payload as MinionPayload).minion !== self) return;
-    const friends = otherFriends(ctx, self); // never itself (R-TARGET-03; a dead self was already absent)
-    if (friends.length === 0) return;
-    ctx.buff(ctx.rng.pick(friends), num(params.attack) * mul(self), num(params.health) * mul(self), self.uid);
-  },
-
-  /** Deathrattle (Sporeling): coin-flip Attack vs Health, then buff EVERY living friend by +amount of it. */
-  deathrattleBuffAllRandomStat: (ctx, self, params, payload) => {
-    if ((payload as MinionPayload).minion !== self) return;
-    const friends = ctx.living(self.side);
-    if (friends.length === 0) return;
-    const amt = num(params.amount, 1) * mul(self);
-    const useAtk = ctx.rng.pick([true, false]);
-    for (const f of friends) ctx.buff(f, useAtk ? amt : 0, useAtk ? 0 : amt, self.uid);
-  },
 
   /**
    * SET 2 DWARVES — "get a Dwarven Ale" from a COMBAT trigger (Slaughter / Rally / Echo).
@@ -3032,21 +2817,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const seen = avengeCountFor(self, count);
     if (seen <= 0 || seen % x !== 0) return;
     ctx.grantRandomWhispers?.(num(params.grant, 2), self.side, self.golden ? 2 : 1, self.uid);
-  },
-
-  /**
-   * The exact-copy Echo — summon an exact copy of itself WITHOUT the Echo, so it can't chain forever. Rune of
-   * Living Treasure's graft on the Gemheart Shard (it was Exgalloper's printed Echo until the owner moved that
-   * card to the Rebirth keyword on 2026-09-23).
-   *
-   * "Exact" means its current buffed stats, not the printed card: the copy inherits what this minion had grown
-   * to. Stripping `onDeath` is what makes it terminate — a copy that kept its own Echo would summon another on
-   * death, and so on until the board cap.
-   */
-  // ARENA-MIGRATED (Step 3): one body; the copy inherits buffed stats + keywords in BOTH phases (ruling).
-  echoSummonCopyNoEcho: (ctx, self, params, payload) => {
-    if ((payload as MinionPayload).minion !== self) return;
-    ARENA_EFFECTS.echoSummonCopyNoEcho(combatArena(ctx, self), params);
   },
 
 
@@ -3477,30 +3247,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   },
 
   /**
-   * BADGINGTON (owner rework 2026-08-07) — Rally: cast a RANDOM targeted spell on another friendly Beast,
-   * then get a copy of that spell. The pool is the targeted spells the combat resolver can actually execute
-   * (`COMBAT_TARGETED_SPELL_DOS`) drawn from the run's pinned set — never a spell that would fizzle. It can't
-   * target itself (owner ruling). Golden = two casts (castInCombat), each granting its copy.
-   */
-  rallyCastRandomTargetedSpell: (ctx, self, _params, payload) => {
-    if ((payload as MinionPayload).minion !== self) return;
-    const beasts = ctx.living(self.side).filter((m) => m !== self &&
-      (m.tribe === 'beast' || m.tribe2 === 'beast' || (!!m.universalTribe || !!ctx.getCard(m.cardId)?.universalTribe)));
-    if (beasts.length === 0) return;
-    const pool = ctx.poolCards(self.side).filter((c) =>
-      c.spell && !c.token && !!c.target && c.effects.some((e) => e.on === 'cast' && COMBAT_TARGETED_SPELL_DOS.has(e.do)));
-    if (pool.length === 0) return;
-    castInCombat(ctx, self, () => {
-      const spell = ctx.rng.pick(pool);
-      const target = pickAutoTarget(ctx.rng, beasts)!; // R-TARGET-07
-      if (resolveCombatSpellCast(ctx, self, spell, [target])) {
-        ctx.log({ type: 'sc', source: self.uid, text: `${self.name} casts ${spell.name}`, spellId: spell.id });
-        ctx.grantToHand(spell.id, self.side, self.uid); // …and a copy of THAT spell
-      }
-    });
-  },
-
-  /**
    * SCAVVERS (owner rework 2026-08-07) — Echo: trigger an adjacent Rally. Picks a seeded-random adjacent
    * minion that HAS a Rally and fires it through the shared free-rally primitive, so the tally and quest
    * halves ride along. Golden triggers twice (both neighbours when both qualify — the second pick excludes
@@ -3526,33 +3272,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
       pool = pool.filter((m) => m !== pick);
     }
     } finally { scavversChainDepth--; }
-  },
-
-  /**
-   * MENAGERIE MAMMOTH (owner rework 2026-08-07) — Avenge (N): cast a RANDOM spell from your hand, through
-   * the combat resolver. Kept, not consumed, like Quil's cast; a targeted spell picks a random friendly; a
-   * hand with no combat-castable spell is a clean no-op (the pick pool is pre-filtered, so it never counts
-   * a fizzling cast). Golden casts twice per proc (castInCombat).
-   */
-  avengeCastRandomHandSpell: (ctx, self, params, payload) => {
-    const { side, count } = payload as { side: Side; count: number };
-    if (self.dead || side !== self.side) return;
-    const every = Math.max(1, num(params.count, 3));
-    const seen = avengeCountFor(self, count); // a risen body counts from its rebirth
-    if (seen <= 0 || seen % every !== 0) return;
-    const pool = (ctx.handSpellsFor?.(self.side) ?? [])
-      .map((id) => ctx.getCard(id))
-      .filter((d): d is CardDef => !!d?.spell && combatCastable(d));
-    if (pool.length === 0) return;
-    castInCombat(ctx, self, () => {
-      const def = ctx.rng.pick(pool);
-      const friends = otherFriends(ctx, self); // never itself (R-TARGET-03)
-      const targets = def.target ? (friends.length > 0 ? [pickAutoTarget(ctx.rng, friends)!] : []) : undefined;
-      if (def.target && (!targets || targets.length === 0)) return;
-      if (resolveCombatSpellCast(ctx, self, def, targets)) {
-        ctx.log({ type: 'sc', source: self.uid, text: `${self.name} casts ${def.name}`, spellId: def.id });
-      }
-    });
   },
 
   /** Set 2 — Vault Curator: Avenge (X) copies the LEFT-MOST spell in your hand into your hand again (golden 2).
@@ -3689,72 +3408,12 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ctx.grantSpellPower(num(params.attack, 1) * mul(self), num(params.health) * mul(self), self.side, self.uid);
   },
 
-  /** Deathrattle (Eternal Knight): permanently buff a card type run-wide by +atk/+hp (golden doubles).
-   *  Carried back via `CombatResult.playerCardBuffs` (player-side only), then applied run-wide in
-   *  settleCombat (board / hand / future copies). Each death stacks; `cardId` defaults to self's.
-   *  Also immediately buffs any surviving copies of that card on the board right now so the aura is
-   *  real-time: 2× Eternal Knights alive → one dies → the survivor gains +3/+2 immediately. */
-  // ARENA-MIGRATED (Step 3): one body in arena.ts serves both phases.
-  deathrattleBuffCardTypeRunWide: (ctx, self, params, payload) => {
-    if ((payload as MinionPayload).minion !== self) return;
-    ARENA_EFFECTS.deathrattleBuffCardTypeRunWide(combatArena(ctx, self), params);
-  },
-
-  /** Deathrattle (Burial Imp): queue `count` Fodder (golden doubles) into your next tavern. Player-side
-   *  carry-back via `CombatResult.playerFodderGrants` → pushed onto pendingTavern in settleCombat. */
-  deathrattleAddFodder: (ctx, self, params, payload) => {
-    if ((payload as MinionPayload).minion !== self) return;
-    ctx.grantTavernFodder(num(params.count, 1) * mul(self), self.side);
-  },
-
-  /** Deathrattle (Burial Imp): permanently buff your Fodder +atk/+hp (golden ×2) — the living Fodder now + the
-   *  run-wide Fodder buff (carried back), like Sword and Bored's on-kill but fired on death. */
-  deathrattleBuffFodder: (ctx, self, params, payload) => {
-    if ((payload as MinionPayload).minion !== self) return;
-    const a = num(params.attack, 1) * mul(self);
-    const h = num(params.health, 1) * mul(self);
-    for (const m of ctx.living(self.side)) {
-      if (ctx.getCard(m.cardId)?.keywords.includes('FD')) ctx.buff(m, a, h, self.uid);
-    }
-    ctx.grantFodderBuff(a, h, self.side);
-  },
-
   /** Deathrattle (Chef Raag): give every living friendly minion +A/+H equal to your live Imp Aura this fight
    *  (golden doubles). Fires on death. */
   // ARENA-MIGRATED (Step 3): one body in arena.ts serves both phases (the +1/+1 floor lives there).
   deathrattleBuffAllByImpAura: (ctx, self, params, payload) => {
     if ((payload as MinionPayload).minion !== self) return;
     ARENA_EFFECTS.deathrattleBuffAllByImpAura(combatArena(ctx, self), params);
-  },
-
-  /** Rally (The Godfodder): on each of its own attacks, permanently buff your Fodder +atk/+hp (golden ×2) —
-   *  the living Fodder now + the run-wide Fodder buff (carried back). */
-  rallyBuffFodder: (ctx, self, params, payload) => {
-    const { minion } = payload as MinionPayload;
-    if (self.dead || minion !== self) return; // only on this minion's own attack
-    const a = num(params.attack, 2) * mul(self);
-    const h = num(params.health, 2) * mul(self);
-    for (const m of ctx.living(self.side)) {
-      if (ctx.getCard(m.cardId)?.keywords.includes('FD')) ctx.buff(m, a, h, self.uid);
-    }
-    ctx.grantFodderBuff(a, h, self.side);
-  },
-
-  /** Bloodbinder — Rally (on its own attack): give your Fodder half this minion's Attack, as Attack on odd turns
-   *  and Health on even turns (`bloodbinderMode`, alternated each turn on the run board). Buffs living Fodder now
-   *  + the run-wide Fodder buff (carried back). Floors the half; no-op below 2 Attack. */
-  rallyBuffFodderHalf: (ctx, self, _params, payload) => {
-    const { minion } = payload as MinionPayload;
-    if (self.dead || minion !== self) return; // only on this minion's own attack
-    const half = Math.floor(self.attack / 2);
-    if (half <= 0) return;
-    const hp = self.bloodbinderMode === 'hp';
-    const a = hp ? 0 : half;
-    const h = hp ? half : 0;
-    for (const m of ctx.living(self.side)) {
-      if (ctx.getCard(m.cardId)?.keywords.includes('FD')) ctx.buff(m, a, h, self.uid);
-    }
-    ctx.grantFodderBuff(a, h, self.side);
   },
 
   /** Pit Supplier — Avenge (N): every N friendly deaths this combat, add `fodder` Fodder to each of your next
@@ -3875,34 +3534,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const { minion } = payload as MinionPayload;
     if (self.dead || minion !== self) return; // Rally: this minion's own attack only
     ARENA_EFFECTS.rallyBuffAttachments(combatArena(ctx, self), params);
-  },
-
-  /** Slaughter (Chorus Engine): when THIS minion kills, add a random Magnetic ("Attachment") minion to your hand
-   *  after combat (golden → 2). Attacker-guarded (fires on the kill even if it then dies). */
-  onKillGrantMagnetic: (ctx, self, _params, payload) => {
-    if ((payload as { attacker?: Minion }).attacker !== self) return;
-    const ceiling = combatTierCeiling(ctx.tierFor(self.side)); // R-RANDOM-POOL-01
-    const pool = ctx.poolCards(self.side).filter((c) => isLegalRandomMinion(c, ceiling) && c.keywords.includes('M'));
-    if (pool.length === 0) return;
-    for (let i = 0; i < mul(self); i++) ctx.grantToHand(ctx.rng.pick(pool).id, self.side, self.uid);
-  },
-
-  /** Start of Combat (Run Maw): Consume your weakest OTHER friendly minion (destroy it — no Deathrattle, no
-   *  Avenge, like a sacrifice), then every friendly Demon gains 25% of its Attack + Health (floored). Golden
-   *  buffs at 50%. */
-  scConsumeWeakestBuffDemons: (ctx, self, params) => {
-    const friends = ctx.living(self.side).filter((m) => m !== self);
-    if (friends.length === 0) return;
-    const weakest = friends.reduce((a, b) => (b.attack + b.health < a.attack + a.health ? b : a));
-    const pct = num(params.pct, 25) * mul(self);
-    const ga = Math.floor((weakest.attack * pct) / 100);
-    const gh = Math.floor((weakest.health * pct) / 100);
-    weakest.dead = true; // consumed — destroyed without firing its Deathrattle / Avenge
-    weakest.health = 0;
-    ctx.log({ type: 'death', target: weakest.uid, side: self.side });
-    for (const m of ctx.living(self.side)) {
-      if (m.tribe === 'demon' || m.tribe2 === 'demon' || (!!m.universalTribe || !!ctx.getCard(m.cardId)?.universalTribe)) ctx.buff(m, ga, gh, self.uid);
-    }
   },
 
   /** Speed Demon — Start of Combat: give every OTHER friendly minion `pct`% of THIS minion's OWN stats
@@ -4092,7 +3723,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   /** Spear Warden's passive marker — never dispatched; `noteCardDeath` (simulate.ts) reads it at the death site. */
   cardDeathScaler: () => {},
   dealtDamageAleMeter: () => {}, // Han Gover: a passive marker — the damage site (`noteDamageDealt`) does the work
-  dealtDamageGetRandomSpell: () => {}, // Tauntbreaker (2026-10-03): the same meter, a random-Shop-Spell body — `noteDamageDealt` pays it
   dealtDamageSummonToken: () => {}, // Impossible Todd (2026-10-10): the same meter, a summon-an-Imp body - `noteDamageDealt` pays it
   dealtDamageGetRandomRuby: () => {}, // Kobe (2026-09-24): the same meter, a random-Ruby body — `noteDamageDealt` pays it
   dealtDamageGrantRandomTribe: () => {}, // Maestro Lux (2026-09-24): the same meter, a random-Celestial body — `noteDamageDealt` pays it
@@ -4167,14 +3797,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.rallyGrantMagnetic(combatArena(ctx, self), params);
   },
 
-  /** Rally — Badgington: when THIS minion attacks, get a random tavern-tier spell (golden 2 per attack).
-   *  Fires on its own attack (Flurry → per hit); the spell is picked at settle via ctx.grantRandomSpell. */
-  rallyGrantRandomSpell: (ctx, self, params, payload) => {
-    const { minion } = payload as MinionPayload;
-    if (self.dead || minion !== self) return; // only on this minion's own attack
-    ctx.grantRandomSpell(num(params.count, 1) * mul(self), self.side, self.uid);
-  },
-
   /** Set 3 Celestials — Neptus (Rally): get a copy of the FIRST Shop spell you cast this turn, on EVERY attack
    *  (owner rework 2026-09-18 dropped "once per combat" from the sentence, and the per-instance latch with it —
    *  a Flurry's second hit or a Rallying Offensive re-fire pays again). Nothing cast this turn → nothing to copy.
@@ -4195,13 +3817,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const { minion } = payload as MinionPayload;
     if (self.dead || minion === self || minion.side !== self.side) return;
     ARENA_EFFECTS.onFriendlyAttackBuffTribe(combatArena(ctx, self), { ...params, attacker: minion });
-  },
-
-  /** Portsmith: the payload guard for `onFriendlyAttackPlayRubies`. Its own attack counts (it is a Kobold). */
-  onFriendlyAttackPlayRubies: (ctx, self, params, payload) => {
-    const { minion } = payload as MinionPayload;
-    if (self.dead || !minion || minion.side !== self.side) return;
-    ARENA_EFFECTS.onFriendlyAttackPlayRubies(combatArena(ctx, self), { ...params, attacker: minion });
   },
 
   /** Crypt Drake — every `every` ally attacks this combat (itself included), buff every living friend
@@ -4298,15 +3913,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   },
 
 
-  /** Hunter — when THIS minion's Attack rises (onGainAttack), give every living friend +`health` Health.
-   *  Health-only, so it never re-triggers onGainAttack (no loop). Golden doubles. */
-  onGainAttackBuffAll: (ctx, self, params, payload) => {
-    const { minion } = payload as MinionPayload;
-    if (self.dead || minion !== self) return; // only when self gains Attack
-    const h = num(params.health, 2) * mul(self);
-    for (const m of ctx.living(self.side)) ctx.buff(m, 0, h, self.uid);
-  },
-
   /** Hunter — when THIS gains Attack, give your minions +M/+M (M = base + its accrued `summonBonus`, ×golden),
    *  then improve the accrual by `base` for good (carried across combats via the per-uid summonBonus carry-back,
    *  like Kennelmaster). A scaling board-wide aura. Live grant via cardText's hunterText. */
@@ -4337,15 +3943,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.rallyProcDeathrattle(combatArena(ctx, self), params);
   },
 
-  /** Rot Weaver: each time another friend dies, buff a random living friend. */
-  onFriendDeathBuffRandom: (ctx, self, params, payload) => {
-    const { minion } = payload as MinionPayload;
-    if (self.dead || minion === self || minion.side !== self.side) return;
-    const friends = otherFriends(ctx, self); // never itself (R-TARGET-03)
-    if (friends.length === 0) return;
-    ctx.buff(ctx.rng.pick(friends), num(params.attack) * mul(self), num(params.health) * mul(self), self.uid);
-  },
-
   /** Flowing Monk: when a summon on this minion's side can't fit the full board (a `summonOverflow`),
    *  Engrave `count` random living friends +atk/+hp (golden doubles) — PERMANENT via `permaGain`, so the
    *  gifts carry back to the run board. The magnitude improves by another +atk/+hp for every `improveEvery`
@@ -4357,16 +3954,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.overflowBuffRandom(combatArena(ctx, self), params);
   },
 
-
-  /** Avenge (X): after every `count` friendly deaths in combat, buff self (+atk/+hp). */
-  avengeBuff: (ctx, self, params, payload) => {
-    const { side, count } = payload as { side: Side; count: number };
-    if (self.dead || side !== self.side) return;
-    const x = Math.max(1, num(params.count, 3));
-    const seen = avengeCountFor(self, count); // a risen body counts from its rebirth
-    if (seen <= 0 || seen % x !== 0) return;
-    ctx.buff(self, num(params.attack, 1) * mul(self), num(params.health, 1) * mul(self), self.uid);
-  },
 
   /** Avenge (X) — Kennelmaster: after every `count` friendly deaths, permanently improve this
    *  minion's summon buff by +1/+1 (its `summonBonus`, carried back to the run board afterwards).
@@ -4441,17 +4028,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     }
   },
 
-  /** Deathrattle (Ghastweaver): fill the board with random cards from `pool`. */
-  deathrattleFillTribe: (ctx, self, params, payload) => {
-    if ((payload as MinionPayload).minion !== self) return;
-    const pool = Array.isArray(params.pool) ? (params.pool as string[]) : [];
-    if (pool.length === 0) return;
-    let guard = 0;
-    while (ctx.living(self.side).length < 7 && guard++ < 7) {
-      ctx.summon(self.side, ctx.getCard(ctx.rng.pick(pool)), self.uid);
-    }
-  },
-
   /**
    * Runebloom Matriarch — Start of Combat: your Shop Spells cast `extra` additional times for the rest of the
    * fight. Golden doubles the extra. Every combat cast routes through `castInCombat`, so this reaches all of
@@ -4469,16 +4045,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   },
 
   // --- Mechs (Divine Shield walls + shield-break payoffs) ---
-
-  /** Start of Combat: give every friendly minion of `tribe` a Divine Shield (a reusable shield-wall
-   *  primitive — currently unused after Omega Bulwark's removal, kept for a future Mech wall card). */
-  scGrantShieldTribe: (ctx, self, params) => {
-    const tribe = (str(params.tribe) || 'mech') as Tribe;
-    const friends = ctx.living(self.side).filter((m) => m.tribe === tribe || m.tribe2 === tribe || (!!m.universalTribe || !!ctx.getCard(m.cardId)?.universalTribe));
-    if (friends.length === 0) return;
-    ctx.log({ type: 'sc', source: self.uid, text: str(params.text) || `${self.name} raises the shieldwall` });
-    for (const m of friends) grantShield(ctx, m);
-  },
 
   /** Twilight Sentinel (Celestial) — Start of Combat: THIS minion gains a keyword. The align-gated halves
    *  live in the card data, so a Dawn seat takes Flurry, a Dusk seat Ward, and an Eclipsed one takes both.
@@ -4503,25 +4069,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.deathrattleGrantShield(combatArena(ctx, self), params);
   },
 
-  /** Shield Capacitor — when a friendly Shield breaks, give another friend a Shield. */
-  onShieldBreakGrantShield: (ctx, self, _params, payload) => {
-    const { minion, side } = payload as MinionPayload;
-    if (self.dead || side !== self.side) return;
-    const pool = ctx.living(self.side).filter((m) => m !== self && m !== minion && !m.divineShield);
-    if (pool.length === 0) return;
-    grantShield(ctx, ctx.rng.pick(pool));
-  },
-
-  /** Arclight Reactor — when a friendly Mech's Shield breaks, deal `amount` to a random enemy. */
-  onShieldBreakDamage: (ctx, self, params, payload) => {
-    const { minion, side } = payload as MinionPayload;
-    if (self.dead || side !== self.side || (minion.tribe !== 'mech' && minion.tribe2 !== 'mech' && !(!!minion.universalTribe || !!ctx.getCard(minion.cardId)?.universalTribe))) return;
-    const foe: Side = self.side === 'player' ? 'enemy' : 'player';
-    const targets = ctx.living(foe);
-    if (targets.length === 0) return;
-    ctx.damage(ctx.rng.pick(targets), num(params.amount, 3) * mul(self));
-  },
-
   /** Foamguard (set 3 Dwarf, owner 2026-10-21) — "The first time this loses Ward each combat, gain +10/+10 and Ward."
    *  `onLoseDivineShield` is the real break (a hit popped the Ward); only THIS body's own break counts. Once per
    *  body through `wardRegainFired` on the instance; a Rise / Rebirth return clears it in `killOrReborn`, so each
@@ -4533,15 +4080,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     self.wardRegainFired = true;
     ctx.buff(self, num(params.attack, 10) * mul(self), num(params.health, 10) * mul(self), self.uid);
     grantShield(ctx, self);
-  },
-
-  /** Junkyard Titan — when any friendly Shield breaks, give your minions +atk/+hp. */
-  onShieldBreakBuffAll: (ctx, self, params, payload) => {
-    const { side } = payload as MinionPayload;
-    if (self.dead || side !== self.side) return;
-    const attack = num(params.attack, 1) * mul(self);
-    const health = num(params.health, 1) * mul(self);
-    for (const m of ctx.living(self.side)) ctx.buff(m, attack, health, self.uid);
   },
 
   // --- Demons (combat-resolved: the Sovereign destroys) ---
@@ -4593,37 +4131,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.scSummonCopy(combatArena(ctx, self), params);
   },
 
-  /** Runescale Drake — Start of Combat: give your `tribe` +atk/+hp, improved by `perSpell` for each spell you
-   *  cast this turn (frozen at combat start via `ctx.spellsThisTurn`). Golden doubles the whole grant. A one-time
-   *  buff to the living tribe (not a persisting aura). */
-  scTribeBuffPerSpell: (ctx, self, params) => {
-    const tribe = (str(params.tribe) || 'dragon') as Tribe;
-    const per = num(params.perSpell, 1);
-    const spells = ctx.spellsThisTurnFor(self.side); // per-side: enemy Runescale uses the OPPONENT's spells this turn
-    const a = (num(params.attack, 2) + per * spells) * mul(self);
-    const h = (num(params.health, 2) + per * spells) * mul(self);
-    if (a <= 0 && h <= 0) return;
-    ctx.log({ type: 'sc', source: self.uid, text: str(params.text) || `${self.name} channels the runes` });
-    for (const m of ctx.living(self.side)) {
-      if (m.tribe === tribe || m.tribe2 === tribe || (!!m.universalTribe || !!ctx.getCard(m.cardId)?.universalTribe)) ctx.buff(m, a, h, self.uid);
-    }
-  },
-
-  /** Runescale Drake — Start of Combat: give your `tribe` (Dragons) +M/+M where M = base + the spells cast
-   *  while THIS instance has been on the board (`self.spellProgress`, seeded from the run card; non-retroactive,
-   *  NOT this-turn-only). Golden doubles the grant. A one-time buff to the living tribe, not a persisting aura. */
-  scTribeBuffPerProgress: (ctx, self, params) => {
-    const tribe = (str(params.tribe) || 'dragon') as Tribe;
-    const prog = self.spellProgress ?? 0;
-    const a = (num(params.attack, 1) + prog) * mul(self);
-    const h = (num(params.health, 1) + prog) * mul(self);
-    if (a <= 0 && h <= 0) return;
-    ctx.log({ type: 'sc', source: self.uid, text: str(params.text) || `${self.name} channels the runes` });
-    for (const m of ctx.living(self.side)) {
-      if (m.tribe === tribe || m.tribe2 === tribe || (!!m.universalTribe || !!ctx.getCard(m.cardId)?.universalTribe)) ctx.buff(m, a, h, self.uid);
-    }
-  },
-
   /** Runescale Drake (reworked 2026-07-21) — Start of Combat: give your `tribe` (Dragons) a PER-SPELL rate for
    *  every spell cast THIS TURN (`ctx.spellsThisTurnFor`, per-side). The per-spell rate is `attack`/`health`
    *  base, improved by `step` for every `every` spells cast while THIS instance has been on the board
@@ -4632,22 +4139,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   // ARENA-MIGRATED (SC family): one body in arena.ts serves both phases (spellsThisTurn is per-side there).
   scTribeBuffPerSpellImproving: (ctx, self, params) => {
     ARENA_EFFECTS.scTribeBuffPerSpellImproving(combatArena(ctx, self), params);
-  },
-
-  /** Pack Leader — Start of Combat: buff your `tribe` (Beasts) +atk/+hp, improved by `perPlayed` for each of
-   *  that tribe you PLAYED this recruit turn (`ctx.beastsPlayedThisTurn`, threaded from the run). Golden
-   *  doubles the whole grant. Sibling of scTribeBuffPerSpell, keyed on the play counter instead of spells. */
-  scTribeBuffPerPlayed: (ctx, self, params) => {
-    const tribe = (str(params.tribe) || 'beast') as Tribe;
-    const per = num(params.perPlayed, 1);
-    const played = ctx.beastsPlayedFor(self.side); // per-side: enemy Pack Leader uses the OPPONENT's Beasts played
-    const a = (num(params.attack, 1) + per * played) * mul(self);
-    const h = (num(params.health, 2) + per * played) * mul(self);
-    if (a <= 0 && h <= 0) return;
-    ctx.log({ type: 'sc', source: self.uid, text: str(params.text) || `${self.name} rallies the pack` });
-    for (const m of ctx.living(self.side)) {
-      if (m.tribe === tribe || m.tribe2 === tribe || (!!m.universalTribe || !!ctx.getCard(m.cardId)?.universalTribe)) ctx.buff(m, a, h, self.uid);
-    }
   },
 
   /** Pack Leader — Start of Combat: buff your `tribe` (Beasts) by +M/+M where M = base + its permanently
@@ -4814,32 +4305,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ctx.grantRubies(num(params.count, 1) * mul(self), self.side, self.uid);
   },
 
-  /** Commander Impala — when this kills an enemy, give your Fodder + Imps +atk/+hp PERMANENTLY (golden ×2).
-   *  Buffs the living Fodder/Imps now and raises BOTH run-wide buffs (carried back), exactly like Bane's
-   *  combat half. The onKill payload carries the killer as `attacker`. */
-  onKillBuffFodderImps: (ctx, self, params, payload) => {
-    const { attacker } = payload as { attacker?: Minion };
-    // No `self.dead` bail: a Slaughter fires even when the killer dies in the same clash (owner ruling
-    // 2026-07-17) — the buff still lands on the LIVING friends it empowers.
-    if (self !== attacker) return;
-    const a = num(params.attack, 2) * mul(self);
-    const h = num(params.health, 2) * mul(self);
-    for (const m of ctx.living(self.side)) {
-      const def = ctx.getCard(m.cardId);
-      if (def?.keywords.includes('FD') || def?.imp) ctx.buff(m, a, h, self.uid);
-    }
-    ctx.grantImpBuff(a, h, self.side);
-    ctx.grantFodderBuff(a, h, self.side);
-  },
-
-  /** Slaughter — Badgington: when this kills an enemy minion, get a random tavern-tier spell (golden 2 per
-   *  kill). The onKill payload carries the killer as `attacker`, so only the minion that scored the kill fires;
-   *  the spell is picked at settle via ctx.grantRandomSpell. Fires on the kill even if this minion then dies. */
-  onKillGrantRandomSpell: (ctx, self, params, payload) => {
-    if ((payload as { attacker?: Minion }).attacker !== self) return;
-    ctx.grantRandomSpell(num(params.count, 1) * mul(self), self.side, self.uid);
-  },
-
   /** Slaughter — Sword and Bored: when this kills an enemy minion, buff your Fodder +atk/+hp PERMANENTLY
    *  (golden ×2). Buffs the living Fodder now + raises the run-wide Fodder buff (carried back) — Fodder only,
    *  no Imps (unlike Commander Impala). Fires on the kill even if this fragile body then dies. */
@@ -4948,11 +4413,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const m = (payload as Partial<MinionPayload> | undefined)?.minion;
     if (m && m !== self) return;
     ARENA_EFFECTS.giftTeammateGold(combatArena(ctx, self), params);
-  },
-  giftTeammateTripleReward: (ctx, self, params, payload) => {
-    const m = (payload as Partial<MinionPayload> | undefined)?.minion;
-    if (m && m !== self) return;
-    ARENA_EFFECTS.giftTeammateTripleReward(combatArena(ctx, self), params);
   },
   /** ALEUS (R-ALEUS-01), combat half: an Ale cast mid-fight on this side gives minions in the Shop the same permanent buff (carried back).
    *  Called by `spellResolved` (simulate.ts) with the cast Ale's id; the bare `spellCast` emit carries none and is ignored. */
@@ -5084,30 +4544,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     }
   },
 
-  /** Set 2 — Chorus Drake (Rally): trigger your LEFT-MOST `tribe` minion's Shout when this attacks.
-   *  Left-most = board order, which is deterministic and consumes no RNG. Same trigger convention as
-   *  `scTriggerTribeShouts` above.
-   *
-   *  The "other" exclusion was dropped with the text (owner 2026-07-25). In practice that's inert — the Drake
-   *  has no Shout of its own, and the search already skips anything without one — but it matters if the Drake
-   *  is ever GIVEN a Shout, and the code should say what the card says. No recursion risk either way:
-   *  `replayCombatBattlecry` fires `onPlay` effects, and this is an `onAttack` one.
-   *
-   *  Note the search still skips Dragons with no Shout rather than stopping at the left-most Dragon and doing
-   *  nothing — otherwise a Shout-less Dragon parked on the left would blank the card. */
-  rallyTriggerLeftmostTribeShout: (ctx, self, params, payload) => {
-    const { minion } = payload as MinionPayload;
-    if (self.dead || minion !== self) return;
-    const tribe = str(params.tribe);
-    const target = ctx.living(self.side).find(
-      (m) => hasBattlecry(m)
-        && (!tribe || m.tribe === tribe || m.tribe2 === tribe || (!!m.universalTribe || !!ctx.getCard(m.cardId)?.universalTribe)),
-    );
-    if (!target) return;
-    const repeats = drakkoRepeats(ctx, self.side) * mul(self);
-    for (let r = 0; r < repeats; r++) fireShout(ctx, self, target, r);
-  },
-
   /** Karwind (combat half) — when a Battlecry is triggered on this side (Ryme re-firing an adjacent
    *  Battlecry), buff your minions of `tribe` +atk/+hp. Golden doubles. Mirrors the recruit factory. */
   onBattlecryBuffTribe: (ctx, self, params, payload) => {
@@ -5180,16 +4616,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.rallyTribeAuraGrowing(combatArena(ctx, self), params);
   },
 
-  /** Bloodbinder — Rally (on its own attack): give another friendly Demon Attack equal to THIS minion's current
-   *  Attack (a golden Bloodbinder has double Attack, so it hands out double). Random pick among the other Demons. */
-  rallyGiveDemonAttack: (ctx, self, _params, payload) => {
-    const { minion } = payload as MinionPayload;
-    if (self.dead || minion !== self) return; // only on this minion's own attack
-    const pool = ctx.living(self.side).filter((m) => m !== self && (m.tribe === 'demon' || m.tribe2 === 'demon' || (!!m.universalTribe || !!ctx.getCard(m.cardId)?.universalTribe)));
-    if (pool.length === 0) return;
-    ctx.buff(ctx.rng.pick(pool), self.attack, 0, self.uid);
-  },
-
   /** Philippe — Rally: on its OWN attack, also deal its current Attack to a RANDOM living enemy (golden: +2
    *  more) — a random-target "cleave." Pure splash via ctx.damage, so the struck enemy never retaliates:
    *  Philippe only takes damage from the minion it actually attacked. Fires per hit (Flurry → twice). */
@@ -5231,19 +4657,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const { minion } = payload as MinionPayload;
     if (self.dead || minion !== self) return; // Rally: this minion's own attack only
     ARENA_EFFECTS.rallySpreadTribeBuff(combatArena(ctx, self), params);
-  },
-
-  /** Set 2 — Denkeeper Oona (Start of Combat, passive-reading): register a SUMMON-ONLY `tribe` aura — minions
-   *  you summon later in the fight enter with +atk/+hp. Unlike `scBeastAura` it deliberately does NOT buff the
-   *  minions already on board: the card reads "Beasts you SUMMON in combat have +5/+5", i.e. it pays the token
-   *  flood, not the existing line. Golden doubles the grant. */
-  scSummonOnlyTribeAura: (ctx, self, params) => {
-    const tribe = (str(params.tribe) || 'beast') as Tribe | 'any';
-    const a = num(params.attack, 1) * mul(self);
-    const h = num(params.health, 1) * mul(self);
-    if (a <= 0 && h <= 0) return;
-    ctx.log({ type: 'sc', source: self.uid, text: `${self.name} watches the den` });
-    ctx.addTribeAura(self.side, tribe, a, h, self.uid); // future summons only — no pass over `ctx.living`
   },
 
   /** Set 2 — Echohorn Stag (Rally): on its own attack, trigger your LEFT-MOST friendly Echo (Deathrattle) —
@@ -5311,46 +4724,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     }
   },
 
-  /** Set 2 — Legion Shepherd (owner rework 2026-07-27): Echo — summon `count` Imps; every one that can't fit
-   *  gives your Imps +atk/+hp EVERYWHERE, permanently.
-   *
-   *  "Everywhere" is the load-bearing word, and it's why this can't just reuse `deathrattleSummonOverflowBuff`:
-   *  that one buffs the living bodies and stops at the end of the fight. This goes through `ctx.grantImpBuff`,
-   *  the Imp Aura channel — which advances the aura (so Imps summoned LATER this combat inherit it) and rides
-   *  the `playerImpBuffGain` carry-back into run state (so Imps in the shop and on the board get it too, and
-   *  keep it). The living Imps already on the field are buffed directly, since the aura only reaches new bodies. */
-  // ARENA-MIGRATED (Echo family): one body; the shop half is ARENA-BORN. `grantImpAura` buffs every
-  // imp-flagged body rather than only impscrap literals — a deliberate widening ("your Imps" means Imps).
-  deathrattleImpsOverflowGrant: (ctx, self, params, payload) => {
-    if ((payload as MinionPayload).minion !== self) return;
-    ARENA_EFFECTS.deathrattleImpsOverflowGrant(combatArena(ctx, self), params);
-  },
-
-  /** Set 2 — Endless Overseer (owner rework 2026-07-27): Start of Combat, graft an Echo onto your RIGHT-most
-   *  minion so its death summons `count` Imps with Ward.
-   *
-   *  Right-most rather than a pick, so the player chooses the recipient by placement — the natural home is
-   *  whatever body you were happy to lose last. Grafted through `ctx.grantDeathrattle`, the same channel Grave
-   *  Body uses, which registers the effect so it fires with the RECIPIENT as `self` (its golden state, not the
-   *  Overseer's, would scale it — hence the count is baked into the grafted params here, already multiplied). */
-  scGrantRightmostEcho: (ctx, self, params) => {
-    const board = ctx.living(self.side);
-    const target = board[board.length - 1];
-    if (!target) return;
-    ctx.grantDeathrattle(target, [
-      { on: 'onDeath', do: 'summonImps', params: { count: num(params.count, 2) * mul(self), keyword: 'DS' } },
-    ]);
-  },
-
-  /** Set 2 — Riot Caller (Rally): your `count` LEFT-most Imps attack immediately, out of turn order. Board
-   *  order, so no RNG; skips itself in case Riot Caller is ever an Imp via Anomaly Reactor. */
-  rallyImpsAttackNow: (ctx, self, params, payload) => {
-    const p = payload as MinionPayload;
-    if (self.dead || (p.minion && p.minion !== self)) return;
-    const imps = ctx.boards[self.side].filter((m) => !m.dead && m.health > 0 && m !== self && m.cardId === 'impscrap');
-    for (const imp of imps.slice(0, num(params.count, 1) * mul(self))) ctx.attackNow?.(imp, false);
-  },
-
 
   /** Set 2 — Broodwright: whenever you summon an Imp, give it +atk/+hp. Its Avenge half improves that grant
    *  permanently via `summonBonus`, the standard per-instance accrual. */
@@ -5366,45 +4739,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (ctx.broodmasterSelfFor?.(self.side) && !self.dead) ctx.buff(self, a, h, self.uid);
   },
 
-  /** Set 2 — Endless Overseer: your first `count` IMPS that die each combat summon an Imp (owner change
-   *  2026-07-25, replacing a version that grafted an Echo onto every living Imp).
-   *
-   *  Hooked on `avenge` — the per-friendly-death signal — reading the VICTIM from the payload so it fires only
-   *  for Imps. Its own `count` budget lives per-instance (`attackSeen`), so it resets each fight, which is what
-   *  "each combat" means, and the cap is what stops the chain: a replacement Imp dying can itself pay out, but
-   *  only while the budget lasts.
-   *
-   *  Better than the graft it replaces on two counts: it catches Imps summoned MID-combat (a graft can only
-   *  reach bodies that already exist), and the budget is explicit rather than relying on "don't grant to the
-   *  ones you just made" to avoid recursion. */
-  onImpDeathSummonImp: (ctx, self, params, payload) => {
-    const { side, victim } = payload as { side: Side; count: number; victim?: Minion };
-    if (self.dead || side !== self.side) return;
-    if (!victim || victim.cardId !== 'impscrap') return;
-    // `imps`, NOT `count`: by convention an avenge factory's `params.count` is the every-N THRESHOLD (see
-    // `avengeShieldAttack`), and this card has no threshold — it pays out on EVERY Imp death until its budget is
-    // spent, which is what "your first 3 Imps that die" says. Reusing `count` here would read as "every 3rd".
-    const budget = num(params.imps, 3) * mul(self);
-    if ((self.attackSeen ?? 0) >= budget) return;
-    self.attackSeen = (self.attackSeen ?? 0) + 1;
-    const imp = ctx.getCard('impscrap');
-    if (imp) ctx.summon(self.side, imp, self.uid);
-  },
-
-  /** Set 2 — Malphas "Legion": when an Imp attacks, summon a COPY of it if there's room. Copies the attacker's
-   *  card, so a buffed Imp still yields a base-stat body — a copy of the card, not of the creature, matching how
-   *  every other "summon a copy" in the game reads. */
-  onImpAttackSummonCopy: (ctx, self, params, payload) => {
-    // Gated on the Choose One pick — see the note on Malphas's Feast half. A persistent option can't live in
-    // `chooseOne[].effects`, which fire once at pick time, so both halves are printed and branch-checked.
-    if (num(params.option, -1) >= 0 && self.chosenOption !== num(params.option, -1)) return;
-    const { minion } = payload as MinionPayload;
-    if (self.dead || !minion || minion.side !== self.side || minion.cardId !== 'impscrap') return;
-    const imp = ctx.getCard('impscrap');
-    if (!imp) return;
-    for (let i = 0; i < num(params.count, 1) * mul(self); i++) ctx.summon(self.side, imp, minion.uid);
-  },
-
   /** Set 2 — Broodwright's Avenge half: every X friendly deaths, improve this minion's own summon-grant by
    *  `step` (`summonBonus`, the standard per-instance accrual, so it carries back to the run and shows in the
    *  inspect breakdown). Pairs with `onSummonImpBuff`, which reads the same field. */
@@ -5415,28 +4749,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ctx.log({ type: 'improve', target: self.uid, amount: num(params.step, 1) * mul(self) }); // live combat text (owner audit 2026-08-02)
   },
 
-  /** Set 2 — Legion Shepherd (Start of Combat): fill your warband with Imps, then give your Imps +atk/+hp for
-   *  EACH one summoned. The grant scales with how much room you left, so a wide board pays little and a lone
-   *  Shepherd pays a lot — the tension is the card. */
-  scFillWithImpsAndBuff: (ctx, self, params) => {
-    const imp = ctx.getCard('impscrap');
-    if (!imp) return;
-    ctx.log({ type: 'sc', source: self.uid, text: `${self.name} calls the legion` });
-    let made = 0;
-    // `ctx.summon` returns the body; a full board makes it a no-op, so compare the living count to detect that
-    // rather than assuming success.
-    for (let i = 0; i < 7; i++) {
-      const before = ctx.living(self.side).length;
-      ctx.summon(self.side, imp, self.uid);
-      if (ctx.living(self.side).length === before) break; // no room left
-      made++;
-    }
-    if (made === 0) return;
-    const a = num(params.attack, 1) * mul(self) * made;
-    const h = num(params.health, 1) * mul(self) * made;
-    for (const m of ctx.living(self.side)) if (m.cardId === 'impscrap') ctx.buff(m, a, h, self.uid);
-  },
-
   /** Set 2 — Rouge Rogue: whenever an Imp attacks, give your Imps +atk/+hp for the rest of the combat,
    *  improving by `improve` every `improveEvery` Imp attacks. The escalation rides `summonBonus` (per-instance,
    *  so it resets each fight — "this combat"), and the attack tally rides `attackSeen`. */
@@ -5445,17 +4757,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const { minion } = payload as MinionPayload;
     if (self.dead || !minion || minion.side !== self.side) return;
     ARENA_EFFECTS.onImpAttackBuffImps(combatArena(ctx, self), { ...params, attacker: minion });
-  },
-
-  /** Set 2 — Gravelight Acolyte (Echo): on death, summon `count` random minions of an exact `tier` (golden
-   *  doubles). Sibling of `deathrattleSummonRandomTribe`, keyed on tier instead of tribe; tokens and spells are
-   *  excluded so it can only roll a real shop minion. */
-  deathrattleSummonRandomTier: (ctx, self, params, payload) => {
-    if ((payload as MinionPayload).minion !== self) return;
-    const tier = num(params.tier, 1);
-    const pool = ctx.poolCards(self.side).filter((c) => !c.token && !c.spell && c.tier === tier);
-    if (pool.length === 0) return;
-    for (let i = 0; i < num(params.count, 1) * mul(self); i++) ctx.summon(self.side, ctx.rng.pick(pool), self.uid);
   },
 
 
@@ -5562,15 +4863,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   // ARENA-MIGRATED (SC family): one body in arena.ts; the dead guard stays with dispatch.
   scPlayRubiesSelfAndAdjacentTribe: (ctx, self, params) => {
     if (self.dead) return;
-    ARENA_EFFECTS.scPlayRubiesSelfAndAdjacentTribe(combatArena(ctx, self), params);
-  },
-
-  /** Set 2 — Kobe (owner rework 2026-09-18): when THIS minion takes damage, play `count` PERMANENT Rubies on
-   *  it and each living adjacent same-`tribe` neighbour — the very same arena body its Start of Combat used, so
-   *  the permanence + carry-back path is unchanged; only the trigger moved. Fires once per landed hit (a
-   *  Ward-absorbed 0-damage hit never reaches `onDamaged`). Golden doubles `count`. */
-  onDamagedPlayRubiesSelfAndAdjacentTribe: (ctx, self, params, payload) => {
-    if (self.dead || (payload as MinionPayload).minion !== self) return;
     ARENA_EFFECTS.scPlayRubiesSelfAndAdjacentTribe(combatArena(ctx, self), params);
   },
 
@@ -5714,17 +5006,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     }
   },
 
-  /** Karwind (owner rework 2026-07-25): whenever a Shout triggers, give your `tribe` +atk/+hp — except this
-   *  minion's two NEIGHBOURS, who get the bigger `adjAttack`/`adjHealth` INSTEAD of (not on top of) the base
-   *  grant. A neighbour that isn't of the tribe gets nothing: the owner chose "instead", not "any tribe".
-   *
-   *  Neighbours are read off `ctx.living(self.side)` by index, which is board order — deterministic, no RNG. */
-  // ARENA-MIGRATED (Step 3): one body; golden = 2x magnitude in BOTH phases (owner ruling 2026-08-04).
-  onBattlecryBuffTribeAdjacentMore: (ctx, self, params, payload) => {
-    if (self.dead || (payload as { side: Side }).side !== self.side) return;
-    ARENA_EFFECTS.onBattlecryBuffTribeAdjacentMore(combatArena(ctx, self), params);
-  },
-
   /** Set 2 — Denkeeper Oona (owner rework 2026-07-25): a Beast you summon in combat gets +atk/+hp and THEN
    *  has its stats doubled. Order matters and is the printed order — the flat grant is included in what gets
    *  doubled, so +1/+1 on a 3/3 yields 8/8, not 7/7.
@@ -5748,35 +5029,6 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const mAtk = minion.attack * mul(self);
     const mHp = params.attackOnly ? 0 : minion.health * mul(self);
     if (mAtk > 0 || mHp > 0) ctx.buff(minion, mAtk, mHp, self.uid);
-  },
-
-  /** Set 2 — Menagerie Mammoth (owner rework 2026-07-27): every Beast you summon in combat gets +N Attack, and
-   *  the grant IMPROVES PERMANENTLY — each payout raises this instance's `summonBonus`, which rides home on the
-   *  `playerSummonBonus` carry-back, so the bigger grant is still there next round.
-   *
-   *  Attack-only by design: the Beast go-wide line already has plenty of health-stacking, and an escalating
-   *  Attack grant is what makes a wide board actually close a fight. */
-  onSummonTribeBuffImproveSelf: (ctx, self, params, payload) => {
-    // Owner rebalance 2026-08-02: asymmetric now — base +attack/+health, improving by +stepAttack/+stepHealth
-    // per summon (golden doubles both, so the improve reads +4/+2 gilded). `summonBonus` counts PROCS (the
-    // same shape Oona's `onSummonTribeBuffThenDouble` uses), still carried back keyed to this body's sourceUid.
-    const { minion } = payload as MinionPayload;
-    if (self.dead || !minion || minion === self || minion.side !== self.side || minion.dead) return;
-    const tribe = (str(params.tribe) || 'beast') as Tribe;
-    if (!(minion.tribe === tribe || minion.tribe2 === tribe || (!!minion.universalTribe || !!ctx.getCard(minion.cardId)?.universalTribe))) return;
-    const procs = self.summonBonus ?? 0;
-    const a = (num(params.attack, 3) + procs * num(params.stepAttack, 3)) * mul(self);
-    // Rune of the Mammoth (owner 2026-08-02): the Attack-only grant becomes 1:1 symmetric — +3/+3, +6/+6, …
-    const h = ctx.mammothHealthFor(self.side)
-      ? a
-      : (num(params.health, 0) + procs * num(params.stepHealth, 0)) * mul(self);
-    ctx.buff(minion, a, h, self.uid);
-    // Rune of Mastery: an Improve improves an additional time — same rule Kennelmaster's Avenge follows.
-    const inc = ctx.improveRepsFor(self.side);
-    self.summonBonus = procs + inc; // permanent — carried back keyed to this body's sourceUid
-    // Live combat text (owner audit 2026-08-02): without this log the replay never folded the climb and the
-    // printed grant froze mid-fight. `amount` = procs (what the replay adds); `display` = the step it reads as.
-    ctx.log({ type: 'improve', target: self.uid, amount: inc, display: num(params.stepAttack, 3) * mul(self) * inc });
   },
 
   /** Set 2 — Groveweaver (combat half): a `tribe` minion summoned DURING the fight gets the same asymmetric
@@ -6007,23 +5259,11 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (self.dead || !minion || minion === self || minion.side !== self.side || minion.dead) return;
     CASCADES_BEAST_EFFECTS.onSummonTribeGainSelf(combatArena(ctx, self), { ...params, arriver: minion });
   },
-  /** War Colt (Rally, own attack): the minion to the right gains +A/+H per Beast played this game. */
-  rallyBuffRightPerTribePlayedGame: (ctx, self, params, payload) => {
-    const { minion } = payload as MinionPayload;
-    if (self.dead || minion !== self) return;
-    CASCADES_BEAST_EFFECTS.rallyBuffRightPerTribePlayedGame(combatArena(ctx, self), params);
-  },
   /** War Colt since 2026-12-11 (Rally, own attack): a Beast in hand gains +A/+H per Beast played this turn. */
   rallyBuffHandTribePerTribePlayedTurn: (ctx, self, params, payload) => {
     const { minion } = payload as MinionPayload;
     if (self.dead || minion !== self) return;
     CASCADES_BEAST_EFFECTS.rallyBuffHandTribePerTribePlayedTurn(combatArena(ctx, self), params);
-  },
-  /** Kong (Rally, own attack): your right-most Beast gains +A/+H. */
-  rallyBuffRightmostTribe: (ctx, self, params, payload) => {
-    const { minion } = payload as MinionPayload;
-    if (self.dead || minion !== self) return;
-    CASCADES_BEAST_EFFECTS.rallyBuffRightmostTribe(combatArena(ctx, self), params);
   },
   /** Bloodmoon: AFTER a friendly Beast attacks. The grant waits for the swing to resolve (`afterSwing`), and is
    *  dropped if the Alpha died in it. A dead attacker still attacked. */

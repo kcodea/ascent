@@ -1,12 +1,7 @@
-import { useCallback, useMemo, useState } from 'react';
-import { CARD_INDEX } from '@game/content';
-import type { BoardMinion } from '@game/core';
-import { grantedTriggersOfBoard } from './grantedTriggers';
-import { buildTags, CONFIG, getHero, isCalibrationRound, isPlayerAction, lineResult, metLine, replayRun, runMvp, runRecord, TAG_INFO, topMechanic, playerLobbySeat, lobbyIsUnrated, lobbyIsUnranked, type RunState } from '@game/sim';
-import { Card, type CardView } from './Card';
+import { useCallback, useState } from 'react';
+import { playerLobbySeat, lobbyIsUnrated, lobbyIsUnranked, type RunState } from '@game/sim';
+import { Card } from './Card';
 import { liveBoardView } from './instView';
-import { heroPortrait, useRunSkins } from './skins/skins';
-import { PortraitFrame, frameIdOf, pfClass, usePortraitFrame } from './portraitFrame/PortraitFrame';
 import { Icon } from './Icon';
 import { useGame } from './store';
 import { sfx } from './sfx';
@@ -23,23 +18,6 @@ import { clearSimEnding, useSimEnding } from './postGame/simEnding';
  *  so scaling cards show their *accumulated* magnitude at run's end, not the printed base. */
 const boardView = liveBoardView;
 
-/** A read-only view of a captured snapshot minion (a past round's board) — its stats ARE the real
- *  recruit-buffed values it fought with that wave; rule text falls back to the printed card text. */
-function snapshotView(m: BoardMinion): CardView {
-  const def = CARD_INDEX[m.cardId];
-  return {
-    name: def?.name ?? m.cardId, cardId: m.cardId, tribe: def?.tribe ?? 'neutral', tribe2: def?.tribe2,
-    attack: m.attack, health: m.health, keywords: m.keywords ?? [],
-    text: def?.text ?? '', goldenText: def?.goldenText, golden: m.golden,
-    tier: def?.tier ?? 1, baseAttack: def?.attack ?? m.attack, baseHealth: def?.health ?? m.health, buffs: m.buffs,
-    grantedTriggers: grantedTriggersOfBoard(m), // granted Echo / graft on the medallion (R-MEDAL-GRANTED-01)
-  };
-}
-
-/**
- * End-of-run screen (both outcomes) — styled like the hero picker. Shows the title, the run's
- * round-by-round W-L-W summary, the final warband, and Play Again (→ hero picker).
- */
 /** 1st, 2nd, 3rd, 4th… — the only number a lobby result is actually about. */
 function ordinal(n: number): string {
   const tens = n % 100;
@@ -50,11 +28,7 @@ function ordinal(n: number): string {
 /**
  * The LOBBY end screen (owner ask 2026-07-29: "literally only show your placement and final board").
  *
- * The ordinary end screen is built entirely around the retired scored course — Rating delta, W–L record,
- * per-round pips, build tags, run stats. None of that exists in a lobby: there is no course record and
- * no rating, and a per-round pip strip implies a fixed length the mode doesn't have. Rather than hide nine
- * sections one by one and leave the reader guessing which numbers still mean something, a lobby gets its own
- * screen with the two things that do: where you finished, and what you finished with.
+ * Where you finished, and what you finished with.
  */
 function LobbyEndScreen({ lobby, run, onPlayAgain }: {
   lobby: NonNullable<RunState['lobby']>;
@@ -164,201 +138,32 @@ function LobbyEndScreen({ lobby, run, onPlayAgain }: {
  * "FALLEN" verdict would be actively discouraging — the point was to learn, and the player did. So the course
  * gets its own end card: a congratulation, the warband they built, and a single button into the real game.
  */
-function TutorialGraduationScreen({ run, onDone }: { run: RunState; onDone: () => void }): JSX.Element {
+function FinalWarbandScreen({ run, title, done, onDone, won = false }: { run: RunState; title: string; done: string; onDone: () => void; won?: boolean }): JSX.Element {
   return (
-    <div className="heroselect endscreen won tutgrad">
+    <div className={`heroselect endscreen${won ? ' won tutgrad' : ''}`}>
       <div className="hsbox endbox">
-        <h1 className="disp hstitle">Tutorial Complete</h1>
+        <h1 className="disp hstitle">{title}</h1>
         <div className="endboard">
           {run.board.length === 0
             ? <span className="endempty">— empty —</span>
             : run.board.map((m) => <Card key={m.uid} card={boardView(m, run, true)} suppressPop onBoard />)}
         </div>
-        <ProgressionPostgame localKey={String(run.seed)} active />
-        <button className="endplay pressable" onClick={onDone}>Enter Ascent</button>
+        {won && <ProgressionPostgame localKey={String(run.seed)} active />}
+        <button className="endplay pressable" onClick={onDone}>{done}</button>
       </div>
     </div>
   );
 }
 
-export function EndScreen({ won }: { won: boolean }) {
+/** The end of a run, whatever it was: every mode's run ends here. */
+export function EndScreen() {
   const run = useGame((s) => s.run);
   const openTitle = useGame((s) => s.openTitle);
-  // Pick the screen FIRST (owner 2026-10-14, R-ENDSCREEN-01): "there are remnants of the old wave based mode
-  // that you can outright remove". The retired course screen's derivations (build tags, the Line verdict, and a
-  // full `replayRun` re-simulation of the action log for its round pips) used to run as hooks ABOVE these
-  // returns, so every lobby, tutorial and Gauntlet end screen paid for a screen it never showed. They now live
-  // in `CourseEndScreen`, which only mounts for a lobby-less run (none in live play).
-  // Tutorial graduates to its own screen (checked before the lobby branch — a tutorial run also carries a
-  // lobby, but a placement/verdict is the wrong frame for a course you just LEARNED).
-  if (run.mode === 'tutorial') return <TutorialGraduationScreen run={run} onDone={openTitle} />;
-  // Gauntlet: a stage verdict (cleared / defeated at round R), never a placement or a rating. Before the lobby
-  // branch for the same reason as the tutorial: a Gauntlet run carries a two-seat lobby.
+  // The tutorial and the Gauntlet come before the lobby branch: both runs carry a lobby, but a placement is the wrong
+  // verdict for a course you just LEARNED or a stage you cleared.
+  if (run.mode === 'tutorial') return <FinalWarbandScreen run={run} title="Tutorial Complete" done="Enter Ascent" onDone={openTitle} won />;
   if (run.mode === 'gauntlet') return <GauntletEndScreen run={run} />;
   if (run.lobby) return <LobbyEndScreen lobby={run.lobby} run={run} onPlayAgain={openTitle} />;
-  return <CourseEndScreen won={won} run={run} />;
-}
-
-/** The retired scored-course end screen (a lobby-less run). No live mode reaches it; kept until the course UI is
- *  deleted (docs/devlog/2026-10-14-remove-wave-mode-plan.md, PR 2). */
-function CourseEndScreen({ won, run }: { won: boolean; run: RunState }) {
-  const runSkins = useRunSkins();
-  // The portrait frame recorded on this run (owner 2026-10-01), else the portrait-frames tuner's ring (null = today's
-  // CSS border). Before the early returns below.
-  const frame = usePortraitFrame('self', frameIdOf(runSkins));
-  const openTitle = useGame((s) => s.openTitle);
-  const actions = useGame((s) => s.replayActions);
-  // The rating change for this scored run (computed on run-end, a tick after the phase flips). null for
-  // Practice or until it lands.
-  const lastRating = useGame((s) => s.lastRating);
-  const hero = getHero(run.heroId);
-  const practice = run.mode === 'practice';
-  // Build identity (A5/A6): the tags that describe what you built this run.
-  const tags = practice ? [] : buildTags(run);
-  // Run stats (polish): main tribe, triples, gold spent, actions/round, and the biggest final-board minion.
-  const strongest = run.board.reduce<typeof run.board[number] | null>((b, m) => (!b || m.attack + m.health > b.attack + b.health ? m : b), null);
-  const apt = Math.round((actions.filter(isPlayerAction).length / Math.max(1, run.wave)) * 10) / 10;
-  const cardsPlayed = actions.filter((a) => a.type === 'play').length;
-  // Round-board viewer: re-derive every round's board from the replay (deterministic), keyed by wave, so a
-  // W/L pip can open the exact board you fought that round. Best-effort — a replay hiccup just leaves the
-  // pips non-clickable. Memoized so it runs once (the action log is fixed on a finished run).
-  // Ascent only: `replayRun` re-runs in ascent mode, so a practice replay (unlimited Resolve) wouldn't
-  // reconstruct faithfully — leave practice pips non-clickable rather than show a wrong board.
-  const boardsByWave = useMemo(() => {
-    const map = new Map<number, BoardMinion[]>();
-    if (practice) return map;
-    try {
-      for (const s of replayRun({ seed: run.seed, heroId: run.heroId, actions }).snapshots) map.set(s.wave, s.minions);
-    } catch { /* replay is best-effort — leave pips non-clickable */ }
-    return map;
-  }, [practice, run.seed, run.heroId, actions]);
-  const [viewWave, setViewWave] = useState<number | null>(null);
-  const viewBoard = viewWave !== null ? boardsByWave.get(viewWave) : undefined;
-  const mvp = runMvp(run.runDamage);
-  const mech = topMechanic(run.runProcs);
-  // Ascent: the score is the W–L record over the scored rounds (calibration rounds don't count).
-  const rec = runRecord(run);
-  // Practice has no calibration concept — count every round.
-  const rawWins = run.history.filter((r) => r === 'win').length;
-  const rawLosses = run.history.filter((r) => r === 'lose').length;
-  // Par / line verdict (A2) — how the run graded against its target wins.
-  const line = lineResult(run);
-  // Par is the win condition: covering the line wins the run even if you then fell before the final
-  // round. The `won` prop only tells us whether the course was *completed* (survived to the end).
-  const completedCourse = won;
-  const wonPar = metLine(line.status);
-  // The win/loss verdict still comes from `metLine` (mechanics unchanged), but the target itself is no longer
-  // printed: the "Oath N · Fulfilled" row is gone, and the headline never names it (owner 2026-10-14, R-TERM-01).
-  const ratingSign = lastRating && lastRating.ratingDelta >= 0 ? '+' : '';
-  return (
-    <div className={`heroselect endscreen${wonPar ? ' won' : ''}`}>
-      <div className="hsbox endbox">
-        <div className="endhero">
-          <div className={`endhero-portrait${pfClass(frame)}`} style={frame?.hostStyle}>
-            {heroPortrait(hero.id, runSkins) ? (
-              <img decoding="sync" className="endhero-img" src={heroPortrait(hero.id, runSkins)} alt={hero.name} draggable={false} />
-            ) : (
-              <Icon name="anvil" />
-            )}
-            <PortraitFrame frame={frame} />
-          </div>
-          <div className="endhero-name">{hero.name}</div>
-        </div>
-        <div className="eyebrow">
-          {practice ? 'Practice complete' : wonPar ? (completedCourse ? 'You reached the final round' : 'You won the run') : ''}
-        </div>
-        <h1 className="disp hstitle">
-          {practice ? 'PRACTICE' : wonPar ? (completedCourse ? 'ASCENDED' : 'VICTORY') : 'FALLEN'}
-        </h1>
-        <div className="endsub">
-          {practice
-            ? `${run.history.length} rounds · ${rawWins}W ${rawLosses}L`
-            : completedCourse
-              ? `Record ${rec.wins}–${rec.losses}${rec.draws ? ` · ${rec.draws}D` : ''}`
-              : `Record ${rec.wins}–${rec.losses} · fell on round ${run.wave} of ${CONFIG.courseRounds}`}
-        </div>
-
-        {!practice && lastRating && (
-          <div className={`endrating${lastRating.ratingDelta >= 0 ? ' up' : ' down'}`} aria-label="Rating change">
-            {lastRating.completionBonus > 0 && (
-              <span className="endrating-bonus">Summit Bonus +{lastRating.completionBonus}</span>
-            )}
-            {lastRating.endgameBonus > 0 && (
-              <span className="endrating-bonus win">End-game Push +{lastRating.endgameBonus}</span>
-            )}
-            {lastRating.finalWinBonus > 0 && (
-              <span className="endrating-bonus win">Final Win +{lastRating.finalWinBonus}</span>
-            )}
-            <span className="endrating-delta">Rating {ratingSign}{lastRating.ratingDelta}</span>
-            <span className="endrating-now">{lastRating.ratingAfter}</span>
-            {lastRating.promoted && <span className="endrating-move promo">Promoted</span>}
-            {lastRating.demoted && <span className="endrating-move demo">Demoted</span>}
-          </div>
-        )}
-
-        {tags.length > 0 && (
-          <div className="endtags" aria-label="Build identity">
-            {tags.map((t) => (
-              <span className="endtag" key={t}>{t}{TAG_INFO[t] && <span className="tagtip">{TAG_INFO[t]}</span>}</span>
-            ))}
-          </div>
-        )}
-
-        {!practice && (
-          <div className="endstats" aria-label="Run stats">
-            <span className="endstat"><b>{run.triplesMade}</b> triples</span>
-            <span className="endstat"><b>{run.goldSpent}</b> gold spent</span>
-            <span className="endstat"><b>{apt}</b> actions/round</span>
-            <span className="endstat"><b>{cardsPlayed}</b> cards played</span>
-            {mvp && <span className="endstat">MVP: <b>{mvp.name}</b> ({mvp.damage} dmg)</span>}
-            {mech && <span className="endstat">Most: <b>{mech.name}</b> ({mech.count})</span>}
-            {strongest && <span className="endstat">Strongest: <b>{CARD_INDEX[strongest.cardId]?.name ?? strongest.cardId}</b> {strongest.attack}/{strongest.health}</span>}
-          </div>
-        )}
-
-        {run.history.length > 0 && (
-          <div className="endpips" aria-label="Round results">
-            {run.history.map((r, i) => {
-              const cal = !practice && isCalibrationRound(i + 1);
-              const wave = i + 1;
-              const hasBoard = boardsByWave.has(wave);
-              const label = `Round ${wave}: ${r}${cal ? '. Calibration round, not scored' : ''}${hasBoard ? ' · click to view this round’s board' : ''}`;
-              const glyph = r === 'win' ? 'W' : r === 'lose' ? 'L' : 'D';
-              return hasBoard ? (
-                <button key={i} type="button" className={`endpip ${r}${cal ? ' cal' : ''} clickable${viewWave === wave ? ' active' : ''}`} aria-label={label} onClick={() => setViewWave(viewWave === wave ? null : wave)}>
-                  {glyph}
-                </button>
-              ) : (
-                <span key={i} className={`endpip ${r}${cal ? ' cal' : ''}`} aria-label={label}>{glyph}</span>
-              );
-            })}
-          </div>
-        )}
-
-        {/* The board swaps in place: the final warband by default, or a chosen round's board (click a pip;
-            click it again — or the label — to return). */}
-        <div className="endboardlabel">
-          {viewWave !== null ? (
-            <button type="button" className="endboard-back pressable text" onClick={() => setViewWave(null)}>
-              Round {viewWave} · {run.history[viewWave - 1] === 'win' ? 'Won' : run.history[viewWave - 1] === 'lose' ? 'Lost' : 'Draw'}
-              <span className="endboard-backhint"> ↩ Final warband</span>
-            </button>
-          ) : 'Final warband'}
-        </div>
-        <div className="endboard">
-          {viewBoard !== undefined ? (
-            viewBoard.length === 0
-              ? <span className="endempty">— empty —</span>
-              : viewBoard.map((m, j) => <Card key={j} card={snapshotView(m)} suppressPop onBoard />)
-          ) : run.board.length === 0 ? (
-            <span className="endempty">— empty —</span>
-          ) : (
-            run.board.map((m) => <Card key={m.uid} card={boardView(m, run, true)} suppressPop onBoard />)
-          )}
-        </div>
-
-        <button className="endplay pressable" onClick={() => openTitle()}>Play Again</button>
-      </div>
-    </div>
-  );
+  // A run with no lobby (an old saved scenario; no mode makes one): its warband and a way out.
+  return <FinalWarbandScreen run={run} title="Run Complete" done="Play Again" onDone={openTitle} />;
 }

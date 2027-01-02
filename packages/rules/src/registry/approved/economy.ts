@@ -18,18 +18,27 @@ export const ECONOMY_RULES: GameRule[] = [
       'The Shop row is sized by its tier and nothing grows it past that: an effect that adds an offer ('
       + 'Open Enrollment, Pete\'s dominant-type offer, any future "add a minion to the Shop") fills a FREE slot '
       + 'when the row is short and otherwise REPLACES an existing offer, returning the displaced card to the pool. '
-      + 'A seventh card at Tier 6 is a defect.',
+      + 'A seventh card at Tier 6 is a defect. The Shard Weaver\'s Shards share the row: a Shard sits beside your Tier\'s minions '
+      + 'while the row has six cards or fewer, and past that it takes a minion\'s place. Freezing the Shop, a Shop Upgrade, '
+      + 'a Scroll Drake spell or a Starform never makes it seven.',
     domain: 'economy',
     status: 'approved',
     evidence: [{
       kind: 'owner-chat', ref: 'Bug Board 5c5b50a0 (round 1, 2026-08-31, #1325)',
       quote: 'the shop should never overflow beyond its capacity, it should only ever replace available slots with affected minions or spells etc.',
+    }, {
+      kind: 'owner-chat', ref: 'Kevin, project thread 2027-01-02, passing on a player\'s picture of a Tier 6 Shop with seven cards and a spell',
+      quote: 'this seems like a bug return to shop and now theres 8 slots',
+    }, {
+      kind: 'code', ref: 'packages/sim/src/shop.ts topUpTavern; packages/sim/src/nexusOffer.ts placeShard (FULL_ROW)',
     }],
-    contentIds: ['rune_open_enrollment'],
+    contentIds: ['rune_open_enrollment', 'nexuscore'],
+    example: 'The Shard Weaver freezes a Tier 6 Shop of five minions and a Shard: next turn it is the same six cards, not six minions and a Shard.',
     currentBehaviour:
       'Conforms — #1325: `appendDominantTypeOffer` fills a free slot or replaces the right-most minion offer (Pete\'s '
-      + '2026-08-14 shape); the shopCapacity lane sweeps every Shop-growing effect against `tierSlots(tier)`.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/docbot/shopCapacity.test.ts'], lastVerifiedAt: '2026-09-09' },
+      + '2026-08-14 shape); the shopCapacity lane sweeps every Shop-growing effect against `tierSlots(tier)`. Shards conform from 2027-01-02: until then a frozen Shop was filled up as if its '
+      + 'Shards took no place. Rune of Shop Madness keeps its six minions, so there a Shard is still a seventh card.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/docbot/shopCapacity.test.ts', 'packages/sim/src/shardShopRow.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
   {
     id: 'R-ARMOR-01',

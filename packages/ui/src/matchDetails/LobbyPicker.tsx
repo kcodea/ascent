@@ -11,7 +11,7 @@
  * never computes an outcome. Skins follow the scoreboard's rule (your seat as recorded, others through "Show opponent
  * cosmetics").
  */
-import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { isPhone } from '../deviceClass';
 import { ANCIENTS, type MatchDetails, type MatchSeat } from '@game/sim';
 import type { BoardMinion } from '@game/core';
@@ -202,20 +202,3 @@ export const LobbyTiles = memo(function LobbyTiles({ details, selectedId, onPick
   );
 });
 
-/** Everything a game card host needs from the lobby: the picked seat (null = yours), the node above the board (the
- *  Showing line), the node under the card (the lobby tiles), and the
- *  board key that crossfades a swap. No recorded details: `none` (when given) sits where the picker would. */
-export function useLobbyParts(details: MatchDetails | null | undefined, own: boolean, none?: ReactNode): {
-  seat: MatchSeat | null; lobby: ReactNode; extra: ReactNode; boardKey: string | undefined;
-} {
-  const { seat, pick } = useLobbySeat(details);
-  if (!details) return { seat: null, lobby: none ?? null, extra: null, boardKey: undefined };
-  const sel = seat?.id ?? null;
-  const showing = <ShowingLine seat={seat} details={details} onBack={() => pick(null)} own={own} />;
-  return {
-    seat,
-    boardKey: seat?.id,
-    lobby: showing,
-    extra: <section className="lp-tilewrap" aria-label="Players in this lobby"><span className="lp-tiles-l">The lobby</span><LobbyTiles details={details} selectedId={sel} onPick={pick} own={own} /></section>,
-  };
-}

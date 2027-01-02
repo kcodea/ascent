@@ -1,5 +1,5 @@
 /**
- * THE APP SHELL's small shared state (party home prototype, DEV only): the ONE friends list's drawer, a one-shot "look
+ * THE APP SHELL's small shared state: the ONE friends list's drawer, a one-shot "look
  * here" pulse for it, what an Invite does right now (the party home registers it; menu pages have none), and the nav's
  * intent for the Collection page (the Crates tab opens it on the crate shop). No persistence, nothing ticks.
  */

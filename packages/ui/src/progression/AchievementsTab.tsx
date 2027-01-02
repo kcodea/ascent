@@ -1,17 +1,16 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { loadSocial, peekSocial, useSocial } from '../socialCache';
 import { activeSet } from '@game/content';
-import { ACHIEVEMENT_CATEGORIES, UNIQUE_PLATE_REWARD_TEXT, type AchievementCategory } from '@game/progression';
+import { ACHIEVEMENT_CATEGORIES, type AchievementCategory } from '@game/progression';
 import { Icon } from '../Icon';
 import { sfx } from '../sfx';
 import { remoteEnabled } from '../remoteBoards';
 import {
-  ACHIEVEMENT_FILTERS, achievementView, completedDateText, passesFilter, rewardText,
-  type AchievementFilter, type AchievementTile, type AchievementView,
+  achievementView,
+  type AchievementFilter, type AchievementView,
 } from './achievementsModel';
 import { fetchAchievementCompletions, fetchOwnAchievementProgress, fetchRetiredAchievementIds, type AchievementCompletionRow } from './progressionRemote';
-import { TitleBadge } from '../titles/TitleBadge';
-import { AchCategoryIcon, AchievementsPh, AchievementsPhGhost } from './ph/AchievementsPh';
+import { AchievementsPh, AchievementsPhGhost } from './ph/AchievementsPh';
 import './achievements.css';
 
 /**
@@ -26,13 +25,11 @@ import './achievements.css';
  * is a blurred "Hidden" tile. Visible on anyone's Career: completions are public, progress values are the owner's.
  *
  * Read once per page owner the first time the tab is shown (like the Practice tab). Static tiles: no looping
- * animation, `AchTile` memoized, the list only re-renders on a tab or filter change. Only the CURRENT category's
+ * animation, the list only re-renders on a tab or filter change. Only the CURRENT category's
  * tiles mount (Heroes, the largest, is 222 after the 2026-10-03 150), and each group skips layout and paint while
  * it is off screen (`content-visibility: auto` in achievements.css), so the 446-entry registry stays cheap.
  */
 export interface AchievementsTabProps {
-  /** The party home shell: seen data at once, a skeleton on a first read. */
-  shell?: boolean;
   userId: string;
   /** Your own Career: progress bars show. */
   own: boolean;
@@ -50,7 +47,7 @@ function loadCat(): AchievementCategory {
   } catch { return 'career'; }
 }
 
-/** The party home shell's memory of a player's achievements (socialCache): seen data paints at once, refreshes quietly. */
+/** The memory of a player's achievements (socialCache): seen data paints at once, refreshes quietly. */
 const achKey = (userId: string, own: boolean): string => `career:ach:${userId}:${own ? 'own' : 'view'}`;
 async function readAchievements(userId: string, own: boolean): Promise<Loaded> {
   const [completions, progress, retired] = await Promise.all([
@@ -68,51 +65,27 @@ export function warmAchievements(userId: string, own: boolean): void { void load
 /** Are they in hand already (the page holds its arrival for them)? */
 export const achievementsSeen = (userId: string, own: boolean): boolean => !!peekSocial<Loaded>(achKey(userId, own));
 
-export function AchievementsTab({ userId, own, ownerName, shell }: AchievementsTabProps): JSX.Element {
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const seen = useSocial<Loaded>(shell && remoteEnabled() ? achKey(userId, own) : null, () => readAchievements(userId, own));
-  const [tick, setTick] = useState(0);
+export function AchievementsTab({ userId, own, ownerName }: AchievementsTabProps): JSX.Element {
+  const seen = useSocial<Loaded>(remoteEnabled() ? achKey(userId, own) : null, () => readAchievements(userId, own));
   const [cat, setCat] = useState<AchievementCategory>(loadCat);
   const [filter, setFilter] = useState<AchievementFilter>('all');
 
-  const mine = shell ? seen ?? null : loaded && loaded.userId === userId ? loaded : null;
+  const mine = seen ?? null;
   // Fades in only after a wait: seen data paints as it is.
   const waited = useRef(!mine);
-  useEffect(() => {
-    if (shell || mine || !remoteEnabled()) return;
-    let live = true;
-    void Promise.all([
-      fetchAchievementCompletions(userId),
-      own ? fetchOwnAchievementProgress() : Promise.resolve(undefined),
-      fetchRetiredAchievementIds(),
-    ]).then(([completions, progress, retired]) => {
-      if (!live) return;
-      setLoaded({ userId, completions: completions ?? null, progress: progress ?? null, retired: retired ?? [] });
-    });
-    return () => { live = false; };
-  }, [userId, own, mine, tick]);
 
   const view: AchievementView | null = useMemo(() => (mine && mine.completions
     ? achievementView({ completions: mine.completions, progress: own ? mine.progress ?? {} : null, retired: mine.retired, activeSetId: activeSet().id })
     : null), [mine, own]);
 
-  if (!mine && shell) return <AchievementsPhGhost />;
-  if (!mine) {
-    return (
-      <div className="cv2-panel cv2-none" role="status" aria-busy="true">
-        <div className="cv2-state-ico spin"><Icon name="refresh" /></div>
-        <div className="cv2-state-title">Loading achievements</div>
-        <div className="cv2-state-body">Fetching completed achievements from the server…</div>
-      </div>
-    );
-  }
+  if (!mine) return <AchievementsPhGhost />;
   if (!view) {
     return (
       <div className="cv2-panel cv2-none">
         <div className="cv2-state-ico"><Icon name="mute" /></div>
         <div className="cv2-state-title">Couldn’t reach the server</div>
         <div className="cv2-state-body">Check your connection and try again.</div>
-        <button type="button" className="cv2-btn pressable" onClick={() => { sfx.pulse(); if (shell) void loadSocial(achKey(userId, own), () => readAchievements(userId, own), { force: true }); else { setLoaded(null); setTick((t) => t + 1); } }}>Retry</button>
+        <button type="button" className="cv2-btn pressable" onClick={() => { sfx.pulse(); void loadSocial(achKey(userId, own), () => readAchievements(userId, own), { force: true }); }}>Retry</button>
       </div>
     );
   }
@@ -125,106 +98,11 @@ export function AchievementsTab({ userId, own, ownerName, shell }: AchievementsT
     try { localStorage.setItem(TAB_KEY, c); } catch { /* ignore */ }
   };
   const pickFilter = (f: AchievementFilter): void => { if (f !== filter) setFilter(f); };
-  // The party home shell: the Collection's three columns (rail / album / detail), owner 2026-11-06.
-  if (shell) {
-    return (
-      <AchievementsPh
-        view={view} own={own} ownerName={ownerName} category={current} pickCategory={pickCat}
-        filter={filter} setFilter={pickFilter} fadeIn={waited.current}
-      />
-    );
-  }
-  const counts = Object.fromEntries(ACHIEVEMENT_FILTERS.map((f) => [f.id, current.groups.reduce((n, g) => n + g.tiles.filter((t) => passesFilter(t, f.id)).length, 0)])) as Record<AchievementFilter, number>;
-  const groups = current.groups.map((g) => ({ ...g, tiles: g.tiles.filter((t) => passesFilter(t, filter)) })).filter((g) => g.tiles.length > 0);
-
   return (
-    <div className="ach-tab">
-      <div className="ach-summary" aria-label="Achievements completed">
-        <span className="ach-summary-n"><b>{view.done}</b> / {view.total} completed</span>
-        <span className="ach-summary-xp">{view.xpEarned.toLocaleString('en-US')} XP earned</span>
-      </div>
-      <div className="ach-cats" role="tablist" aria-label="Achievement categories">
-        {view.categories.map((c) => (
-          <button
-            type="button" role="tab" key={c.id} aria-selected={c.id === current.id}
-            className={`ach-cat${c.id === current.id ? ' on' : ''}${c.done === c.total && c.total > 0 ? ' full' : ''}`}
-            onClick={() => pickCat(c.id)}
-          >
-            <span className="ach-cat-ico"><AchCategoryIcon category={c.id} /></span>
-            <span className="ach-cat-name">{c.label}</span>
-            <span className="ach-cat-count">{c.done} / {c.total}</span>
-          </button>
-        ))}
-      </div>
-      <div className="ach-filters" role="group" aria-label="Show">
-        {ACHIEVEMENT_FILTERS.map((f) => (
-          <button
-            type="button" key={f.id} aria-pressed={filter === f.id}
-            className={`ach-chip${filter === f.id ? ' on' : ''}`}
-            onClick={() => { if (filter !== f.id) { sfx.pulse(); setFilter(f.id); } }}
-          >
-            {f.label}<span className="ach-chip-n">{counts[f.id]}</span>
-          </button>
-        ))}
-      </div>
-      <div className="ach-list" role="tabpanel" aria-label={current.label}>
-        {groups.length === 0 ? (
-          <div className="cv2-panel cv2-none">
-            <div className="cv2-state-ico"><Icon name="star" /></div>
-            <div className="cv2-state-title">{filter === 'completed' ? 'Nothing completed here yet' : 'All done here'}</div>
-            <div className="cv2-state-body">
-              {filter === 'completed'
-                ? (own ? 'Complete one of these and it will show here with its date.' : `${ownerName} hasn’t completed one of these yet.`)
-                : 'Every achievement in this category is complete.'}
-            </div>
-          </div>
-        ) : groups.map((g) => (
-          <section key={g.id || 'all'} className="ach-group" aria-label={g.label ?? current.label}>
-            {g.label && <div className="ach-group-head">{g.label}</div>}
-            <ul className="ach-grid">
-              {g.tiles.map((t) => <li key={t.def.id}><AchTile tile={t} shell={shell} /></li>)}
-            </ul>
-          </section>
-        ))}
-      </div>
-    </div>
+    <AchievementsPh
+      view={view} own={own} ownerName={ownerName} category={current} pickCategory={pickCat}
+      filter={filter} setFilter={pickFilter} fadeIn={waited.current}
+    />
   );
 }
 
-/** One achievement. Static: nothing on it animates. */
-const AchTile = memo(function AchTile({ tile, shell }: { tile: AchievementTile; shell?: boolean }): JSX.Element {
-  const { def, completed, concealed, progress, legacy } = tile;
-  if (concealed) {
-    return (
-      <article className="ach-tile concealed" aria-label="Hidden achievement">
-        <div className="ach-tile-name ach-blur" aria-hidden>Hidden achievement</div>
-        <div className="ach-tile-req ach-blur" aria-hidden>Complete it to reveal what it asks.</div>
-        <div className="ach-hidden-label">Hidden</div>
-      </article>
-    );
-  }
-  const pct = progress === null ? null : Math.min(1, progress / def.target);
-  return (
-    <article className={`ach-tile${completed ? ' done' : ''}${legacy ? ' legacy' : ''}`} aria-label={`${def.name}${completed ? ', completed' : ''}`}>
-      <div className="ach-tile-top">
-        <span className="ach-tile-name">{def.name}</span>
-        {def.rewards.xp > 0 && <span className="ach-tile-xp">{rewardText(def)}</span>}
-      </div>
-      <div className="ach-tile-req">{def.requirement}</div>
-      {/* A title reward (the hero Titled and Mastery tiers, owner 2026-09-29), shown as it will be worn. */}
-      {def.rewards.titleId && <div className="ach-tile-title"><span>Title</span><TitleBadge item id={def.rewards.titleId} className="ach-titlebadge" /></div>}
-      {/* A cosmetic reward (the Secret Plushie Plate, owner 2026-10-27): named only by its reward line, never shown. */}
-      {def.rewards.cosmeticId && <div className="ach-tile-title ach-tile-secret"><span>Reward</span><span className="ach-secret-reward">{shell ? 'Unique card plate' : UNIQUE_PLATE_REWARD_TEXT}</span></div>}
-      {pct !== null && (
-        <div className="ach-prog" aria-label={`${progress} of ${def.target}`}>
-          <div className="ach-prog-track"><div className="ach-prog-fill" style={{ transform: `scaleX(${pct})` }} /></div>
-          <span className="ach-prog-num">{progress!.toLocaleString('en-US')} / {def.target.toLocaleString('en-US')}</span>
-        </div>
-      )}
-      <div className="ach-tile-foot">
-        {completed ? <span className="ach-done"><Icon name="star" />{completedDateText(tile.completedAt)}</span> : <span className="ach-open">Not yet completed</span>}
-        {legacy && <span className="ach-legacy">Legacy</span>}
-      </div>
-    </article>
-  );
-});

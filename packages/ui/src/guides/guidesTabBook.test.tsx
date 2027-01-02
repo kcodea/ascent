@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * THE GUIDES TAB INSIDE THE REAL COMPENDIUM. The tab's own tests hand it its guides; these go through `MinionBook`,
+ * THE GUIDES TAB INSIDE THE REAL COMPENDIUM. The tab's own tests hand it its guides; these go through the Compendium page,
  * which decides which guides the tab is given and which view the Compendium opens on. Pins: the My guides pill lists
  * every guide the player owns, whatever its set or tribe (so one that did not carry over to this set can be found and
  * repaired), and a guide the lobby rail asked to edit opens the Compendium straight on Guides, in the editor.
@@ -43,7 +43,7 @@ vi.mock('./guidesRemote', () => ({
   fetchGuideTags: async () => undefined,
 }));
 
-const { MinionBook } = await import('../MinionBook');
+const { PhCompendium } = await import('../partyHome/pages/PhCompendium');
 const { useGame } = await import('../store');
 const { currentIdentity, setIdentity } = await import('../identity');
 const { guidesFor } = await import('./guides');
@@ -67,7 +67,7 @@ const click = async (el: Element): Promise<void> => {
   await act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); await new Promise((r) => setTimeout(r, 0)); });
 };
 const button = (c: Element, text: string): HTMLButtonElement | undefined => [...c.querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
-const guidesButton = (c: HTMLElement): Element => [...c.querySelectorAll('.book-head .book-gloss')].find((b) => b.textContent?.trim() === 'Guides')!;
+const guidesButton = (c: HTMLElement): Element => [...c.querySelectorAll('.phk-tab')].find((b) => b.textContent === 'Guides')!;
 const shownIds = (c: HTMLElement): string[] => [...c.querySelectorAll('.bookguide:not(.gedit)')].map((g) => g.getAttribute('data-guide')!);
 
 let m: Mounted | null = null;
@@ -94,51 +94,10 @@ afterEach(() => {
   resetGuidesForTests();
 });
 
-describe('the dimmed surround closes the Compendium only for a press that began on it', () => {
-  const fire = (el: Element, type: 'mousedown' | 'click'): void => { act(() => { el.dispatchEvent(new MouseEvent(type, { bubbles: true })); }); };
-  const openBook = async (): Promise<{ surround: Element; inside: Element }> => {
-    act(() => { useGame.setState({ showBook: true }); });
-    m = mount(<MinionBook />);
-    await settle();
-    return { surround: m.container.querySelector('.book-ov')!, inside: m.container.querySelector('.book .book-head')! };
-  };
-  it('a press and a click on the surround itself close it', async () => {
-    const { surround } = await openBook();
-    fire(surround, 'mousedown');
-    fire(surround, 'click');
-    expect(useGame.getState().showBook).toBe(false);
-  });
-  it('a press that began inside the window and ended on the surround (a text selection dragged out) does not', async () => {
-    const { surround, inside } = await openBook();
-    fire(inside, 'mousedown');
-    fire(surround, 'click');
-    expect(useGame.getState().showBook).toBe(true);
-    // The next real press on the surround still closes it.
-    fire(surround, 'mousedown');
-    fire(surround, 'click');
-    expect(useGame.getState().showBook).toBe(false);
-  });
-  it('a click inside the window never closes it, wherever the press began', async () => {
-    const { surround, inside } = await openBook();
-    fire(surround, 'mousedown');
-    fire(inside, 'click');
-    expect(useGame.getState().showBook).toBe(true);
-  });
-  it('dragging a selection out of the guide editor leaves the editor open with its text', async () => {
-    act(() => { requestGuideEdit(ROW); });
-    const { surround } = await openBook();
-    const body = m!.container.querySelector<HTMLTextAreaElement>('.gedit .gedit-body')!;
-    fire(body, 'mousedown');
-    fire(surround, 'click');
-    expect(useGame.getState().showBook).toBe(true);
-    expect(m!.container.querySelector('.gedit')).not.toBeNull();
-  });
-});
-
 describe('the Guides tab in the Compendium', () => {
   it('My guides lists a guide the player owns that is not in the shown set, and it says so', async () => {
     expect(useGuides.getState().mine.map((g) => g.rowId)).toEqual([ROW]);
-    m = mount(<MinionBook />);
+    m = mount(<PhCompendium />);
     await settle();
     await click(guidesButton(m.container));
     // Team Ascent: the shown set's guides, by set and tribe. The player's guide from the other set is not among them.
@@ -158,17 +117,17 @@ describe('the Guides tab in the Compendium', () => {
 
   it('a guide the rail asked to edit opens the Compendium straight on Guides, in the editor', async () => {
     act(() => { requestGuideEdit(ROW); });
-    m = mount(<MinionBook />);
+    m = mount(<PhCompendium />);
     await settle();
-    expect(guidesButton(m.container).getAttribute('aria-pressed')).toBe('true');
+    expect(guidesButton(m.container).getAttribute('aria-selected')).toBe('true');
     expect(m.container.querySelector<HTMLInputElement>('.gedit .gedit-title')!.value).toBe('Written elsewhere');
     expect(useGuides.getState().pendingEdit).toBeNull();
   });
 
   it('with no such request the Compendium opens on its cards, as before', async () => {
-    m = mount(<MinionBook />);
+    m = mount(<PhCompendium />);
     await settle();
-    expect(guidesButton(m.container).getAttribute('aria-pressed')).toBe('false');
+    expect(guidesButton(m.container).getAttribute('aria-selected')).toBe('false');
     expect(m.container.querySelector('.bookguides')).toBeNull();
   });
 });
@@ -176,12 +135,12 @@ describe('the Guides tab in the Compendium', () => {
 describe('the pills in the real Compendium', () => {
   const openGuidesTab = async (): Promise<HTMLElement> => {
     act(() => { useGame.setState({ showBook: true }); });
-    m = mount(<MinionBook />);
+    m = mount(<PhCompendium />);
     await settle();
     await click(guidesButton(m.container));
     return m.container;
   };
-  const sub = (c: HTMLElement): string => c.querySelector('.book-sub')!.textContent ?? '';
+  const sub = (c: HTMLElement): string => c.querySelector('.phb-sub')!.textContent ?? '';
   /** Type into the Compendium's search box, then wait past the Community list's pause. */
   const type = async (c: HTMLElement, text: string): Promise<void> => {
     const box = c.querySelector<HTMLInputElement>('.book-search')!;

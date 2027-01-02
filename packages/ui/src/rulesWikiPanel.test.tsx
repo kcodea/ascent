@@ -2,11 +2,11 @@
 /**
  * The Compendium's RULES panel (spec docs/superpowers/specs/2026-09-28-rules-wiki-design.md): the Rules toggle
  * swaps the book body for the wiki, search narrows it, a question expands to its answer, and See-also opens its
- * target. Mounts the real `MinionBook` from the title.
+ * target. Mounts the real Compendium page from the title.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
-import { MinionBook } from './MinionBook';
+import { PhCompendium } from './partyHome/pages/PhCompendium';
 import { WIKI_ENTRIES, wikiEntriesFor } from './rulesWiki';
 import { useGame } from './store';
 import { mount, type Mounted } from './renderedText.mount';
@@ -22,14 +22,18 @@ function typeInto(input: HTMLInputElement, value: string): void {
   });
 }
 
+const openTab = (c: HTMLElement, name: string): void => {
+  act(() => [...c.querySelectorAll<HTMLButtonElement>('.phk-tab')].find((b) => b.textContent === name)!.click());
+};
+
 describe('Compendium Rules panel', () => {
   let m: Mounted;
   let prevShowTitle: boolean;
   beforeEach(() => {
     prevShowTitle = useGame.getState().showTitle;
     useGame.setState({ showTitle: true });
-    m = mount(<MinionBook />);
-    act(() => q<HTMLButtonElement>(m.container, '.book-rules').click());
+    m = mount(<PhCompendium />);
+    openTab(m.container, 'Rules');
   });
   afterEach(() => {
     m.unmount();
@@ -44,11 +48,10 @@ describe('Compendium Rules panel', () => {
   });
 
   it('Glossary and Rules are exclusive', () => {
-    const gloss = [...m.container.querySelectorAll<HTMLButtonElement>('.book-gloss')].find((b) => !b.classList.contains('book-rules'))!;
-    act(() => gloss.click());
+    openTab(m.container, 'Glossary');
     expect(q(m.container, '.wiki-body')).toBeNull();
     expect(q(m.container, '.book-gloss-body')).not.toBeNull();
-    act(() => q<HTMLButtonElement>(m.container, '.book-rules').click());
+    openTab(m.container, 'Rules');
     expect(q(m.container, '.wiki-body')).not.toBeNull();
     expect(q(m.container, '.book-gloss-body')).toBeNull();
   });
@@ -86,11 +89,11 @@ describe('Title Rules button → Compendium on the Rules page', () => {
   it('openRules opens the book on Rules; Tab (toggleBook) opens it on the cards', () => {
     act(() => useGame.getState().openRules());
     expect(useGame.getState().showBook).toBe(true);
-    const m = mount(<MinionBook />);
+    const m = mount(<PhCompendium />);
     expect(q(m.container, '.wiki-body')).not.toBeNull();
     m.unmount();
     act(() => { useGame.getState().closeBook(); useGame.getState().toggleBook(); });
-    const m2 = mount(<MinionBook />);
+    const m2 = mount(<PhCompendium />);
     expect(q(m2.container, '.wiki-body')).toBeNull();
     m2.unmount();
   });

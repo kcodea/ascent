@@ -8,7 +8,7 @@
  * Pins: Escape in a game opens the sidebar over the dimmed game and Escape again closes it (with any page it opened);
  * on the menus Escape opens the Settings page; Resume and a press on the dimmed game close it; the in-game rail swaps
  * Play for a gold Resume and carries the pages (Patch Notes among them), Settings and the leave button, never the dev builders; a page opened
- * in a game wears the in-game rail and no painted backdrop; the Settings page shows every section and no leave button;
+ * in a game covers the menu with no nav of its own; the Settings page shows every section and no leave button;
  * every leave asks twice and does the right thing per mode; the Shop clock shows on the rail in a Shop turn only; a
  * page action that would leave the game is refused with a note; opening the menu drops a drag in hand.
  */
@@ -36,6 +36,7 @@ vi.mock('./replay/replayPlayer', async (importOriginal) => ({
 
 import { GameMenu, handleEscape, openMenu } from './GameMenu';
 import { SettingsPage } from './EscMenu';
+import { SETTINGS_TABS } from './partyHome/pages/PhSettings';
 import { Rankings } from './Rankings';
 import { leaveKindOf, refuseInGame } from './gameMenuParts';
 import { turnClock } from './turnClock';
@@ -142,21 +143,19 @@ describe('R-ESC-SIDEBAR-01: the in-game sidebar', () => {
     expect(useGame.getState().gameMenuOpen).toBe(false);
   });
 
-  it('a page opened in a game wears the in-game rail, no backdrop, and the menu\'s own rail hides under it', () => {
+  it('a page opened in a game covers the menu, with no nav or rail of its own; closing it is back to the bare rail', async () => {
     inGame();
     act(() => { useGame.getState().openGameMenu(); });
     ui = mount(<><GameMenu /><Rankings /></>);
     click([...ui.container.querySelectorAll('.gmenu .sbbtn')].find((b) => b.textContent?.trim() === 'Leaderboard'));
     expect(useGame.getState().showRankings).toBe(true);
     expect(ui.container.querySelector('.gmenu')?.classList.contains('paged')).toBe(true);
-    const page = ui.container.querySelector('.lbpage')!;
-    expect(page.querySelector('.msb.msb-ingame .msb-resume')).not.toBeNull();
-    expect(page.querySelector('.sbbtn[aria-current="page"]')?.textContent?.trim()).toBe('Leaderboard');
-    expect(ui.container.querySelector('.mbd')).toBeNull();
-    // The mark closes the page, back to the bare rail; the game menu stays.
-    click(page.querySelector('.msb-home'));
+    for (let i = 0; i < 2000 && !ui.container.querySelector('.lbpage'); i++) await act(async () => { await new Promise((r) => setTimeout(r, 5)); }); // the page is its own chunk
+    expect(ui.container.querySelector('.lbpage')!.querySelector('.msb, .ph-top')).toBeNull();
+    act(() => { useGame.getState().goTo('menu'); });
     expect(useGame.getState().showRankings).toBe(false);
     expect(useGame.getState().gameMenuOpen).toBe(true);
+    expect(ui.container.querySelector('.gmenu')?.classList.contains('paged')).toBe(false);
   });
 
   it('closes itself when the game hands back to the title', () => {
@@ -169,20 +168,18 @@ describe('R-ESC-SIDEBAR-01: the in-game sidebar', () => {
 });
 
 describe('R-ESC-SIDEBAR-01: the Settings page', () => {
-  it('is a sidebar page with every section and no leave button, on the menus and in a game', () => {
+  it('is a menu page with every section and no leave button, on the menus and in a game', async () => {
     for (const game of [false, true]) {
       if (game) { inGame(); act(() => { useGame.getState().openGameMenu(); }); } else act(() => { useGame.setState({ ...CLOSED, showTitle: true }); });
       act(() => { useGame.getState().goTo('settings'); });
       ui = mount(<SettingsPage />);
       const page = ui.container.querySelector('.lbpage.set-page')!;
       expect(page).not.toBeNull();
-      expect(page.querySelector('.msb .msb-settings')?.getAttribute('aria-current')).toBe('page');
-      const secs = [...page.querySelectorAll('.escsec')].map((e) => e.textContent);
-      for (const sec of ['Combat', 'Audio', 'Cosmetics', 'Friends', 'Board', 'Performance', 'Account']) expect(secs).toContain(sec);
-      expect(secs).not.toContain('Run');
-      expect(page.querySelector('.escpanel .escbtn-primary')).toBeNull();
-      expect(page.querySelector('.escclose')).toBeNull();
-      expect(!!page.querySelector('.msb .msb-leave'), game ? 'in a game the rail carries the leave' : 'the menus have nothing to leave').toBe(game);
+      for (let i = 0; i < 300 && !page.querySelector('.phk-tab'); i++) await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+      const tabs = [...page.querySelectorAll('[role="tab"].phk-tab')].map((e) => e.textContent);
+      for (const sec of SETTINGS_TABS) expect(tabs).toContain(sec.label);
+      expect(page.textContent).not.toMatch(/Save & Quit|Main menu|Resume/);
+      expect(page.querySelector('.msb, .msb-leave')).toBeNull();
       ui.unmount(); ui = null;
     }
   });

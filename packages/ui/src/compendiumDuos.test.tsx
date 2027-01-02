@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { CARD_INDEX, DUOS_CARDS, RUNES, EPIC_RUNES, SETS, setPlaceName, duosPoolFor, poolFor, type SetId } from '@game/content';
-import { MinionBook } from './MinionBook';
+import { PhCompendium } from './partyHome/pages/PhCompendium';
 import { runeRewardCardsFor } from './compendiumRewards';
 import { useGame } from './store';
 import { mount, type Mounted } from './renderedText.mount';
@@ -29,9 +29,10 @@ describe('Compendium Duos toggle', () => {
   const nameOf = (id: string): string => CARD_INDEX[id]!.name;
 
   beforeEach(() => {
+    localStorage.clear(); // the Compendium reopens on the last rail row
     prev = { showTitle: useGame.getState().showTitle };
     useGame.setState({ showTitle: true });
-    m = mount(<MinionBook />);
+    m = mount(<PhCompendium />);
     pickSet('set2');
   });
   afterEach(() => {
@@ -116,7 +117,7 @@ describe('Compendium Duos toggle', () => {
 
   it('Heroes: a Duos-only hero rides the toggle, tagged (R-DUOS-PRIESTESS-01)', () => {
     cat('Heroes');
-    const heroes = (): string[] => [...m.container.querySelectorAll('.book-grid.is-heroes .bookhero-name')].map((n) => n.textContent ?? '');
+    const heroes = (): string[] => [...m.container.querySelectorAll('.book-grid.is-heroes .phh-name')].map((n) => n.textContent ?? '');
     expect(heroes()).not.toContain('Priestess');
     expect(heroes()).not.toContain('Magician');
     expect(heroes()).not.toContain('Cindy');
@@ -125,8 +126,9 @@ describe('Compendium Duos toggle', () => {
     expect(heroes()).toContain('Priestess');
     expect(heroes()).toContain('Magician'); // R-DUOS-MAGICIAN-01 (2026-11-10)
     expect(heroes()).toContain('Cindy'); // R-DUOS-CINDY-01 (2026-11-14)
-    // One tag per Duos-only hero: Priestess, Magician and Cindy.
-    expect(m.container.querySelectorAll('.book-grid.is-heroes .book-duos-tag').length).toBe(3);
+    // The large view says it is Duos only.
+    click([...m.container.querySelectorAll('.book-grid.is-heroes .phh')].find((h) => h.querySelector('.phh-name')?.textContent === 'Priestess'));
+    expect(document.querySelector('.phi-duos')?.textContent).toBe('Duos');
   });
 
   it('Gilded + Duos shows the Duos cards in their Gilded form', () => {

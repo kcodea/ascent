@@ -389,8 +389,8 @@ export const NEUTRAL: CardDef[] = [
     effects: [{ on: 'onPlay', do: 'battlecryDiscoverMinion', params: { tribe: 'uncontrolled' } }],
     text: "**Battlecry:** Discover a minion from a tribe you don't control.",
   },
-  // Spell Drummer removed from the pool 2026-07-08 (owner call — "for now"). The `rallyCastRandomStatSpell`
-  // factory is kept registered so re-adding the card is a data-only change.
+  // Spell Drummer removed from the pool 2026-07-08 (owner call — "for now"). Its `rallyCastRandomStatSpell`
+  // effect was removed with the other unused ones on 2027-01-02, so re-adding the card means writing it again.
 
   // --- Rulebreaker quest rewards (2026-07-08). token: true → reward-only. ---
   {

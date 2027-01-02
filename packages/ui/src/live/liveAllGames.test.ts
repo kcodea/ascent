@@ -8,7 +8,7 @@
  *  - the friend status: its typed shape, the parser (junk dropped), the place among those left, the Versus line, the text.
  */
 import { describe, expect, it } from 'vitest';
-import { liveModeLabel, liveNameOf, liveWatchTargetOf } from './liveTargets';
+import { liveNameOf, liveWatchTargetOf } from './liveTargets';
 import { makeLiveRemote } from './liveRemote';
 import { watchAreaOf } from '../friends/friendsGo';
 import { decodeRoomRef } from '../versus/versusHost';
@@ -20,18 +20,6 @@ import {
 
 describe('Live Games rows of every kind (R-LIVE-ALL-GAMES-01)', () => {
   const row = (game_id: string, mode: string | null, players: string | null = null) => ({ game_id, mode: mode as never, players, display_name: 'Ann' });
-
-  it('labels: Versus 1v1 / Group / Duos, Ranked Duos, Casual, Practice; a ranked lobby game shows its hero (null)', () => {
-    expect(liveModeLabel(row('versus:r1', 'duel'))).toBe('Versus 1v1');
-    expect(liveModeLabel(row('versus:cf:r1', 'group'))).toBe('Versus Group');
-    expect(liveModeLabel(row('versus:r1', 'duos'))).toBe('Versus Duos');
-    expect(liveModeLabel(row('duos:r1', null))).toBe('Ranked Duos'); // a Supabase team row (mode not written by its heartbeat)
-    expect(liveModeLabel(row('duos:cf:r1', 'ranked_duos'))).toBe('Ranked Duos');
-    expect(liveModeLabel(row('run-1', 'casual'))).toBe('Casual');
-    expect(liveModeLabel(row('run-1', 'practice'))).toBe('Practice');
-    expect(liveModeLabel(row('run-1', null))).toBeNull();
-    expect(liveModeLabel(row('versus:r1', null))).toBe('Versus'); // an older row without a mode
-  });
 
   it('the name line is the players of a Versus match, else the player or team', () => {
     expect(liveNameOf(row('versus:r1', 'duos', 'Ann & Bob vs Cat & Dan'))).toBe('Ann & Bob vs Cat & Dan');

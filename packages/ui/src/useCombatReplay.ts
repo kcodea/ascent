@@ -71,6 +71,9 @@ import { clangBeatMs, clangsBySource, clangSwings, clangWindupExtraMs } from './
 import { clearThaneClangs, place, thaneClang } from './thaneClang/clangFx';
 import { claimFuseNumber, clearFuses, flashoverFuse, fuseLater, fuseOwnsRoll, showAllButAttack } from './flashoverFuse/fuseFx';
 import { fuseGiversOf, isFuseCast } from './flashoverFuse/fuseShare';
+import { clearForge, forgeBurst } from './tankerForge/forgeFx';
+import { hitFor } from './tankerForge/forgeTiming';
+import { raisesHimself } from './tankerForge/forgeWho';
 import { FUSE } from './flashoverFuse/fuseDraw';
 import { echoOfDeath, firesIn, grimBuffsIn, grimFiresOf, grimHold, grimWindupExtraMs, planGrimFires } from './choreo/grimSkull';
 import { breakSkull, burnGrim, clearGrimSkulls, type SkullHandle, type Slot } from './grimSkull/skullFx';
@@ -2719,6 +2722,8 @@ export function useCombatReplay(
   const contactExecuteIdxRef = useRef<Set<number>>(new Set());
   /** Mirror Sheen's tendrils in the air. */
   const wardLauncherRef = useRef(new WardLauncher());
+  /** This beat's Tankerchiefs that raise themselves, and when (wall ms from the beat) the other gains on it land (R-TANKERCHIEF-FORGE-01). */
+  const forgeRef = useRef<{ due: ReadonlySet<string>; lands: number[] }>({ due: new Set(), lands: [] });
 
   // Schedule a buff's strike-delay timer in the combat-lifetime registry above (not the caller's per-beat
   // `timers`), so an ordinary beat advance cannot cancel it. When the delay elapses, hand off to `driveRoll`
@@ -2735,6 +2740,8 @@ export function useCombatReplay(
     if (steps.length === 0) return;
     combatHeldRef.current = combatHeldRef.current.filter((u) => u !== uid);
     const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
+    if (forgeRef.current.due.has(uid)) for (const s of steps) forgeBurst(findEl(uid), s.atMs, speed); // one burst a step, or one for steps close together
+    else forgeRef.current.lands.push(steps[steps.length - 1]!.atMs);
     const endMs = steps[steps.length - 1]!.atMs + stepMs / speed + HOLD_GRACE_MS;
     consequenceLedgerRef.current.note(performance.now(), endMs);
     const held = heldFor(uid); // just placed this beat, nothing revealed yet: the whole delta
@@ -2758,7 +2765,12 @@ export function useCombatReplay(
     });
   }, []);
 
-  const scheduleRoll = useCallback((uid: string, ms: number, rollMs = COMBAT_ROLL_MS): void => {
+  const scheduleRoll = useCallback((uid: string, strikeMs: number, rollMs = COMBAT_ROLL_MS): void => {
+    // TANKERCHIEF, FRESH FROM THE FORGE (R-TANKERCHIEF-FORGE-01): whatever delivers his number, he bursts as it goes up, and that is
+    // when the gains that set it off land, never before he has had time to heat up.
+    const forge = forgeRef.current, speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, his = forge.due.has(uid);
+    const ms = his ? hitFor([strikeMs, ...forge.lands], speed) : strikeMs;
+    if (his) forgeBurst(findEl(uid), ms, speed); else forge.lands.push(strikeMs);
     if (fuseOwnsRoll(uid, ms)) return; // Flashover's fuse delivers this number at its ignite (R-FX-FLASHOVER-FUSE-01)
     // The number lands at the strike and rolls for COMBAT_ROLL_MS ÷ speed (`driveRoll`): that is when it reads.
     consequenceLedgerRef.current.note(performance.now(), ms + rollMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
@@ -3112,6 +3124,7 @@ export function useCombatReplay(
     clearExecutes(); // …and every executed card
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
     clearFuses(); // …and Flashover's fuses (R-FX-FLASHOVER-FUSE-01)
+    clearForge(); // …and Tankerchief's forge (R-TANKERCHIEF-FORGE-01)
     clearGrimSkulls(); // …and Grim's masks, with theirs
     clearWraps(); // …and Dawnclaw's calls (R-DAWNCLAW-WRAP-01)
     grimPlaysRef.current.clear();
@@ -3706,6 +3719,7 @@ export function useCombatReplay(
   /** A giver that raised itself with its allies is lit like them (R-FX-SALE-GIVER-01): when (ms at 1x), or null when it is not. Asked
    *  right after its gifts are. */
   const lightOwn = useCallback((s: SelfBuff): number | null => {
+    if (forgeRef.current.due.has(s.uid)) return null; // Tankerchief has his own burst (R-TANKERCHIEF-FORGE-01)
     if (s.spellId !== undefined || !stockSelfBuff(cardIds.get(s.uid) ?? '')) return null;
     return lightGiver(tribeEnds(s.uid, s.uid));
   }, [cardIds, tribeEnds]);
@@ -4264,15 +4278,16 @@ export function useCombatReplay(
     );
     const avenging = avengesIn(avengePlan, beat); // …their fists start with the deaths, in the cue effect below
     const payers = new Set(payoutsIn(payouts, beat).flatMap((p) => p.payers.map((x) => x.uid))); // an Overflow card's own effect stands in for its pulse and its sound (R-SQUATIMUS-WRAITHS-01)
-    for (const uid of pulseScan.pulse) if (!payers.has(uid)) trig.add(uid);
-    const firedUids = new Set(pulseScan.fired);
+    const forging = forgeRef.current.due; // Tankerchief's forge stands in for the pulse, the rings and their sound (R-TANKERCHIEF-FORGE-01)
+    for (const uid of pulseScan.pulse) if (!payers.has(uid) && !forging.has(uid)) trig.add(uid);
+    const firedUids = new Set(pulseScan.fired.filter((uid) => !forging.has(uid)));
     // WATCHER pulse: on an attack beat, a non-attacker unit (any side, mirroring the trigger scan) that fired
     // an effect this beat is a watcher answering the swing (Crypt Drake, Mineral Master, …). Give it the distinct
     // light-blue look — medallion recolored + a card-frame bloom — instead of the generic white medallion pulse.
     // Additive: it keeps a medallion pulse (now blue) and gains the frame. Purely presentation; timed to the same
     // beat the white pulse would have fired.
     if (beat.primary.type === 'attack') {
-      const watchers = watcherPulseUids(beat, events, beat.primary.attacker);
+      const watchers = watcherPulseUids(beat, events, beat.primary.attacker, forging);
       for (const uid of watchers) {
         trig.delete(uid); // take the light-blue medallion class, not white
         firedUids.delete(uid);
@@ -5689,6 +5704,8 @@ export function useCombatReplay(
       quietStats([...frame.player, ...frame.enemy].map((u) => u.uid));
       return;
     }
+    // Who raises himself on this beat (R-TANKERCHIEF-FORGE-01): `scheduleRoll` bursts with his number.
+    forgeRef.current = { due: raisesHimself(beat, events, (uid) => [...frame.player, ...frame.enemy].find((u) => u.uid === uid)?.cardId), lands: [] };
     // Computed once and reused for both the release pass and the place pass below, rather than calling
     // `combatBuffDeltas` twice for the same beat.
     const deltas = combatBuffDeltas(beat, events, frame);

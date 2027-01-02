@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
-import { levelProgress, type ProgressionProfile } from '@game/progression';
-import { useGame } from '../store';
-import { sfx } from '../sfx';
+import { type ProgressionProfile } from '@game/progression';
 import { fetchPublicProgression } from './progressionRemote';
-import { cratesVisible, mirrorFor, useProgression } from './progressionStore';
-import { NewPill, useHasNewRewards } from './NewRewardsPopup';
+import { mirrorFor, useProgression } from './progressionStore';
 
 /**
  * ACCOUNT LEVEL on the Career page (2026-09-27): Level + XP bar + equipped title, public for every player, plus
@@ -33,39 +30,3 @@ export function useCareerProgression(userId: string | null, own: boolean): Progr
   return viewed?.userId === userId ? viewed.profile : null;
 }
 
-export function AccountLevelCard({ profile, own }: { profile: ProgressionProfile; own: boolean }): JSX.Element {
-  const anonymous = useGame((s) => s.account.anonymous);
-  const openAccountPanel = useGame((s) => s.openAccountPanel);
-  const cratesOn = useProgression(cratesVisible);
-  const sealed = useProgression((s) => (s.crateList ?? []).filter((c) => c.state === 'sealed').length);
-  const openCollection = useGame((s) => s.openCollection);
-  const newRewards = useHasNewRewards();
-  const p = levelProgress(profile.accountXp);
-  return (
-    <div className="cv2-acctlevel" role="group" aria-label="Account Level">
-      <div className="cv2-acctlevel-row">
-        <span className="cv2-acctlevel-badge" aria-label={`Level ${p.level}`}><span className="acctxp-level-l">Lv</span>{p.level}</span>
-        <div className="cv2-acctlevel-body">
-          <div className="cv2-acctlevel-label">Account Level {p.level}</div>
-          <div className="acctxp-track cv2-acctlevel-track" aria-hidden>
-            <div className="acctxp-fill" style={{ transform: `scaleX(${p.fraction})` }} />
-          </div>
-          <div className="cv2-acctlevel-num">{p.xpIntoLevel} / {p.xpForNextLevel} XP</div>
-        </div>
-      </div>
-      {own && cratesOn && (
-        <button type="button" className={`cv2-btn cv2-btn-sm cv2-acctlevel-coll pressable${newRewards ? ' hasnew' : ''}`} onClick={() => { sfx.pulse(); openCollection(); }}>
-          Collection
-          {newRewards && <NewPill />}
-          {sealed > 0 && <span className="cv2-acctlevel-crates" aria-label={`${sealed} sealed ${sealed === 1 ? 'chest' : 'chests'}`}>{sealed}</span>}
-        </button>
-      )}
-      {own && anonymous && (
-        <div className="cv2-acctlevel-save">
-          <span>Playing as a guest. Create an account to save your progress.</span>
-          <button type="button" className="cv2-btn cv2-btn-sm pressable" onClick={() => { sfx.pulse(); openAccountPanel(); }}>Create account</button>
-        </div>
-      )}
-    </div>
-  );
-}

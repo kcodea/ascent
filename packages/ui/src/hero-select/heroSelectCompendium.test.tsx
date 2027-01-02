@@ -9,20 +9,19 @@ import { act } from 'react';
 import { mount, type Mounted } from '../renderedText.mount';
 import { HeroSelect } from '../HeroSelect';
 import { useGame } from '../store';
-import { setPartyHome } from '../partyHome/partyHomeFlag';
 import { setHeroShowcase } from './heroShowcaseFlag';
 import { POSTER_NAME } from '../locationReveal/locations';
 
 let ui: Mounted | null = null;
 afterEach(() => {
   ui?.unmount(); ui = null;
-  act(() => { setPartyHome(false); setHeroShowcase(true); useGame.setState({ showBook: false, settingsOpen: false }); });
+  act(() => { setHeroShowcase(true); useGame.setState({ showBook: false, settingsOpen: false }); });
 });
 
 const OFFER = ['aster', 'warden', 'soren'];
 const open = (opts: { ph: boolean; showcase: boolean; mode?: 'ascent' | 'lobby' | 'practice' }): HTMLElement => {
   act(() => {
-    setPartyHome(opts.ph); setHeroShowcase(opts.showcase);
+    setHeroShowcase(opts.showcase);
     useGame.setState({ pendingMode: opts.mode ?? 'ascent', heroChoices: [...OFFER], heroReroll: null, rankedEntry: null, showBook: false });
   });
   ui = mount(<HeroSelect />);
@@ -81,7 +80,7 @@ describe('View Compendium on hero select', () => {
   });
 
   it('a watched Hero Select has no button', () => {
-    act(() => { setPartyHome(false); useGame.setState({ heroChoices: null }); });
+    act(() => { useGame.setState({ heroChoices: null }); });
     ui = mount(<HeroSelect watch={{ frame: { offer: OFFER, mode: 'versus', reroll: null, picked: null, canReroll: false }, fx: false, clock: 'none' }} />);
     expect(button(ui.container)).toBeNull();
   });

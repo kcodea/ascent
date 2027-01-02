@@ -34,12 +34,10 @@ export interface RunHistoryEntry {
   strongest?: { name: string; attack: number; health: number } | null; // biggest final-board minion
   mvp?: { name: string; damage: number } | null; // most attack damage dealt across the run
   topMechanic?: { name: string; count: number } | null; // most-triggered combat mechanic
-  // Rating (career skill pressure; absent on entries from before the rating system). `lineDelta` = scored
-  // wins − line (the run's over/under-par). See `@game/sim` playerRating.
+  // Rating (absent on entries from before the rating system). See `@game/sim` playerRating.
   ratingBefore?: number;
   ratingAfter?: number;
   ratingDelta?: number;
-  lineDelta?: number;
   /** MEDAL RANK (2026-09-20): the server-confirmed, immutable result of this run. Stamped onto the server's
    *  `run_history` row by `settle_rank` (keyed by seed) when the settlement commits — the client never writes
    *  it. Absent on pre-medal entries, unrated runs, and rows whose settlement landed after the history row
@@ -168,7 +166,6 @@ export function buildRunHistoryEntry(
     ratingBefore: extra.rating?.ratingBefore,
     ratingAfter: extra.rating?.ratingAfter,
     ratingDelta: extra.rating?.ratingDelta,
-    lineDelta: extra.rating?.lineDelta,
   };
 }
 

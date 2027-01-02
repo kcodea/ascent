@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BACKDROP_IDS, backdropThumbUrl } from './backdrop';
-import { SettingSelect } from './EscMenu';
+import { PhSelect } from './partyHome/kit';
 import { mount, type Mounted } from './renderedText.mount';
 
 let ui: Mounted | null = null;
@@ -23,26 +23,24 @@ describe('backdrop thumbnails', () => {
     }
   });
 
-  it('the open list shows the chosen option\'s preview, then the hovered one\'s', () => {
+  it('the open list shows the chosen option\'s preview, then the highlighted one\'s', () => {
     const options = [
-      { value: 'castle', label: 'Castle', thumb: '/backdrop-thumb-castle.webp' },
-      { value: 'koiPond', label: 'Koi Pond', thumb: '/backdrop-thumb-koiPond.webp' },
+      { value: 'castle', label: 'Castle', preview: '/backdrop-thumb-castle.webp' },
+      { value: 'koiPond', label: 'Koi Pond', preview: '/backdrop-thumb-koiPond.webp' },
     ];
-    ui = mount(<SettingSelect value="castle" options={options} onChange={() => {}} columns={2} />);
-    const c = ui.container;
-    expect(c.querySelector('.escselect-thumb')).toBeNull(); // closed: no preview
-    act(() => { c.querySelector('.escselect-trigger')!.dispatchEvent(new Event('pointerdown', { bubbles: true })); });
-    const img = (): string | null | undefined => c.querySelector('.escselect-thumb img')?.getAttribute('src');
+    ui = mount(<PhSelect label="Board backdrop" value="castle" options={options} onChange={() => {}} />);
+    expect(document.querySelector('.phk-selpreview')).toBeNull(); // closed: no preview
+    act(() => { ui!.container.querySelector<HTMLButtonElement>('.phk-select')!.click(); });
+    const img = (): string | null | undefined => document.querySelector('.phk-selpreview')?.getAttribute('src');
     expect(img()).toBe('/backdrop-thumb-castle.webp');
-    const koi = [...c.querySelectorAll('.escselect-opt')].find((o) => o.textContent === 'Koi Pond') as HTMLButtonElement;
-    act(() => { koi.focus(); });
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' })); });
     expect(img()).toBe('/backdrop-thumb-koiPond.webp');
-    expect(c.querySelector('.escselect-thumb')!.textContent).toContain('Koi Pond');
   });
 
   it('a select without thumbnails never shows a preview', () => {
-    ui = mount(<SettingSelect value={60} options={[{ value: 60, label: '60' }, { value: 120, label: '120' }]} onChange={() => {}} />);
-    act(() => { ui!.container.querySelector('.escselect-trigger')!.dispatchEvent(new Event('pointerdown', { bubbles: true })); });
-    expect(ui.container.querySelector('.escselect-thumb')).toBeNull();
+    ui = mount(<PhSelect label="Max Frame Rate" value={60} options={[{ value: 60, label: '60' }, { value: 120, label: '120' }]} onChange={() => {}} />);
+    act(() => { ui!.container.querySelector<HTMLButtonElement>('.phk-select')!.click(); });
+    expect(document.querySelector('.phk-selectlist')).not.toBeNull();
+    expect(document.querySelector('.phk-selpreview')).toBeNull();
   });
 });

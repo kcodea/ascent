@@ -10,10 +10,12 @@ interface Box { x: number; y: number; w: number; h: number }
 
 const COLS = 11, LAYERS = 6, RING_LAYERS = 8;
 const SHEET_FLOATS = 14, SOFT_FLOATS = 10;
-const SHEET_MAX = (MAX_ROWS * COLS * LAYERS + 4 * RING_LAYERS) * SHEET_FLOATS;
+const SHEET_MAX = MAX_ROWS * COLS * SHEET_FLOATS;
 const SOFT_MAX = 1200 * 6 * SOFT_FLOATS;
 /** How far past its shapes the soft glow reaches, drawing-buffer px. */
 const GLOW_PAD = 100;
+/** An eye so far off that nothing pops: the minion's ring lies flat on its card. */
+export const FLAT = 1e6;
 
 class Mesh {
   readonly va: WebGLVertexArrayObject; readonly b: WebGLBuffer; readonly d: Float32Array; n = 0;
@@ -35,7 +37,9 @@ export class AimGL {
   readonly gl: WebGL2RenderingContext;
   private readonly pS: Prog; private readonly pP: Prog; private readonly pB: Prog; private readonly pO: Prog;
   private readonly sheet: Mesh; private readonly ring: Mesh; readonly under: Mesh; readonly soft: Mesh;
-  private readonly idx: WebGLBuffer; private idxRows = 0; private readonly ringIdx: WebGLBuffer; private idxN = 0;
+  /** The rings on a targeted minion: their own pieces, so one frame's line is built once and used for both pictures. */
+  readonly mark: Mesh;
+  private readonly idx: WebGLBuffer; private idxRows = 0; private readonly ringIdx: WebGLBuffer; private idxN = 0; private thick = 0;
   private readonly quad: WebGLVertexArrayObject;
   private ms: WebGLFramebuffer | null = null; private rb: WebGLRenderbuffer | null = null; private msDirty: Box | null = null;
   private scene: Target | null = null; private blur: Target[] = [];
@@ -58,7 +62,7 @@ export class AimGL {
     this.ring = new Mesh(gl, SHEET_FLOATS, RING_LAYERS * 4 * SHEET_FLOATS, SHEET_ATTR); this.ringIdx = gl.createBuffer()!; gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ringIdx);
     const r: number[] = []; for (let l = 0; l < RING_LAYERS; l++) r.push(l * 4, l * 4 + 1, l * 4 + 2, l * 4 + 2, l * 4 + 1, l * 4 + 3);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(r), gl.STATIC_DRAW);
-    this.under = new Mesh(gl, SOFT_FLOATS, SOFT_MAX, SOFT_ATTR); this.soft = new Mesh(gl, SOFT_FLOATS, SOFT_MAX, SOFT_ATTR);
+    this.under = new Mesh(gl, SOFT_FLOATS, SOFT_MAX, SOFT_ATTR); this.soft = new Mesh(gl, SOFT_FLOATS, SOFT_MAX, SOFT_ATTR); this.mark = new Mesh(gl, SOFT_FLOATS, 720 * SOFT_FLOATS, SOFT_ATTR);
     this.quad = gl.createVertexArray()!; gl.bindVertexArray(this.quad); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
@@ -98,30 +102,29 @@ export class AimGL {
     this.scene = this.target(w, h); this.blur = [part(4), part(4), part(12), part(12)];
   }
 
+  /** Start the line's shapes. `mark` is not among them: fill it first (its points would stretch the line's box). */
   begin(eye: number): void { this.eye = eye; this.sheet.n = this.ring.n = this.under.n = this.soft.n = 0; this.x0 = this.y0 = 1e9; this.x1 = this.y1 = -1e9; }
   private see(x: number, y: number, z: number): void {
     const p = project(x, y, z, this.eye);
     if (p.x < this.x0) this.x0 = p.x; if (p.x > this.x1) this.x1 = p.x; if (p.y < this.y0) this.y0 = p.y; if (p.y > this.y1) this.y1 = p.y;
   }
 
-  /** The line and its head, as a stack of six sheets. `sol(s)` is how formed the light is there. */
+  /** The line and its head: the top one of its six sheets (the vertex shader makes the rest). `sol(s)` is how formed the light is there. */
   addSheet(path: Path, rows: readonly Row[], thick: number, sol: (s: number) => number): void {
     const d = this.sheet.d, f = path.f, L = path.len; let o = 0;
-    for (let l = 0; l < LAYERS; l++) {
-      const z = l / (LAYERS - 1), lift = (z - 1) * thick;
-      for (const r of rows) {
-        const m = Math.min(40, 14 / r.g), hx = Math.max(0, r.w) + m, form = sol(Math.min(L, r.s));
-        for (let j = 0; j < COLS; j++) {
-          const x = -hx + (2 * hx * j) / (COLS - 1), a = x / r.bend, sn = Math.sin(a), cs = Math.cos(a), R = r.bend + lift;
-          const X = sn * R, Z = cs * R - r.bend, s = r.s - r.sw * Math.abs(x), over = Math.max(0, s - L);
-          const g = (clamp(s, 0, L) / L) * FRAMES, i = Math.min(FRAMES - 1, Math.floor(g)), t = g - i, p = i * 12, q = p + 12;
-          const at = (c: number): number => f[p + c]! + (f[q + c]! - f[p + c]!) * t;
-          const sx = at(6), sy = at(7), ux = at(9), uy = at(10), uz = at(11);
-          const px = at(0) + at(3) * over + sx * X + ux * Z, py = at(1) + at(4) * over + sy * X + uy * Z, pz = at(2) + at(5) * over + uz * Z;
-          d[o] = px; d[o + 1] = py; d[o + 2] = pz; d[o + 3] = sx * sn + ux * cs; d[o + 4] = sy * sn + uy * cs; d[o + 5] = uz * cs;
-          d[o + 6] = x; d[o + 7] = 0; d[o + 8] = form; d[o + 9] = r.s; d[o + 10] = 0; d[o + 11] = r.w; d[o + 12] = r.g; d[o + 13] = z; o += SHEET_FLOATS;
-          if (l === LAYERS - 1 && (j === 0 || j === 5 || j === COLS - 1)) this.see(px, py, pz);
-        }
+    this.thick = thick;
+    for (const r of rows) {
+      const m = Math.min(40, 14 / r.g), hx = Math.max(0, r.w) + m, form = sol(Math.min(L, r.s));
+      for (let j = 0; j < COLS; j++) {
+        const x = -hx + (2 * hx * j) / (COLS - 1), a = x / r.bend, sn = Math.sin(a), cs = Math.cos(a), R = r.bend;
+        const X = sn * R, Z = cs * R - r.bend, s = r.s - r.sw * Math.abs(x), over = Math.max(0, s - L);
+        const g = (clamp(s, 0, L) / L) * FRAMES, i = Math.min(FRAMES - 1, Math.floor(g)), t = g - i, p = i * 12, q = p + 12;
+        const at = (c: number): number => f[p + c]! + (f[q + c]! - f[p + c]!) * t;
+        const sx = at(6), sy = at(7), ux = at(9), uy = at(10), uz = at(11);
+        const px = at(0) + at(3) * over + sx * X + ux * Z, py = at(1) + at(4) * over + sy * X + uy * Z, pz = at(2) + at(5) * over + uz * Z;
+        d[o] = px; d[o + 1] = py; d[o + 2] = pz; d[o + 3] = sx * sn + ux * cs; d[o + 4] = sy * sn + uy * cs; d[o + 5] = uz * cs;
+        d[o + 6] = x; d[o + 7] = 0; d[o + 8] = form; d[o + 9] = r.s; d[o + 10] = 0; d[o + 11] = r.w; d[o + 12] = r.g; d[o + 13] = 1; o += SHEET_FLOATS;
+        if ((j === 0 || j === 5 || j === COLS - 1)) this.see(px, py, pz);
       }
     }
     this.sheet.n = o / SHEET_FLOATS;
@@ -129,7 +132,7 @@ export class AimGL {
   }
   private index(rows: number): void {
     const { gl } = this, out: number[] = [];
-    for (let l = 0; l < LAYERS; l++) for (let i = 0; i < rows - 1; i++) for (let j = 0; j < COLS - 1; j++) { const a = (l * rows + i) * COLS + j; out.push(a, a + 1, a + COLS, a + COLS, a + 1, a + COLS + 1); }
+    for (let i = 0; i < rows - 1; i++) for (let j = 0; j < COLS - 1; j++) { const a = i * COLS + j; out.push(a, a + 1, a + COLS, a + COLS, a + 1, a + COLS + 1); }
     gl.bindVertexArray(this.sheet.va); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(out), gl.STATIC_DRAW);
     this.idxRows = rows; this.idxN = out.length;
   }
@@ -170,38 +173,66 @@ export class AimGL {
   }
   private wipeTo(f: WebGLFramebuffer, was: Box | null): void { const { gl } = this; gl.bindFramebuffer(gl.FRAMEBUFFER, f); if (was) { gl.scissor(was.x, was.y, was.w, was.h); gl.clear(gl.COLOR_BUFFER_BIT); } }
 
-  /**
-   * Draw what was added. `only`: a window in world units to draw inside (the minion ring's canvas). `mask`: draw just the
-   * coverage of the line, to clear the minion ring under it, so no ring line ever shows through the ribbon (R-AIM-POINTER-01).
-   */
-  end(v: LookSpec, t: number, shot: number, o: { mask?: boolean; only?: { x0: number; y0: number; x1: number; y1: number } } = {}): void {
-    const { gl } = this, sc = this.scene; if (!sc || !this.ms) return;
-    const box = o.only ? this.pixels(o.only.x0, o.only.y0, o.only.x1, o.only.y1, 0) : this.pixels(this.x0, this.y0, this.x1, this.y1, GLOW_PAD);
-    gl.disable(gl.CULL_FACE); gl.enable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.scissor(0, 0, this.w, this.h); gl.clear(gl.COLOR_BUFFER_BIT);
-    if (!box.w || !box.h) { gl.disable(gl.SCISSOR_TEST); return; }
-    this.wipeTo(this.ms, this.msDirty); this.msDirty = box; gl.scissor(box.x, box.y, box.w, box.h); gl.clear(gl.COLOR_BUFFER_BIT);
+  /** Hand the graphics card what was added. Once a frame, before `endMark` and `end`. */
+  load(): void { for (const m of [this.sheet, this.ring, this.under, this.soft, this.mark]) if (m.n) m.send(); }
+  private use(p: Prog, v: LookSpec, t: number, eye: number): void {
+    const { gl } = this; let ramp = this.ramps.get(v);
+    if (!ramp) { ramp = new Float32Array(v.pal.flatMap((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255))); this.ramps.set(v, ramp); }
+    gl.useProgram(p.p); gl.uniform1f(p.u('uD'), eye); gl.uniform2f(p.u('uHalf'), this.hx, this.hy); gl.uniform1f(p.u('uT'), t); gl.uniform3fv(p.u('uR[0]'), ramp);
+  }
+  private sheets(v: LookSpec, t: number, shot: number): void {
+    const { gl } = this, s = this.pS; this.use(s, v, t, this.eye);
+    for (const [n, x] of [['uFlow', v.flow], ['uFill', v.fill], ['uEdge', v.edge], ['uLine', v.line], ['uEtch', v.etch], ['uPulse', v.pulse], ['uShot', shot]] as const) gl.uniform1f(s.u(n), x);
+  }
+  /** The line. `wipe`: clear what is beneath it instead. */
+  private line(wipe: boolean): void {
+    if (!this.sheet.n) return;
+    const { gl } = this, s = this.pS; gl.useProgram(s.p); gl.uniform1f(s.u('uWipe'), wipe ? 1 : 0); gl.uniform1f(s.u('uStack'), LAYERS); gl.uniform1f(s.u('uThick'), this.thick);
+    gl.bindVertexArray(this.sheet.va); gl.drawElementsInstanced(gl.TRIANGLES, this.idxN, gl.UNSIGNED_SHORT, 0, LAYERS);
+  }
+  private puffs(m: Mesh, v: LookSpec, t: number, eye = this.eye): void { if (!m.n) return; this.use(this.pP, v, t, eye); this.gl.bindVertexArray(m.va); this.gl.drawArrays(this.gl.TRIANGLES, 0, m.n); }
+  /** Get `box` ready to draw in. */
+  private open(box: Box): void {
+    const { gl } = this; gl.disable(gl.CULL_FACE); gl.enable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0);
+    this.wipeTo(this.ms!, this.msDirty); this.msDirty = box; gl.scissor(box.x, box.y, box.w, box.h); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.viewport(0, 0, this.w, this.h); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    let ramp = this.ramps.get(v); if (!ramp) { ramp = new Float32Array(v.pal.flatMap((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255))); this.ramps.set(v, ramp); }
-    const use = (p: Prog): void => { gl.useProgram(p.p); gl.uniform1f(p.u('uD'), this.eye); gl.uniform2f(p.u('uHalf'), this.hx, this.hy); gl.uniform1f(p.u('uT'), t); gl.uniform3fv(p.u('uR[0]'), ramp!); };
-    use(this.pS); const s = this.pS, set = (n: string, x: number): void => gl.uniform1f(s.u(n), x);
-    set('uFlow', v.flow); set('uFill', v.fill); set('uEdge', v.edge); set('uLine', v.line); set('uEtch', v.etch); set('uPulse', v.pulse); set('uShot', shot);
-    const line = (wipe: boolean): void => { if (!this.sheet.n) return; gl.useProgram(s.p); set('uWipe', wipe ? 1 : 0); gl.bindVertexArray(this.sheet.va); gl.drawElements(gl.TRIANGLES, this.idxN, gl.UNSIGNED_SHORT, 0); };
-    const puffs = (m: Mesh): void => { if (!m.n) return; use(this.pP); gl.bindVertexArray(m.va); gl.drawArrays(gl.TRIANGLES, 0, m.n); };
-    for (const m of [this.sheet, this.ring, this.under, this.soft]) if (m.n) m.send();
-    if (o.mask) line(true);
-    else {
-      if (this.ring.n) { set('uWipe', 0); gl.bindVertexArray(this.ring.va); gl.drawElements(gl.TRIANGLES, RING_LAYERS * 6, gl.UNSIGNED_SHORT, 0); gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); line(true); }
-      gl.blendFunc(gl.ONE_MINUS_DST_ALPHA, gl.ONE); puffs(this.under); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      line(false); puffs(this.soft);
+  }
+  private wipeCanvas(): void { const { gl } = this; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, this.w, this.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+
+  /** Draw what was added. */
+  end(v: LookSpec, t: number, shot: number): void {
+    const { gl } = this; if (!this.scene || !this.ms) return;
+    const box = this.pixels(this.x0, this.y0, this.x1, this.y1, GLOW_PAD); this.wipeCanvas();
+    if (!box.w || !box.h) { gl.disable(gl.SCISSOR_TEST); return; }
+    this.open(box); this.sheets(v, t, shot);
+    if (this.ring.n) {
+      gl.uniform1f(this.pS.u('uWipe'), 0); gl.uniform1f(this.pS.u('uStack'), 0); gl.uniform1f(this.pS.u('uThick'), 0);
+      gl.bindVertexArray(this.ring.va); gl.drawElements(gl.TRIANGLES, RING_LAYERS * 6, gl.UNSIGNED_SHORT, 0); gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); this.line(true);
     }
-    gl.disable(gl.BLEND);
+    gl.blendFunc(gl.ONE_MINUS_DST_ALPHA, gl.ONE); this.puffs(this.under, v, t); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    this.line(false); this.puffs(this.soft, v, t);
+    this.finish(box, v.glow, false);
+  }
+  /**
+   * Draw only `mark`, flat (no perspective), inside a window in world units: the picture for the minion ring's own canvas.
+   * Then clear it beneath the line, so no ring line ever shows through the ribbon (R-AIM-POINTER-01).
+   */
+  endMark(v: LookSpec, t: number, shot: number, only: { x0: number; y0: number; x1: number; y1: number }): void {
+    if (!this.scene || !this.ms) return;
+    const { gl } = this, box = this.pixels(only.x0, only.y0, only.x1, only.y1, 0); this.wipeCanvas();
+    if (!box.w || !box.h) { gl.disable(gl.SCISSOR_TEST); return; }
+    this.open(box); this.puffs(this.mark, v, t, FLAT); this.finish(box, v.glow, false);
+    if (this.sheet.n) { this.open(box); this.sheets(v, t, shot); this.line(true); this.finish(box, 0, true); }
+  }
+  /** Settle the drawing, bloom it, and put it on the canvas. `cut`: take it away from what is there. */
+  private finish(box: Box, glow: number, cut: boolean): void {
+    const { gl } = this, sc = this.scene!; gl.disable(gl.BLEND);
     this.wipeTo(sc.f, sc.dirty); sc.dirty = box; gl.scissor(box.x, box.y, box.w, box.h);
     // A multisample resolve ignores nothing but the scissor, and needs the same rectangle on both sides.
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, sc.f);
     gl.blitFramebuffer(box.x, box.y, box.x + box.w, box.y + box.h, box.x, box.y, box.x + box.w, box.y + box.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindVertexArray(this.quad); gl.activeTexture(gl.TEXTURE0);
-    const [a, b, c, d] = this.blur as [Target, Target, Target, Target], glow = o.mask ? 0 : v.glow;
+    const [a, b, c, d] = this.blur as [Target, Target, Target, Target];
     if (glow > 0) {
       gl.useProgram(this.pB.p); gl.uniform1i(this.pB.u('t'), 0);
       const go = (src: Target, to: Target, dx: number, dy: number, cut: number): void => {
@@ -212,9 +243,10 @@ export class AimGL {
       go(sc, a, 1 / a.w, 0, 1); go(a, b, 0, 1 / b.h, 0); go(b, c, 1 / c.w, 0, 0); go(c, d, 0, 1 / d.h, 0); go(d, c, 1.6 / c.w, 0, 0); go(c, d, 0, 1.6 / d.h, 0);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.w, this.h); gl.scissor(box.x, box.y, box.w, box.h); gl.useProgram(this.pO.p);
+    if (cut) { gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); }
     [sc, b, d].forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x.t); });
     gl.uniform1i(this.pO.u('t'), 0); gl.uniform1i(this.pO.u('b1'), 1); gl.uniform1i(this.pO.u('b2'), 2); gl.uniform1f(this.pO.u('uGlow'), glow); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.activeTexture(gl.TEXTURE0); gl.disable(gl.SCISSOR_TEST); gl.bindVertexArray(null);
+    gl.activeTexture(gl.TEXTURE0); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); gl.bindVertexArray(null);
   }
   destroy(): void { loseContextSoon(this.gl); } // a moment later: lost at once, the browser can show a white frame (R-START-FLASH-01)
 }

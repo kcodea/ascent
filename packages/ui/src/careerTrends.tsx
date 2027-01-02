@@ -7,17 +7,15 @@
  *     faint horizontal bands named at the right edge (the Battlegrounds rating-floor read), a soft gold area under
  *     the line with a static glow stroke, the peak marked, a filled dot on the latest point, three date ticks, and a
  *     crosshair + tooltip per run (date, placement, MMR change, hero) in the game's tip style.
- *   - Placement: EVERY game as a dot (1st a gold diamond, top 4 a green dot, 5th-8th a red ring: colour AND shape,
- *     so colour-blind players read it), 1st at the top, with the rolling average of the last 10 as the line.
  *   - Top 4 rate: the rolling share of the last 10 placed games, with a faint 50% reference line.
- *   - APM: each game a faint dot, the rolling average of the last 10 as the line.
- * Each small chart carries its window figure and the change against the previous period of the same length.
+ *   - Games: how many games a day.
+ * The Trends tab lays them out (careerTrendsDash.tsx).
  *
  * Everything is static SVG drawn from the data; a window change just redraws. The crosshair reads the chart's rect
  * ONCE when the pointer enters (no per-frame layout reads) and moves with a transform. Season starts are not marked:
  * a run row carries no season id, so a reset cannot be told from a bad streak without guessing.
  */
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { getHero, runeLiveStateOfSnapshot } from '@game/sim';
 import { RUNE_INDEX } from '@game/content';
 import { RuneEmblem } from './RuneEmblem';
@@ -30,7 +28,6 @@ import { opponentSkins } from './skins/skins';
 import { apmOf, isMatchWin, ordinalOf, playedOnText, type CareerRun, type TrendWindow } from './careerData';
 import { medalOf, POINTS_PER_DIVISION } from './rank/types';
 import { useShowOpponentCosmetics } from './cosmetics/opponentCosmetics';
-import { TrendsDashboard } from './careerTrendsDash';
 
 const ROLL = 10;
 const DAY = 86_400_000;
@@ -67,37 +64,15 @@ export function rolling(values: readonly number[], n = ROLL): number[] {
   return out;
 }
 
-const mean = (xs: readonly number[]): number | null => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
-/** The window figures and their change against the previous period (null when either side has no data). */
-export function trendFigures(cur: readonly RunPoint[], prev: readonly RunPoint[] | null): {
-  place: number | null; placeD: number | null; top4: number | null; top4D: number | null; apm: number | null; apmD: number | null;
-} {
-  const fig = (pts: readonly RunPoint[]) => {
-    const places = pts.map((p) => p.place).filter((p): p is number => p !== null);
-    const wins = places.map((p) => (isMatchWin(p) ? 100 : 0));
-    const apms = pts.map((p) => p.apm).filter((a): a is number => a !== null);
-    return { place: mean(places), top4: mean(wins), apm: mean(apms) };
-  };
-  const c = fig(cur);
-  const p = prev ? fig(prev) : null;
-  const d = (a: number | null, b: number | null | undefined): number | null => (a === null || b === null || b === undefined ? null : a - b);
-  return { place: c.place, placeD: d(c.place, p?.place), top4: c.top4, top4D: d(c.top4, p?.top4), apm: c.apm, apmD: d(c.apm, p?.apm) };
-}
-
-function Delta({ v, better, unit = '', digits = 1 }: { v: number | null; better: 'up' | 'down'; unit?: string; digits?: number }) {
-  if (v === null || Math.abs(v) < 10 ** -digits / 2) return null;
-  const good = better === 'up' ? v > 0 : v < 0;
-  return <span className={`ct-delta ${good ? 'good' : 'bad'}`}>{v > 0 ? '▲' : '▼'} {Math.abs(v).toFixed(digits)}{unit}</span>;
-}
 
 // ── The MMR chart ──────────────────────────────────────────────────────────────────────────────────────────────
 
 const MW = 284, MH = 128, ML = 6, MR = 70, MT = 14, MB = 20;
-/** A chart's viewBox and margins. The focused layout keeps the original 284 x 128; the Trends dashboard draws its
+/** A chart's viewBox and margins. 284 x 128 unless asked; the Trends dashboard draws its
  *  charts at their own size so the text stays the size it was designed at instead of scaling up with the box. */
 export interface Dims { W: number; H: number; L: number; R: number; T: number; B: number }
-export const D0: Dims = { W: MW, H: MH, L: ML, R: MR, T: MT, B: MB };
+const D0: Dims = { W: MW, H: MH, L: ML, R: MR, T: MT, B: MB };
 
 /** The hovered run's final board in the MMR tip: the real cards (frame, stars, Attack / Health badges) at ~68px, the
  *  game card's strip renderer. Memoised on the stored minions array, so moving the crosshair to another point swaps
@@ -125,24 +100,16 @@ const PinBoard = memo(function PinBoard({ p, skins }: { p: RunPoint; skins: RunC
 /** Tip footprint in stage px (the board makes it wide); the tip is clamped to the stage with this. */
 const TIP_W = 780, TIP_H_BOARD = 260, TIP_H_TEXT = 104, TIP_H_PIN = 340;
 
-// ── The focused (big) chart ────────────────────────────────────────────────────────────────────────────────────
-// FOCUS (owner 2026-10-16: "let the player click each graph to 'focus' it and show it in the larger view"): any of
-// the five charts can sit in the big slot; the other four are the small grid. Each kind builds its big GEOMETRY once
-// per focus / range change (memoised): the static SVG, the per-game anchor points and the tooltip headline. The
-// crosshair only reads those cached points; the floating tip is shared (the run's final board as real cards).
+// ── The charts ────────────────────────────────────────────────────────────────────────────────────
+// Each kind builds its GEOMETRY once per range change (memoised): the static SVG, the per-game anchor points and the
+// tooltip headline. The crosshair only reads those cached points; the floating tip is shared (the run's final board as
+// real cards).
 
-export type ChartKind = 'mmr' | 'place' | 'top4' | 'apm' | 'games';
-export const CHART_KINDS: readonly ChartKind[] = ['mmr', 'place', 'top4', 'apm', 'games'];
-const CHART_NAME: Record<ChartKind, string> = { mmr: 'MMR', place: 'Placement', top4: 'Top 4 rate', apm: 'APM', games: 'Games' };
-const FOCUS_KEY = 'ascent.career.trendFocus';
-function readFocus(): ChartKind {
-  try { const v = localStorage.getItem(FOCUS_KEY) as ChartKind | null; return v && CHART_KINDS.includes(v) ? v : 'mmr'; } catch { return 'mmr'; }
-}
+export type ChartKind = 'mmr' | 'top4' | 'games';
 
 interface Anchor { x: number; y: number; p: RunPoint & { now?: true }; head: ReactNode }
 export interface BigGeo { svg: ReactNode; anchors: Anchor[]; label: string; d: Dims }
 
-const placeY = (v: number, d: Dims = D0): number => d.T + ((v - 1) / 7) * (d.H - d.T - d.B);
 const xAt = (i: number, n: number, d: Dims = D0): number => (n <= 1 ? d.L + (d.W - d.L - d.R) / 2 : d.L + (i / (n - 1)) * (d.W - d.L - d.R));
 const ptsLine = (xs: readonly number[], ys: readonly number[]): string => xs.map((x, i) => `${x.toFixed(1)},${ys[i]!.toFixed(1)}`).join(' ');
 const dayText = (ms: number): string => playedOnText(ms).replace(/, \d{4}$/, '');
@@ -244,30 +211,6 @@ export function mmrGeo(pts: readonly RunPoint[], live: number | null, nowMs: num
   return { svg, anchors, label: `MMR after each rated run, latest ${rated[n - 1]!.mmr}`, d };
 }
 
-export function placeGeo(pts: readonly RunPoint[], d: Dims = D0): BigGeo | null {
-  const placed = pts.filter((p) => p.place !== null) as Array<RunPoint & { place: number }>;
-  if (placed.length === 0) return null;
-  const xs = placed.map((_, i) => xAt(i, placed.length, d));
-  const ys = placed.map((p) => placeY(p.place, d));
-  const roll = rolling(placed.map((p) => p.place)).map((v) => placeY(v, d));
-  const w = d.W - d.L - d.R;
-  const svg = (
-    <>
-      {/* Placement bands: the win line, top 4 (green) and 5th to 8th (red). */}
-      <rect className="ct-pband top4" x={d.L} y={placeY(1, d) - 4} width={w} height={placeY(4.5, d) - placeY(1, d) + 4} />
-      <rect className="ct-pband lost" x={d.L} y={placeY(4.5, d)} width={w} height={placeY(8, d) - placeY(4.5, d) + 4} />
-      {[1, 4, 8].map((v) => <line key={v} className="ct-grid" x1={d.L} x2={d.L + w} y1={placeY(v, d)} y2={placeY(v, d)} />)}
-      <line className="ct-ref" x1={d.L} x2={d.L + w} y1={placeY(4.5, d)} y2={placeY(4.5, d)} />
-      {axisLabel(placeY(1, d), '1st', 'a1', d)}{axisLabel(placeY(4, d), '4th', 'a4', d)}{axisLabel(placeY(8, d), '8th', 'a8', d)}
-      {placed.map((p, i) => (p.place === 1
-        ? <rect key={i} className="ct-pt won" x={xs[i]! - 3.4} y={ys[i]! - 3.4} width="6.8" height="6.8" transform={`rotate(45 ${xs[i]} ${ys[i]})`} />
-        : <circle key={i} className={`ct-pt ${p.place <= 4 ? 'top4' : 'lost'}`} cx={xs[i]} cy={ys[i]} r={p.place <= 4 ? 3.2 : 2.8} />))}
-      {placed.length > 1 && <polyline className="ct-roll" points={ptsLine(xs, roll)} />}
-      {dateTicks(xs, placed, d)}
-    </>
-  );
-  return { svg, anchors: placed.map((p, i) => ({ x: xs[i]!, y: ys[i]!, p, head: <><b>{ordinalOf(p.place)}</b>{p.heroId && <span>{getHero(p.heroId).name}</span>}</> })), label: 'Placement of each game, with the last 10 games average', d };
-}
 
 export function top4Geo(pts: readonly RunPoint[], d: Dims = D0, dots = true, roll = ROLL): BigGeo | null {
   const placed = pts.filter((p) => p.place !== null) as Array<RunPoint & { place: number }>;
@@ -298,26 +241,6 @@ export function top4Geo(pts: readonly RunPoint[], d: Dims = D0, dots = true, rol
   };
 }
 
-export function apmGeo(pts: readonly RunPoint[], d: Dims = D0): BigGeo | null {
-  const withApm = pts.filter((p) => p.apm !== null) as Array<RunPoint & { apm: number }>;
-  if (withApm.length === 0) return null;
-  const hi = Math.max(1, Math.ceil(Math.max(...withApm.map((p) => p.apm)) * 1.15 * 2) / 2);
-  const ih = d.H - d.T - d.B;
-  const ay = (v: number): number => d.T + (1 - v / hi) * ih;
-  const xs = withApm.map((_, i) => xAt(i, withApm.length, d));
-  const ys = withApm.map((p) => ay(p.apm));
-  const roll = rolling(withApm.map((p) => p.apm)).map(ay);
-  const svg = (
-    <>
-      {[0, hi / 2, hi].map((v, k) => <line key={k} className="ct-grid" x1={d.L} x2={d.W - d.R} y1={ay(v)} y2={ay(v)} />)}
-      {axisLabel(ay(hi), hi.toFixed(1), 'ah', d)}{axisLabel(ay(hi / 2), (hi / 2).toFixed(1), 'am', d)}{axisLabel(ay(0), '0', 'a0', d)}
-      {withApm.map((p, i) => <circle key={i} className="ct-pt faint" cx={xs[i]} cy={ys[i]} r="2.4" />)}
-      {withApm.length > 1 && <polyline className="ct-roll" points={ptsLine(xs, roll)} />}
-      {dateTicks(xs, withApm, d)}
-    </>
-  );
-  return { svg, anchors: withApm.map((p, i) => ({ x: xs[i]!, y: ys[i]!, p, head: <><b>{p.apm.toFixed(1)} APM</b>{placeHead(p)}</> })), label: 'Actions per minute in each game', d };
-}
 
 export function gamesGeo(pts: readonly RunPoint[], window_: TrendWindow, nowMs: number, d: Dims = D0): BigGeo | null {
   if (pts.length === 0) return null;
@@ -439,126 +362,5 @@ export function BigChart({ geo, own, kind, emptyText }: { geo: BigGeo | null; ow
         );
       })()}
     </div>
-  );
-}
-
-// ── The small multiples ────────────────────────────────────────────────────────────────────────────────────────
-
-const SW = 134, SH = 78, SP = 6;
-
-/** A small chart: a button that focuses it (lift on hover, "Click to focus" in the game's tip bubble). */
-function Small({ kind, value, delta, onFocus, children }: { kind: ChartKind; value: string; delta: JSX.Element | null; onFocus: (k: ChartKind) => void; children: ReactNode }) {
-  return (
-    <button type="button" className="ct-small gtip" data-tip="Click to focus" data-kind={kind} aria-label={`${CHART_NAME[kind]}: ${value}. Show it large`} onClick={() => onFocus(kind)}>
-      <div className="ct-small-head"><span className="ct-small-t">{CHART_NAME[kind]}</span><span className="ct-small-v">{value}</span></div>
-      <svg viewBox={`0 0 ${SW} ${SH}`} preserveAspectRatio="none" aria-hidden="true">{children}</svg>
-      <div className="ct-small-d">{delta}</div>
-    </button>
-  );
-}
-
-const sx = (i: number, n: number): number => (n <= 1 ? SW / 2 : SP + (i / (n - 1)) * (SW - 2 * SP));
-const syOf = (lo: number, hi: number, invert = false) => (v: number): number => {
-  const t = (v - lo) / Math.max(1e-9, hi - lo);
-  return SP + (invert ? t : 1 - t) * (SH - 2 * SP);
-};
-const poly = (ys: readonly number[], y: (v: number) => number): string => ys.map((v, i) => `${sx(i, ys.length).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-
-/** `allBig` (the party home): the Trends DASHBOARD (careerTrendsDash.tsx, owner 2026-12-01: "make this trends screen a AAA
- *  experience"), which replaced the five equal hover charts of 2026-11-06. `art` paints hero portraits, `onOpenRun` opens a
- *  recent game in Match History and `onWindow` lets an empty window jump to All time. The old page keeps the focus layout. */
-export function TrendsBody({ runs, window_, nowMs, live, own = true, allBig = false, art, onOpenRun, onWindow }: {
-  runs: readonly CareerRun[]; window_: TrendWindow; nowMs: number; live: number | null; own?: boolean; allBig?: boolean;
-  art?: (heroId: string) => string | undefined; onOpenRun?: (runId: number) => void; onWindow?: (w: TrendWindow) => void;
-}) {
-  if (allBig) return <TrendsDashboard runs={runs} window_={window_} nowMs={nowMs} live={live} own={own} art={art} onOpenRun={onOpenRun} onWindow={onWindow} />;
-  return <TrendsFocus runs={runs} window_={window_} nowMs={nowMs} live={live} own={own} />;
-}
-
-function TrendsFocus({ runs, window_, nowMs, live, own }: { runs: readonly CareerRun[]; window_: TrendWindow; nowMs: number; live: number | null; own: boolean }) {
-  const { cur, prev } = useMemo(() => trendRuns(runs, window_, nowMs), [runs, window_, nowMs]);
-  const f = useMemo(() => trendFigures(cur, prev), [cur, prev]);
-  const [focus, setFocusState] = useState<ChartKind>(readFocus);
-  const setFocus = (k: ChartKind): void => { setFocusState(k); try { localStorage.setItem(FOCUS_KEY, k); } catch { /* per device only */ } };
-  // The focused chart's geometry: rebuilt only when the focus, the range or the data change (never on hover).
-  const geo = useMemo<BigGeo | null>(() => (
-    focus === 'mmr' ? mmrGeo(cur, live, nowMs) : focus === 'place' ? placeGeo(cur) : focus === 'top4' ? top4Geo(cur) : focus === 'apm' ? apmGeo(cur) : gamesGeo(cur, window_, nowMs)
-  ), [focus, cur, live, nowMs, window_]);
-  const placed = cur.filter((p) => p.place !== null) as Array<RunPoint & { place: number }>;
-  const places = placed.map((p) => p.place);
-  const top4 = rolling(places.map((p) => (isMatchWin(p) ? 100 : 0)));
-  const apms = cur.map((p) => p.apm).filter((a): a is number => a !== null);
-  const apmHi = Math.max(10, Math.ceil(Math.max(0, ...apms) / 10) * 10);
-  const mmrs = cur.map((p) => p.mmr).filter((m): m is number => m !== null);
-  const py = syOf(1, 8, true);
-  const ty = syOf(0, 100);
-  const ay = syOf(0, apmHi);
-  const my = syOf(Math.min(...mmrs, live ?? Infinity), Math.max(...mmrs, live ?? -Infinity, Math.min(...mmrs, live ?? Infinity) + 1));
-  const value: Record<ChartKind, string> = {
-    mmr: String(live ?? (mmrs[mmrs.length - 1] ?? '-')),
-    place: f.place === null ? '-' : f.place.toFixed(1),
-    top4: f.top4 === null ? '-' : `${Math.round(f.top4)}%`,
-    apm: f.apm === null ? '-' : f.apm.toFixed(1),
-    games: String(cur.length),
-  };
-  const delta: Record<ChartKind, JSX.Element | null> = {
-    mmr: null,
-    place: <Delta v={f.placeD} better="down" />,
-    top4: <Delta v={f.top4D} better="up" unit="%" digits={0} />,
-    apm: <Delta v={f.apmD} better="up" />,
-    games: prev ? <span className="ct-delta neutral">{prev.length} the period before</span> : null,
-  };
-  const smallBody = (k: ChartKind): ReactNode => {
-    if (k === 'mmr') return mmrs.length > 1 ? <polyline className="ct-roll gold" points={poly(mmrs, my)} /> : null;
-    if (k === 'place') {
-      return <>
-        <line className="ct-ref" x1={SP} x2={SW - SP} y1={py(4.5)} y2={py(4.5)} />
-        {placed.map((p, i) => {
-          const x = sx(i, placed.length), y = py(p.place);
-          return p.place === 1
-            ? <rect key={i} className="ct-pt won" x={x - 3.2} y={y - 3.2} width="6.4" height="6.4" transform={`rotate(45 ${x} ${y})`} />
-            : p.place <= 4 ? <circle key={i} className="ct-pt top4" cx={x} cy={y} r="3" /> : <circle key={i} className="ct-pt lost" cx={x} cy={y} r="2.6" />;
-        })}
-        {places.length > 1 && <polyline className="ct-roll" points={poly(rolling(places), py)} />}
-      </>;
-    }
-    if (k === 'top4') {
-      return <>
-        <line className="ct-ref" x1={SP} x2={SW - SP} y1={ty(50)} y2={ty(50)} />
-        {top4.length > 1 && <polygon className="ct-sarea" points={`${sx(0, top4.length)},${SH - SP} ${poly(top4, ty)} ${sx(top4.length - 1, top4.length)},${SH - SP}`} />}
-        {top4.length > 1 && <polyline className="ct-roll" points={poly(top4, ty)} />}
-      </>;
-    }
-    if (k === 'apm') {
-      return <>
-        {apms.map((a, i) => <circle key={i} className="ct-pt faint" cx={sx(i, apms.length)} cy={ay(a)} r="2" />)}
-        {apms.length > 1 && <polyline className="ct-roll" points={poly(rolling(apms), ay)} />}
-      </>;
-    }
-    if (cur.length === 0) return null;
-    // Games per day across the window, as thin bars (the volume behind the other charts).
-    const span = window_ === 'all' ? Math.max(1, Math.ceil((nowMs - cur[0]!.atMs) / DAY)) : window_;
-    const days = Math.min(span, 30);
-    const per = new Array<number>(days).fill(0);
-    const start = nowMs - days * DAY;
-    for (const p of cur) { const d = Math.floor((p.atMs - start) / DAY); if (d >= 0 && d < days) per[d]!++; }
-    const hi = Math.max(1, ...per);
-    const bw = (SW - 2 * SP) / days;
-    return per.map((n, i) => n > 0 && <rect key={i} className="ct-bar" x={SP + i * bw + 0.5} y={SH - SP - (n / hi) * (SH - 2 * SP)} width={Math.max(1, bw - 1)} height={(n / hi) * (SH - 2 * SP)} rx="1" />);
-  };
-  return (
-    <>
-      <div className="ct-mmr-head"><span className="cv2-trend-title">{CHART_NAME[focus]}</span><span className="cv2-trend-avg">{value[focus]}</span>{focus !== 'mmr' && <span className="ct-focus-d">{delta[focus]}</span>}</div>
-      {/* Keyed on the focus: a swap crossfades the new chart in (opacity, one-shot). */}
-      <div className="ct-focus" key={focus}><BigChart geo={geo} own={own} kind={focus} /></div>
-      <div className="ct-grid2">
-        {CHART_KINDS.filter((k) => k !== focus).map((k) => (
-          <Small key={k} kind={k} value={value[k]} delta={delta[k]} onFocus={setFocus}>{smallBody(k)}</Small>
-        ))}
-      </div>
-      <div className="ct-legend" aria-hidden="true">
-        <span><i className="ct-key won" />1st</span><span><i className="ct-key top4" />Top 4</span><span><i className="ct-key lost" />5th to 8th</span><span><i className="ct-key roll" />Last {ROLL} games</span>
-      </div>
-    </>
   );
 }

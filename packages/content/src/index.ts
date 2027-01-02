@@ -130,17 +130,14 @@ const CARD_REF_EFFECTS: Record<string, string> = {
   deathrattleGrantCardToHand: 'cardId',
   avengeGrantSpell: 'cardId',
   avengeSummon: 'cardId', // Dunkey summons an Armadiyo
-  deathrattleBuffCardTypeRunWide: 'cardId',
   onShopRefreshAddToShop: 'cardId', // Indy adds a Golden Monkey to the Shop (2026-10-13)
   // Minions that CAST a named spell — surface that spell on hover so its live (spell-power-aware) value is
   // readable there instead of restated on the minion. Taragosa/Watcher cast a fixed spell with no `spellId`
   // in their factory, so they carry a reference-only `spellId` param purely for this map (the factory ignores it).
   castSpell: 'spellId',
-  onKillCastSpell: 'spellId',
   rallyCastSpell: 'spellId',
   rallyCastNamedSpell: 'spellId',              // Flamebeat Drake -> Dragonflame
   rallyCastNamedSpellOnRight: 'spellId',       // Choosey Dragon -> Tribes Choice (set 3, 2026-10-27)
-  rallyCastNamedSpellOnSelf: 'spellId',        // Sparkscale -> Lantern Light (Cascades, 2026-11-29)
   deathrattleCastNamedSpellOnRandomTribe: 'spellId', // Spark -> Lantern Light (Cascades, 2026-11-29)
   battlecryCastNamedSpell: 'spellId',          // Facetbound Martyr -> Veinstorm
   onBattlecryCastNamedSpell: 'spellId',       // Firebird -> Dragonflame (2026-10-07)
@@ -152,9 +149,7 @@ const CARD_REF_EFFECTS: Record<string, string> = {
   avengeCastTribeAttack: 'spellId', // Soul-Lantern Hierophant (set 3)
   avengeCastNamedSpell: 'spellId',  // Riftwalker -> Waking Rift (set 3, 2026-10-27)
   battlecryGrantSpell: 'spellId',
-  spellGrantSpell: 'spellId',                   // Accretion -> Star Crash (the cast-safe grant, set 3 Celestials)
   onSpellCastOnThisRecastNamed: 'spellId',       // Crash Course -> Star Crash (the named spell it re-casts)
-  startOfTurnGetSpellImproveRubies: 'spellId',  // Gemline Martyr -> Veinstorm
   orbitCastSpell: 'spellId',                    // Worldseed Gardener -> Sprout / Growth
   // Added 2026-08-03 after an audit found six factories that NAME a card in their params but were absent
   // here, so the card they promise never appeared on hover. Commander Warpath ("get a Brood Whelp") was the
@@ -202,10 +197,6 @@ const IMPLICIT_REF_EFFECTS: Record<string, readonly string[]> = {
   summonImps: ['impscrap'],                      // Imp Wrangler
   avengeSummonImps: ['impscrap'],                // Endless Overseer (Avenge summon, rework 2026-08-12)
   rallySummonImpBuffImps: ['impscrap'],          // Errand Fiend (Rally rework 2026-08-04)
-  deathrattleImpsOverflowGrant: ['impscrap'],    // Legion Shepherd
-  onImpDeathSummonImp: ['impscrap'],
-  onImpAttackSummonCopy: ['impscrap'],           // Malphas, Lord of Want
-  scFillWithImpsAndBuff: ['impscrap'],
   deathrattleSummonGolemsWithRuby: ['gemheart-shard'], // Geode Guardian
   onFriendlyDamagedBuffImps: ['impscrap'],       // Angie
   spellDecoyNextCombat: ['trainingdummy'],       // Decoy Sigil

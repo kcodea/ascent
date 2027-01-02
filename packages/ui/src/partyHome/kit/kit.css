@@ -1,4 +1,4 @@
-/* ── THE SHELL KIT (party home prototype, DEV only; kit/index.tsx). Tokens: ../shell/shell.css. Static paint. ── */
+/* ── THE SHELL KIT (kit/index.tsx). Tokens: ../shell/shell.css. Static paint. ── */
 
 /* A page under the nav: a centred column, the header row, then a body that scrolls. Every page starts 4u under the nav
    (owner 2026-11-07: match the Career page's spacing on all sections, then 8u higher); change it here to move every page at once. */
@@ -387,10 +387,10 @@ html[data-ph-shell][data-ph-compact] .phk-page :is(.book-tier, .book-zoom-btn) {
 html[data-ph-shell][data-ph-compact] .phk-page :is(.book-gilded, .book-setpick-btn, .book-kwchip, .book-runetribe, .book-search) { min-height: calc(64 * var(--phu)); flex: none; }
 html[data-ph-shell][data-ph-compact] .phk-page .book-zoom { height: auto; }
 /* The touch floor (64 units = 40 real px), over every page's own sizes. */
-html[data-ph-shell][data-ph-compact] :is(.phk-page, .ph, .phk-dialog, .ph-friends) :is(.phk-tab, .phk-segbtn, .phk-btn, .phk-select, .phk-search, .phk-chip.phk-tchip, .phk-back, .cv2-btn, .cshop-toggle, .book-cat, .ach-chip, .phc-rchip) { min-height: calc(64 * var(--phu)) !important; }
+html[data-ph-shell][data-ph-compact] :is(.phk-page, .ph, .phk-dialog, .ph-friends) :is(.phk-tab, .phk-segbtn, .phk-btn, .phk-select, .phk-search, .phk-chip.phk-tchip, .phk-back, .cv2-btn, .cshop-toggle, .book-cat, .phc-rchip) { min-height: calc(64 * var(--phu)) !important; }
 html[data-ph-shell][data-ph-compact] :is(.phk-tab, .phk-segbtn, .phk-btn, .phk-chip, .phk-back, .phk-seglbl, .phk-seghint, .phk-rowsub, .phk-selectval) { font-size: max(var(--ph-t1), calc(18 * var(--phu))); }
 /* The page reaches the screen's foot: the old sidebar pages' bottom reserve is not needed under the top nav. */
-html[data-ph-shell][data-ph-compact] :is(.lbpage, .modepick.sb-host) { padding-bottom: 0 !important; }
+html[data-ph-shell][data-ph-compact] .lbpage { padding-bottom: 0 !important; }
 /* Compendium's header tools: one row beside the tabs. Older px-sized labels lift to the phone floor. */
 html[data-ph-shell][data-ph-compact] .phk-pageactions .phc-actions, html[data-ph-shell][data-ph-compact] .phk-pageactions .phc-actions > * { flex-direction: row; flex-wrap: nowrap; position: static; inset: auto; width: auto; padding: 0; background: none; box-shadow: none; gap: calc(8 * var(--phu)); }
 html[data-ph-shell][data-ph-compact] .phk-page .book-search { width: calc(180 * var(--phu)); }
@@ -442,9 +442,9 @@ html[data-ph-shell] .phk-tab.on, html[data-ph-shell] .ph-navtab.on { color: #fff
    THE WOBBLE was the old page host: `.lbpage` is `overflow: auto`, and its `page-enter` rise pushed the page past the host's
    foot, so an OS scrollbar flashed in for the entrance and moved the page 7.5px. Under the shell the host never shows a bar
    and never rises; the rise lives on the page's own rows, inside the body's padding, so it adds no height. */
-html[data-ph-shell] :is(.lbpage, .modepick.sb-host) { scrollbar-width: none; }
-html[data-ph-shell] :is(.lbpage, .modepick.sb-host)::-webkit-scrollbar { display: none; }
-html[data-ph-shell] .lbpage.hop > :not(.msb):not(.mbd), html[data-ph-shell] .modepick.hop > :not(.msb):not(.mbd),
+html[data-ph-shell] .lbpage { scrollbar-width: none; }
+html[data-ph-shell] .lbpage::-webkit-scrollbar { display: none; }
+html[data-ph-shell] .lbpage.hop > :not(.msb), html[data-ph-shell] .modepick.hop > :not(.msb),
 html[data-ph-shell] .lbpage:not(.hop) > :is(.lbtopbar, .lbscroll, .pnbar) { animation: none; }
 /* Scrollers keep one themed look and a reserved gutter, so a bar arriving with late data moves nothing. */
 html[data-ph-shell]:not([data-ph-compact]) :is(.ph-settings, .ph-frows, .phc-gridwrap, .phc-rail, .phc-side, .phc-view, .bookguides, .rgp-listwrap, .rgp-detailcol, .phpn-index, .phpn-feed) { scrollbar-gutter: stable; }
@@ -465,7 +465,7 @@ html[data-ph-shell] .phk-page .phk-pagebody > :nth-child(n + 3) { animation-dela
 
 /* LAPTOP SIZES: the stage scales down below full HD, so small controls hold a readable, pressable height (units are the scaled
    ones: 44 units is about 31 real px at 1366). */
-html[data-ph-laptop]:not([data-ph-compact]) :is(.phk-btn.s-s, .phk-chip.phk-tchip, .phk-segbtn, .phc-rchip, .cv2-btn, .ach-chip, .phc-trends button) { min-height: calc(44 * var(--phu)); }
+html[data-ph-laptop]:not([data-ph-compact]) :is(.phk-btn.s-s, .phk-chip.phk-tchip, .phk-segbtn, .phc-rchip, .cv2-btn, .phc-trends button) { min-height: calc(44 * var(--phu)); }
 /* One heading height on every phone page. */
 html[data-ph-shell][data-ph-compact] .phk-page .phk-pagehead { height: calc(60 * var(--phu)); min-height: 0; }
 html[data-ph-shell][data-ph-compact] .phk-page { padding-top: calc(8 * var(--phu)) !important; }

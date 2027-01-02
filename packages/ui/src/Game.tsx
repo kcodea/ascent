@@ -21,6 +21,7 @@ import { warmWhips } from './spinWhip/whipFx';
 import { warmTribeBuffs } from './tribeBuff/tribeFx';
 import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
 import { warmGrimSkull } from './grimSkull/skullFx';
+import { warmForge } from './tankerForge/forgeFx';
 import { warmEchoSkull } from './echoSkull/echoSkullFx';
 import { warmWrap } from './dawnclawWrap/wrapFx';
 import { warmGallowsAxe } from './gallowsAxe/axeFx';
@@ -162,12 +163,10 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { PhBackdrop } from './partyHome/shell/PhBackdrop';
 import { PhBackContext, PhCoveredContext, PhPageGuard } from './partyHome/shell/PhPageGuard';
 import { phBack, phEnable, phLayer } from './partyHome/shell/phHistory';
-import { usePartyHome } from './partyHome/partyHomeFlag';
-import { ReplayOverlay } from './replay/ReplayOverlay';
+import { ReplayTheater } from './replay/ReplayTheater';
 import { ReplayDragGhost } from './replay/ReplayDragGhost';
 import { ReplayCursorGhost } from './replay/ReplayCursorGhost';
 import { SpectatorCursorLayer } from './versus/SpectatorCursorLayer';
-import { RoundRail } from './replay/RoundRail';
 import { PixiFxLayer } from './PixiFxLayer';
 import { CastPreviewLayer } from './CastPreviewLayer';
 import { StudyCardStock } from './studyCast/StudyCardStock';
@@ -232,7 +231,7 @@ import { installFriendInvites } from './friends/friendsGo';
 // applies them too now that the DEV menu, their old importer, is DEV-only (the medallion circle came back).
 import './tunedDefaults';
 
-/** The party home prototype's Compendium nav (DEV only; lazy and null in production). */
+/** The top nav over the Compendium page (lazy). */
 const PhBookNav = lazy(() => import('./partyHome/shell/PhBookNav'));
 /** The shell's one steady backdrop and its page guard: eager (they paint before any lazy chunk), and gone from production. */
 const PhSteady = PhBackdrop;
@@ -316,8 +315,6 @@ export function Game() {
   // See `isPreRun`: the board must not render (or tick) until a run is actually entered.
   const preRun = useGame(isPreRun);
   const heroPicking = useGame((s) => s.heroChoices !== null);
-  // The Settings PAGE's flag lives in the store (`settingsOpen`) so the menu sidebar can open it from any page.
-  const openSettings = useGame((s) => s.openSettings);
   // The gear names what it opens: the in-game menu in a game, the Settings page on the menus.
   const gearInGame = useGame(inGameScreen);
   const [perfOn, setPerfOn] = useState(perfEnabledByFlag);
@@ -369,6 +366,7 @@ export function Game() {
     warmPops(); // …and the same buff given in a fight: its word painted and the board's edge maps on the GPU
     warmShopStir(); // a buff on the Shop's minions: its shaders linked and one stage built before the first one
     warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
+    warmForge(); // Tankerchief, fresh from the forge: its sounds decoded before the first one
     warmEchoSkull(); // an Echo: its skull on the GPU, its shaders linked and one surface built before the first one
     warmGrimSkull(); // Grim's Echo: his mask on the GPU and its shaders linked before the first one
     warmWrap(); // Dawnclaw's call: its shaders linked before the first one (R-DAWNCLAW-WRAP-01)
@@ -660,16 +658,15 @@ export function Game() {
   const gameMenuOpen = useGame((s) => s.gameMenuOpen);
   // A phone's menu sheet lies OVER the zoomed game; only a page opened from it takes the menus' own scale (the board shrank behind it).
   const menuScale = useGame((s) => s.gameMenuOpen && (!touchUi().small || anyPageOpen(s)));
-  // The party home shell's menus: the same test Title.tsx uses for `html[data-ph-shell]`.
-  const partyHomeOn = usePartyHome();
+  // On the menus: the same test Title.tsx uses for `html[data-ph-shell]`.
   const titleUp = useGame((s) => s.showTitle || s.practiceSetupOpen);
-  const shellMenus = partyHomeOn && titleUp && !gameMenuOpen;
+  const shellMenus = titleUp && !gameMenuOpen;
   // A page opened from the in-game menu stands on the same backdrop, over the board.
-  const inGamePage = useGame((s) => partyHomeOn && s.gameMenuOpen && anyPageOpen(s));
+  const inGamePage = useGame((s) => s.gameMenuOpen && anyPageOpen(s));
   // THE ONE BACK PATH: the shell's history is on in a game too, and the menu is a layer, the page opened from it the one above.
   const closeGameMenu = useGame((s) => s.closeGameMenu);
-  const menuLayer = useGame((s) => partyHomeOn && s.gameMenuOpen && !s.showTitle);
-  useEffect(() => { if (partyHomeOn) phEnable(); }, [partyHomeOn]);
+  const menuLayer = useGame((s) => s.gameMenuOpen && !s.showTitle);
+  useEffect(() => { phEnable(); }, []);
   useEffect(() => (menuLayer ? phLayer(closeGameMenu) : undefined), [menuLayer, closeGameMenu]);
   // ...and is one layer on the history: Back closes it, even with no history before it.
   useEffect(() => (inGamePage ? phLayer(closeInGamePage) : undefined), [inGamePage]);
@@ -808,8 +805,7 @@ export function Game() {
       {!preRun && (
         <>
           <Recruit key={runKey} />
-          {phase === 'gameover' && <EndScreen won={false} />}
-          {phase === 'victory' && <EndScreen won={true} />}
+          {(phase === 'gameover' || phase === 'victory') && <EndScreen />}
         </>
       )}
       {/* Keyed on run identity like Recruit: the StatusBar's `prevHp` ref tracks Resolve across the run to
@@ -849,9 +845,9 @@ export function Game() {
       {/* Quick Study's own card, unseen: its cast burns a copy of it (R-FX-QUICK-STUDY-01). */}
       {!preRun && <StudyCardStock />}
       {!preRun && <LanternCardStock />}
-      {showBook && (PhGuard && shellMenus ? <PhGuard onBack={() => useGame.getState().closeBook()}><MinionBook /></PhGuard> : <MinionBook />)}
-      {/* THE PARTY HOME PROTOTYPE (DEV): on the menus the Compendium is a page under the shell's top nav. */}
-      {showBook && preRun && !heroPicking && PhBookNav && PhGuard && <PhGuard onBack={() => useGame.getState().closeBook()}><PhBookNav /></PhGuard>}
+      {showBook && (shellMenus ? <PhGuard onBack={() => useGame.getState().closeBook()}><MinionBook /></PhGuard> : <MinionBook />)}
+      {/* On the menus the Compendium is a page under the shell's top nav. */}
+      {showBook && preRun && !heroPicking && <PhGuard onBack={() => useGame.getState().closeBook()}><PhBookNav /></PhGuard>}
       <Inspect />
       <NamedCardsLayer />
       {/* A Runeforge offer's tap-to-inspect view (touch only, R-TOUCH-TAPINSPECT-01): renders nothing until a finger opens it. */}
@@ -932,9 +928,9 @@ export function Game() {
       <DiscoverEntrancePreview />
       <WipePreview />
       <HeroLaunchCurtain />
-      {PhSteady && (shellMenus || inGamePage || (partyHomeOn && heroPicking)) && <PhSteady steady over={inGamePage} />}
-      {PhSteadyNav && PhGuard && shellMenus && <PhGuard><PhSteadyNav /></PhGuard>}
-      <Title onSettings={openSettings} />
+      {(shellMenus || inGamePage || heroPicking) && <PhSteady steady over={inGamePage} />}
+      {shellMenus && <PhGuard><PhSteadyNav /></PhGuard>}
+      <Title />
       {/* THE INTRO FILM (R-INTRO-FILM-01): once, on a new player's way in, and from Settings. Self-gates; over everything. */}
       <IntroFilm />
       {/* THE RANKED GATE (owner 2026-10-12): "Yes, let's go." slams two doors shut over the mode picker and opens
@@ -990,7 +986,7 @@ export function Game() {
       {/* The Patch Notes page (R-PATCHNOTES-PAGE-01): a sidebar page like Settings; its changelog chunk loads on first open. */}
       {page(<PatchNotesPage />)}
       {/* The Settings page (R-ESC-SIDEBAR-01): a sidebar page like the others, last so it paints over a page it opened on. */}
-      {page(PhGuard ? <PhBackContext.Provider value={SETTINGS_BACK}><SettingsPage /></PhBackContext.Provider> : <SettingsPage />)}
+      {page(<PhBackContext.Provider value={SETTINGS_BACK}><SettingsPage /></PhBackContext.Provider>)}
       {/* DEV: the Crate opening tuner's practice crates (▶ Common … ▶ Legendary). Local only; renders nothing until
           a Play is pressed. `VITE_CRATE_PREVIEW=1` also bakes it into a PRODUCTION bundle, only so the opening can be
           profiled on the prod build (docs/performance.md); player builds never set it. */}
@@ -1021,8 +1017,7 @@ export function Game() {
           `.app`, so it paints over the whole HUD, the Equipment slot included (R-SPECTATE-CURSOR-LAYER-01). */}
       <SpectatorCursorLayer />
       <ReplayDragGhost />
-      <RoundRail />
-      <ReplayOverlay />
+      <ReplayTheater />
       </RunSkins>
       {/* Tutorial coaching overlay — self-gates on a `tutorial`-mode run; renders nothing otherwise. Mounted
           at the root (a sibling of `.app`) so its focus mask floats above everything without being z-trapped

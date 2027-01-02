@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CARD_INDEX } from '@game/content';
 import { artFor } from '../art';
 import type { CardView } from '../Card';
 import { PixiFxLayer } from '../PixiFxLayer';
-import { discoverFx } from '../pixiFx';
 import { isPreRun, useGame } from '../store';
 import { DiscoverDialog } from './DiscoverDialog';
 import { DCE_PLAY_EVENT } from './discoverEntranceConfig';
@@ -12,7 +11,7 @@ import { DCE_PLAY_EVENT } from './discoverEntranceConfig';
  * THE DISCOVER ENTRANCE SANDBOX (DEV only): what the tuner's ▶ Play opens.
  *
  * Renders the REAL Discover dialog (the same component the live Discover uses) over whatever screen is up, with
- * three sample cards, and plays the entrance (and the golden burst behind it) with the current tuner values.
+ * three sample cards, and plays the entrance with the current tuner values.
  * Nothing here touches the run: a pick or Esc just closes it.
  */
 export const SAMPLE_COUNT = 3;
@@ -37,7 +36,6 @@ function viewOf(id: string): CardView | null {
 export function DiscoverEntrancePreview(): JSX.Element | null {
   const [play, setPlay] = useState(0);
   const [open, setOpen] = useState(false);
-  const burstRef = useRef<HTMLDivElement>(null);
   // From the TITLE there is no FX canvas, so the glints would silently not play. Mount one while open.
   const needsFxLayer = useGame((s) => isPreRun(s) && s.heroChoices === null);
 
@@ -60,13 +58,6 @@ export function DiscoverEntrancePreview(): JSX.Element | null {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [open]);
 
-  // The live Discover's golden burst, behind the cards, so the preview is the whole opening.
-  useEffect(() => {
-    const el = burstRef.current;
-    if (!open || !el) return;
-    void discoverFx.attach(el).then(() => discoverFx.discoverBurst(window.innerWidth / 2, window.innerHeight / 2));
-  }, [open, play]);
-
   if (!open) return null;
   const ids = sampleDiscover(play);
   const cards = ids.map(viewOf).filter((v): v is CardView => !!v);
@@ -79,7 +70,6 @@ export function DiscoverEntrancePreview(): JSX.Element | null {
         ids={ids}
         cards={cards}
         occasion={null}
-        burstRef={burstRef}
         onPick={() => setOpen(false)}
       />
       <button className="dce-preview-close" onClick={() => setOpen(false)}>Close preview (Esc)</button>

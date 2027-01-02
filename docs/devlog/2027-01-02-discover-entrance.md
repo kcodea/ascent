@@ -1,8 +1,11 @@
-# The Discover's options rise into place
+# The Discover opens with lights from its source
 
-Kevin, on the clips of the new Return button: the title is "very close to the minions", "add a bit of padding between the discover options too", and "the way the options pop in looks weird. Have them animate in nicely" (R-DISCOVER-ENTER-01).
+Kevin, on the Discover: the title is "very close to the minions", "the way the options pop in looks weird", then "Improve the discover animation in general". Four concepts; he picked "The lights from the source", and for sound "Use today's sound and just add tiny swooshes for the 3 options" (R-DISCOVER-ENTER-01).
 
-- The entrance's machinery was already there (`discoverEntrance/`), set to a plain 230 ms fade since the blue outline went. New defaults: 46 px up, from 0.93 scale, 440 ms, 80 ms apart, starting once the scrim has dimmed the board.
-- The old two-part curve did most of its travel in the first few frames. With no settle the flight is now one curve from start to rest, and the card is solid before half way.
-- Coming back from Peek used to show the cards at once. It now plays the same motion, 1.35 times as fast and silent. The occasion memory in `useOfferEntrance` decides which of the two plays.
+- **The lights** are two looks of the move kit (`moveFx/discoverLook.ts`), on the canvas above the dialog. One play covers every option (`LookCall.gap`), since one thing shows at most two plays of a look.
+- **The options** open with one-shot Web Animations on the slot: `clip-path`, `filter` and a small `scale`. The gold and white burst is gone.
+- **Where they start** (`discoverEntrance/lightSource.ts`): the run does not record what gave a Discover, so this only uses what the player just saw, a minion landing or their own press in the same Shop, at most 2.5 s old. Otherwise the lights leave the title. Stamping the source on `DiscoverSpec` in the sim would let runes and Start of Turn Discovers have a true source too.
+- **Return from Peek** plays the same opening 1.45 times as fast, softer and silent. It used to show the options at once.
+- **Sound:** six composed mixes were turned down. What shipped is the old cues, untouched, and a quarter-second cut of the swish already in use.
+- **Left behind:** `discoverFx`, the second full-screen canvas made for the burst, is still built at boot and now draws nothing. Removing it is its own change.
 - Spacing is two values on `.disc-look`: `--disc-gap` and `--title-lift`. Phones, the Ancients and the story scrolls keep the old numbers.

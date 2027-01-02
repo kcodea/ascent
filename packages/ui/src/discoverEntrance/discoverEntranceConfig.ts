@@ -13,31 +13,30 @@ import { clipNames } from '../sfx';
  *
  * The sequence, per Discover (and Choose One) opening:
  *
- *   the overlay's scrim fades up (its own 200 ms CSS fade)  →  the open cue  →  a soft whoosh,
- *   and each option card fades in, in its place, left to right (no light on them: owner 2026-12-28,
- *   R-FX-RUNE-LOOKS-01), and is CLICKABLE as it arrives  →  one sparkle for the set  →  done.
+ *   the overlay's scrim fades up (its own 200 ms CSS fade)  →  the open cue and a soft whoosh, and one light per option
+ *   leaves whatever gave the Discover, each with its own tiny swoosh  →  it arcs to that option's place and opens into
+ *   it (CLICKABLE from that moment)  →  the title lights from its middle  →  one sparkle for the set  →  done.
+ *   (Kevin 2027-01-02: "The lights from the source looks good", R-DISCOVER-ENTER-01.)
  */
 export interface DiscoverEntranceConfig {
   // ── Timing ──
   /** A pause from the overlay mounting to anything moving or sounding (0 = at once). */
   openDelayMs: number;
-  /** From the overlay appearing to the first card starting its flight. */
+  /** From the overlay appearing to the first light leaving. */
   startDelayMs: number;
-  /** Gap between one card starting its flight and the next (left to right). */
+  /** Gap between one light and the next, nearest option first. */
   staggerMs: number;
-  /** One card's whole flight: the travel, the tiny overshoot and the settle. */
+  /** All the gaps of one opening share at most this long, so five options take no longer than three. */
+  spreadMs: number;
+  /** One light's whole way from the giver to its option. */
   flyMs: number;
+  /** An option growing to its full size once its light is there. */
+  growMs: number;
   // ── Motion ──
-  /** Where the cards come from: rise (from below), drop (from above), left, right, or fan (out of the middle card). */
-  direction: string;
-  /** How far from its resting place a card starts, in px. */
-  distance: number;
-  /** A card's starting size (1 = full size). It grows to full size as it arrives. */
+  /** An option's size as its light opens into it (1 = full size). */
   startScale: number;
-  /** A slight starting tilt that straightens as it arrives, in degrees (alternating per card). 0 = none. */
-  tiltDeg: number;
-  /** How far past its resting place a card drifts before it settles back, in px. 0 = no settle. */
-  settlePx: number;
+  /** How strong the lights are. 0 = none: the options still open from their middles. */
+  lights: number;
   // ── Glints (Pixi, on the above-modal canvas) ──
   /** The glints (small star sparkles over each arriving card), as a multiplier on `discover-glint`. 0 = none. */
   glints: number;
@@ -73,6 +72,15 @@ export interface DiscoverEntranceConfig {
   sfxArriveEach: number;
   /** Every-card mode: an arrive sound within this many ms of the last one is skipped, so they never stack. */
   sfxArriveGapMs: number;
+  /** The tiny swoosh of each light as it leaves: one per option, each a little higher than the last. */
+  sfxTinyClip: string;
+  sfxTinyGain: number;
+  sfxTinyOffsetMs: number;
+  sfxTinyStartMs: number;
+  sfxTinyLenMs: number;
+  sfxTinyFadeMs: number;
+  /** How much higher each next swoosh is. */
+  sfxTinyStep: number;
   /** The sparkle once the set is in: once per opening, at the LAST card's arrival. */
   sfxSparkleClip: string;
   sfxSparkleGain: number;
@@ -103,29 +111,27 @@ export interface DiscoverEntranceConfig {
 /** "No clip mapped": the cue fires nothing. The select shows it as "(none)". */
 export const NO_CLIP = '';
 
-/** The flight directions, in select order. */
-export const DIRECTIONS = ['rise', 'drop', 'left', 'right', 'fan'] as const;
-export type Direction = (typeof DIRECTIONS)[number];
-
 /** The owner's sparkle-whoosh (also the Good Luck intro's spark and the Stellar Lens sparkle). */
 export const SPARKLE_WHOOSH_CLIP = 'fx/djartmusic-christmas-sparkle-whoosh-1-275404';
 /** The soft swish from the FX workbench imports. */
 export const SOFT_SWISH_CLIP = 'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-357164-3';
 
+/** The same swish, sped up and cut to a quarter of a second (Kevin 2027-01-02: "just add tiny swooshes for the 3 options"). */
+export const TINY_SWOOSH_CLIP = 'fx/tiny-swoosh';
+
 /**
- * Shipped values (R-DISCOVER-ENTER-01). Each card rises a little way into its place as it fades in, slowing all the way, with no
- * bounce and no light. With three cards: the first starts at 110 ms, once the board behind has dimmed, and is clickable at ~420 ms; the last at ~580 ms and settled at ~710 ms.
+ * Shipped values (R-DISCOVER-ENTER-01), as Kevin approved them on the concept page. With three options the first light leaves
+ * at 50 ms and its option is clickable at 415 ms; the last is clickable at ~600 ms, and all of it is at rest at ~1.1 s.
  */
 export const DCE_DEFAULTS: DiscoverEntranceConfig = {
   openDelayMs: 0,
-  startDelayMs: 110,
-  staggerMs: 80,
-  flyMs: 440,
-  direction: 'rise',
-  distance: 46,
-  startScale: 0.93,
-  tiltDeg: 0,
-  settlePx: 0,
+  startDelayMs: 50,
+  staggerMs: 100,
+  spreadMs: 280,
+  flyMs: 390,
+  growMs: 520,
+  startScale: 0.9,
+  lights: 1,
   glints: 0,
   shimmerMs: 0,
   shimmerOpacity: 0.55,
@@ -151,6 +157,13 @@ export const DCE_DEFAULTS: DiscoverEntranceConfig = {
   sfxArriveFadeMs: 60,
   sfxArriveEach: 1,
   sfxArriveGapMs: 60,
+  sfxTinyClip: TINY_SWOOSH_CLIP,
+  sfxTinyGain: 1.4,
+  sfxTinyOffsetMs: 75,
+  sfxTinyStartMs: 0,
+  sfxTinyLenMs: 0,
+  sfxTinyFadeMs: 0,
+  sfxTinyStep: 0.07,
   sfxSparkleClip: SPARKLE_WHOOSH_CLIP,
   sfxSparkleGain: 0.4,
   sfxSparkleOffsetMs: 0,
@@ -171,7 +184,7 @@ export const DCE_DEFAULTS: DiscoverEntranceConfig = {
 
 type NumKey = { [K in keyof DiscoverEntranceConfig]: DiscoverEntranceConfig[K] extends number ? K : never }[keyof DiscoverEntranceConfig];
 type StrKey = { [K in keyof DiscoverEntranceConfig]: DiscoverEntranceConfig[K] extends string ? K : never }[keyof DiscoverEntranceConfig];
-const STR_KEYS: readonly StrKey[] = ['direction', 'sfxOpenClip', 'sfxWhooshClip', 'sfxArriveClip', 'sfxSparkleClip'];
+const STR_KEYS: readonly StrKey[] = ['sfxOpenClip', 'sfxWhooshClip', 'sfxTinyClip', 'sfxArriveClip', 'sfxSparkleClip'];
 const isStrKey = (k: string): k is StrKey => (STR_KEYS as readonly string[]).includes(k);
 
 export const DCE_RANGES: Record<NumKey, [number, number, number]> = {
@@ -179,10 +192,10 @@ export const DCE_RANGES: Record<NumKey, [number, number, number]> = {
   startDelayMs: [0, 600, 10],
   staggerMs: [0, 300, 5],
   flyMs: [80, 1200, 10],
-  distance: [0, 400, 1],
+  spreadMs: [0, 800, 10],
+  growMs: [80, 1200, 10],
   startScale: [0.5, 1.1, 0.01],
-  tiltDeg: [0, 12, 0.25],
-  settlePx: [0, 30, 0.5],
+  lights: [0, 2, 0.05],
   glints: [0, 4, 0.05],
   shimmerMs: [0, 1200, 10],
   shimmerOpacity: [0, 1, 0.01],
@@ -203,6 +216,12 @@ export const DCE_RANGES: Record<NumKey, [number, number, number]> = {
   sfxArriveFadeMs: [0, 1000, 10],
   sfxArriveEach: [0, 1, 1],
   sfxArriveGapMs: [0, 600, 10],
+  sfxTinyGain: [0, 2, 0.01],
+  sfxTinyOffsetMs: [-300, 600, 5],
+  sfxTinyStartMs: [0, 4000, 10],
+  sfxTinyLenMs: [0, 4000, 10],
+  sfxTinyFadeMs: [0, 1000, 10],
+  sfxTinyStep: [0, 0.3, 0.01],
   sfxSparkleGain: [0, 2, 0.01],
   sfxSparkleOffsetMs: [-300, 600, 5],
   sfxSparkleStartMs: [0, 4000, 10],
@@ -271,15 +290,22 @@ applyDiscoverLook(cfg);
 
 // ─── the sequence (pure) ──────────────────────────────────────────────────────────────────────────────────────
 
-/** Where on its flight a card ARRIVES (at its resting place, it becomes clickable), as a fraction. */
-export const ARRIVE_AT = 0.7;
+/** An option starts to open this long before its light has quite landed, so the two read as one. */
+export const OPEN_EARLY_MS = 25;
+/** An option opens from its middle to its edge in this long, and the heat in it is gone after `COOL_MS`. */
+export const OPEN_MS = 300;
+export const COOL_MS = 420;
+/** The title is lit from its middle outward, this long after the first light leaves. */
+export const TITLE_AT_MS = 280;
+export const TITLE_MS = 360;
 /** The reduced-motion fade. */
 export const REDUCED_FADE_MS = 180;
 
-/** One card's beats, in ms from the overlay appearing. */
+/** One option's beats, in ms from the overlay appearing. */
 export interface CardBeats {
+  /** Its light leaves. */
   startAt: number;
-  /** Arrived: glints, the arrive cue. CLICKABLE from here. */
+  /** Its light is there and it opens: glints, the arrive cue. CLICKABLE from here. */
   arriveAt: number;
   /** Fully at rest. */
   settledAt: number;
@@ -288,6 +314,7 @@ export interface CardBeats {
 export interface EntranceTimeline {
   /** The open pad has passed: the open cue plays here. */
   openAt: number;
+  /** In the order they arrive (`arrivalOrder` says which option that is). */
   cards: CardBeats[];
   /** Everything has played (the last shimmer included). */
   endAt: number;
@@ -314,10 +341,11 @@ export function entranceTimeline(
       endAt: openAt + Math.round(REDUCED_FADE_MS * k),
     };
   }
-  const fly = Math.max(1, num(c.flyMs, 400)) * k;
+  const fly = Math.max(1, num(c.flyMs, 390) - OPEN_EARLY_MS) * k, grow = Math.max(1, num(c.growMs, 520)) * k;
+  const gap = Math.min(Math.max(0, num(c.staggerMs)), Math.max(0, num(c.spreadMs)) / Math.max(1, n));
   const cards: CardBeats[] = Array.from({ length: n }, (_, i) => {
-    const startAt = openAt + Math.round((Math.max(0, num(c.startDelayMs)) + i * Math.max(0, num(c.staggerMs))) * k);
-    return { startAt, arriveAt: Math.round(startAt + fly * ARRIVE_AT), settledAt: Math.round(startAt + fly) };
+    const startAt = openAt + Math.round((Math.max(0, num(c.startDelayMs)) + i * gap) * k);
+    return { startAt, arriveAt: Math.round(startAt + fly), settledAt: Math.round(startAt + fly + grow) };
   });
   const last = cards[cards.length - 1];
   const shimmer = c.shimmerMs > 0 ? Math.round(c.shimmerMs * k) : 0;
@@ -325,62 +353,37 @@ export function entranceTimeline(
   return { openAt, cards, endAt };
 }
 
-/** A card's start offset for the flight: where it comes from, relative to its resting place (px). */
-export function startOffset(c: DiscoverEntranceConfig, i: number, count: number, fanDx = 0): { x: number; y: number } {
-  const d = Math.max(0, num(c.distance));
-  switch (c.direction as Direction) {
-    case 'drop': return { x: 0, y: -d };
-    case 'left': return { x: -d, y: 0 };
-    case 'right': return { x: d, y: 0 };
-    // Fan: every card starts stacked on the middle card (fanDx is centre minus this card's x), a touch below.
-    case 'fan': return { x: fanDx, y: d * 0.35 };
-    case 'rise':
-    default: {
-      void i; void count;
-      return { x: 0, y: d };
-    }
-  }
+/** Which option each light goes to: the one nearest its giver first (the row's own order where two are as near). */
+export function arrivalOrder(xs: readonly number[], fromX: number): number[] {
+  return xs.map((_, i) => i).sort((a, b) => Math.abs(xs[a]! - fromX) - Math.abs(xs[b]! - fromX) || a - b);
 }
 
-/**
- * The flight's keyframes for one card, as WAAPI frames on its SLOT wrapper (never the card itself, whose hover lift
- * owns its own transform). Transform + opacity only. A gentle ease-out into a tiny overshoot past the resting place
- * (along the direction of travel) at the ARRIVE point, then a soft settle back.
- */
-export function flyKeyframes(c: DiscoverEntranceConfig, from: { x: number; y: number }, i: number): Keyframe[] {
-  const len = Math.hypot(from.x, from.y);
-  const settle = Math.max(0, num(c.settlePx));
-  // The overshoot continues the travel direction: from (x, y) toward (0, 0), then `settle` px beyond it.
-  const ox = len > 0 ? (-from.x / len) * settle : 0;
-  const oy = len > 0 ? (-from.y / len) * settle : 0;
-  const s0 = Math.max(0.1, num(c.startScale, 1));
-  const tilt = Math.max(0, num(c.tiltDeg)) * (i % 2 === 0 ? -1 : 1);
-  const r = (v: number): number => Math.round(v * 100) / 100;
-  const start = `translate(${r(from.x)}px, ${r(from.y)}px) scale(${s0}) rotate(${tilt}deg)`;
-  // No overshoot: ONE curve from start to rest, so the card never stops and starts again, and it is solid before
-  // half way, while it is still slowing down. (A fast curve here is what made the cards look as if they popped in.)
-  if (settle === 0) {
-    return [
-      { offset: 0, opacity: 0, transform: start, easing: 'cubic-bezier(0.22, 0.7, 0.25, 1)' },
-      { offset: 0.42, opacity: 1 },
-      { offset: 1, opacity: 1, transform: 'translate(0px, 0px) scale(1) rotate(0deg)' },
-    ];
-  }
-  return [
-    { offset: 0, opacity: 0, transform: `translate(${r(from.x)}px, ${r(from.y)}px) scale(${s0}) rotate(${tilt}deg)`, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
-    { offset: ARRIVE_AT, opacity: 1, transform: `translate(${r(ox)}px, ${r(oy)}px) scale(1) rotate(0deg)`, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' },
-    { offset: 1, opacity: 1, transform: 'translate(0px, 0px) scale(1) rotate(0deg)' },
-  ];
-}
+/** An option growing the last bit to its full size. On its SLOT, never the card, whose hover lift owns its own transform. */
+export const growKeyframes = (c: DiscoverEntranceConfig): Keyframe[] => [
+  { transform: `scale(${Math.max(0.1, num(c.startScale, 1))})`, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }, { transform: 'scale(1)' },
+];
+/** It opens from its middle to its edge (`reach`: px from the middle to past its farthest corner). */
+export const openKeyframes = (reach: number): Keyframe[] => [
+  { clipPath: 'circle(0px at 50% 50%)', easing: 'cubic-bezier(0.3, 0.1, 0.5, 1)' }, { clipPath: `circle(${Math.ceil(reach)}px at 50% 50%)` },
+];
+/** It comes in hot and cools to its own colours. */
+export const coolKeyframes = (): Keyframe[] => [
+  { filter: 'brightness(2.5) sepia(0.5)', easing: 'cubic-bezier(0.25, 0.5, 0.4, 1)' }, { filter: 'brightness(1) sepia(0)' },
+];
+/** The title, lit from its middle outward. Room is left round it for its glow and its tall letters. */
+export const titleKeyframes = (): Keyframe[] => [
+  { clipPath: 'inset(-60% 50%)', filter: 'brightness(1.9)', easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
+  { clipPath: 'inset(-60% -12%)', filter: 'brightness(1)' },
+];
 
 // ─── sound cues ───────────────────────────────────────────────────────────────────────────────────────────────
 
-export type EntranceCue = 'open' | 'whoosh' | 'arrive' | 'sparkle';
-export const ENTRANCE_CUES: readonly EntranceCue[] = ['open', 'whoosh', 'arrive', 'sparkle'];
+export type EntranceCue = 'open' | 'whoosh' | 'tiny' | 'arrive' | 'sparkle';
+export const ENTRANCE_CUES: readonly EntranceCue[] = ['open', 'whoosh', 'tiny', 'arrive', 'sparkle'];
 
 /** The mixer category each cue plays through (its own desk fader; `open` keeps the existing Discover fader). */
 export const CUE_CATEGORY: Record<EntranceCue, string> = {
-  open: 'discover', whoosh: 'discoverWhoosh', arrive: 'discoverArrive', sparkle: 'discoverSparkle',
+  open: 'discover', whoosh: 'discoverWhoosh', tiny: 'discoverWhoosh', arrive: 'discoverArrive', sparkle: 'discoverSparkle',
 };
 
 export interface CueSetting {
@@ -399,6 +402,7 @@ export function cueSetting(c: DiscoverEntranceConfig, cue: EntranceCue): CueSett
   switch (cue) {
     case 'open': return { clip: c.sfxOpenClip, gain: c.sfxOpenGain, offsetMs: c.sfxOpenOffsetMs, startMs: c.sfxOpenStartMs, lenMs: c.sfxOpenLenMs, tail: tail(c.sfxOpenFadeMs) };
     case 'whoosh': return { clip: c.sfxWhooshClip, gain: c.sfxWhooshGain, offsetMs: c.sfxWhooshOffsetMs, startMs: c.sfxWhooshStartMs, lenMs: c.sfxWhooshLenMs, tail: tail(c.sfxWhooshFadeMs) };
+    case 'tiny': return { clip: c.sfxTinyClip, gain: c.sfxTinyGain, offsetMs: c.sfxTinyOffsetMs, startMs: c.sfxTinyStartMs, lenMs: c.sfxTinyLenMs, tail: tail(c.sfxTinyFadeMs) };
     case 'arrive': return { clip: c.sfxArriveClip, gain: c.sfxArriveGain, offsetMs: c.sfxArriveOffsetMs, startMs: c.sfxArriveStartMs, lenMs: c.sfxArriveLenMs, tail: tail(c.sfxArriveFadeMs) };
     case 'sparkle': return { clip: c.sfxSparkleClip, gain: c.sfxSparkleGain, offsetMs: c.sfxSparkleOffsetMs, startMs: c.sfxSparkleStartMs, lenMs: c.sfxSparkleLenMs, tail: tail(c.sfxSparkleFadeMs) };
   }
@@ -409,13 +413,13 @@ export function cueSetting(c: DiscoverEntranceConfig, cue: EntranceCue): CueSett
 /** [label, unit, hint, group]. Declaration order is render order. */
 const SPECS: Record<NumKey, [string, TunerUnit | undefined, string, string]> = {
   openDelayMs: ['Open delay', 'ms', 'A pause after the Discover appears before anything moves or sounds. 0 = at once.', 'Timing'],
-  startDelayMs: ['Start delay', 'ms', 'From the overlay appearing to the first card starting its flight.', 'Timing'],
-  staggerMs: ['Stagger', 'ms', 'Gap between one card starting and the next, left to right.', 'Timing'],
-  flyMs: ['Flight duration', 'ms', "One card's whole flight: travel, tiny overshoot, settle. It arrives (and is clickable) 70% of the way in.", 'Timing'],
-  distance: ['Distance', 'px', 'How far from its resting place a card starts.', 'Motion'],
-  startScale: ['Start scale', '×', 'How big a card is when it starts (it grows to full size as it arrives).', 'Motion'],
-  tiltDeg: ['Tilt', '°', 'A slight starting tilt that straightens as it arrives (alternates per card). 0 = none.', 'Motion'],
-  settlePx: ['Settle', 'px', 'How far past its resting place a card drifts before settling back. 0 = no settle.', 'Motion'],
+  startDelayMs: ['Start delay', 'ms', 'From the overlay appearing to the first light leaving.', 'Timing'],
+  staggerMs: ['Stagger', 'ms', 'Gap between one light and the next, nearest option first.', 'Timing'],
+  spreadMs: ['Longest spread', 'ms', 'All the gaps of one opening share at most this long.', 'Timing'],
+  flyMs: ['Flight duration', 'ms', "One light's way to its option, which is clickable as it lands.", 'Timing'],
+  growMs: ['Growth', 'ms', 'How long an option takes to grow to full size once its light is there.', 'Timing'],
+  startScale: ['Start scale', '×', 'How big an option is as its light opens into it.', 'Motion'],
+  lights: ['Lights', '×', 'How strong the lights are. 0 = none.', 'Motion'],
   glints: ['Glints', '×', 'Small star sparkles over each arriving card. 0 = none.', 'Glints'],
   shimmerMs: ['Shimmer', 'ms', 'How long the light band takes to cross a card once it arrives. 0 = no shimmer.', 'Shimmer'],
   shimmerOpacity: ['Shimmer brightness', 'opacity', 'How bright the band is.', 'Shimmer'],
@@ -436,6 +440,12 @@ const SPECS: Record<NumKey, [string, TunerUnit | undefined, string, string]> = {
   sfxArriveFadeMs: ['arrive: fade-out', 'ms', 'Fade over the last N ms.', 'Sound: arrive'],
   sfxArriveEach: ['arrive: every card', undefined, 'Off: one arrive sound per opening (the first card). On: one per card, spaced by the gap below.', 'Sound: arrive'],
   sfxArriveGapMs: ['arrive: min gap', 'ms', 'Every-card mode: an arrive sound this soon after the last one is skipped, so they never stack.', 'Sound: arrive'],
+  sfxTinyGain: ['tiny: gain', undefined, 'Volume of the tiny swoosh each light leaves with.', 'Sound: tiny'],
+  sfxTinyOffsetMs: ['tiny: offset', 'ms', 'Shift each tiny swoosh from its light leaving.', 'Sound: tiny'],
+  sfxTinyStartMs: ['tiny: clip start', 'ms', 'Start this far into the clip.', 'Sound: tiny'],
+  sfxTinyLenMs: ['tiny: clip length', 'ms', 'Play only this long (0 = to the end).', 'Sound: tiny'],
+  sfxTinyFadeMs: ['tiny: fade-out', 'ms', 'Fade over the last N ms.', 'Sound: tiny'],
+  sfxTinyStep: ['tiny: step up', undefined, 'How much higher each next swoosh is.', 'Sound: tiny'],
   sfxSparkleGain: ['sparkle: gain', undefined, 'Volume of the sparkle once the set is in (the last card arriving).', 'Sound: sparkle'],
   sfxSparkleOffsetMs: ['sparkle: offset', 'ms', "Shift the sparkle from the last card's arrival.", 'Sound: sparkle'],
   sfxSparkleStartMs: ['sparkle: clip start', 'ms', 'Start this far into the clip (the default skips the whoosh and plays the glitter).', 'Sound: sparkle'],
@@ -453,9 +463,9 @@ const SPECS: Record<NumKey, [string, TunerUnit | undefined, string, string]> = {
 
 /** Which string select sits at the head of a group, keyed by the first numeric control of that group. */
 const SELECT_BEFORE: Partial<Record<NumKey, [StrKey, string, string]>> = {
-  distance: ['direction', 'Direction', 'Where the cards come from: rise (from below), drop (from above), left, right, or fan (out of the middle card).'],
   sfxOpenGain: ['sfxOpenClip', 'open: clip', 'Which clip this cue plays. (none) = silent.'],
   sfxWhooshGain: ['sfxWhooshClip', 'whoosh: clip', 'Which clip this cue plays. (none) = silent.'],
+  sfxTinyGain: ['sfxTinyClip', 'tiny: clip', 'Which clip this cue plays. (none) = silent.'],
   sfxArriveGain: ['sfxArriveClip', 'arrive: clip', 'Which clip this cue plays. (none) = silent.'],
   sfxSparkleGain: ['sfxSparkleClip', 'sparkle: clip', 'Which clip this cue plays. (none) = silent.'],
 };
@@ -473,10 +483,9 @@ function buildControls(): TunerControl<Extract<keyof DiscoverEntranceConfig, str
     const [label, unit, hint, group] = SPECS[key];
     const sel = SELECT_BEFORE[key];
     if (sel) {
-      const isDir = sel[0] === 'direction';
       out.push({
         key: sel[0], label: sel[1], hint: sel[2], group, kind: 'select',
-        options: isDir ? DIRECTIONS : clips, optionLabels: isDir ? undefined : { [NO_CLIP]: '(none)' },
+        options: clips, optionLabels: { [NO_CLIP]: '(none)' },
         min: 0, max: 0, step: 0,
       });
     }

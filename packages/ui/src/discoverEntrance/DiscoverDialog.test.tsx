@@ -11,17 +11,24 @@ vi.mock('../sfx', async (orig) => {
   return { ...real, playTailedClip: (clip: string, category: string) => { played.push({ clip, category, at: Date.now() }); return null; } };
 });
 
+const lit = vi.hoisted(() => [] as { from: LightSource; to: readonly LightHome[] }[]);
+vi.mock('./lights', () => ({ playLights: (from: LightSource, to: readonly LightHome[]) => { lit.push({ from, to }); return []; } }));
+vi.mock('../fx/playDef', async (orig) => ({ ...(await orig<object>()), canPlayDefs: () => true }));
+
 import { mount, type Mounted } from '../renderedText.mount';
 import type { CardView } from '../Card';
 import { DiscoverDialog, EntranceOverlay, OfferSheen, type DiscoverDialogProps } from './DiscoverDialog';
 import { RETURN_SPEED, discoverOccasion, resetOfferEntranceMemoForTests } from './useOfferEntrance';
-import { DCE_DEFAULTS, entranceTimeline, flyKeyframes, startOffset, resetDiscoverEntranceConfig, setDiscoverEntranceValue } from './discoverEntranceConfig';
+import { LIGHT_LANDS } from '../moveFx/discoverMoves';
+import type { LightHome } from './lights';
+import type { LightSource } from './lightSource';
+import { arrivalOrder, coolKeyframes, DCE_DEFAULTS, entranceTimeline, growKeyframes, openKeyframes, titleKeyframes, resetDiscoverEntranceConfig, setDiscoverEntranceValue } from './discoverEntranceConfig';
 
 /**
- * THE DISCOVER ENTRANCE on the real Discover dialog (owner ask 2026-09-25): the options float in left to right; each
+ * THE DISCOVER ENTRANCE on the real Discover dialog (owner ask 2026-09-25): a light brings each option in, one after the other; each
  * is un-pickable while in flight and pickable the moment it arrives; a press during the entrance skips it to settled
- * and never picks a card still in flight; every cue plays once; a re-render or a Minimize / Return remount never
- * replays it; each Discover of a Disco Dan chain plays its own.
+ * and never picks a card still in flight; every cue plays once; a re-render never replays it, and a
+ * Return from Peek replays it in silence; each Discover of a Disco Dan chain plays its own.
  */
 const ids = Object.values(CARD_INDEX).filter((c) => !c.spell && !c.token).slice(0, 3).map((c) => c.id);
 const view = (id: string): CardView => {
@@ -45,6 +52,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   resetOfferEntranceMemoForTests();
   played.length = 0;
+  lit.length = 0;
 });
 afterEach(() => {
   resetDiscoverEntranceConfig();
@@ -54,25 +62,43 @@ afterEach(() => {
 });
 
 describe('the Discover entrance', () => {
-  it('the defaults are brief: three cards are in and settled in about half a second, all done under 0.9 s', () => {
+  it('the defaults are brief: three options can be picked within 0.6 s, all done in under 1.2 s', () => {
     const t = beats();
-    expect(t.cards[2]!.arriveAt).toBeLessThanOrEqual(600);
-    expect(t.cards[2]!.settledAt).toBeLessThanOrEqual(720);
-    expect(t.endAt).toBeLessThan(900);
-    // Left to right.
+    expect(t.cards[2]!.arriveAt).toBeLessThanOrEqual(605);
+    expect(t.endAt).toBeLessThan(1200);
     expect(t.cards.map((c) => c.startAt)).toEqual([...t.cards.map((c) => c.startAt)].sort((a, b) => a - b));
   });
 
-  it('R-DISCOVER-ENTER-01: each card rises and fades into its place on one curve, with no bounce and no light', () => {
-    const c = DCE_DEFAULTS;
-    const frames = flyKeyframes(c, startOffset(c, 0, 3), 0);
-    expect(frames[0]).toMatchObject({ opacity: 0, transform: `translate(0px, ${c.distance}px) scale(${c.startScale}) rotate(0deg)` });
-    expect(frames[frames.length - 1]).toMatchObject({ opacity: 1, transform: 'translate(0px, 0px) scale(1) rotate(0deg)' });
-    expect(frames.filter((f) => f.transform !== undefined)).toHaveLength(2); // nothing between start and rest to bounce off
-    expect([c.glints, c.shimmerMs, c.settlePx, c.tiltDeg]).toEqual([0, 0, 0, 0]);
+  it('R-DISCOVER-ENTER-01: an option opens from its middle, cools to its own colours and rests at its own size, with no bounce', () => {
+    expect(openKeyframes(174)[0]).toMatchObject({ clipPath: 'circle(0px at 50% 50%)' });
+    expect(coolKeyframes()[1]).toEqual({ filter: 'brightness(1) sepia(0)' });
+    expect(growKeyframes(DCE_DEFAULTS).map((f) => f.transform)).toEqual(['scale(0.9)', 'scale(1)']);
+    expect(titleKeyframes()[1]).toMatchObject({ filter: 'brightness(1)' });
+    expect([DCE_DEFAULTS.glints, DCE_DEFAULTS.shimmerMs]).toEqual([0, 0]);
   });
 
-  it('every card starts in flight and becomes pickable exactly as it arrives, left to right', () => {
+  it('R-DISCOVER-ENTER-01: the nearest option gets its light first, and five options take no longer than three', () => {
+    expect(arrivalOrder([700, 960, 1220], 1212)).toEqual([2, 1, 0]);
+    expect(arrivalOrder([700, 960, 1220], 960)).toEqual([1, 0, 2]);
+    const spread = (n: number): number => { const { cards } = entranceTimeline(DCE_DEFAULTS, n); return cards[n - 1]!.startAt - cards[0]!.startAt; };
+    expect(spread(5)).toBeLessThanOrEqual(DCE_DEFAULTS.spreadMs);
+    expect(beats().cards[0]!.arriveAt - beats().cards[0]!.startAt).toBe(LIGHT_LANDS); // the option opens as its light is drawn landing
+  });
+
+  it('R-DISCOVER-ENTER-01: one light to each option, and none where the caller says so', () => {
+    const box = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) { const i = slots().indexOf(this); return new DOMRect(700 + Math.max(0, i) * 260, i < 0 ? 300 : 440, 190, 230); });
+    try {
+      m = mount(dialog());
+      expect(lit).toHaveLength(1);
+      expect(lit[0]!.to).toHaveLength(3);
+      expect(lit[0]!.from).toEqual({ x: 795, y: 415 }); // nothing was seen to give it: the title
+      m.unmount();
+      m = mount(<EntranceOverlay occasion={null} lights={false}>{() => <div className="disc-slot" />}</EntranceOverlay>);
+      expect(lit).toHaveLength(1);
+    } finally { box.mockRestore(); }
+  });
+
+  it('every card starts in flight and becomes pickable exactly as it arrives, one after the other', () => {
     m = mount(dialog());
     expect(flying()).toEqual([true, true, true]);
     const t = beats();
@@ -115,7 +141,7 @@ describe('the Discover entrance', () => {
     expect(played).toEqual([]);
   });
 
-  it('each sound cue fires once: open, whoosh and sparkle once per opening, the arrive settle once per card', () => {
+  it('each sound cue fires once: open, whoosh and sparkle once per opening, a tiny swoosh and the arrive settle once per option', () => {
     m = mount(dialog());
     const t = beats();
     act(() => { vi.advanceTimersByTime(t.cards[0]!.arriveAt - 1); });
@@ -128,8 +154,9 @@ describe('the Discover entrance', () => {
     expect(cues(DCE_DEFAULTS.sfxOpenClip)).toBe(1);
     expect(cues(DCE_DEFAULTS.sfxWhooshClip)).toBe(1);
     expect(cues(DCE_DEFAULTS.sfxArriveClip)).toBe(3);
+    expect(cues(DCE_DEFAULTS.sfxTinyClip)).toBe(3);
     expect(cues(DCE_DEFAULTS.sfxSparkleClip)).toBe(1);
-    expect(played).toHaveLength(6);
+    expect(played).toHaveLength(9);
     // The open cue keeps the existing Discover fader; the new cues ride their own.
     expect(played.find((p) => p.clip === DCE_DEFAULTS.sfxOpenClip)!.category).toBe('discover');
   });
@@ -157,7 +184,7 @@ describe('the Discover entrance', () => {
     expect(cues(DCE_DEFAULTS.sfxArriveClip)).toBe(3);
     m.render(dialog({ occasion: 'seed:3:a', ids: [...ids], cards: ids.map(view) }));
     act(() => { vi.advanceTimersByTime(5000); });
-    expect(played).toHaveLength(6);
+    expect(played).toHaveLength(9);
   });
 
   it('Minimize then Return (a remount of the same Discover) brings the cards in again with no sound (R-DISCOVER-ENTER-01)', () => {

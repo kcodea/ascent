@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
+import { useRef, type CSSProperties, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type MutableRefObject, type ReactNode } from 'react';
 import { Card, inspectViewOf, type CardView } from '../Card';
 import { Icon } from '../Icon';
 import { useMinionSkinMap } from '../skins/skinArt';
@@ -10,8 +10,8 @@ import { discKey, powKey } from '../pings/pingKeys';
 import './discoverEntrance.css';
 
 /**
- * THE DISCOVER DIALOG: the Discover overlay's markup (scrim, burst layer, banner, the option cards) plus its
- * ENTRANCE (owner ask 2026-09-25: the cards fade in one after the other).
+ * THE DISCOVER DIALOG: the Discover overlay's markup (scrim, banner, the option cards) plus its
+ * ENTRANCE (lights bring the options in, R-DISCOVER-ENTER-01).
  *
  * Lifted out of `Recruit.tsx`'s `DiscoverOverlay` so the live Discover and the tuner's sandbox render the SAME
  * markup: a preview that drifted from the real row would be tuning something the player never sees.
@@ -28,8 +28,8 @@ export interface DiscoverDialogProps {
   occasion: string | null;
   /** Replay speed: the entrance compresses by it. */
   speed?: number;
-  /** The Discover burst layer's mount point (the live overlay's golden bloom behind the cards). */
-  burstRef?: RefObject<HTMLDivElement>;
+  /** The dialog's own root, for the caller. */
+  rootRef?: MutableRefObject<HTMLDivElement | null>;
   /** What opened this Discover, for the banner's "From X" subtitle. Omitted (no subtitle) while the run state
    *  records no Discover source: see `offerSource.ts`. */
   source?: string | null;
@@ -53,12 +53,12 @@ export interface DiscoverDialogProps {
   pingKeyOf?: (index: number) => string | undefined;
 }
 
-export function DiscoverDialog({ cards, ids, onPick, triples, occasion, speed, burstRef, source, label, full, className, pingSet, title = 'Discover', captions, refs, pingKeyOf }: DiscoverDialogProps): JSX.Element {
+export function DiscoverDialog({ cards, ids, onPick, triples, occasion, speed, rootRef: outer, source, label, full, className, pingSet, title = 'Discover', captions, refs, pingKeyOf }: DiscoverDialogProps): JSX.Element {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const entrance = useOfferEntrance(rootRef, occasion, { openCue: true, speed });
   return (
     <div
-      ref={rootRef}
+      ref={(el) => { rootRef.current = el; if (outer) outer.current = el; }}
       // `disc-look`: the spotlight backdrop (a static vignette + soft radial glow behind the cards; see the CSS).
       className={`discover-ov dce disc-look${full ? ' disc-full' : ''}${className ? ` ${className}` : ''}`}
       role="dialog"
@@ -67,9 +67,6 @@ export function DiscoverDialog({ cards, ids, onPick, triples, occasion, speed, b
       // are pointer-events: none), so it skips without picking; an arrived card still takes its click.
       onPointerDownCapture={(e) => { entrance.onPressCapture(e); }}
     >
-      {/* WebGL burst layer: behind the cards (z0) but above the overlay's dark backdrop, so the golden magic reads
-          white-hot without covering the UI. Driven by discoverFx (see Recruit's effect). */}
-      <div className="disc-burst" ref={burstRef} aria-hidden="true" />
       <div className="disc-panel">
         <span className="disc-gem disc-gem-top" aria-hidden="true" />
         <OfferBanner title={title} source={source} />
@@ -113,7 +110,9 @@ export function OfferSheen(): JSX.Element {
  * press-to-skip, and hands the children the entrance so their picks can check `canPick`. A press that only settled
  * the entrance never reaches the caller's own `onPointerDown` (the Choose One's click-away cancel).
  */
-export function EntranceOverlay({ occasion, openCue = false, speed, className, onPointerDown, children, ...rest }: {
+export function EntranceOverlay({ occasion, openCue = false, speed, className, onPointerDown, children, lights, ...rest }: {
+  /** False: no lights, where something else already flies to the options. */
+  lights?: boolean;
   occasion: string | null;
   openCue?: boolean;
   speed?: number;
@@ -122,7 +121,7 @@ export function EntranceOverlay({ occasion, openCue = false, speed, className, o
   children: (entrance: OfferEntrance) => ReactNode;
 } & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onPointerDown' | 'onPointerDownCapture' | 'className'>): JSX.Element {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const entrance = useOfferEntrance(rootRef, occasion, { openCue, speed });
+  const entrance = useOfferEntrance(rootRef, occasion, { openCue, speed, lights });
   const swallow = useRef(false);
   return (
     <div

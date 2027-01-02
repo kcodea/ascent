@@ -3705,9 +3705,6 @@ body.modalup .app { z-index: auto; }
 }
 .disc-toggle svg { width: calc(16 * var(--u)); height: calc(16 * var(--u)); color: #e8c877; }
 .disc-toggle:hover { border-color: var(--acc); color: #fff; }
-/* The Discover burst FX layer — fills the overlay behind the panel/cards (above the dark backdrop), so the
-   golden magic erupts behind the UI. The Pixi canvas inside is absolute/full-cover + pointer-events:none. */
-.disc-burst { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 /* Dark GLASS banner (owner 2026-07-21) — the ornate cream/gold plaque fought the art-forward cards. This is
    the treatment the quest overlay already used, promoted to the base rule so Discover, the quest shop and the
    Runeforge share one look instead of maintaining two. */

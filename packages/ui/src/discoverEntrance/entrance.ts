@@ -1,9 +1,11 @@
 import { canPlayDefs, playDef } from '../fx/playDef';
 import { playTailedClip } from '../sfx';
 import { toStage } from '../stage';
-import { touchUi } from '../touchUi';
+import { playLights } from './lights';
+import type { LightSource } from './lightSource';
 import {
-  CUE_CATEGORY, cueSetting, entranceTimeline, flyKeyframes, getDiscoverEntranceConfig, startOffset,
+  arrivalOrder, COOL_MS, CUE_CATEGORY, coolKeyframes, cueSetting, entranceTimeline, getDiscoverEntranceConfig, growKeyframes, OPEN_MS,
+  openKeyframes, TITLE_AT_MS, TITLE_MS, titleKeyframes,
   type DiscoverEntranceConfig, type EntranceCue, type EntranceTimeline,
 } from './discoverEntranceConfig';
 
@@ -12,9 +14,10 @@ import {
  * its lessons.
  *
  * ── Perf contract ─────────────────────────────────────────────────────────────────────────────────────────────
- *  · Every DOM animation is WAAPI on transform / opacity, scheduled up front with delays: no per-frame JS.
- *  · Layout is read ONCE per play, before anything moves (each card's resting rect: the glint anchors and
- *    the fan's start offsets). Nothing reads layout while the sequence runs.
+ *  · Every DOM animation is one-shot WAAPI, scheduled up front with delays: no per-frame JS. A card's growth is a transform; the
+ *    way it opens (`clip-path`) and cools (`filter`) repaint that card alone, for under half a second.
+ *  · Layout is read ONCE per play, before anything moves (each card's resting rect: where its light lands). Nothing
+ *    reads layout while the sequence runs. The lights are Pixi on the above-modal canvas (`lights.ts`).
  *  · The glints are Pixi on the above-modal canvas (`discover-glint`), one-shot and self-retiring.
  *    The shimmer is a pre-rendered gradient band whose transform alone moves.
  *  · `fill: 'backwards'` only: when an animation ends its effect ends with it, so nothing holds a compositor layer
@@ -40,7 +43,11 @@ export interface EntranceOptions {
   reduced?: boolean;
   /** Play the OPEN cue (the Discover's). A Choose One has no open cue of its own. Default true. */
   openCue?: boolean;
-  /** The offer coming back from Peek: the same motion, with no sound (it was heard when the offer opened). */
+  /** Where the lights leave from (screen px). Null: whatever gave the offer is not on the screen, so they leave the title. */
+  from?: LightSource | null;
+  /** False: no lights (something else already reaches the options). They still open from their middles. */
+  lights?: boolean;
+  /** The offer coming back from Peek: the same motion in a softer light, with no sound (it was heard when the offer opened). */
   silent?: boolean;
   /** Override the config (tests). Defaults to the live tuner values. */
   config?: DiscoverEntranceConfig;
@@ -72,7 +79,7 @@ function anim(el: Element | null, frames: Keyframe[], opts: KeyframeAnimationOpt
 /** The width the glint def is authored against (a Discover card at 1080p). It scales with the real card. */
 const AUTHORED_CARD_W = 230;
 
-interface Rect { cx: number; cy: number; bottom: number; w: number }
+interface Rect { cx: number; cy: number; w: number; h: number; /** From its middle to past its farthest corner, in its own CSS px. */ reach: number }
 
 /** Test hook: every cue this module has played, in order (cleared by `resetDiscoverEntranceForTests`). Filled only
  *  under a test runner: in a shipped build it grew by a few entries per Discover for the whole session and nothing ever
@@ -98,21 +105,18 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
   // ── the ONE layout read, while everything is still at rest ──
   const rects: (Rect | null)[] = slots.map((el) => {
     const b = el.getBoundingClientRect();
-    return b.width > 0 ? { cx: b.left + b.width / 2, cy: b.top + b.height / 2, bottom: b.bottom, w: b.width } : null;
+    return b.width > 0 ? { cx: b.left + b.width / 2, cy: b.top + b.height / 2, w: b.width, h: b.height, reach: Math.hypot(toStage(b.width), toStage(b.height)) * 0.62 } : null;
   });
-  const mid = rects[Math.floor((rects.length - 1) / 2)] ?? null;
-  // A screen delta in the cards' own CSS px. The stage scale everywhere (toStage); on the touch UI a phone also
-  // enlarges the whole Discover panel (touchUi.css `--touch-card`), so the row's measured scale is used instead.
-  // Same read pass as the rects above; a mouse device keeps toStage exactly (R-TOUCH-UISCALE-01).
-  const row = slots[0]?.parentElement ?? null;
-  const rowScale = touchUi().on && row && row.offsetWidth > 0 ? row.getBoundingClientRect().width / row.offsetWidth : 0;
-  const toLocal = (v: number): number => (rowScale > 0 ? v / rowScale : toStage(v));
+  const banner = root.querySelector<HTMLElement>('.disc-ornate'), title = banner?.getBoundingClientRect();
+  const from: LightSource | null = opts.from ?? (title && title.width > 0 ? { x: title.left + title.width / 2, y: title.top + title.height / 2 } : null);
+  // `order[r]`: which option the r-th light goes to.
+  const order = reduced ? slots.map((_, i) => i) : arrivalOrder(rects.map((r) => r?.cx ?? 0), from?.x ?? 0);
 
   const beats: [number, () => void][] = [];
   const at = (ms: number, fn: () => void): void => { beats.push([ms, fn]); };
   // Each cue plays AT MOST ONCE per card per play, whatever re-runs a beat.
   const played = new Set<string>();
-  const cue = (name: EntranceCue, slot: number): void => {
+  const cue = (name: EntranceCue, slot: number, rate = 1): void => {
     const key = `${name}:${slot}`;
     if (opts.silent || played.has(key)) return;
     played.add(key);
@@ -120,7 +124,7 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
     const s = cueSetting(c, name);
     if (!s.clip || !(s.gain > 0)) return;
     // Fire and forget: a sound already playing rings out on its own soft tail even if the Discover is picked.
-    playTailedClip(s.clip, CUE_CATEGORY[name], { gain: s.gain, startMs: s.startMs, lenMs: s.lenMs, tail: s.tail });
+    playTailedClip(s.clip, CUE_CATEGORY[name], { gain: s.gain, startMs: s.startMs, lenMs: s.lenMs, tail: s.tail, ...(rate === 1 ? {} : { rate }) });
   };
   const arrive = (i: number): void => {
     const el = slots[i];
@@ -144,12 +148,15 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
     if (first) at(Math.max(t.openAt, first.startAt + Math.round(cueSetting(c, 'whoosh').offsetMs * k)), () => cue('whoosh', -1));
     let lastArriveSfx = Number.NEGATIVE_INFINITY;
     const shimmer = Math.round(Math.max(0, c.shimmerMs) * k);
-    slots.forEach((el, i) => {
-      const b = t.cards[i]!;
+    const ms = (v: number): number => Math.max(1, Math.round(v * k));
+    order.forEach((i, rank) => {
+      const el = slots[i]!, b = t.cards[rank]!;
       const r = rects[i];
-      // The fan offset is a screen delta written as a WAAPI translate -> stage px (stage.ts).
-      const from = startOffset(c, i, slots.length, r && mid ? toLocal(mid.cx - r.cx) : 0);
-      anim(el, flyKeyframes(c, from, i), { duration: Math.max(1, b.settledAt - b.startAt), delay: b.startAt, fill: 'backwards' }, animations);
+      // Shut at its middle until its light is there, then it opens, cools and grows the last bit.
+      anim(el, openKeyframes(r?.reach ?? 600), { duration: ms(OPEN_MS), delay: b.arriveAt, fill: 'backwards' }, animations);
+      anim(el, coolKeyframes(), { duration: ms(COOL_MS), delay: b.arriveAt, fill: 'none' }, animations);
+      anim(el, growKeyframes(c), { duration: Math.max(1, b.settledAt - b.arriveAt), delay: b.arriveAt, fill: 'backwards' }, animations);
+      if (c.sfxTinyGain > 0) at(Math.max(t.openAt, b.startAt + Math.round(cueSetting(c, 'tiny').offsetMs * k)), () => cue('tiny', i, 1 + c.sfxTinyStep * rank));
 
       // The shimmer: one light band across the card as it arrives (opacity via the band's own static alpha).
       if (shimmer > 0 && c.shimmerOpacity > 0) {
@@ -173,7 +180,7 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
         }
       });
       const a = cueSetting(c, 'arrive');
-      if (c.sfxArriveEach >= 0.5 || i === 0) {
+      if (c.sfxArriveEach >= 0.5 || rank === 0) {
         at(Math.max(t.openAt, b.arriveAt + Math.round(a.offsetMs * k)), () => {
           const now = Date.now();
           if (c.sfxArriveEach >= 0.5 && now - lastArriveSfx < Math.max(0, c.sfxArriveGapMs) * k) return;
@@ -182,9 +189,18 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
         });
       }
     });
+    if (first) anim(banner, titleKeyframes(), { duration: ms(TITLE_MS), delay: first.startAt + ms(TITLE_AT_MS), fill: 'backwards' }, animations);
     const last = t.cards[t.cards.length - 1];
     if (last) at(Math.max(t.openAt, last.arriveAt + Math.round(cueSetting(c, 'sparkle').offsetMs * k)), () => cue('sparkle', -1));
   }
+
+  const stopFx = (): void => { for (const stop of fx) stop(); fx.length = 0; };
+  /** The lights, all on one clock, started as late as the page was. */
+  const light = (lagMs: number): void => {
+    if (reduced || opts.lights === false || !(c.lights > 0) || !from || !fxOk()) return;
+    const to = order.flatMap((i, rank) => { const r = rects[i]; return r ? [{ x: r.cx, y: r.cy, w: r.w, h: r.h, at: t.cards[rank]!.startAt - lagMs }] : []; });
+    fx.push(...playLights(from, to, { speed: 1 / k, strength: c.lights * (opts.silent ? 0.55 : 1), flyMs: c.flyMs }));
+  };
 
   const settle = (): void => {
     if (!running) return;
@@ -199,11 +215,10 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
   };
 
   const handle: EntranceHandle = {
-    skip: settle,
+    skip: () => { if (running) stopFx(); settle(); },
     cancel: () => {
       settle();
-      for (const stop of fx) stop();
-      fx.length = 0;
+      stopFx();
     },
     isRunning: () => running,
     isFlying: (i) => slots[i]?.dataset.dce === 'flying',
@@ -214,6 +229,7 @@ export function runEntrance(root: HTMLElement, opts: EntranceOptions = {}): Entr
   const startClock = (lagMs: number): void => {
     if (clockStarted || !running) return;
     clockStarted = true;
+    light(lagMs);
     for (const [ms, fn] of beats) timers.push(window.setTimeout(() => { if (running) fn(); }, Math.max(0, ms - lagMs)));
     timers.push(window.setTimeout(settle, Math.max(0, t.endAt - lagMs)));
   };

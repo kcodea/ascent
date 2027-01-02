@@ -64,6 +64,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-357164-3',
   'fx/stereogenicstudio-swish-swoosh-woosh-sfx-39-357160',
   'fx/taunt-whoosh',
+  'fx/tiny-swoosh',
   'fx/triple-impact',
   'fx/universfield-cinematic-swoosh-impact-454392',
   'fx/universfield-ground-impact-352053',

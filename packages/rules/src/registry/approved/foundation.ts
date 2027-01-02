@@ -24791,21 +24791,24 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-DISCOVER-ENTER-01',
-    title: 'The options of a Discover rise gently into place, with room round them, and do the same when they come back from Peek',
+    title: 'Lights leave whatever gave a Discover and open into its options, which have room round them',
     statement:
-      'When a Discover, a hero offer or a Choose One opens, the board behind dims first, then each option rises a short way into its place as it fades in, one after the other from the left. It slows all the way to rest: no bounce, no light of its own. '
-      + 'Return to Discover brings the options in with the same motion, a little quicker and with no sound. The title stands clear of the options\' Tier gems, and the options have clear space between them.',
+      'When a Discover, a hero offer or a Choose One opens, one light for each option leaves the thing that gave it: the minion just played, the place a spell was let go of, the button that was pressed, or the option taken just before. '
+      + 'Each light arcs to its option\'s place and opens into it from the middle outward, the nearest first, and the option can be picked from that moment. It comes in hot, cools to its own colours and comes to rest with no bounce. The title lights up from its middle. '
+      + 'When nothing on the screen can be seen to have given it (the start of a turn, a rune, a Discover that waited in line), the lights leave the title instead: a source is never guessed. '
+      + 'Return to Discover brings the options in the same way, quicker, softer and with no sound. The Discover keeps its sounds, and each light adds one tiny swoosh. The title stands clear of the options\' Tier gems, and the options have clear space between them.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on the Discover title and the space around the options', quote: 'Move the discover text up a bit / It\u2019s very close to the minions. Add a bit of padding between the discover options too' },
-      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on how the options arrive', quote: 'Also the way the options pop in looks weird. Have them animate in nicely' },
-      { kind: 'code', ref: 'packages/ui/src/discoverEntrance/discoverEntranceConfig.ts (DCE_DEFAULTS, flyKeyframes); useOfferEntrance.ts; entrance.ts; discoverEntrance.css (--disc-gap, --title-lift)' },
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on concept D, Lights from the source', quote: 'The lights from the source looks good' },
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on the sound', quote: 'Use today\u2019s sound and just add tiny swooshes for the 3 options' },
+      { kind: 'owner-chat', ref: 'Kevin, 2027-01-02, on the title and the space round the options', quote: 'You can move the discover text up a bit more and give a bit more horizontal padding too' },
+      { kind: 'code', ref: 'packages/ui/src/discoverEntrance/ (entrance.ts, lights.ts, lightSource.ts, discoverEntranceConfig.ts, discoverEntrance.css); packages/ui/src/moveFx/discoverLook.ts' },
     ],
     currentBehaviour:
-      'Built 2027-01-02. Before, each card only faded in where it stood, in under a quarter of a second, and after a Peek all of them were simply there. PARTIAL: the tests pin the motion, the order and the silent return; the spacing is not pinned by a test. '
-      + 'Phones keep their closer spacing. The Ancients, the Runeforge and the story scrolls keep their own entrances.',
-    example: 'Ann plays a card that Discovers. The board dims, and three minions rise into place from left to right.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/discoverEntrance/DiscoverDialog.test.tsx'], lastVerifiedAt: '2027-01-02' },
+      'Built 2027-01-02. Before, each card faded in where it stood behind a gold and white burst, and after a Peek all of them were simply there. Starting from the title when the source is unknown is ours, not a separate owner ruling. '
+      + 'PARTIAL: the spacing is not pinned by a test, and phones keep their closer spacing. An Equipment\'s Choose One has no lights, because its own ribbons already run to the options. The Ancients, the Runeforge and the story scrolls keep their own entrances.',
+    example: 'Ann plays a minion that Discovers. Three lights leave it, arc up, and open into three options.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/discoverEntrance/DiscoverDialog.test.tsx', 'packages/ui/src/discoverEntrance/lightSource.test.ts', 'packages/ui/src/moveFx/discoverLook.test.ts'], lastVerifiedAt: '2027-01-02' },
   },
 ];

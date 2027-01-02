@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { BlurFilter, Container, type Filter } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import landingDust from './defs/landing-dust.json';

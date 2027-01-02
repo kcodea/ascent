@@ -9,7 +9,7 @@ import { equipmentText, playedThisTurnFor, type RunState } from '@game/sim';
 import { equipmentArtFor } from './art';
 import { equipRepeatTribe } from './cardText';
 import type { CardView } from './Card';
-import { branchCardIds, grantedEquipmentIds, pickOnePoolsFor, previewIdsOf, relatedCardIds, relatedPickOneIds, spotRefs, textCardIds } from './cardRefs';
+import { branchCardIds, deniedCardNames, grantedEquipmentIds, pickOnePoolsFor, previewIdsOf, relatedCardIds, relatedPickOneIds, spotRefs, textCardIds } from './cardRefs';
 import { playsAsSpell } from './instView';
 import type { conjuredView, tokenRefView } from './Recruit';
 import { nextSpellIdsForCard } from './nextSpell';
@@ -61,11 +61,12 @@ export const equipmentViewsFor = (cardId: string, gilded = false, run?: RunState
 
 /** What the first cards bring with them (the Equipment of a granted Equip minion, the spell a granted minion casts), while
  *  there is room: nobody should have to look a second card up. */
-function withTheirOwn(first: CardView[], run?: RunState, self?: string): CardView[] {
-  const out = first.slice(0, MAX_REFS);
+function withTheirOwn(first: CardView[], text: string, run?: RunState, self?: string): CardView[] {
+  const denied = deniedCardNames(text);
+  const out = first.slice(0, MAX_REFS).map((v) => (denied.includes(v.name) ? { ...v, denied: true } : v));
   const room = (id: string): boolean => out.length < MAX_REFS && id !== self && !out.some((v) => v.cardId === id || v.name === CARD_INDEX[id]?.name);
   for (const v of out.slice()) {
-    if (v.refPick || !CARD_INDEX[v.cardId]) continue;
+    if (v.refPick || v.denied || !CARD_INDEX[v.cardId]) continue;
     for (const e of equipmentViewsFor(v.cardId, v.golden, run)) if (room(e.cardId)) out.push(e);
     for (const id of [...relatedCardIds(v.cardId), ...drawOne(relatedPickOneIds(v.cardId))]) if (room(id)) out.push(viewOf(id, run));
   }
@@ -83,14 +84,14 @@ export function cardRefViews(view: Pick<CardView, 'cardId' | 'buffs' | 'golden' 
     if (ref === 'gemheart-shard' && builders) return builders.tokenRefView(ref, undefined, undefined, undefined, undefined, { attack: ruby?.attack ?? 0, health: ruby?.health ?? 0, golden: view.golden });
     return viewOf(ref, run);
   });
-  return withTheirOwn([...equipmentViewsFor(id, view.golden, run), ...own], run, id);
+  return withTheirOwn([...equipmentViewsFor(id, view.golden, run), ...own], CARD_INDEX[id]?.text ?? '', run, id);
 }
 
 /** One CHOOSE ONE option's cards: a card's own branch, or an Equipment's (by its words). */
 export function optionRefViews(option: { def: CardDef; index: number } | { text: string }, run?: RunState): CardView[] {
   const text = 'def' in option ? option.def.chooseOne?.[option.index]?.text ?? '' : option.text;
   const ids = 'def' in option ? branchCardIds(option.def, option.index) : textCardIds(text);
-  return withTheirOwn(withDraws(ids, pickOnePoolsFor(text, ids), (id) => id).map((id) => viewOf(id, run)), run, 'def' in option ? option.def.id : undefined);
+  return withTheirOwn(withDraws(ids, pickOnePoolsFor(text, ids), (id) => id).map((id) => viewOf(id, run)), text, run, 'def' in option ? option.def.id : undefined);
 }
 
 /** Views already built for a hover (`Card`'s `refCards`), as the enlarged view shows them: one drawn from the pool. */
@@ -108,7 +109,7 @@ function grantedView({ id, golden }: { id: string; golden?: boolean }, run?: Run
   return { ...v, golden: true, text: def.goldenText ?? v.text, goldenText: def.goldenText, attack: v.attack + def.attack, health: v.health + def.health, baseAttack: def.attack * 2, baseHealth: def.health * 2 };
 }
 const namedViews = (ids: { id: string; golden?: boolean }[], text: string, run?: RunState): CardView[] =>
-  withTheirOwn(withDraws(ids.filter((x) => CARD_INDEX[x.id]), pickOnePoolsFor(text, ids.map((x) => x.id)), (id) => ({ id })).map((x) => grantedView(x, run)), run);
+  withTheirOwn(withDraws(ids.filter((x) => CARD_INDEX[x.id]), pickOnePoolsFor(text, ids.map((x) => x.id)), (id) => ({ id })).map((x) => grantedView(x, run)), text, run);
 
 /** The cards a rune grants or names (`previewIdsOf`), then one drawn from its pool (a random Ale). */
 export function runeRefViews(rune: Pick<RuneDef, 'reward' | 'previewCards' | 'text'>, run?: RunState): CardView[] {

@@ -47,6 +47,9 @@ export function NamedCardsLayer(): JSX.Element | null {
     const over = (e: Event): void => {
       const at = (e.target as Element | null)?.closest?.('[data-refs]') ?? null;
       if (at === host) return;
+      // After a tap the browser also sends its stand-in mouse, which can land beside the spot: only a finger or a real
+      // mouse moving there closes it, and both send `pointerover`.
+      if (!at && e.type === 'mouseover') return;
       if (host) close();
       if (!at) return;
       host = at;

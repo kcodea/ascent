@@ -24634,13 +24634,15 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'This holds most of all on the screens where the player decides: a Discover, a Choose One, a hero offer, a rune offer. An Equip minion shows its Equipment first, as a card with its price and rule. '
       + 'A card that is handed over brings what it names with it (a rune that gives a Jeweler shows the Chisel too) while there is room: at most three cards stand beside what was hovered. '
       + 'A Choose One option shows only its own cards. A group (an Ale, a Special Ruby, a Reveler, a Whisper, a Gift) shows one of the group, drawn each time. A card named only as an exception is not shown. '
-      + 'Yours print what you would get right now; anybody else\x27s print the printed card. The preview never lies over the words it explains when there is room beside them. '
+      + 'Yours print what you would get right now; anybody else\x27s print the printed card. The preview never lies over the words it explains when there is room beside them, and a Choose One preview stands clear of both options. '
       + 'The cards are found from the rules text and the effects, so new content needs no list.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01', quote: 'there are certain discover moments where when you hover a card, it may be an equip unit that you can select from the discover, but you actually don\x27t see the equip card also on hovering over the unit. [...] it\x27s extremely important that the player has all of the information available to them without having to navigate during those big decision moments.' },
-      { kind: 'code', ref: 'packages/ui/src/cardRefs.ts (which cards); packages/ui/src/refViews.ts (their faces and numbers); packages/ui/src/Card.tsx (autoRefs); packages/ui/src/NamedCardsLayer.tsx (data-refs)' },
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, on a picture of a Choose One', quote: 'the splintered Ruby looks like it\x27s encroaching on the two options. Can we make sure this is appropriately off to the side?' },
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01', quote: 'Can you also validate that all of these adjustments are possible on mobile as well?' },
+      { kind: 'code', ref: 'packages/ui/src/cardRefs.ts (which cards); packages/ui/src/refPreviewPlacement.ts (refAnchor); packages/ui/src/refViews.ts (their faces and numbers); packages/ui/src/Card.tsx (autoRefs); packages/ui/src/NamedCardsLayer.tsx (data-refs)' },
     ],
     example: 'A Discover offers a Jeweler. Resting on it shows the Jeweler, the Chisel (2 Gold: get 4 Rubies) and a Ruby.',
     currentBehaviour:
@@ -24666,5 +24668,20 @@ export const FOUNDATION_RULES: GameRule[] = [
       'PARTIAL from 2027-01-01. A test has 60 seconds before it counts as hung (it was 5), failed tests are never retried, and loading the store in a test '
       + 'leaves no timer that writes to storage. Random rolls are fixed in advance test by test (the Versus test bot pins its database seed): nothing yet fails a new test that forgets to.',
     enforcement: { kind: 'scenario', refs: ['packages/tools/src/ciTestGroups.test.ts', 'packages/ui/src/testQuietStore.test.ts'], lastVerifiedAt: '2027-01-01' },
+  },
+  {
+    id: 'R-REFS-DENIED-01',
+    title: 'A previewed card the rule says you do not get is faded and stamped "Not granted"',
+    statement:
+      'When a rule names a card only to say it is not handed over ("a Gold Pouch instead of a Triple Reward", "It does not give a Triple Reward"), its preview is greyed out under a red "Not granted" stamp, so it never reads as part of the reward. The card that is handed over keeps its full color. It is found from the words, for any hero, rune or card.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, project thread 2027-01-01, on a picture of Midas\x27s power', quote: 'we need to show in this case that the triple reward is not being granted. How can we do that?' },
+      { kind: 'code', ref: 'packages/ui/src/cardRefs.ts (deniedCardNames); packages/ui/src/refViews.ts (withTheirOwn); packages/ui/src/styles.css (.refdenied)' },
+    ],
+    example: 'Midas: the Gold Pouch in full color, the Triple Reward grey with "Not granted" across it.',
+    currentBehaviour: 'Built 2027-01-01: Midas, and the Runes of Golden Bell, Gilded Wings and Carved Fate. The look is ours, not yet confirmed by the owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refsEverywhere.test.tsx'], lastVerifiedAt: '2027-01-01' },
   },
 ];

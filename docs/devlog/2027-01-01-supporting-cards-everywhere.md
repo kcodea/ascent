@@ -17,3 +17,8 @@ nothing. Which cards were related was also partly a hand list, and no Equipment 
 - A preview too wide for either side is drawn slightly smaller (down to 0.7) instead of over the hovered card.
 
 Rule R-REFS-EVERYWHERE-01; `refsEverywhere.test.tsx` fails when a component prints a rule without carrying its cards.
+
+**Same day, after Mike saw the pictures.** A card named only to say you do not get it (Midas's Triple Reward) is greyed and
+stamped "Not granted" (R-REFS-DENIED-01). A Choose One preview stands clear of both options, on the hovered one's side
+(`refAnchor`); a plated card's stone body, not its box, is what a preview keeps clear of. On touch, the stand-in `mouseover` a
+browser sends after a tap closed the HUD previews at once; `NamedCardsLayer` now ignores it.

@@ -6147,6 +6147,15 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
 /* A hero power's line (the hero's name) is green, after its emerald-helm medallion (owner ask 2026-10-12). */
 .card.plated .plate-tribe.spellkind[data-kind='equipment'], .card.compact.showtext .drawer .dtribe.spellkind[data-kind='equipment'] { color: #e0b36a; }
 .card.plated .plate-tribe.spellkind[data-kind='power'], .card.compact.showtext .drawer .dtribe.spellkind[data-kind='power'] { color: #5fe6a2; }
+/* NOT GRANTED (R-REFS-DENIED-01, owner 2027-01-01): a previewed card the rule says you do not get. It fades to grey and a red
+   band crosses its art. Static paint. */
+.card.refdenied > :not(.refdenied-tag) { filter: grayscale(0.9) brightness(0.55); }
+.card.refdenied .refdenied-tag {
+  position: absolute; z-index: 12; left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-8deg);
+  padding: 0.3em 0.8em; border: 1.5px solid #ff8a8a; border-radius: 5px; background: #8f1420; color: #fff;
+  font-weight: 800; font-size: calc(var(--ccw) * 0.115); line-height: 1.1; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.6); pointer-events: none;
+}
 /* STEP COUNTER on a PLATED card (the hover / full preview): the plate reaches far below the card box, so the
    compact rule's `bottom: -44px` lands right on the NAME line (owner report 2026-09-14 — Aspect's "2/3" over
    "Aspect"; every tribe did it, Guel included). Ride the plate instead: pinned just under its bottom gem, on the

@@ -152,7 +152,7 @@ import { useCardPlateLook } from './cardPlate/cardPlateLook';
 import { renameTerms } from './terms';
 import { colourTerms } from './termColour';
 import { KeywordDefs, type SideBox } from './KeywordDefs';
-import { refPopupLeft } from './refPreviewPlacement';
+import { refAnchor, refPopupLeft } from './refPreviewPlacement';
 import { hasCardRefs } from './cardRefs';
 import { cardRefViews, runOnScreen } from './refViews';
 import { offBook, offBookClass, useFitRefPopup, type RefPopupPos } from './useFitRefPopup';
@@ -434,6 +434,8 @@ export interface CardView {
   /** Hover-popup pool member: of all `refCards` flagged this way, ONE is shown per popup open, drawn at random
    *  (a card that says 'get a Dwarven Ale' previews one Ale, not all five — owner 2026-09-18). */
   refPick?: boolean;
+  /** A preview of a card the rule says you do NOT get (Midas: no Triple Reward): faded, stamped "Not granted" (R-REFS-DENIED-01). */
+  denied?: boolean;
   /** Base (printed) stats — stats above base render green, below base render red. */
   baseAttack?: number;
   baseHealth?: number;
@@ -1028,11 +1030,15 @@ export const Card = memo(function Card({
       // Placement is `refPopupLeft`'s (its own module, and its own tests): right if it fits, else left, else
       // CENTRED — never slammed against the left edge, which is what "shoved off to the left side of the
       // screen" was (owner report 2026-08-31).
-      const left = refPopupLeft({ cardLeft: r.left, cardRight: r.right, tipW, viewportW: vp.w, gap });
-      const flip = left < r.left;
+      const box = (c: Element): { left: number; right: number } => rectToStage((c.querySelector('.cardplate') ?? c).getBoundingClientRect());
+      // A chain that holds the hovered card itself lies over the offer on purpose: it IS that card, larger.
+      const offer = showText ? el.closest('.disc-slot')?.parentElement?.querySelectorAll('.disc-slot .card') : undefined;
+      const at = showText ? refAnchor(box(el), offer ? [...offer].map(box) : []) : { left: r.left, right: r.right, leftFirst: false };
+      const left = refPopupLeft({ cardLeft: at.left, cardRight: at.right, tipW, viewportW: vp.w, gap, leftFirst: at.leftFirst });
+      const flip = left < at.left;
       const estH = cardW * 1.5550; // plate aspect (800×1244) — clamp so it stays on-screen
       const top = Math.max(6, Math.min(r.top, vp.h - estH - 6));
-      setRefPos({ left, top, origin: flip ? 'right' : 'left', anchorLeft: r.left, anchorRight: r.right, prefTop: r.top, holdsSelf: !showText, offBook: offBook(el) });
+      setRefPos({ left, top, origin: flip ? 'right' : 'left', anchorLeft: at.left, anchorRight: at.right, leftFirst: at.leftFirst, prefTop: r.top, holdsSelf: !showText, offBook: offBook(el) });
     }), showText ? 250 : 100);
   };
   const hideRefTip = (): void => {
@@ -1145,7 +1151,7 @@ export const Card = memo(function Card({
   const bothFrameGlow = bothGlow ? <div className="cglow bothglow" aria-hidden="true"><span className="cglow-rim" /></div> : null;
   return (
     <div
-      className={`card compact${showText ? ' showtext' : ''}${card.core ? ' corecard' : ''}${card.cardId === 'pip' ? ' fablecard' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('DS') && card.keywords.includes('RW') ? ' rwcard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}${uid && isRiseBorn(uid) ? ' riseborn' : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame && frameStyle === 'classic' ? ' classicframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
+      className={`card compact${showText ? ' showtext' : ''}${card.core ? ' corecard' : ''}${card.cardId === 'pip' ? ' fablecard' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('DS') && card.keywords.includes('RW') ? ' rwcard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}${uid && isRiseBorn(uid) ? ' riseborn' : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame && frameStyle === 'classic' ? ' classicframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}${card.denied ? ' refdenied' : ''}`}
       data-uid={uid}
       data-tribe={card.tribe}
       /* Marks the Triple Reward for its gold ARRIVAL coalesce only (cardForm/formFx.ts) — no styling keys on it;
@@ -1250,6 +1256,7 @@ export const Card = memo(function Card({
           />
           {/* Tribe NAME on the plate's bottom gem — the tribe-plated card's tribe label lives here (no icon)
               instead of in the drawer (owner 2026-07-25). Positioned over the plate's bottom diamond. */}
+          {card.denied && <div className="refdenied-tag">Not granted</div>}
           {spellLike && <div className="plate-tribe spellkind" data-kind={spellKindAttr} aria-hidden="true">{spellKind}</div>}
           {tribePlated && (
             <div className="plate-tribe" aria-hidden="true">

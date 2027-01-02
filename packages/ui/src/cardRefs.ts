@@ -52,6 +52,13 @@ export function namedCardIds(text: string, selfId = ''): string[] {
   return [...out];
 }
 
+/** The NAMES a rules text mentions only to say you do NOT get them ("a Gold Pouch instead of a Triple Reward", "It does not
+ *  give a Triple Reward"): still previewed, but crossed out (R-REFS-DENIED-01). */
+export function deniedCardNames(text: string): string[] {
+  const plain = text.replace(/\*\*/g, '');
+  return [...plain.matchAll(names().re)].filter((m) => /(?:\binstead of|\b(?:does|do|will) not (?:give|grant|get)) (?:an? |the )?$/i.test(plain.slice(0, m.index))).map((m) => m[1]!);
+}
+
 /** Every particular card a rules text talks about: the named ones, Fodder, and the Ruby. */
 export function textCardIds(text: string, selfId = ''): string[] {
   const out = namedCardIds(text, selfId);

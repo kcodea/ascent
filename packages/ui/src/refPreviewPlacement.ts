@@ -20,11 +20,14 @@ export function refPopupLeft(args: {
   gap?: number;
   /** How close to the viewport edge the popup may sit. */
   edge?: number;
+  /** Try the left first: what was hovered is on the left of its group (the first of two Choose One options). */
+  leftFirst?: boolean;
 }): number {
-  const { cardLeft, cardRight, tipW, viewportW, gap = 10, edge = 6 } = args;
+  const { cardLeft, cardRight, tipW, viewportW, gap = 10, edge = 6, leftFirst } = args;
+  const fitsLeft = cardLeft - gap - tipW >= edge;
+  if (leftFirst && fitsLeft) return cardLeft - gap - tipW;
   const flip = cardRight + gap + tipW > viewportW - edge; // off the right edge → try the left
   if (!flip) return cardRight + gap;
-  const fitsLeft = cardLeft - gap - tipW >= edge;
   if (fitsLeft) return cardLeft - gap - tipW;
   // Fits on neither side: centre it. `Math.max` keeps a cluster wider than the viewport on-screen at all,
   // which is the one case where the edge really is the best answer available.
@@ -63,9 +66,21 @@ export function fitRefPopup(args: {
   viewportH: number;
   gap?: number;
   edge?: number;
+  leftFirst?: boolean;
 }): RefPopupFit {
-  const { anchorLeft, anchorRight, prefTop, w, h, viewportW, viewportH, gap = 10, edge = 6 } = args;
-  const left = refPopupLeft({ cardLeft: anchorLeft, cardRight: anchorRight, tipW: w, viewportW, gap, edge });
+  const { anchorLeft, anchorRight, prefTop, w, h, viewportW, viewportH, gap = 10, edge = 6, leftFirst } = args;
+  const left = refPopupLeft({ cardLeft: anchorLeft, cardRight: anchorRight, tipW: w, viewportW, gap, edge, leftFirst });
   const top = Math.max(edge, Math.min(prefTop, viewportH - h - edge));
   return { left, top, origin: left < anchorLeft ? 'right' : 'left' };
+}
+
+/**
+ * WHAT A PREVIEW MUST STAY CLEAR OF (owner 2027-01-01 on a Choose One: "the splintered Ruby looks like it's encroaching on the
+ * two options ... appropriately off to the side"). A plated card's stone body is wider than its box, so the body counts; and an
+ * offer is read as one thing, so its preview stands clear of EVERY option, on the hovered one's own side. `boxes`: the whole
+ * offer, the hovered card's included (just that one where there is no offer).
+ */
+export function refAnchor(own: { left: number; right: number }, boxes: readonly { left: number; right: number }[]): { left: number; right: number; leftFirst: boolean } {
+  const left = Math.min(own.left, ...boxes.map((b) => b.left)), right = Math.max(own.right, ...boxes.map((b) => b.right));
+  return { left, right, leftFirst: boxes.length > 1 && own.left + own.right < left + right - 1 };
 }

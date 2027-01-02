@@ -10,9 +10,9 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALL_CARDS, CARD_INDEX, EPIC_RUNES, EQUIPMENT_INDEX, RUNES } from '@game/content';
 import { Card, type CardView } from './Card';
-import { branchCardIds, grantedEquipmentIds, namedCardIds, pickOnePoolsFor, relatedCardIds, spotRefs } from './cardRefs';
+import { branchCardIds, deniedCardNames, grantedEquipmentIds, namedCardIds, pickOnePoolsFor, relatedCardIds, spotRefs } from './cardRefs';
 import { NamedCardsLayer } from './NamedCardsLayer';
-import { refPopupFitScale } from './refPreviewPlacement';
+import { refAnchor, refPopupFitScale, refPopupLeft } from './refPreviewPlacement';
 import { cardRefViews, MAX_REFS, runeRefViews, spotRefViews } from './refViews';
 import './Recruit'; // hands refViews its live builders, as the game does
 import { mount, type Mounted } from './renderedText.mount';
@@ -99,6 +99,35 @@ describe('on screen', () => {
     expect(names().join(' ')).toContain('Gold Pouch');
     act(() => { spot.dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: document.body })); });
     expect(names()).toEqual([]);
+  });
+
+  it('a tap keeps the cards open though the browser then sends a stand-in mouse beside the spot', () => {
+    m = mount(<><div id="spot" data-refs="hero:midas" /><p id="beside" /><NamedCardsLayer /></>);
+    rest(document.querySelector('#spot')!);
+    act(() => { document.querySelector('#beside')!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); });
+    expect(names().join(' ')).toContain('Gold Pouch');
+    act(() => { document.querySelector('#beside')!.dispatchEvent(new MouseEvent('pointerover', { bubbles: true })); });
+    expect(names()).toEqual([]);
+  });
+
+  it('a card the rule says you do not get is stamped, never one you do (R-REFS-DENIED-01)', () => {
+    expect(deniedCardNames('Gilding grants a **Gold Pouch** instead of a Triple Reward.')).toEqual(['Triple Reward']);
+    expect(deniedCardNames('Whenever you get a **Triple Reward**, get **two** Triple Rewards instead.')).toEqual([]);
+    const denied = (v: CardView[]): string[] => v.filter((c) => c.denied).map((c) => c.name);
+    expect(denied(spotRefViews('hero:midas'))).toEqual(['Triple Reward']);
+    const runes = [...RUNES, ...EPIC_RUNES].filter((r) => denied(runeRefViews(r)).length > 0).map((r) => r.name);
+    expect(runes.length).toBeGreaterThanOrEqual(3); // Golden Bell, Gilded Wings, Carved Fate
+    m = mount(<Card card={{ ...view('discoverspell'), denied: true }} forceFull plated />);
+    expect(m.container.querySelector('.refdenied .refdenied-tag')?.textContent).toBe('Not granted');
+  });
+
+  it('a Choose One preview stands clear of every option, on the hovered one\'s own side (owner 2027-01-01)', () => {
+    const a = { left: 660, right: 950 }, b = { left: 970, right: 1260 };
+    expect(refAnchor(a, [a, b])).toEqual({ left: 660, right: 1260, leftFirst: true });
+    expect(refAnchor(b, [a, b])).toEqual({ left: 660, right: 1260, leftFirst: false });
+    expect(refPopupLeft({ cardLeft: 660, cardRight: 1260, tipW: 570, viewportW: 1920, leftFirst: true }) + 570).toBeLessThan(660);
+    expect(refPopupLeft({ cardLeft: 660, cardRight: 1260, tipW: 570, viewportW: 1920 })).toBeGreaterThan(1260);
+    expect(refAnchor(a, []).leftFirst).toBe(false);
   });
 
   it('a chain too wide for either side is drawn a little smaller, never under 0.7', () => {

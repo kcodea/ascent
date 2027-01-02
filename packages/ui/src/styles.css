@@ -1395,9 +1395,9 @@ body.dragging .etbwrap { pointer-events: none; } /* a card dragged across it dro
 .etbwrap .etb-arrows > img + img { animation-delay: 0.25s; }
 @keyframes gemarrow {
   0% { transform: translateX(-110%); opacity: 0; }
-  10% { transform: translateX(-52%); opacity: 0.55; }
-  21% { transform: translateX(0); opacity: 0.8; }
-  32% { transform: translateX(52%); opacity: 0.55; }
+  10% { transform: translateX(-52%); opacity: 0.8; }
+  21% { transform: translateX(0); opacity: 1; }
+  32% { transform: translateX(52%); opacity: 0.8; }
   42%, 100% { transform: translateX(110%); opacity: 0; }
 }
 /* BACK TO THE SHOP: wisps turn round the gem behind the bronze, motes rise in front of it. Mounted only while the gem is blue. */
@@ -1505,8 +1505,8 @@ body.dragging .etbwrap { pointer-events: none; } /* a card dragged across it dro
   cursor: var(--cursor-open), pointer;
 }
 .sumgem:disabled { cursor: var(--cursor-default), default; }
-/* The gem cut-out (frames/summary_gem.webp, art px 1882-1998 x 469-589), seated over the painted gem, carrying the
-   Skip diamond's STATIC yellow tint + halo (`.etb-skipglow`). Only its opacity moves: in as the fight ends. */
+/* The gem cut-out (frames/summary_gem.webp, art px 1882-1998 x 469-589), seated over the painted gem, carrying a
+   STATIC yellow tint + halo. Only its opacity moves: in as the fight ends. */
 .sumgem .sumgem-glow {
   position: absolute; left: 18.421%; top: 17.259%; width: 61.053%; height: 60.914%; -webkit-user-drag: none; pointer-events: none; z-index: 1;
   opacity: 0;

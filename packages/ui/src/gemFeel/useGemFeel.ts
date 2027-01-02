@@ -136,8 +136,7 @@ export function useGemFeel(button: RefObject<HTMLButtonElement>, { look, next, e
     if (!enabled) me.spring.release();
     if (first.current) { first.current = false; me.spring.rest(); }
     me.wake();
-    // `next` is a constant of the button
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // (`next` is a constant of the button)
   }, [look, enabled, button]);
 
   const tap = useCallback((): void => {

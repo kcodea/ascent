@@ -57,11 +57,9 @@ describe('the Summary gem', () => {
     pulse.mockRestore();
   });
 
-  it('glows with the Skip recipe only when ready, on opacity alone', () => {
-    const skip = rule('.etbwrap .etb-skipglow');
+  it('glows yellow only when ready, on opacity alone', () => {
     const glow = rule('.sumgem .sumgem-glow');
-    const filterOf = (body: string): string => /filter:\s*([^;]+);/.exec(body)![1]!.replace(/\s+/g, ' ');
-    expect(filterOf(glow)).toBe(filterOf(skip));
+    expect(glow).toMatch(/filter:\s*sepia\(1\)[^;]*drop-shadow/); // yellow, and still
     expect(glow).toMatch(/opacity:\s*0;/);
     expect(rule('.sumgem.ready .sumgem-glow')).toMatch(/opacity:\s*1;/);
     expect(glow).not.toMatch(/animation/); // no loop: a static filter, the opacity fades once

@@ -2,7 +2,7 @@
 /**
  * R-SKIP-DIAMOND-01 (owner ask 2026-10-22): Skip lives on the End Turn diamond. While the combat replay can be
  * skipped the diamond glows yellow, its hover pill reads "Skip Combat", and a click runs Skip (not End Turn or End
- * Combat). The old Skip pill is gone, and the glow is an opacity fade over a static filter (never a paint loop).
+ * Combat). The old Skip pill is gone, and the light fades in on opacity (never a paint loop).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,6 +10,8 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount, type Mounted } from './renderedText.mount';
 import { EndTurnButton } from './EndTurnButton';
+import { GEM_LOOKS } from './gemFeel/gemDraw';
+import { sunkLook } from './gemFeel/gemSpring';
 
 // jsdom has no 2D canvas; the diamond's lightning canvas just needs a context that does nothing.
 HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext'];
@@ -27,7 +29,8 @@ describe('R-SKIP-DIAMOND-01: the diamond is the Skip button during the replay', 
     expect(btn().disabled).toBe(false);
     expect(btn().getAttribute('aria-label')).toBe('Skip combat');
     expect(btn().querySelector('.etb-tip')!.textContent).toBe('Skip Combat');
-    expect(btn().querySelector('.etb-skipglow')).not.toBeNull();
+    expect(btn().querySelector('.etb-gem')!.getAttribute('data-look')).toBe('fast');
+    expect(btn().querySelectorAll('.etb-arrows > img'), 'the two arrows run across it').toHaveLength(2);
     act(() => { btn().click(); });
     expect(onSkip).toHaveBeenCalledTimes(1);
     expect(onEndTurn).not.toHaveBeenCalled();
@@ -61,13 +64,16 @@ describe('R-SKIP-DIAMOND-01: the diamond is the Skip button during the replay', 
     expect(src).not.toContain('combathud-skip');
   });
 
-  it('the yellow glow fades on opacity over a static filter, never a looping animation', () => {
+  it('the yellow light fades in on opacity, and what loops in it moves opacity and transform only', () => {
     const css = readFileSync(join(__dirname, 'styles.css'), 'utf8');
     expect(css).not.toContain('.combathud-skip');
-    const rules = css.split('}').filter((r) => r.includes('.etb-skipglow'));
-    expect(rules.length).toBeGreaterThan(0);
-    for (const r of rules) expect(r).not.toMatch(/animation\s*:/);
-    expect(css).toMatch(/\.etbwrap\.skip \.etb-skipglow \{ opacity: 1; \}/);
+    expect(css).toMatch(/\.gemlight \{[^}]*opacity: 0; transition: opacity/);
+    expect(css).toMatch(/\.etbwrap\.skip \.gemlight\.fast, \.etbwrap\.live \.gemlight\.back, \.etbwrap\.readyon \.gemlight\.ready \{ opacity: 0\.9; \}/);
+    for (const name of ['gembreathe', 'gemarrow']) {
+      const at = css.indexOf(`@keyframes ${name} {`), body = css.slice(at, css.indexOf('\n@', at + 1) < 0 ? undefined : at + 420);
+      expect(at).toBeGreaterThan(0);
+      expect(body.slice(0, body.search(/\}\s*\}|\}\n\}/))).not.toMatch(/filter|box-shadow|background|clip-path/);
+    }
   });
 });
 
@@ -92,11 +98,20 @@ describe('R-GEM-STATES-01: yellow fast forwards, grey does nothing, blue goes ba
     expect(show({ pressed: false, disabled: true }), 'an offer is open over the Shop').toEqual([]);
     expect(show({ readyOn: true, disabled: true })).toEqual([]);
   });
-  it('locked is grey and still; live stops moving for reduced motion', () => {
+  it('the gem itself is a different picture in each look, and sinks only when a press does nothing', () => {
+    const look = (p: Parameters<typeof show>[0]): string | null => { show(p); return btn().querySelector('.etb-gem')!.getAttribute('data-look'); };
+    expect(look({ pressed: false })).toBe('shop');
+    expect(look({ skipReady: true })).toBe('fast');
+    expect(look({ disabled: true })).toBe('wait');
+    expect(look({ combatReady: true })).toBe('back');
+    expect(look({ combatReady: true, disabled: true })).toBe('wait');
+    expect(look({ readyOn: true })).toBe('ready');
+    expect((['shop', 'fast', 'wait', 'back', 'ready'] as const).filter(sunkLook)).toEqual(['wait']);
+    expect(new Set(Object.values(GEM_LOOKS).map((l) => l.art)).size).toBe(Object.keys(GEM_LOOKS).length);
+  });
+  it('locked is still; live stops moving for reduced motion', () => {
     const css = readFileSync(join(__dirname, 'styles.css'), 'utf8');
-    expect(css).toMatch(/\.etbwrap:is\(\.locked, \.live\) \.etb-gem \{ filter: grayscale\(1\)/);
-    expect(css).toMatch(/\.etbwrap\.locked \.etb-sheen \{ opacity: 0; \}/);
-    expect(css).toMatch(/\.etbwrap\.live \.etb-liveglow \{ opacity: 1; \}/);
-    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.etbwrap \.etb-wisp \{ animation: none; \}/);
+    expect(css).toMatch(/\.etbwrap:is\(\.locked, \.skip\) \.etb-sheen \{ opacity: 0; \}/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.etbwrap \.etb-wisp, \.etbwrap \.etb-arrows > img, \.gemlight > i \{ animation: none/);
   });
 });

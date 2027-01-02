@@ -9306,12 +9306,12 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-SKIP-DIAMOND-01',
     title: 'Skip lives on the End Turn diamond, which glows yellow while the fight can be skipped',
     statement:
-      'During a combat replay the End Turn diamond is the Skip button; there is no separate Skip pill. From the moment the fight starts until Skip is pressed or the replay ends, the diamond fades into a bright yellow glow, its hover label reads "Skip Combat", and a click bursts the skip-sparks effect off the gem (on the real clock, not raced by the Skip it starts) and runs Skip (R-SKIP-TURBO-01). Pressing Skip fades the glow to the grey locked gem (R-GEM-STATES-01); once the fight is over the diamond is End Combat. End Combat belongs to THIS fight\x27s finished replay only: the diamond never offers it (not even for one frame) while the fight on screen has not played out, including the first frame of a new fight, so the diamond goes Skip then End Combat and never End Combat, Skip, End Combat. The glow is an opacity fade over a static tint and halo, never a looping paint animation.',
+      'During a combat replay the End Turn diamond is the Skip button; there is no separate Skip pill. From the moment the fight starts until Skip is pressed or the replay ends, the gem comes up out of its socket in bright yellow with a yellow glow and two arrows of light running across it, its hover label reads "Skip Combat", and a click bursts the skip-sparks effect off the gem (on the real clock, not raced by the Skip it starts) and runs Skip (R-SKIP-TURBO-01). Pressing Skip fades the glow to the grey locked gem (R-GEM-STATES-01); once the fight is over the diamond is End Combat. End Combat belongs to THIS fight\x27s finished replay only: the diamond never offers it (not even for one frame) while the fight on screen has not played out, including the first frame of a new fight, so the diamond goes Skip then End Combat and never End Combat, Skip, End Combat. What loops in it moves only opacity or transform, never paint.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Mike, 2026-10-22 (combat Skip)', quote: 'i want to change the skip button from the Skip Pill to the end turn / start combat diamond. once combat starts have the diamond fade into a bright yellow glow. when hovering have a thumbnail that says "Skip Combat"' },
-      { kind: 'code', ref: 'packages/ui/src/EndTurnButton.tsx (skipReady / onSkip, .etb-skipglow); packages/ui/src/Recruit.tsx ShopControls skipReady; styles.css .etbwrap.skip' },
+      { kind: 'code', ref: 'packages/ui/src/EndTurnButton.tsx (skipReady / onSkip, .gemlight.fast, .etb-arrows); packages/ui/src/Recruit.tsx ShopControls skipReady; styles.css .etbwrap.skip' },
       { kind: 'fix-pr', ref: 'fix/end-turn-ready-early: packages/ui/src/useCombatReplay.ts resets `finished` (what `done` reports) during render with the beat index, not in the [combat] effect' },
     ],
     currentBehaviour: 'Since 2026-10-22. Before, Skip was a blue pill above the diamond and the diamond sat dim and disabled for the whole replay. '
@@ -24694,18 +24694,39 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-GEM-STATES-01',
     title: 'The combat diamond shows what a press does: yellow fast forwards, grey does nothing, vivid blue goes back to the Shop',
     statement:
-      'The End Turn diamond always shows whether it can be pressed. It glows yellow while the fight can be fast forwarded. Whenever it is spent and a press would do '
-      + 'nothing (Skip has been pressed, the hero strike is playing, the turn is ending, or a Versus player has already pressed it) it is grey and still. The moment '
-      + 'End Combat opens it turns vivid blue, with a blue glow, wisps of light turning round it and motes rising. The three looks never mix. '
+      'The End Turn diamond always shows whether it can be pressed. Raised and lit, it can be pressed; sunk and dark, it cannot. It is yellow and glowing, with two arrows of light running across it, while the fight can be fast forwarded. Whenever it is spent and a press would do '
+      + 'nothing (Skip has been pressed, the hero strike is playing, the turn is ending, or a Versus player has already pressed it) it is grey, still and sunk in its socket. The moment '
+      + 'End Combat opens it rises back out in vivid blue, with a blue glow, wisps of light turning round it and motes rising. The looks never mix. A Versus player who is ready sees it green. '
       + 'Every loop moves only opacity or transform and runs only while the gem is blue; with reduced motion the blue glow stays and nothing moves.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: "can we have it glow like the vivid blue when it's returned to shop, and maybe we add some like swirls of energy and motion? ... let's have it glow yellow when it's fast forwardable. But when clicking it, let's have the gem almost gray out, so we know it's not interactable until the return to shop moment happens." },
-      { kind: 'code', ref: 'packages/ui/src/EndTurnButton.tsx (live, locked); packages/ui/src/SummaryGem.tsx GemAura; packages/ui/src/styles.css .etbwrap.locked / .live, .etb-wisp' },
+      { kind: 'code', ref: 'packages/ui/src/EndTurnButton.tsx (look, live, locked); packages/ui/src/gemFeel/gemDraw.ts GEM_LOOKS; packages/ui/src/SummaryGem.tsx GemAura; packages/ui/src/styles.css .gemlight, .etb-arrows, .etb-wisp' },
+      { kind: 'owner-chat', ref: 'Michael, gem buttons thread 2027-01-02, on the page that shows these looks on the new gems', quote: "I'm looking at everything in the artifact and it all looks perfect. Can we build this into the game?" },
     ],
     currentBehaviour: 'Since 2027-01-02. Before, the gem was the same cracked blue while locked and when End Combat was ready. Grey on the End Turn press itself is our reading of the same ask. The frame cost on a real graphics card has not been measured.',
     example: 'The fight starts and the gem is yellow. You press it: it greys while the fight races and your hero swings. The hit ends and the gem turns bright blue with light circling it: press it to go back to the Shop.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/skipDiamond.test.tsx', 'packages/ui/src/loopStaticPaint.test.tsx'], lastVerifiedAt: '2027-01-02' },
+  },
+  {
+    id: 'R-GEM-TACTILE-01',
+    title: 'The Freeze gem and the End Turn gem are solid: they slide out of the socket under the pointer and a press drives them in',
+    statement:
+      'The Freeze diamond and the End Turn diamond each hold a gem that is its own piece in an empty bronze socket. Under the pointer the gem slides up out of the socket; '
+      + 'a press drives it down below the rim, where it lands with a glass knock, a small jolt of the bronze and a little dust, and it stays down while it is held. A gem that is '
+      + 'switched off or cannot be pressed sits sunk with its light out: the Freeze gem while the Shop is frozen, the End Turn gem while it is locked. The gem keeps the same '
+      + 'sharp outline at every height. Both gems use the same numbers, locked by the owner. The press still acts on the click, and a press from a key, a clock or a '
+      + 'watched player moves the gem too. A viewer cannot push it. Touch has no hover; reduced motion changes only the light. Nothing runs while a gem is at rest except the lit fight looks (R-GEM-STATES-01).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Michael, project chat 2027-01-02', quote: 'when you hover the gem, the gem itself sort of slides out of its socket a little bit, and when you press it, it really like sinks in and like presses like in a very tactile experience.' },
+      { kind: 'owner-chat', ref: 'Michael, gem buttons thread 2027-01-02, sending the locked numbers', quote: 'these are amazing' },
+      { kind: 'code', ref: 'packages/ui/src/gemFeel/ (gemSpring.ts the motion and the locked numbers, gemDraw.ts the drawing, useGemFeel.ts the wiring); EndTurnButton.tsx; FreezeButton.tsx; sfx.ts gemHover / gemPress / gemRelease' },
+    ],
+    currentBehaviour: 'Since 2027-01-02. Before, the gem was painted into the bronze: hovering lit it, and a press swapped it for a cracked one. The frame cost on a real graphics card has not been measured.',
+    example: 'You point at Freeze and the gem slides up a little. You press: it knocks against the floor of its socket, then sits sunk with its light out while the Shop is frozen. Press again and it comes back up, lit.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/gemFeel/gemSpring.test.ts', 'packages/ui/src/skipDiamond.test.tsx'], lastVerifiedAt: '2027-01-02' },
   },
 ];

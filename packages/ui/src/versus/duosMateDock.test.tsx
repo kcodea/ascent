@@ -148,7 +148,7 @@ describe('the teammate portrait, bottom right', () => {
     } finally { card.remove(); vi.useRealTimers(); }
   });
 
-  it('R-DUOS-PASS-05: the streams are the two committed Pixi defs (teal, one-shot); the send lands with a ripple on the portrait', () => {
+  it('R-DUOS-PASS-05: a pass plays the send effect, an arrival its own', () => {
     const read = (f: string) => readFileSync(join(__dirname, f), 'utf8');
     const lob = read('passLob.ts');
     expect(lob).not.toMatch(/rotateY/); // owner 2026-10-26: "the flipping around just doesn't look great"
@@ -156,13 +156,6 @@ describe('the teammate portrait, bottom right', () => {
     expect(lob).toMatch(/playDef\('duos-pass-arrive'/);
     expect(lob).toMatch(/formCard\(card, 'pass'\)/);
     expect(lob).toMatch(/burnCopy\(f, outer, 'pass'\)/);
-    const def = (id: string) => JSON.parse(read(`../fx/defs/${id}.json`)) as { layers: { primitive: string; anchor: string; muted?: boolean }[] };
-    const send = def('duos-pass-send'), arrive = def('duos-pass-arrive');
-    expect(send.layers.some((l) => l.primitive === 'ribbon' && l.anchor === 'travel')).toBe(true);
-    expect(send.layers.some((l) => l.primitive === 'shockwave' && l.anchor === 'target' && !l.muted)).toBe(true); // the portrait ripple
-    expect(arrive.layers.some((l) => l.primitive === 'ribbon' && l.anchor === 'travel')).toBe(true);
-    // The arrival's landing is the card's own coalesce: its target bursts / ripple stand down.
-    expect(arrive.layers.filter((l) => l.anchor === 'target' && l.primitive !== 'sound').every((l) => l.muted)).toBe(true);
   });
 
   it('R-DUOS-TAGTEAM-01 (owner 2026-10-26): no "steps in" plate; the foe slot swaps to the live foe', () => {

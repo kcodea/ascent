@@ -1,25 +1,25 @@
-import { memo, useMemo, useState } from 'react';
+import './fightRecap/fightRecap.css';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import type { CombatResult } from '@game/core';
-import { getHero, playerLossDamage, playerOpponent, roundLossCap, seatsAliveOf, type CombatOdds, type RunState } from '@game/sim';
+import { playerLossDamage, playerOpponent, roundLossCap, seatsAliveOf, type CombatOdds, type RunState } from '@game/sim';
 import { artFor } from './art';
-import { heroPortrait, opponentSkins, seatCosmetics, useMinionSkinMap } from './skins/skins';
-import { PortraitFrame, frameIdOf, pfClass, usePortraitFrame } from './portraitFrame/PortraitFrame';
+import { useMinionSkinMap } from './skins/skins';
 import { Icon } from './Icon';
-import { ReplayEye } from './menuIcons';
 import { combatGainItems, oddsRecap, type GainItem } from './fightRecapData';
-import { TRIBE_ICON } from './gauntlet/tribeIcon';
-import { foePortrait } from './gauntlet/foePortrait';
 import { useWatchedName } from './versus/spectate';
-import { useShowOpponentCosmetics } from './cosmetics/opponentCosmetics';
+import { rectToStage, stageHost } from './stage';
+import { gainLandMs, playRecapClose, playRecapOpen, RECAP_MS } from './fightRecap/recapMix';
+import stoneUrl from './fightRecap/summary-stone.webp';
 
 /**
- * FIGHT RECAP (owner ask 2026-09-24): the redesigned post-combat summary, opened only from the Summary pill.
- * Dark glass + gold trim (the Discover / Runeforge / End Combat chrome), a strong result header with the foe
- * and the ONE damage number that mattered (dealt on a win, taken on a loss), the outcome odds flanked by the
- * average damage a win deals and a loss costs, what you keep, and the old Procs + Log folded into a
- * closed-by-default Details drawer (condensed per owner ask 2026-09-25). Every value is read off the recorded fight.
+ * THE FIGHT SUMMARY (R-SUMMARY-PANEL-01, Casey 2027-01-02): a small dark stone panel that pours out of the Summary gem. The result
+ * and the damage, one bar where your win chance and your loss chance push in from the two ends and clash, and under it what you keep.
+ * The top half never changes: nothing kept only leaves that space empty. Closing turns each gain to light, which flies home to the gem,
+ * and the dark drains back into it. Procs and the fight log sit behind the Log button. Every value is read off the recorded fight.
  *
- * Mounted only while open (the parent gates it), so none of this costs anything during the shop phase.
+ * Opened only from the Summary gem and mounted only while open, so none of this costs anything in the Shop phase. All the motion is
+ * one-shot CSS on transform / opacity (and one clip-path pour); nothing here loops.
  */
 
 type Line = { text: string; kind: string };
@@ -29,12 +29,11 @@ export interface FightRecapProps {
   combatOdds: CombatOdds | null;
   lastCombat: CombatResult | null | undefined;
   lobby: RunState['lobby'];
-  /** The run board: resolves a kept-stats carry-back (keyed by run-board uid) to its card. */
+  /** The run board and hand: they resolve a carried-back gain (keyed by the run card's uid) to its card. */
   board?: RunState['board'];
+  hand?: RunState['hand'];
   wave: number;
   mode: RunState['mode'];
-  /** The Gauntlet stage this run is on (`run.gauntletStage`); read only when `mode === 'gauntlet'`. */
-  gauntletStage?: number;
   procs: Line[];
   fullLog: Line[];
   /** Absent = no replay to jump to right now (the button is omitted). */
@@ -42,200 +41,237 @@ export interface FightRecapProps {
   onClose: () => void;
 }
 
-/** The header title reads straight into the foe's name under it (owner 2026-09-25). */
-const VERDICT = { win: 'Won against:', lose: 'Defeated by:', draw: 'Drew with:' } as const;
+const VERDICT = { win: 'Victory', lose: 'Defeat', draw: 'Draw' } as const;
+const ms = (v: number): string => `${Math.round(v)}ms`;
+const reducedMotion = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** One mini card: a portrait (card art, or an icon when the gain has no card) + name + stat chips. Memoized
- *  with primitive props so a parent re-render (the odds arriving) never re-renders the row. */
-const RecapMini = memo(function RecapMini({ art, icon, name, chips, golden }: {
-  art?: string; icon?: string; name: string; chips: string; golden?: boolean;
+/** The sparks thrown where the two sides of the bar meet: fixed angles, so the burst never changes. */
+const SPARKS = Array.from({ length: 10 }, (_, i) => {
+  const a = i * 2.399, d = 46 + ((i * 37) % 60);
+  return { x: Math.round(Math.cos(a) * d * 1.5), y: Math.round(Math.sin(a) * d * 0.6), r: Math.round((a * 180) / Math.PI) % 360, t: 200 + ((i * 53) % 160) };
+});
+
+/** A percentage that counts up with its side of the bar. The DOM holds the true number from the first paint; the count only
+ *  rewrites the text while it runs. */
+function Count({ to, still }: { to: number; still: boolean }) {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || still || to <= 0 || reducedMotion() || typeof el.animate !== 'function') return;
+    let raf = 0;
+    const t0 = performance.now(), from = RECAP_MS.push;
+    let shown = -1;
+    const tick = (now: number): void => {
+      const u = Math.min(1, Math.max(0, (now - t0 - from) / (RECAP_MS.clash - from)));
+      const v = Math.round(to * u ** 2.1);
+      if (v !== shown) { shown = v; el.textContent = `${v}%`; }
+      if (u < 1) raf = requestAnimationFrame(tick);
+    };
+    tick(t0);
+    return () => { cancelAnimationFrame(raf); el.textContent = `${to}%`; };
+  }, [to, still]);
+  return <b ref={ref}>{to}%</b>;
+}
+
+/** One thing you keep: its picture, the amount and what it lands on. Memoized with primitive props. */
+const Gain = memo(function Gain({ art, icon, label, chip, next, land, out }: {
+  art?: string; icon?: string; label: string; chip: string; next?: boolean; land: number; out: number;
 }) {
   return (
-    <div className={`fr-mini${golden ? ' golden' : ''}`}>
-      <div className="fr-mini-pic">
+    <div className={`fr-gain${next ? ' next' : ''}`} style={{ '--land': ms(land), '--out': ms(out) } as CSSProperties} aria-label={`${label}: ${chip}`}>
+      <div className="fr-gain-pic">
         {art ? <img decoding="sync" src={art} alt="" draggable={false} /> : <Icon name={icon ?? 'star'} />}
       </div>
-      <div className="fr-mini-name">{name}</div>
-      <div className="fr-mini-chips">
-        {chips.split('\n').map((c) => <span className="fr-chip" key={c}>{c}</span>)}
+      <div className="fr-gain-text" aria-hidden="true">
+        <b className={chip.length > 8 || !chip.startsWith('+') ? 'long' : undefined}>{chip}</b>
+        <span>{label}</span>
       </div>
+      <i className="fr-gain-light" aria-hidden="true" />
     </div>
   );
 });
 
-/** The single damage readout: "You dealt" over a big green number on a win, "You took" over a big red one on
- *  a loss, "No damage" otherwise (owner 2026-09-25: number on its own line, no Armor callout). */
-function DamageLine({ verdict, dealt, taken }: { verdict: 'win' | 'lose' | 'draw'; dealt: number; taken: number }) {
-  // A Versus spectator reads the WATCHED player's fight: their name, not "You".
-  const watched = useWatchedName();
-  const kind = verdict === 'win' && dealt > 0 ? 'dealt' : verdict === 'lose' && taken > 0 ? 'taken' : null;
-  if (!kind) return <div className="fr-dmgline zero">No damage</div>;
+const BTN_ICON = {
+  replay: <path d="M5 3l14 9-14 9z" fill="currentColor" />,
+  log: <path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" fill="none" />,
+  close: <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" fill="none" />,
+};
+function RecapButton({ icon, label, main, pressed, onClick }: { icon: keyof typeof BTN_ICON; label: string; main?: boolean; pressed?: boolean; onClick: () => void }) {
   return (
-    <div className={`fr-dmgline ${kind}`}>
-      <span className="fr-dmgline-label">{watched ? `${watched} ${kind === 'dealt' ? 'dealt' : 'took'}` : kind === 'dealt' ? 'You dealt' : 'You took'}</span>
-      <span className="fr-dmgline-num">{kind === 'dealt' ? dealt : taken}</span>
-    </div>
+    <button type="button" className={`fr-btn${main ? ' main' : ''}`} aria-pressed={pressed} onClick={onClick}>
+      <span className="fr-btn-face">
+        <svg viewBox="0 0 24 24" aria-hidden="true">{BTN_ICON[icon]}</svg>
+        {label}
+      </span>
+    </button>
   );
 }
 
-/** One average-damage figure flanking the odds bar: what a win deals (left) / what a loss costs (right). */
-function OddsDmg({ kind, value }: { kind: 'win' | 'lose'; value: number | null }) {
-  return (
-    <div className={`fr-odds-dmg ${kind}${value === null ? ' none' : ''}`}>
-      <span className="fr-odds-dmg-num">{value ?? '–'}</span>
-      <span className="fr-odds-dmg-label">{kind === 'win' ? 'avg dealt' : 'avg taken'}</span>
-    </div>
-  );
-}
-
-export const FightRecap = memo(function FightRecap({ result, combatOdds, lastCombat, lobby, board, wave, mode, gauntletStage, procs, fullLog, onWatchReplay, onClose }: FightRecapProps) {
-  const [details, setDetails] = useState(false);
-  const [detailTab, setDetailTab] = useState<'procs' | 'log'>('procs');
-  const showOppSkins = useShowOpponentCosmetics();
+export const FightRecap = memo(function FightRecap({ result, combatOdds, lastCombat, lobby, board, hand, wave, mode, procs, fullLog, onWatchReplay, onClose }: FightRecapProps) {
+  const [view, setView] = useState<'main' | 'log'>('main');
+  const [seen, setSeen] = useState(false); // the log was opened: coming back never replays the entrance
+  const [tab, setTab] = useState<'procs' | 'log'>('procs');
+  const [closing, setClosing] = useState(false);
   const ownSkinArt = useMinionSkinMap();
+  // A Versus spectator reads the WATCHED player's fight: their name on the damage line.
+  const watched = useWatchedName();
+  const verdict = result ?? 'draw';
 
-  // The foe + the damage both ways. The summary only exists during the combat phase, BEFORE the lobby round
-  // settles (that happens on End Combat), so `playerOpponent` still names this fight's foe and every seat's
-  // Armor is still its going-in value: exactly what the split needs.
-  const head = useMemo(() => {
+  // The damage both ways. The summary only exists during the combat phase, BEFORE the lobby round settles (that happens on End
+  // Combat), so `playerOpponent` still names this fight's foe and every seat's Armor is still its going-in value.
+  const dmg = useMemo(() => {
     const foe = lobby ? playerOpponent(lobby) : null;
     const cap = roundLossCap(lobby?.rules, wave, seatsAliveOf(lobby)); // the run's own cap table (the Gauntlet has its own), lifted at the mode's threshold (R-LOSS-CAP-LIFT-01)
-    // VERSUS (R-VERSUS-HEALTH-01, since 2026-10-26): the lobby's damage, as stamped by the resolver. Its display lobby's
-    // opponent seat is `invulnerable` only so nothing local ever settles it; it does take damage.
-    const versus = mode === 'versus';
+    // VERSUS (R-VERSUS-HEALTH-01): the lobby's damage, as stamped by the resolver. Its display lobby's opponent seat is
+    // `invulnerable` only so nothing local ever settles it; it does take damage.
     const taken = !lastCombat || lastCombat.result === 'win' ? 0
       : lobby && mode !== 'practice' ? playerLossDamage(lobby, lastCombat)
       : Math.min(lastCombat.playerDamage, cap);
     // An INVULNERABLE foe (the Gauntlet opponent, R-GAUNTLET-02) takes no damage, so nothing is ever "dealt" to it.
-    const invulnerable = !versus && !!foe?.seat?.invulnerable;
+    const invulnerable = mode !== 'versus' && !!foe?.seat?.invulnerable;
     const dealt = !lastCombat || lastCombat.result !== 'win' || foe?.ghost || invulnerable ? 0 : Math.min(lastCombat.enemyDamage ?? 0, cap);
-    // GAUNTLET: the stage opponent has no hero (its `heroId` is a stand-in) — its face is the stage's tribe emblem
-    // and no hero name is shown.
-    const face = mode === 'gauntlet' ? foePortrait(gauntletStage ?? 0) : undefined;
-    const tribe = face?.tribe ?? null;
-    return {
-      round: lobby ? lobby.round : wave,
-      foe: foe?.seat ? {
-        label: foe.seat.label, heroId: foe.seat.heroId, ghost: !!foe.ghost, cosmetics: seatCosmetics(foe.seat, foe.board),
-        heroName: mode === 'gauntlet' ? undefined : getHero(foe.seat.heroId)?.name,
-      } : null,
-      gauntlet: mode === 'gauntlet',
-      tribe,
-      cardArt: face?.art,
-      invulnerable,
-      dealt,
-      taken,
-    };
-  }, [lobby, wave, mode, gauntletStage, lastCombat]);
-  // The foe face's ring: its recorded portrait frame (through "Show opponent cosmetics"), else the portrait-frames
-  // tuner's opponent ring (null = today's CSS border).
-  const foeFrame = usePortraitFrame('opp', head.gauntlet ? null : frameIdOf(opponentSkins(showOppSkins, head.foe?.cosmetics)));
+    if (verdict === 'win' && dealt > 0) return { kind: 'dealt', n: dealt };
+    if (verdict === 'lose' && taken > 0) return { kind: 'taken', n: taken };
+    return null;
+  }, [lobby, wave, mode, lastCombat, verdict]);
 
-  const odds = useMemo(() => oddsRecap(combatOdds, result), [combatOdds, result]);
-  const gains = useMemo<GainItem[]>(() => combatGainItems(lastCombat, board), [lastCombat, board]);
-  const verdict = result ?? 'draw';
+  const odds = useMemo(() => oddsRecap(combatOdds, result)?.pcts ?? null, [combatOdds, result]);
+  const gains = useMemo<GainItem[]>(() => combatGainItems(lastCombat, board, hand), [lastCombat, board, hand]);
+  const many = gains.length > 6;
 
-  return (
-    <div className="fr-ov" role="dialog" aria-label="Fight recap" onClick={onClose}>
-      <div className="fr-panel" onClick={(e) => e.stopPropagation()}>
-        <header className={`fr-head ${verdict}`}>
-          <div className="fr-round">Round {head.round}</div>
-          <div className="fr-verdict-row">
-            <span className={`fr-verdict ${verdict}`}>{VERDICT[verdict]}</span>
-            {odds?.tag && <span className={`fr-tag ${odds.tag}`}>{odds.tag === 'upset' ? 'Upset!' : 'Heartbreaker'}</span>}
-          </div>
-          <div className="fr-foe">
-            <div className={`fr-foe-pic${pfClass(foeFrame)}`} style={foeFrame?.hostStyle}>
-              {head.gauntlet && head.cardArt
-                ? <img decoding="sync" className="fr-foe-cardart" src={head.cardArt} alt="" draggable={false} />
-                : head.gauntlet
-                ? <span className="fr-foe-emblem"><Icon name={head.tribe ? TRIBE_ICON[head.tribe] : 'anvil'} /></span>
-                : head.foe && heroPortrait(head.foe.heroId, opponentSkins(showOppSkins, head.foe.cosmetics))
-                ? <img decoding="sync" src={heroPortrait(head.foe.heroId, opponentSkins(showOppSkins, head.foe.cosmetics))} alt="" draggable={false} />
-                : <Icon name="sword" />}
-              <PortraitFrame frame={foeFrame} />
+  // Where the gem is: the panel hangs under it and everything pours out of, and drains into, that point. Read once, before paint.
+  const ovRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const r = document.querySelector('.sumgem')?.getBoundingClientRect();
+    if (!r || !r.width || !ovRef.current) return; // no gem on screen: the stylesheet's own spot
+    const g = rectToStage(r);
+    ovRef.current.style.setProperty('--gx', `${(g.left + g.right) / 2}px`);
+    ovRef.current.style.setProperty('--gy', `${(g.top + g.bottom) / 2}px`);
+  }, []);
+
+  // The blur under the panel is recomputed on every frame something below it moves, which a machine with no real GPU cannot keep up
+  // with (126 ms a frame measured in software, 17 with the board still). So the board's endless loops (the gem's motes, the HUD's
+  // breathing glows) hold still while it is covered, and carry on from the same spot after.
+  useEffect(() => {
+    if (typeof document.getAnimations !== 'function') return;
+    const held = document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity);
+    for (const a of held) a.pause();
+    return () => { for (const a of held) if (a.playState === 'paused') a.play(); };
+  }, []);
+
+  const stopSound = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    stopSound.current = playRecapOpen();
+    return () => stopSound.current?.();
+    // once per opening: odds or a run change arriving while it is up never replay the sound
+  }, []);
+
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const close = useCallback((): void => {
+    if (timer.current) return;
+    stopSound.current?.();
+    if (reducedMotion()) { onClose(); return; }
+    playRecapClose();
+    // Each gain's light flies to the gem: one read of the layout, before anything moves.
+    const ov = ovRef.current;
+    const gem = ov?.querySelector('.fr-gem')?.getBoundingClientRect();
+    if (ov && gem) {
+      const from = [...ov.querySelectorAll<HTMLElement>('.fr-gain-light')].map((el) => ({ el, r: el.getBoundingClientRect() }));
+      const to = rectToStage(gem);
+      for (const { el, r } of from) {
+        const f = rectToStage(r);
+        el.style.setProperty('--fx', `${(to.left + to.right - f.left - f.right) / 2}px`);
+        el.style.setProperty('--fy', `${(to.top + to.bottom - f.top - f.bottom) / 2}px`);
+      }
+    }
+    setClosing(true);
+    timer.current = window.setTimeout(onClose, RECAP_MS.close);
+  }, [onClose]);
+
+  const watch = onWatchReplay && ((): void => { if (!timer.current) onWatchReplay(); });
+  const clashAt = odds ? (odds.lose > 0 ? odds.win + odds.draw / 2 : 100) : 0;
+
+  return createPortal(
+    <div ref={ovRef} className={`fr-ov ${verdict}${closing ? ' closing' : ''}`} role="dialog" aria-label="Fight summary" onClick={close}>
+      <div className="fr-dim" aria-hidden="true" />
+      <div className="fr-anchor">
+        <div className={`fr-panel${view === 'log' ? ' log' : ''}${seen ? ' seen' : ''}`} onClick={(e) => e.stopPropagation()}>
+          <div className="fr-shadow" aria-hidden="true" />
+          <div className="fr-pour" aria-hidden="true">
+            <div className="fr-edge">
+              <div className="fr-stone" style={{ backgroundImage: `url("${stoneUrl}")` }} />
+              <div className="fr-glow" />
             </div>
-            <div className="fr-foe-name">{head.foe ? head.foe.label : 'Your opponent'}</div>
-            {head.foe && (head.foe.heroName || head.foe.ghost) && (
-              <div className="fr-foe-hero">{head.foe.ghost ? 'Ghost' : head.foe.heroName}</div>
-            )}
           </div>
-        </header>
 
-        <div className="fr-body">
-          {odds && (
-            <section className="fr-odds" aria-label="Estimated from repeated simulations of this matchup. The actual result was one roll of these odds.">
-              <div className="fr-sechead">Fight outcome odds</div>
-              <div className="fr-odds-row">
-                {/* An invulnerable foe is never dealt damage, so there is no win average to show; the empty slot keeps
-                    the bar centred. */}
-                {head.invulnerable
-                  ? <div className="fr-odds-dmg win none" aria-hidden="true" />
-                  : <OddsDmg kind="win" value={odds.winDmg} />}
-                <div className="fr-odds-mid">
-                  <div className="fr-oddsbar" aria-hidden="true">
-                    {/* Flex-grow by share, so a 0% segment collapses to nothing but its label still shows below. */}
-                    {odds.pcts.win > 0 && <span className="win" style={{ flexGrow: odds.pcts.win }} />}
-                    {odds.pcts.draw > 0 && <span className="draw" style={{ flexGrow: odds.pcts.draw }} />}
-                    {odds.pcts.lose > 0 && <span className="lose" style={{ flexGrow: odds.pcts.lose }} />}
-                  </div>
-                  <div className="fr-oddslabels">
-                    <span className="win"><b>{odds.pcts.win}%</b> Win</span>
-                    <span className="draw"><b>{odds.pcts.draw}%</b> Draw</span>
-                    <span className="lose"><b>{odds.pcts.lose}%</b> Loss</span>
-                  </div>
-                </div>
-                <OddsDmg kind="lose" value={odds.lossDmg} />
-              </div>
-            </section>
-          )}
+          <header className="fr-head">
+            <h2 className="fr-verdict">{VERDICT[verdict]}</h2>
+            <p className="fr-dmg">
+              {dmg ? <><b>{dmg.n}</b> damage {dmg.kind}{watched ? ` by ${watched}` : ''}</> : 'No damage'}
+            </p>
+          </header>
 
-          <DamageLine verdict={verdict} dealt={head.dealt} taken={head.taken} />
-
-          {gains.length > 0 && (
-            <section className="fr-sec">
-              <div className="fr-sechead">What you keep</div>
-              <div className="fr-row wrap">
-                {gains.map((g) => (
-                  <RecapMini key={g.key} art={g.cardId ? (ownSkinArt.get(g.cardId) ?? artFor(g.cardId)) : undefined} icon={g.icon} name={g.label} chips={g.chip} />
+          {view === 'main' ? (
+            <>
+              <section className="fr-odds" aria-label={odds ? `Chance before the fight: ${odds.win}% to win, ${odds.draw}% to draw, ${odds.lose}% to lose` : undefined}>
+                {odds && (
+                  <>
+                    <div className="fr-pcts" aria-hidden="true">
+                      <span className="win"><Count to={odds.win} still={seen} /> to win</span>
+                      <span className="lose"><Count to={odds.lose} still={seen} /> to lose</span>
+                    </div>
+                    <div className="fr-barwrap" aria-hidden="true">
+                      <div className="fr-bar">
+                        <div className="fr-bar-in">
+                          {odds.win > 0 && <span className="fr-side win" style={{ width: `${odds.win}%` }}><i /></span>}
+                          {odds.draw > 0 && <span className="fr-side draw" style={{ left: `${odds.win}%`, width: `${odds.draw}%` }} />}
+                          {odds.lose > 0 && <span className="fr-side lose" style={{ width: `${odds.lose}%` }}><i /></span>}
+                        </div>
+                      </div>
+                      <div className="fr-clash" style={{ left: `${clashAt}%` }}>
+                        <i className="fr-burst" />
+                        {SPARKS.map((q, i) => <i key={i} className="fr-spark" style={{ '--sx': q.x, '--sy': q.y, '--sr': `${q.r}deg`, '--st': ms(q.t) } as CSSProperties} />)}
+                      </div>
+                      {odds.draw > 0 && <div className="fr-draw" style={{ left: `${odds.win + odds.draw / 2}%` }}>{odds.draw}% draw</div>}
+                    </div>
+                  </>
+                )}
+              </section>
+              <section className={`fr-gains${many ? ' many' : ''}`} aria-label={gains.length ? 'What you keep' : undefined}>
+                {gains.map((g, i) => (
+                  <Gain
+                    key={g.key} art={g.cardId ? (ownSkinArt.get(g.cardId) ?? artFor(g.cardId)) : undefined} icon={g.icon} label={g.label} chip={g.chip} next={g.next}
+                    land={gainLandMs(i, gains.length)} out={60 + Math.min(i, 14) * (many ? 12 : 36)}
+                  />
                 ))}
+              </section>
+            </>
+          ) : (
+            <section className="fr-logview">
+              <div className="fr-tabs" role="tablist" aria-label="Fight log view">
+                <button type="button" role="tab" aria-selected={tab === 'procs'} className={`fr-tab${tab === 'procs' ? ' on' : ''}`} onClick={() => setTab('procs')}>Procs</button>
+                <button type="button" role="tab" aria-selected={tab === 'log'} className={`fr-tab${tab === 'log' ? ' on' : ''}`} onClick={() => setTab('log')}>Log</button>
+              </div>
+              <div className="fr-lines">
+                {tab === 'procs'
+                  ? procs.map((s, i) => <div className={`fr-line sum ${s.kind}`} key={i}>{s.text}</div>)
+                  : fullLog.length === 0
+                    ? <div className="fr-line">No blows were struck.</div>
+                    : fullLog.map((l, i) => <div className={`fr-line ${l.kind}`} key={i}>{l.text}</div>)}
               </div>
             </section>
           )}
 
-          <section className={`fr-details${details ? ' open' : ''}`}>
-            <button className="fr-details-toggle" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
-              <span className="fr-caret" aria-hidden="true">{details ? '▾' : '▸'}</span>
-              Details
-            </button>
-            {details && (
-              <div className="fr-details-body">
-                <div className="fr-detail-tabs" role="tablist" aria-label="Detail view">
-                  <button role="tab" aria-selected={detailTab === 'procs'} className={`fr-detail-tab${detailTab === 'procs' ? ' on' : ''}`} onClick={() => setDetailTab('procs')}>Procs</button>
-                  <button role="tab" aria-selected={detailTab === 'log'} className={`fr-detail-tab${detailTab === 'log' ? ' on' : ''}`} onClick={() => setDetailTab('log')}>Log</button>
-                </div>
-                <div className="fr-lines">
-                  {detailTab === 'procs'
-                    ? procs.map((s, i) => <div className={`fr-line sum ${s.kind}`} key={i}>{s.text}</div>)
-                    : fullLog.length === 0
-                      ? <div className="fr-line">No blows were struck.</div>
-                      : fullLog.map((l, i) => <div className={`fr-line ${l.kind}`} key={i}>{l.text}</div>)}
-                </div>
-              </div>
-            )}
-          </section>
+          <footer className="fr-foot">
+            {watch && <RecapButton icon="replay" label="Replay" onClick={watch} />}
+            <RecapButton icon="log" label={view === 'log' ? 'Summary' : 'Log'} pressed={view === 'log'} onClick={() => { setSeen(true); setView((v) => (v === 'log' ? 'main' : 'log')); }} />
+            <RecapButton icon="close" label="Close" main onClick={close} />
+          </footer>
         </div>
-
-        <footer className="fr-foot">
-          {onWatchReplay && (
-            <button className="fr-btn ghost" onClick={onWatchReplay}>
-              <ReplayEye />
-              Watch replay
-            </button>
-          )}
-          <button className="fr-btn primary" onClick={onClose}>Close</button>
-        </footer>
+        <i className="fr-gem" aria-hidden="true" />
       </div>
-    </div>
+    </div>,
+    stageHost(),
   );
 });

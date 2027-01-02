@@ -482,7 +482,7 @@ A learning playground: all the Gold, no clock, and any card or rune on demand.
   game is untouched and is still offered as Continue afterwards (R-GODMODE-01).
 
 Source: `packages/sim/src/godMode.ts`, `packages/sim/src/reducer.ts` (`godPrint`, `godGrantRune`),
-`packages/ui/src/godMode/` (panel, round prompt, board finder), `packages/ui/src/PracticeOptions.tsx`,
+`packages/ui/src/godMode/` (panel, round prompt, board finder), `packages/ui/src/partyHome/ModeOptions.tsx`,
 `supabase/migrations/2026-10-08-god-board-sample.sql` (`god_board_sample`; until it is deployed, boards come from
 the set downloaded at startup).
 

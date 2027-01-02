@@ -39,7 +39,6 @@ export const TUNERS_RESET_EVENT = 'ascent:tunersreset';
  */
 export const PANEL_EMBLEMS: Record<string, string> = {
   layout: '📐',
-  modepick: '🎛️',
   frame: '🖼️',
   cardplate: '🂠',
   cardform: '🔥',
@@ -52,7 +51,6 @@ export const PANEL_EMBLEMS: Record<string, string> = {
   hudpills: '❤️',
   scoutcard: '🔎',
   opponentsbackplate: '🖼️',
-  titleaccount: '👤',
   portraitframes: '⭕',
   tooltips: '💬',
   loadscreen: '⏳',

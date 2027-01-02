@@ -5,7 +5,7 @@
  * recorded skins as-is, everyone else's through "Show opponent skins"), the end screen dialog (Esc closes it), and
  * the Career match card's expand / collapse, including an older match with no details.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act } from 'react';
@@ -33,6 +33,8 @@ vi.mock('../remoteBoards', async (importOriginal) => ({
 }));
 vi.mock('../identity', async (orig) => ({ ...(await orig<typeof import('../identity')>()), currentUserId: () => 'me-1' }));
 
+vi.mock('../partyHome/pages/gameWarm', async (orig) => ({ ...(await orig<typeof import('../partyHome/pages/gameWarm')>()), boardArtReady: () => true, warmBoardArt: () => Promise.resolve() }));
+
 import { Career } from '../Career';
 import { useGame } from '../store';
 import { heroArt } from '../art';
@@ -40,7 +42,7 @@ import { skinArtOf } from '../skins/skins';
 import { MatchDetailsDialog, MatchScoreboard, seatTitle } from './MatchScoreboard';
 import { LobbyTiles } from './LobbyPicker';
 import { resetHallKeysForTests } from './hallKeys';
-import { MID_GAME_NONE_TIP, MID_GAME_STRENGTH_TIP, ROUND_STRENGTH_TIP, finalBoardTip, midGameTip, NO_DETAILS_TEXT, seatStrengthParts, headerStrengthFacts, boardCaption, defaultSeatId, placeLabel, statusText, summaryText, youWon } from './matchDetailsText';
+import { MID_GAME_NONE_TIP, MID_GAME_STRENGTH_TIP, ROUND_STRENGTH_TIP, finalBoardTip, midGameTip, seatStrengthParts, headerStrengthFacts, boardCaption, defaultSeatId, placeLabel, statusText, summaryText, youWon } from './matchDetailsText';
 
 const seat = (over: Partial<MatchSeat> & { id: string }): MatchSeat => ({
   name: over.id, heroId: 'warden', health: 0, armor: 0, board: { round: 11, tier: 4, minions: [{ cardId: 'pack', attack: 3, health: 3 }] }, ...over,
@@ -109,7 +111,7 @@ describe('the words', () => {
 
   it('no player text uses an em dash or a double hyphen', () => {
     const all = [LOSS, WIN].flatMap((d) => [summaryText(d), ...d.seats.flatMap((s) => [placeLabel(s, d), statusText(s, d), boardCaption(s, d)])]);
-    for (const t of [...all, NO_DETAILS_TEXT]) expect(t, t).not.toMatch(/—|--/);
+    for (const t of all) expect(t, t).not.toMatch(/—|--/);
   });
 });
 
@@ -520,6 +522,9 @@ describe('the Hall of Champions crown (owner ask 2026-09-28)', () => {
 });
 
 describe('the Career match card', () => {
+  // The page is a lazy chunk: loaded once, so a settle renders it.
+  beforeAll(async () => { await import('../partyHome/pages/career/PhCareer'); });
+  const settle = async (): Promise<void> => { await act(async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0)); }); };
   const NOW = Date.now();
   const run = (over: Partial<CareerRun>): CareerRun => ({
     id: 1, heroId: 'warden', at: new Date(NOW).toISOString(), atMs: NOW, wave: 11, wins: 5, losses: 5, draws: 0, placement: 6,
@@ -533,17 +538,19 @@ describe('the Career match card', () => {
     fetchMyPracticeGames.mockReset().mockResolvedValue([]);
     useGame.setState({ showCareer: true, careerOf: null, careerCache: null, playerName: 'Kev', account: { userId: 'me-1', email: null, anonymous: true, discriminator: null } });
     ui = mount(<Career />);
-    await flush();
+    await settle();
+    // These rows carry no season, so they are Lifetime games.
+    click([...ui.container.querySelectorAll('button')].find((b) => b.textContent === 'Show Lifetime'));
+    await settle();
   });
 
   it('the lobby of the open game picks WHOSE board the big board shows (owner 2026-10-16): yours by default, a seat tile swaps it, Back returns', () => {
-    expect(ui!.container.querySelectorAll('.cv2-lobbybtn')).toHaveLength(0);
-    const chips = [...ui!.container.querySelectorAll('.gs-detail .lp-tile')];
+    const chips = [...ui!.container.querySelectorAll('.rgp-detail .lp-tile')];
     expect(chips).toHaveLength(8);
     // Real places: the record's own seat reads its finish; a seat with no final place reads "Still in".
     expect(chips.every((c) => /^(\d+(st|nd|rd|th)|Still in)/.test(c.querySelector('.lp-chip-place')?.firstChild?.textContent ?? ''))).toBe(true);
     expect(ui!.container.querySelector('.lp-tile.on')?.classList.contains('self')).toBe(true);
-    expect(ui!.container.querySelector('.lp-showing-v')?.textContent).toBe('Your board');
+    expect(ui!.container.querySelector('.lp-showing-v')?.textContent).toBe('Your final board');
     // The seat that knocked you out wears the sword.
     expect(ui!.container.querySelector(`.lp-tile[data-seat="${LOSS.knockedOutBy}"] .lp-ko`)).not.toBeNull();
     // R-LOBBY-TILE-STRENGTH-01: no tip bubble (and never a native title); a scored seat carries a "Final Board
@@ -551,20 +558,22 @@ describe('the Career match card', () => {
     // (`strength`) is not shown on the recap any more (R-RESULTS-STRENGTH-FINAL-01).
     expect(chips.every((c) => !c.getAttribute('data-tip') && !c.classList.contains('gtip') && !c.getAttribute('title'))).toBe(true);
     for (const seat of LOSS.seats) {
-      const overlay = ui!.container.querySelector(`.gs-detail .lp-tile[data-seat="${seat.id}"] .lp-tile-strength`);
+      const overlay = ui!.container.querySelector(`.rgp-detail .lp-tile[data-seat="${seat.id}"] .lp-tile-strength`);
       expect(overlay?.textContent ?? null).toBe(typeof seat.finalStrength === 'number' ? `Final Board Strength ${seat.finalStrength}` : null);
     }
     click(ui!.container.querySelector('.lp-tile[data-seat="s3"]'));
     expect(ui!.container.querySelector('.lp-tile[data-seat="s3"]')?.classList.contains('on')).toBe(true);
     expect(ui!.container.querySelector('.lp-showing-v')?.textContent).toMatch(/'s board/);
-    expect(ui!.container.querySelector('.gc-board .cv2-team')?.getAttribute('aria-label')).toMatch(/'s board$/);
+    expect(ui!.container.querySelector('.rgp-board [aria-label$="board"]')?.getAttribute('aria-label')).toMatch(/'s board$/);
     click(ui!.container.querySelector('.lp-back'));
-    expect(ui!.container.querySelector('.lp-showing-v')?.textContent).toBe('Your board');
+    expect(ui!.container.querySelector('.lp-showing-v')?.textContent).toBe('Your final board');
   });
 
-  it('an older match with no recorded details says so', () => {
-    click(ui!.container.querySelectorAll('.gs-item')[1]!);
-    expect(ui!.container.querySelector('.cv2-lobby-none')?.textContent).toBe(NO_DETAILS_TEXT);
+  it('an older match with no recorded details shows its own board and no lobby', async () => {
+    click(ui!.container.querySelectorAll('.phk-selitem')[1]!);
+    await settle();
+    expect(ui!.container.querySelector('.rgp-detail .rgp-boardsec')).not.toBeNull();
+    expect(ui!.container.querySelectorAll('.rgp-detail .lp-tile')).toHaveLength(0);
   });
 });
 

@@ -7,7 +7,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createRef, type ReactNode } from 'react';
 import { mount, type Mounted } from '../renderedText.mount';
-import { setPartyHome } from '../partyHome/partyHomeFlag';
 import { rememberAncient } from '../HeroAncients';
 import { setHeroShowcase } from './heroShowcaseFlag';
 import { HeroShowcaseCard, useShowcaseNav, type HeroShowcaseCardProps } from './HeroShowcase';
@@ -50,8 +49,8 @@ const show = (p: HarnessProps): HTMLElement => { ui = mount(<Harness {...p} />);
 const click = (el: Element | null | undefined): void => { act(() => { (el as HTMLElement).click(); }); };
 const keyOn = (el: EventTarget, key: string): void => { act(() => { el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); }); };
 
-beforeEach(() => { act(() => { setPartyHome(true); setHeroShowcase(true); }); rememberAncient('death'); });
-afterEach(() => { ui?.unmount(); ui = null; act(() => { setPartyHome(false); setHeroShowcase(false); }); });
+beforeEach(() => { act(() => { setHeroShowcase(true); }); rememberAncient('death'); });
+afterEach(() => { ui?.unmount(); ui = null; act(() => { setHeroShowcase(false); }); });
 
 describe('HeroShowcaseCard (the card stage without tiles)', () => {
   it('renders the stage and Select Hero with no tile row', () => {

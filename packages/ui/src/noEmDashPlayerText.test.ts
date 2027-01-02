@@ -59,20 +59,21 @@ function patchNoteStrings(): { where: string; text: string }[] {
 /** Screens whose tooltip / label attributes are scanned at the source level. Paths are relative to this file. */
 const TOOLTIP_SOURCES = [
   'MenuSidebar.tsx',
-  'Title.tsx',
-  'EscMenu.tsx',
-  'Career.tsx',
-  'Rankings.tsx',
+  'partyHome/PartyHome.tsx',
+  'partyHome/shell/PhTopNav.tsx',
+  'partyHome/pages/PhSettings.tsx',
+  'partyHome/pages/career/PhCareer.tsx',
+  'partyHome/pages/leaderboard/PhLeaderboard.tsx',
   'Leaderboard.tsx',
-  'RecentGames.tsx',
+  'partyHome/pages/RecentGamesPh.tsx',
   'rank/RankScreen.tsx',
   'EndScreen.tsx',
   'Recruit.tsx',
   'StatusBar.tsx',
-  'MinionBook.tsx',
+  'partyHome/pages/PhCompendium.tsx',
   'RuneCard.tsx',
   'RefreshButton.tsx',
-  'PracticeOptions.tsx',
+  'partyHome/ModeOptions.tsx',
   'AvatarPicker.tsx',
   'BalancePanel.tsx', // dev-only, but the owner reads every hover on it (2026-09-22 rework)
   'matchDetails/MatchScoreboard.tsx', // Match details (2026-09-28)

@@ -93,9 +93,9 @@ describe('the tier medallion style setting', () => {
     }
   });
 
-  it('the picker is in both settings menus', () => {
+  it('the picker is in Settings', () => {
     const here = dirname(fileURLToPath(import.meta.url));
-    for (const f of ['EscMenu.tsx', 'partyHome/pages/PhSettings.tsx']) {
+    for (const f of ['partyHome/pages/PhSettings.tsx']) {
       const text = readFileSync(join(here, f), 'utf8');
       expect(text).toContain('TIER_BADGE_STYLES.map(');
       expect(text).toContain('setTierBadgeStyle(st)');
@@ -190,9 +190,9 @@ describe('the tier badge', () => {
     expect(readFileSync(join(here, 'Unit.tsx'), 'utf8')).not.toContain('shopWarband'); // combat never
   });
 
-  it('the switch is in both settings menus', () => {
+  it('the switch is in Settings', () => {
     const here = dirname(fileURLToPath(import.meta.url));
-    for (const f of ['EscMenu.tsx', 'partyHome/pages/PhSettings.tsx']) {
+    for (const f of ['partyHome/pages/PhSettings.tsx']) {
       const text = readFileSync(join(here, f), 'utf8');
       expect(text).toContain('label="Board tier medallions"');
       expect(text).toContain('setBoardTierBadgesOn(!boardTiersOn)');

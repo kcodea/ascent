@@ -1,6 +1,6 @@
 /**
- * THE COMPENDIUM under the APP SHELL (party home prototype, DEV only; owner 2026-11-02: "all of these menus should get
- * revamped to work with the new setup", "take a lot of inspiration from valorant's menus"). On the menus with the switch on,
+ * THE COMPENDIUM under the APP SHELL (owner 2026-11-02: "all of these menus should get
+ * revamped to work with the new setup", "take a lot of inspiration from valorant's menus"). On the menus,
  * the Compendium is a PAGE under the top nav instead of the ornate overlay window: `MinionBook` hands its parts (subtitle,
  * search + card size, body) to `PhCompendium`, which frames them in the kit's `PhPage` (Valorant's collection screen: the
  * header with the view tabs, the filter row, the category rail on the left, the gallery). Every filter, view and state is
@@ -9,7 +9,7 @@
  *
  * `PhCompendium` is the page CONTENT (a `PhPage`). Loading this module registers it with the shell's Compendium route
  * (shellStore `setCompendiumPage`); PhBookNav mounts it under the top nav with the Compendium tab lit. MinionBook loads this
- * module (and renders `PhCompendiumMount`, which is nothing) when the switch is on and the player is on the menus.
+ * module (and renders `PhCompendiumMount`, which is nothing) when the player is on the menus.
  *
  * IN A GAME (owner 2026-11-04: "fix the in game compendium to match the menu compendium as well"): `PhCompendiumOverlay`, the
  * same page over the match, with Back like every in-game page and no nav. Run scoping and live text are the book's own, unchanged. The

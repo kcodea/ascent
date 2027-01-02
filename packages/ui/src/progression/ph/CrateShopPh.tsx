@@ -1,5 +1,5 @@
 /**
- * THE CHEST SHOP, IN THE PARTY HOME SHELL (DEV only, behind the "Party home (prototype)" switch). Valorant's store is the
+ * THE CHEST SHOP, IN THE PARTY HOME SHELL. Valorant's store is the
  * model: the page title and your wallet up top, the offers as one row of big cards, then the details and one gold buy.
  *
  * The SAME shop as `CrateShop.tsx`: every price, quote, rule (guests, never charged twice, Esc) and handler comes from its

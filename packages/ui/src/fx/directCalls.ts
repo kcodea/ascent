@@ -64,7 +64,7 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // The owner-authored Undead Aura surge (2026-09-16): every rise of the run-wide Undead Aura, both phases.
   'undead-aura-buff': ['Recruit.tsx', 'useCombatReplay.ts'],
   // The Versus room's sale (R-VERSUS-ROOM-SELL-01): the shop's coins where a card left its seat.
-  coin: ['Recruit.tsx', 'versus/useSeatDrag.tsx'],
+  coin: ['Recruit.tsx'],
   coins: ['useCombatReplay.ts'],
   // Recruit.tsx dropped off on 2026-08-25: the defeat BOLT that played this on the Resolve bar was replaced
   // by the hero strike, whose impact goes through `playContactImpact` instead (see choreo/heroStrike.ts).
@@ -85,7 +85,7 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'gold-fuse-break': ['goldFuseBreak.ts'],
   // The Versus room's VS slam (R-VERSUS-ROOM-ENTER-01): the entrance and the face-off beat, under the VS mark.
   // + the Duos hand-off (R-DUOS-HANDOFF-BEAT-01): the same slam, in the team's colour, under the last body of a tag-in.
-  'ground-slam': ['hitClatter/playMoment.ts', 'versus/VersusRoom.tsx'],
+  'ground-slam': ['hitClatter/playMoment.ts'],
   // THE GILD (owner redesign 2026-09-24, replacing plateGild's centre-screen fuse): one play PER consumed copy,
   // from where it stood into the new gilded card — the poof, the arc and the landing are all this one def.
   // The Ancients PICK (2026-09-27, owner: "collapse it into the same pixi style effect we use for when the player gets
@@ -111,7 +111,6 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // (`choreo/channels/duosHandoff.ts`: each body of a Duos tag-in or fly-in lands in it.)
   'landing-dust': ['Recruit.tsx', 'choreo/channels/duosHandoff.ts', 'hitClatter/playMoment.ts', 'useCombatReplay.ts'],
   // The same dust for a card taking a Versus room seat: drawn in FRONT there (no canvas behind those cards), so it keeps the card-shaped hole.
-  'landing-dust-room': ['versus/useSeatDrag.tsx'],
   // THE LOBBY KNOCKOUT (owner ask 2026-10-02): a soft smoke veil (and a few motes) over a rail seat's row as the player is knocked out.
   'lobby-knockout': ['lobbyKnockoutFx.ts'],
   // THE LASSO (owner-authored 2026-09-22): stealing a Shop minion throws a rope at it — from the spell's drop

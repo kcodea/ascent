@@ -40,7 +40,7 @@ describe('phone menus (R-PHONE-MENUS-03)', () => {
 
   it('keys every rule on the phone page scale, so desktop never matches one', () => {
     const sel = selectors(css);
-    expect(sel.length).toBeGreaterThan(100);
+    expect(sel.length).toBeGreaterThan(80);
     const stray = sel.filter((s) => !s.startsWith(PREFIX));
     expect(stray).toEqual([]);
   });
@@ -60,24 +60,9 @@ describe('phone menus (R-PHONE-MENUS-03)', () => {
   it('sizes text in screen points, at least 8 pt anywhere (the level badge "Lv") and 11 pt or more for most of it', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const sizes = [...bare.matchAll(/font-size:\s*calc\(([\d.]+) \* var\(--pt\)/g)].map((m) => Number(m[1]));
-    expect(sizes.length).toBeGreaterThan(40);
+    expect(sizes.length).toBeGreaterThan(25);
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(8);
     expect(sizes.filter((s) => s >= 11).length / sizes.length).toBeGreaterThan(0.6);
   });
 
-  it('batch 2 (R-PHONE-MENUS-04): Recent Games scrolls as a page, Settings is unzoomed, and the only animation touched is switched off', () => {
-    const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
-    const rule = (sel: string): string => {
-      const at = bare.indexOf(`${PREFIX} ${sel} {`);
-      expect(at, sel).toBeGreaterThanOrEqual(0);
-      return bare.slice(at, bare.indexOf('}', at));
-    };
-    // Recent Games: the page scrolls (desktop pins the split to the window and hides the overflow).
-    expect(rule('.rg-page .lbscroll:has(> .gsplit)')).toMatch(/overflow-y:\s*auto/);
-    // Settings (a sidebar page since R-ESC-SIDEBAR-01): the desktop panel's zoom is reset; the page scrolls it.
-    expect(rule('.set-page .escpanel')).toMatch(/zoom:\s*1;/);
-    // Any animation longhand only ever turns an animation OFF (the open game's one-shot rise-in).
-    const longhands = [...bare.matchAll(/animation-[a-z-]+\s*:\s*([^;}]+)/g)].map((m) => m[1]!.trim());
-    expect(longhands.every((v) => v === 'none')).toBe(true);
-  });
 });

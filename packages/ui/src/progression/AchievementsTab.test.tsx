@@ -5,7 +5,7 @@
  * "Hidden"". Two layers: the pure view model (what shows, to whom) and the rendered tab (tiles, filters,
  * categories, the hidden blur), plus the stage / performance tripwires on its stylesheet.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,6 +27,7 @@ vi.mock('./progressionRemote', async (importOriginal) => ({
 vi.mock('../remoteBoards', async (importOriginal) => ({ ...(await importOriginal<typeof import('../remoteBoards')>()), remoteEnabled: () => true }));
 
 const { AchievementsTab } = await import('./AchievementsTab');
+const { clearSocialCache } = await import('../socialCache');
 
 const HIDDEN: AchievementDef = { ...ACHIEVEMENT_INDEX['career.games.1']!, id: 'hidden.test_feast', name: 'Secret Feast Name', requirement: 'Secret requirement text.', hidden: true, rewards: { xp: 777, titleId: null } };
 
@@ -98,12 +99,15 @@ describe('the view model', () => {
 
 describe('the rendered tab', () => {
   let ui: Mounted | null = null;
-  const flush = async (): Promise<void> => { await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); }); };
+  const flush = async (): Promise<void> => { await act(async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0)); }); };
   const all = (sel: string): string[] => [...ui!.container.querySelectorAll(sel)].map((n) => (n.textContent ?? '').replace(/\s+/g, ' ').trim());
   const click = (el: Element | null | undefined): void => { act(() => { (el as HTMLElement).click(); }); };
   const button = (label: string): HTMLButtonElement | undefined => [...ui!.container.querySelectorAll('button')].find((b) => (b.textContent ?? '').includes(label)) as HTMLButtonElement | undefined;
 
+  // The layout is its own lazy chunk: load it once, so every test renders it on the first flush.
+  beforeAll(async () => { await import('./ph/AchievementsPh'); });
   beforeEach(() => {
+    clearSocialCache();
     try { localStorage.removeItem('ascent.career.achievements.cat'); } catch { /* jsdom */ }
     fetchAchievementCompletions.mockReset().mockResolvedValue([{ id: 'career.games.1', completedAt: '2026-09-28T10:00:00Z' }, { id: 's2.kobold.rubies_turn_8', completedAt: '2026-09-28T11:00:00Z' }]);
     fetchOwnAchievementProgress.mockReset().mockResolvedValue({ 'career.games.10': 3 });
@@ -111,31 +115,20 @@ describe('the rendered tab', () => {
   });
   afterEach(() => { ui?.unmount(); ui = null; });
 
-  it('own page: the Career category first, name + requirement + reward on every tile, the date on a completed one, a progress bar', async () => {
-    ui = mount(<AchievementsTab userId="me" own ownerName="Kev" />);
-    await flush();
-    expect(all('.ach-cat-name')).toEqual(['Career', 'Ranked', 'Heroes', 'Economy and Build', 'Mechanics', 'Runes', 'Set 2', 'Tribes', 'Combat', 'Milestones', 'Collection', 'Secrets']);
-    expect(all('.ach-cat-count')[0]).toBe('1 / 19');
-    const first = ui.container.querySelector('.ach-tile.done')!;
-    expect(first.querySelector('.ach-tile-name')!.textContent).toBe('First Steps');
-    expect(first.querySelector('.ach-tile-xp')!.textContent).toBe('+25 XP');
-    expect(first.querySelector('.ach-done')!.textContent).toMatch(/^Completed Sep 2[78], 2026$/);
-    expect(all('.ach-tile-req')).toContain('Complete 10 games.');
-    expect(all('.ach-prog-num')).toContain('3 / 10');
-    expect(fetchOwnAchievementProgress).toHaveBeenCalledTimes(1);
-  });
+  /** Pick a category on the rail / a filter tab / a tile, by its name. */
+  const cat = (label: string): void => click([...ui!.container.querySelectorAll('.pha-cat')].find((b) => b.querySelector('.phk-rowtitle')?.textContent === label)?.querySelector('button') ?? [...ui!.container.querySelectorAll('button.pha-cat')].find((b) => b.querySelector('.phk-rowtitle')?.textContent === label));
+  const show = (label: string): void => click([...ui!.container.querySelectorAll('.pha-titlerow .phk-tab')].find((b) => b.textContent?.startsWith(label)));
 
-  it('the Collection category: the Plushie Collector names its reward (no XP chip) and shows its progress (owner 2026-10-27)', async () => {
+  it('the Collection category: the Plushie Collector names its reward and shows its progress (owner 2026-10-27)', async () => {
     fetchOwnAchievementProgress.mockResolvedValueOnce({ 'collection.plushie_beasts': 7 });
     ui = mount(<AchievementsTab userId="me" own ownerName="Kev" />);
     await flush();
-    click(button('Collection'));
-    const tile = ui.container.querySelector('.ach-tile')!;
-    expect(tile.querySelector('.ach-tile-name')!.textContent).toBe('Plushie Collector');
-    expect(tile.querySelector('.ach-tile-req')!.textContent).toBe('Own every Plushie Beast skin.');
-    expect(tile.querySelector('.ach-tile-xp')).toBeNull();
-    expect(tile.querySelector('.ach-secret-reward')!.textContent).toBe('Unique Card Plate Only Available From Completing This Achievement');
-    expect(tile.querySelector('.ach-prog-num')!.textContent).toBe('7 / 24');
+    cat('Collection');
+    click([...ui.container.querySelectorAll('.pha-tile')].find((t) => t.querySelector('.phc-tile-name')?.textContent === 'Plushie Collector'));
+    expect(ui.container.querySelector('.phc-side .pha-req')!.textContent).toBe('Own every Plushie Beast skin.');
+    expect(ui.container.querySelector('.phc-side .pha-xpval'), 'no XP').toBeNull();
+    expect(ui.container.querySelector('.phc-side .pha-secret')!.textContent).toBe('Unique Card Plate Only Available From Completing This Achievement');
+    expect(ui.container.querySelector('.phc-side .pha-prognum')!.textContent).toBe('7 / 24');
   });
 
   it('another player: completions show, progress is never asked for or drawn', async () => {
@@ -143,20 +136,20 @@ describe('the rendered tab', () => {
     await flush();
     expect(fetchAchievementCompletions).toHaveBeenCalledWith('them');
     expect(fetchOwnAchievementProgress).not.toHaveBeenCalled();
-    expect(ui.container.querySelectorAll('.ach-prog')).toHaveLength(0);
-    expect(ui.container.querySelectorAll('.ach-tile.done').length).toBe(1);
+    expect(ui.container.querySelectorAll('.pha-tile .phc-bar, .pha-prog')).toHaveLength(0);
+    expect(ui.container.querySelectorAll('.pha-tile.done').length).toBe(1);
   });
 
   it('categories and filters: Set 2 grouped by tribe; Completed and In progress split the tiles', async () => {
     ui = mount(<AchievementsTab userId="me" own ownerName="Kev" />);
     await flush();
-    click(button('Set 2'));
-    expect(all('.ach-group-head')).toEqual(['Kobolds', 'Dwarves', 'Dragons', 'Beasts', 'Demons', 'Cross-tribe', 'Runes']);
-    click(button('Completed'));
-    expect(all('.ach-tile-name')).toEqual(['Cut and Set']);
-    click(button('In progress'));
-    expect(all('.ach-tile-name')).toHaveLength(81);
-    expect(all('.ach-tile-name')).not.toContain('Cut and Set');
+    cat('Set 2');
+    expect(all('.pha-grouphead')).toEqual(['Kobolds', 'Dwarves', 'Dragons', 'Beasts', 'Demons', 'Cross-tribe', 'Runes']);
+    show('Completed');
+    expect(all('.pha-tile .phc-tile-name')).toEqual(['Cut and Set']);
+    show('In progress');
+    expect(all('.pha-tile .phc-tile-name')).toHaveLength(81);
+    expect(all('.pha-tile .phc-tile-name')).not.toContain('Cut and Set');
   });
 
   it('a server failure offers Retry, which reads again', async () => {
@@ -166,11 +159,11 @@ describe('the rendered tab', () => {
     expect(all('.cv2-state-title')).toEqual(['Couldn’t reach the server']);
     click(button('Retry'));
     await flush();
-    expect(ui.container.querySelectorAll('.ach-tile').length).toBeGreaterThan(0);
+    expect(ui.container.querySelectorAll('.pha-tile').length).toBeGreaterThan(0);
   });
 
-  it('the party home shell: the Collection layout (rail, album, detail), and picking a tile shows it on the right (owner 2026-11-06)', async () => {
-    ui = mount(<AchievementsTab userId="shell-me" own ownerName="Kev" shell />);
+  it('the Collection layout (rail, album, detail), and picking a tile shows it on the right (owner 2026-11-06)', async () => {
+    ui = mount(<AchievementsTab userId="shell-me" own ownerName="Kev" />);
     await flush();
     await flush();
     expect(ui.container.querySelector('.pha.phc-body')).not.toBeNull();
@@ -210,9 +203,9 @@ describe('the hidden tile (rendered)', () => {
     const ui = mount(<Tab userId="me" own ownerName="Kev" />);
     await act(async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); });
     try {
-      const tile = ui.container.querySelector('.ach-tile.concealed');
+      const tile = ui.container.querySelector('.pha-tile.concealed');
       expect(tile).not.toBeNull();
-      expect(tile!.querySelector('.ach-hidden-label')!.textContent).toBe('Hidden');
+      expect(tile!.querySelector('.phc-tile-rar')!.textContent).toBe('Hidden');
       expect(tile!.querySelector('.ach-blur')).not.toBeNull();
       expect(ui.container.textContent).not.toContain('Secret Feast Name');
       expect(ui.container.textContent).not.toContain('Secret requirement text.');
@@ -235,9 +228,5 @@ describe('the stylesheet: stage and performance tripwires', () => {
     expect(css).not.toMatch(/infinite/);
     expect(css).toMatch(/\.ach-blur\s*\{[^}]*filter:\s*blur\(\d+px\)/);
     expect(css).not.toMatch(/transition:[^;]*filter/);
-  });
-  it('an off-screen group skips layout and paint (446 achievements; Heroes alone is 37 groups)', () => {
-    expect(css).toMatch(/\.ach-group\s*\{[^}]*content-visibility:\s*auto/);
-    expect(css).toMatch(/\.ach-group\s*\{[^}]*contain-intrinsic-size:/);
   });
 });

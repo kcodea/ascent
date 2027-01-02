@@ -1,5 +1,5 @@
 /**
- * VERSUS under the party home's app shell (DEV switch "Party home (prototype)", owner 2026-11-02): the pure half of a
+ * VERSUS under the party home's app shell (owner 2026-11-02): the pure half of a
  * room on the party home (`../versusRoomHome.tsx`). No DOM, no React: what a room row says, how the
  * browser filters, which seats a mode lays out and in what teams, and what the room's START area says. Presentation
  * only: every call these pages make is the store's existing one (createRoom, joinRoom, takeSeat, setRoomOptions, ...).

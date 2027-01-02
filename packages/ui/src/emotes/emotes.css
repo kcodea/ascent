@@ -50,7 +50,6 @@
 .emote-slot-empty-txt { color: var(--atip-muted, rgba(255, 246, 228, 0.45)); font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; }
 /* The Collection's slot row (the same wells, smaller; eight since 2026-10-22, two rows of four): an emote's bubble or the empty frame; the slot holding the
    selected emote is ringed. */
-.colls-detail-actions:has(> .colls-emote-slots) { flex-direction: column; align-items: stretch; }
 .colls-emote-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .colls-emote-slots .emote-pick { height: 76px; padding: 4px; }
 .colls-emote-slots .emote-pick.on { box-shadow: inset 0 0 0 2px #e8c877; background: rgba(232, 200, 119, 0.12); }
@@ -67,7 +66,6 @@
 @keyframes emotecd { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 /* The tile art in the Collection's Emotes tab is the whole bubble, contained (like a frame ring). */
-.colls-tile.emote .colls-tile-art { object-fit: contain; padding: 10%; box-sizing: border-box; }
 
 @media (prefers-reduced-motion: reduce) {
   .emote-pick { transition: none; }

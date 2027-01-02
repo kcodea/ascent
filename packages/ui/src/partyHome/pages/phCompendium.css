@@ -1,4 +1,4 @@
-/* ── THE COMPENDIUM under the app shell (party home prototype, DEV only; PhCompendium.tsx). Namespace `.phb` (book): `.phc`
+/* ── THE COMPENDIUM under the app shell (PhCompendium.tsx). Namespace `.phb` (book): `.phc`
    is the Collection page's.  Shell tokens only (shell.css).
    The book's own markup (MinionBook.tsx, compendium.css) inside the kit's PhPage, repainted in the rail's language:
    1. the UI THEME tokens are re-pointed at the shell's navy + gold inside `.phb` (compendium.css paints with `--ui-*`
@@ -91,8 +91,6 @@
 /* ── The gallery: a deep well beside the rail ── */
 .phb .book-main > :is(.book-grid, .bookguides, .book-empty) { margin: 0; border-radius: 0; clip-path: var(--ph-clip-s); box-shadow: var(--ph-gild-s); }
 .phb .book-grid { background: linear-gradient(180deg, color-mix(in srgb, var(--ph-navy) 85%, #000), color-mix(in srgb, var(--ph-navy) 70%, #000)); }
-.phb .bookhero { border: 0; border-radius: 0; clip-path: var(--ph-clip); background: var(--ph-plate); box-shadow: inset 0 0 0 calc(1.5 * var(--phu)) var(--ph-hair); }
-.phb .bookhero-name { font-family: var(--ph-font); color: var(--ph-ink); }
 .phb .book-empty { font-family: var(--ph-font); color: var(--ph-muted); }
 .phb .book-empty::before { background: var(--ph-gold); border: 0; }
 
@@ -131,7 +129,7 @@ html[data-touch-small] .phb .book-tiers { flex-wrap: wrap; row-gap: calc(8 * var
 .phb :is(.gloss-grouphead, .wiki-grouphead) { font-size: calc(20 * var(--phu)); }
 .phb :is(.gloss-grouphead, .wiki-grouphead)::after { flex: none; width: calc(160 * var(--phu)); height: calc(10 * var(--phu)); background: url('/frames/name-divider.webp') 0 50% / 100% 100% no-repeat; opacity: 0.85; }
 .phb .book-catlabel { font-family: var(--ph-font); font-weight: 700; letter-spacing: 0.02em; color: var(--ph-text); }
-.phb .gloss-term, .phb .wiki-q, .phb .bookhero-name { font-family: var(--ph-font); font-weight: 700; color: var(--ph-text); }
+.phb .gloss-term, .phb .wiki-q { font-family: var(--ph-font); font-weight: 700; color: var(--ph-text); }
 .phb .gloss-def { font-family: var(--ph-body); color: var(--ph-muted); }
 .phb .book-search { font-family: var(--ph-body); color: var(--ph-text); }
 
@@ -139,7 +137,6 @@ html[data-touch-small] .phb .book-tiers { flex-wrap: wrap; row-gap: calc(8 * var
 /* ── MODERN FANTASY (the shell's retune, 2026-11-02): rounded, glossy pills, warm plates. Overrides the cut shapes above. ── */
 .phb :is(.book-tiers, .book-rail, .gloss-group, .wiki-group, .wiki-bar) { clip-path: none; border-radius: var(--ph-r-l); }
 .phb .book-main > :is(.book-grid, .bookguides, .book-empty) { clip-path: none; border-radius: var(--ph-r-l); }
-.phb .bookhero { clip-path: none; border-radius: var(--ph-r-l); }
 .phb .book-cat { clip-path: none; border-radius: var(--ph-r); }
 .phb :is(.book-tier, .book-gilded, .book-runetribe, .book-kwchip, .book-setpick-btn, .book-zoom, .book-zoom-btn, .book-search, .wiki-search, .wiki-chip) { clip-path: none; border-radius: 999px; }
 .phb :is(.book-setpick-list, .book-setpick-opt) { border-radius: var(--ph-r); }
@@ -203,14 +200,12 @@ html[data-ph-shell]:not([data-ph-compact]) .phb :is(.phb-sub, .book-tiers, .wiki
 html[data-ph-shell]:not([data-ph-compact]) .phb :is(.book-grid, .book-gloss-body, .wiki-list, .bookguides) { scrollbar-gutter: stable; }
 html[data-ph-shell]:not([data-ph-compact]) .phb .book-main::before { content: ''; position: relative; z-index: 0; grid-column: 2; grid-row: 2; margin-right: var(--phb-gut); border-radius: var(--ph-r-l); pointer-events: none;
   background: radial-gradient(80% 60% at 50% 0%, rgba(255, 206, 120, 0.06), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--ph-navy) 85%, #000), color-mix(in srgb, var(--ph-navy) 70%, #000)); box-shadow: var(--ph-gild); }
-html[data-ph-shell]:not([data-ph-compact]) .phb .book-tiers.is-bare + .book-main::before { grid-row: 1 / -1; }
 html[data-ph-shell]:not([data-ph-compact]) .phb .book-main > :is(.book-grid, .bookguides, .book-empty) { position: relative; z-index: 1; background: none; box-shadow: none; border-radius: var(--ph-r-l) 0 0 var(--ph-r-l); }
 
 /* ── A filter row shows only what applies: on the untiered views (Guides, Runes, Heroes) the Tier chips step aside, and so
    do Gilded and Duos where they are off. A row left with nothing is not drawn. ── */
 .phb .book-tiers.is-inert :is(.book-axislabel, .book-tier, .book-tiers-div, .book-gilded:disabled, .book-chart-quiet) { display: none; }
 .phb .book-tiers.is-inert .book-chart { margin-left: 0; }
-.phb .book-tiers.is-bare { display: none; }
 /* HOW MANY ARE ON SCREEN (owner 2026-11-25), at the row's right end. A phone's row has no room for it (and a row left with only it steps
    aside there, as a bare one does). */
 .phb .book-count { flex: none; margin-left: auto; padding: 0 calc(8 * var(--phu)); white-space: nowrap; font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t2); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ph-muted); font-variant-numeric: tabular-nums; }
@@ -354,7 +349,6 @@ html[data-ph-compact] .phb .book-tiers .book-runetribe { padding: 0 calc(16 * va
 .phb .book-rail { grid-column: 1; grid-row: 1 / -1; width: auto; min-height: 0; }
 .phb .book-tiers { grid-column: 2; grid-row: 1; min-width: 0; }
 .phb .book-main > :is(.book-grid, .bookguides, .book-empty) { grid-column: 2; grid-row: 2; min-width: 0; min-height: 0; }
-.phb .book-tiers.is-bare + .book-main > :is(.book-grid, .bookguides, .book-empty) { grid-row: 1 / -1; }
 html[data-ph-compact] .phb-book.v-cards, html[data-ph-compact] .phb-book.v-guides { column-gap: calc(8 * var(--phu)); row-gap: calc(8 * var(--phu)); }
 /* The filter row holds one height on every view. */
 html[data-ph-shell]:not([data-ph-compact]) .phb .book-tiers { box-sizing: border-box; height: max(calc(80 * var(--phu)), 84px); min-height: 0; }
@@ -570,11 +564,10 @@ html[data-ph-shell]:not([data-ph-compact]) .phb-book.v-cards, html[data-ph-shell
    edge is drawn again as a frame-only layer over the gallery; it takes no clicks. */
 html[data-ph-shell]:not([data-ph-compact]) .phb .book-main::after { content: ''; position: relative; z-index: 2; grid-column: 2; grid-row: 2; margin-right: var(--phb-gut);
   border-radius: var(--ph-r-l); pointer-events: none; box-shadow: var(--ph-gild); }
-html[data-ph-shell]:not([data-ph-compact]) .phb .book-tiers.is-bare + .book-main::after { grid-row: 1 / -1; }
 /* The hero tile's gold edge sits over its art (owner 2026-11-06: "the gold outline ... should always trump everything everywhere"). */
 /* A phone's gallery too (owner 2026-12-16: "the gold trim should be over it instead"): its own inset trim was painted under the cards. */
 html[data-ph-compact] .phb .book-main::after { content: ''; position: relative; z-index: 2; grid-column: 2; grid-row: 2; pointer-events: none; border-radius: calc(23 * var(--phu)); box-shadow: inset 0 0 0 calc(2.3 * var(--phu)) color-mix(in srgb, var(--ph-gold) 85%, #000); }
-html[data-ph-compact] .phb :is(.book-tiers.is-bare, .book-tiers.is-countonly) + .book-main::after { grid-row: 1 / -1; }
+html[data-ph-compact] .phb :is(.book-tiers.is-countonly) + .book-main::after { grid-row: 1 / -1; }
 .phh::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; box-shadow: var(--ph-gild-s); }
 
 /* Guides by tribe: wider, a touch taller, bigger all-caps names (owner 2026-11-06). Desktop party home only. */

@@ -1,5 +1,5 @@
 /**
- * The party home's two prompts in the shell's language (DEV prototype; Title.tsx renders these instead of the old
+ * The party home's two prompts in the shell's language (Title.tsx renders these instead of the old
  * windows while the party home is up, so START never drops the player into a different style):
  *  - the first-time nudge to the tutorial (owner 2026-08-17), the same two choices;
  *  - the ranked confirmation (R-RANK-06), the owner's words, "Yes" on the press (pointer down) like the old one.

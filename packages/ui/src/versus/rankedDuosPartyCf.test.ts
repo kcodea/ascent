@@ -12,7 +12,7 @@
  *    only, R-VERSUS-CF-ONLY-01: before 2026-10-29 the cutover router made a Supabase room here instead); the party door
  *    then says the connection failed, with Try again;
  *  - Duo + Play gives up after its own deadline with a reason and Try again, never an endless "Opening";
- *  - losing the party while its door is on screen says so (Try again), instead of an endless "Opening".
+ *  - losing the party while the party is on screen says so (Try again), instead of an endless "Opening".
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
@@ -25,11 +25,9 @@ vi.mock('../remoteBoards', async (orig) => {
   return { ...real, supabaseClient: () => ({ rpc: () => Promise.resolve({ data: [], error: null }), from: () => query() }) };
 });
 
-const { mount } = await import('../renderedText.mount');
 const { setIdentity } = await import('../identity');
 const { sfx } = await import('../sfx');
 const { useGame } = await import('../store');
-const { DuosDoor } = await import('./VersusTitle');
 const { enterDuosParty, leaveRoom, useVersus, DUOS_OPEN_DEADLINE_MS } = await import('./versusStore');
 const { versusRemote, VersusError } = await import('./versusRemote');
 const { makeCfVersusRemote, VERSUS_CF_CONNECT_TIMEOUT_MS } = await import('./versusCfRemote');
@@ -94,7 +92,7 @@ describe('Ranked Duos on the Cloudflare host never hangs (R-VERSUS-CF-CONNECT-01
     expect(fetchMock.mock.calls.every(([u]) => String(u).startsWith('http://worker'))).toBe(true);
   });
 
-  it('the party door shows the failure with Try again when the Worker cannot open the party', async () => {
+  it('the store carries the failure, for the home to show, when the Worker cannot open the party', async () => {
     setIdentity({ userId: 'kev' } as never);
     const create = vi.spyOn(versusRemote, 'createRoom').mockRejectedValue(new VersusError('timeout'));
     act(() => { useGame.getState().setTitleView('versus'); });
@@ -102,9 +100,6 @@ describe('Ranked Duos on the Cloudflare host never hangs (R-VERSUS-CF-CONNECT-01
     await act(async () => { await createDuosParty("Kev's party"); });
     expect(create).toHaveBeenCalledTimes(1);
     expect(useVersus.getState()).toMatchObject({ room: null, error: 'Connection problem. Try again.' });
-    const view = mount(<DuosDoor />);
-    expect(view.container.querySelector('[role="alert"] button')?.textContent).toBe('Try again');
-    view.unmount();
     act(() => { useGame.getState().setTitleView('modes'); });
   });
 
@@ -113,19 +108,15 @@ describe('Ranked Duos on the Cloudflare host never hangs (R-VERSUS-CF-CONNECT-01
     vi.spyOn(versusRemote, 'myRoomId').mockResolvedValue('gone-room');
     vi.spyOn(versusRemote, 'room').mockImplementation(() => new Promise(() => undefined)); // the stuck read
     const create = vi.spyOn(versusRemote, 'createRoom');
-    const view = mount(<DuosDoor />);
     void enterDuosParty("Kev's party");
     await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
-    expect(view.container.textContent).toContain('Opening your party...');
+    expect(useVersus.getState().error).toBeNull(); // still opening
     await act(async () => { await vi.advanceTimersByTimeAsync(DUOS_OPEN_DEADLINE_MS); });
     expect(useVersus.getState().error).toBe('Your party did not open. Try again.');
-    expect(view.container.textContent).not.toContain('Opening your party...');
-    expect(view.container.querySelector('[role="alert"] button')?.textContent).toBe('Try again');
     expect(create).not.toHaveBeenCalled();
-    view.unmount();
   });
 
-  it('losing my party while its door is on screen says so, never an endless "Opening your party..."', async () => {
+  it('losing my party while the party is on screen says so, never an endless "Opening your party..."', async () => {
     setIdentity({ userId: 'kev' } as never);
     vi.spyOn(versusRemote, 'leaveRoom').mockResolvedValue({ left: true });
     vi.spyOn(versusRemote, 'listRooms').mockResolvedValue([]);
@@ -133,10 +124,6 @@ describe('Ranked Duos on the Cloudflare host never hangs (R-VERSUS-CF-CONNECT-01
     useVersus.setState({ room: party('p'), screen: 'room', area: 'duos', error: null } as never);
     await act(async () => { await leaveRoom(); }); // e.g. the heartbeat said I am no longer a member
     expect(useVersus.getState()).toMatchObject({ room: null, screen: 'browser', area: 'duos', error: 'Your party closed.' });
-    const view = mount(<DuosDoor />);
-    expect(view.container.textContent).not.toContain('Opening your party...');
-    expect(view.container.textContent).toContain('Try again');
-    view.unmount();
     act(() => { useGame.getState().setTitleView('modes'); });
   });
 });

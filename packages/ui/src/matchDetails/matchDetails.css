@@ -110,9 +110,6 @@
 .rankend-details:focus-visible { outline: 2px solid #f0d089; outline-offset: 3px; }
 .rankend-details svg { width: 20px; height: 20px; }
 
-/* ── THE CAREER MATCH CARD'S EXPAND ── */
-.cv2-lobby-none { font-family: var(--font-ui); font-weight: 600; font-size: 15px; color: rgba(255, 255, 255, 0.55); padding: 6px 0 2px; }
-
 /* The Card's hover reveal (the full card, portalled at z 460) must float ABOVE this dialog (z 560), or hovering a
    board card opened it hidden behind the scrim. */
 body:has(.mdd-scrim) .cardref { z-index: 580; }
@@ -162,9 +159,6 @@ body:has(.mdd-scrim) .cv2-rune-tip { z-index: 580; }
 .mds-team .cv2-team { --tile-gap: 40px; --tw: min(122px, calc((100cqw - 6 * 40px - 40px) / 7)); justify-content: center; flex-wrap: nowrap; padding: calc(var(--tw) * 0.24 + 4px) 20px 30px; }
 .mds-strength-panel { padding: 6px 0 8px; }
 /* The expansion arrives once: the panel fades and rises, the rows follow 25 ms apart. */
-/* The lobby lives inside the Career's scrolling list; a seat's hover bubble at the right edge must never make that list
-   scroll sideways (the stray scrollbar, owner 2026-10-16). */
-.cv2-list:has(.cv2-lobby) { overflow-x: hidden; }
 /* Placement coloured by band, like the game card (1st gold, top 4 green, 5th to 8th red). */
 .mds-place[data-band='won'] { color: #ffd76a; }
 .mds-place[data-band='top4'] { color: #7fe8ac; }

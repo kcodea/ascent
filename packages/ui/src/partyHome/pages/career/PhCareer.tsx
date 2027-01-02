@@ -1,8 +1,8 @@
 /**
- * THE CAREER PAGE ON THE APP SHELL (party home prototype, DEV only; owner 2026-11-02: "all of these menus should get
+ * THE CAREER PAGE ON THE APP SHELL (owner 2026-11-02: "all of these menus should get
  * revamped to work with the new setup ... take a lot of inspiration from valorant's menus").
  *
- * Career.tsx keeps every read, cache and handler; while the party home switch is on it hands its pieces here and this
+ * Career.tsx keeps every read, cache and handler; it hands its pieces here and this
  * lays them out in the shell's language (kit + `--ph-*` tokens), after Valorant's career screen:
  *
  *   HEADER   the shared PhPage head: "Career" / "Your Career" eyebrow, the player's name, the five view tabs in the

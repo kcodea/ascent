@@ -8,7 +8,7 @@
  *
  * Pinned against the REAL Title, HeroSelect and store, with the rank queue mocked (the `quitCostsRating.test.ts`
  * recipe):
- *   - the Play card opens the confirmation in the owner's words and starts nothing by itself; "No, go back."
+ *   - START opens the confirmation in the owner's words and starts nothing by itself; "No, go back."
  *     closes it; "Yes, let's go." commits an entry and opens hero select;
  *   - Back from that hero select takes two presses and settles the entry's id as an 8th, tagged an abandon;
  *   - picking a hero spends the entry: the run carries the entry's id, and nothing is settled;
@@ -16,14 +16,10 @@
  *     by the next Play instead of being re-rolled;
  *   - Practice and Gauntlet hero selects keep a free, one-press Back.
  *
- * And the presentation (owner 2026-10-12): "can this actually take place on the play menu screen instead? and have
- * the background blurred and darkened? ... i want the screen to darken and blur as this window expands out with a
- * little bit of a bounce". The mode picker stays mounted under a veil; the motion is transform + opacity only.
- * Then: "can you use the border that the compendium uses? and emulate the title and underline structure here?" and
- * "make the buttons look like the UI elements" in the Compendium's top right: the painted frame + crests, a title
- * over the painted divider, and the two answers as Gem plates.
+ * The confirmation is the party home's window (`PhRankedPrompt`), over the home it was opened from. START itself is the
+ * party home's (`partyHome.test.tsx`), so here the home is a stand-in with one button per ranked door.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -47,7 +43,7 @@ vi.mock('./rankSubmission', async (importOriginal) => {
   };
 });
 
-// A player who has finished the tutorial: the Play card goes straight to the ranked confirmation.
+// A player who has finished the tutorial: START goes straight to the ranked confirmation.
 vi.mock('../tutorial/tutorialProfile', async (importOriginal) => {
   const mod = await importOriginal<typeof import('../tutorial/tutorialProfile')>();
   return { ...mod, getCourseProgress: () => ({ status: 'completed' }) };
@@ -59,9 +55,17 @@ vi.mock('../versus/versusStore', async (importOriginal) => {
   return { ...mod, enterDuosParty: vi.fn(async () => {}) };
 });
 
+vi.mock('../partyHome/PartyHome', () => ({
+  default: ({ onRankedStart }: { onRankedStart: (kind: 'solo' | 'duos') => void }) => (
+    <div className="test-home">
+      <button type="button" data-start="solo" onClick={() => onRankedStart('solo')}>START</button>
+      <button type="button" data-start="duos" onClick={() => onRankedStart('duos')}>START</button>
+    </div>
+  ),
+}));
+
 import { Title } from '../Title';
 import { enterDuosParty } from '../versus/versusStore';
-import { setPlayParty } from '../versus/playParty';
 import { HeroSelect } from '../HeroSelect';
 import { useGame } from '../store';
 import { sfx } from '../sfx';
@@ -93,72 +97,139 @@ beforeEach(() => {
   useGame.setState({ showTitle: true, titleView: 'modes', heroChoices: null, pendingMode: 'lobby', pendingSeed: undefined, rankedEntry: null, savedRun: null, replaying: false, playerName: 'Mike' });
 });
 
-describe('the Play card asks before it starts a ranked lobby', () => {
-  const openConfirm = (): void => {
-    ui = mount(<Title onSettings={() => {}} />);
-    act(() => document.querySelector<HTMLButtonElement>('.modecard[data-mp="play"]')!.click());
-  };
+// The home and the window are lazy chunks: load them once, so a flush renders them.
+beforeAll(async () => { await Promise.all([import('../partyHome/PartyHome'), import('../partyHome/PhPrompts')]); });
+const flush = async (): Promise<void> => { await act(async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0)); }); };
+const start = async (kind: 'solo' | 'duos' = 'solo'): Promise<void> => {
+  act(() => document.querySelector<HTMLButtonElement>(`[data-start="${kind}"]`)!.click());
+  await flush();
+};
+const openConfirm = async (kind: 'solo' | 'duos' = 'solo'): Promise<void> => {
+  ui = mount(<Title />);
+  await flush();
+  await start(kind);
+};
 
-  it('shows the confirmation in the owner\'s words, with exactly the two answers, and starts nothing yet', () => {
-    openConfirm();
+describe('START asks before it starts a ranked lobby', () => {
+  it('shows the confirmation in the owner\'s words, with exactly the two answers, and starts nothing yet', async () => {
+    await openConfirm();
     const dialog = document.querySelector(DIALOG);
     expect(dialog).not.toBeNull();
     expect(RANKED_CONFIRM_TEXT).toBe('This is a ranked lobby, abandoning the match after this point will lose you MMR. Would you like to proceed?');
-    expect(dialog!.querySelector('.rankedconfirm-text')!.textContent).toBe(RANKED_CONFIRM_TEXT);
+    expect(dialog!.querySelector('.phk-dlgtitle')!.textContent).toBe(RANKED_CONFIRM_TITLE);
+    expect(dialog!.querySelector('.phk-dlgtext')!.textContent).toBe(RANKED_CONFIRM_TEXT);
     expect([...dialog!.querySelectorAll('button')].map((b) => b.textContent)).toEqual(["Yes, let's go.", 'No, go back.']);
     expect(RANKED_CONFIRM_YES).toBe("Yes, let's go.");
     expect(RANKED_CONFIRM_NO).toBe('No, go back.');
+    expect(document.querySelector('.test-home'), 'the home stays on screen under it').not.toBeNull();
     expect(useGame.getState().heroChoices, 'hero select is not open yet').toBeNull();
     expect(useGame.getState().rankedEntry).toBeNull();
     expect(stored()).toBeNull();
   });
 
-  it('"No, go back." plays the short exit, then closes it and leaves the player on the mode picker, uncommitted', async () => {
-    openConfirm();
+  it('"No, go back." plays the short exit, then closes it and leaves the player on the home, uncommitted', async () => {
+    await openConfirm();
     act(() => button(RANKED_CONFIRM_NO)!.click());
     expect(document.querySelector(DIALOG)!.classList.contains('closing'), 'the exit is playing').toBe(true);
     await afterExit();
     expect(document.querySelector(DIALOG)).toBeNull();
     const st = useGame.getState();
     expect(st.showTitle).toBe(true);
-    expect(st.titleView).toBe('modes');
     expect(st.heroChoices).toBeNull();
     expect(st.rankedEntry).toBeNull();
     expect(queued()).toHaveLength(0);
   });
 
-  it('opens OVER the mode picker: the picker stays on screen behind a veil, the card above it', () => {
-    openConfirm();
-    const dialog = document.querySelector<HTMLElement>(DIALOG)!;
-    expect(dialog.classList.contains('rankedconfirm-ov')).toBe(true);
-    expect(dialog.classList.contains('modepick'), 'it is not its own opaque page any more').toBe(false);
-    const picker = document.querySelector('.modepick');
-    expect(picker, 'the mode picker is still mounted underneath').not.toBeNull();
-    expect(picker!.contains(dialog)).toBe(false);
-    expect(picker!.querySelector('.modecard[data-mp="play"]')).not.toBeNull();
-    const kids = [...dialog.children].map((c) => c.className);
-    expect(kids[0], 'the veil is painted first, under the card').toBe('rankedconfirm-veil');
-    expect(kids[1]).toContain('rankedconfirm');
+  it('a press on the dimmed home around the window is "No": it closes and commits nothing', async () => {
+    await openConfirm();
+    act(() => document.querySelector<HTMLElement>(`${DIALOG} .phk-veil`)!.click());
+    await afterExit();
+    expect(document.querySelector(DIALOG)).toBeNull();
+    expect(useGame.getState().rankedEntry).toBeNull();
+    expect(useGame.getState().heroChoices).toBeNull();
   });
 
-  it('wears the Compendium chrome: its frame and crests, a title over the divider, Gem-plate answers', () => {
-    openConfirm();
-    const win = document.querySelector<HTMLElement>(`${DIALOG} .rankedconfirm`)!;
-    expect(win.querySelectorAll('.rc-crest')).toHaveLength(2);
-    expect(win.querySelector('.rc-crest-foot')).not.toBeNull();
-    const kids = [...win.children].filter((c) => !c.classList.contains('rc-crest')).map((c) => c.className);
-    expect(kids, 'title, then the question, then the answers').toEqual(['rc-title', 'rankedconfirm-text', 'rankedconfirm-actions']);
-    expect(win.querySelector('.rc-title')!.textContent).toBe(RANKED_CONFIRM_TITLE);
-    expect([...win.querySelectorAll('button')].map((b) => b.className)).toEqual(['rc-btn rc-btn-yes', 'rc-btn']);
-    expect(win.querySelector('[title]'), 'no native tooltip').toBeNull();
+  it('reopening during the exit cancels it: the window stays', async () => {
+    await openConfirm();
+    act(() => button(RANKED_CONFIRM_NO)!.click());
+    act(() => document.querySelector<HTMLButtonElement>('[data-start="solo"]')!.click());
+    await afterExit();
+    const dialog = document.querySelector(DIALOG);
+    expect(dialog).not.toBeNull();
+    expect(dialog!.classList.contains('closing')).toBe(false);
+  });
 
-    // The same painted art and theme tokens the Compendium uses (compendium.css), in this window's own rules.
+  it('"Yes, let\'s go." sounds like End Turn, and plays none of the gate\'s cues itself; "No, go back." plays neither', async () => {
+    // Owner 2026-10-13: "add the 'end turn' sound effect we use in game when clicking the end turn and start combat
+    // crystal ... that can be the sound that emits when clicking the 'yes continue' button", and "move the 'ding'
+    // tone to when the crystal explodes, not upon clicking 'yes continue'". No gate is mounted in this file, so
+    // anything `sfx.gate` plays here would be the Title's own doing.
+    const gate = vi.spyOn(sfx, 'gate').mockImplementation(() => {});
+    const endTurn = vi.spyOn(sfx, 'combatStart').mockImplementation(() => {});
+    await openConfirm();
+    act(() => button(RANKED_CONFIRM_NO)!.click());
+    expect(endTurn).not.toHaveBeenCalled();
+    await start();
+    act(() => button(RANKED_CONFIRM_YES)!.click());
+    expect(useGame.getState().rankedEntry, 'the Yes went through').not.toBeNull();
+    expect(endTurn, 'the End Turn cue, once').toHaveBeenCalledTimes(1);
+    expect(gate).not.toHaveBeenCalled();
+    gate.mockRestore();
+    endTurn.mockRestore();
+  });
+
+  it('"Yes, let\'s go." acts on the PRESS, and the release that follows does nothing more', async () => {
+    const endTurn = vi.spyOn(sfx, 'combatStart').mockImplementation(() => {});
+    await openConfirm();
+    const yes = button(RANKED_CONFIRM_YES)!;
+    // A right-button press is not a "Yes".
+    act(() => { yes.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 })); });
+    expect(endTurn).not.toHaveBeenCalled();
+    expect(useGame.getState().rankedEntry).toBeNull();
+    act(() => { yes.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 })); });
+    expect(endTurn, 'it answers as the button goes down').toHaveBeenCalledTimes(1);
+    expect(useGame.getState().rankedEntry, 'and the entry is committed there').not.toBeNull();
+    act(() => { yes.click(); });
+    expect(endTurn, 'the release (click) is not a second Yes').toHaveBeenCalledTimes(1);
+    endTurn.mockRestore();
+  });
+
+  it('"Yes, let\'s go." commits a ranked entry (persisted) and opens hero select on its heroes', async () => {
+    await openConfirm();
+    act(() => button(RANKED_CONFIRM_YES)!.click());
+    const st = useGame.getState();
+    expect(st.showTitle).toBe(false);
+    expect(st.pendingMode).toBe('lobby');
+    expect(st.rankedEntry).not.toBeNull();
+    expect(st.heroChoices).toEqual(st.rankedEntry!.heroChoices);
+    expect(st.pendingSeed).toBe(st.rankedEntry!.seed);
+    expect(st.rankedEntry!.runId.length).toBeGreaterThan(0);
+    expect(stored(), 'the entry survives the game being closed').toEqual(st.rankedEntry);
+    expect(queued(), 'confirming settles nothing').toHaveLength(0);
+  });
+});
+
+describe('the Ranked Duos door', () => {
+  afterEach(() => { vi.mocked(enterDuosParty).mockClear(); });
+
+  it('asks the Ranked Duos confirmation; Yes opens my party and starts no solo lobby', async () => {
+    await openConfirm('duos');
+    const dialog = document.querySelector(DIALOG)!;
+    expect(dialog.querySelector('.phk-dlgtitle')!.textContent).toBe(DUOS_CONFIRM_TITLE);
+    expect(dialog.querySelector('.phk-dlgtext')!.textContent).toBe(DUOS_CONFIRM_TEXT);
+    act(() => button(RANKED_CONFIRM_YES)!.click());
+    expect(enterDuosParty).toHaveBeenCalledWith("Mike's party");
+    expect(useGame.getState().rankedEntry, 'no solo entry').toBeNull();
+    expect(useGame.getState().heroChoices).toBeNull();
+  });
+});
+
+describe('the framed window the pop-ups wear (styles.css `.rankedconfirm`: the Aether and Pack Shop windows)', () => {
+  it('its frame and crests, a title over the divider, Gem-plate answers', () => {
+    // Painted frame art and the theme tokens, in this window's own rules.
     const css = readFileSync(join(__dirname, '..', 'styles.css'), 'utf8');
     const book = readFileSync(join(__dirname, '..', 'compendium.css'), 'utf8');
     const rule = (sel: string): string => { const at = css.indexOf(`${sel} {`); expect(at, sel).toBeGreaterThan(-1); return css.slice(at, css.indexOf('}', at)); };
-    for (const art of ['/frames/compendium-frame.webp', '/frames/compendium-crest.webp', '/frames/compendium-crest-foot.webp', '/frames/name-divider.webp']) {
-      expect(book, `the Compendium still uses ${art}`).toContain(art);
-    }
     expect(rule('.rankedconfirm::after')).toContain("border-image: url('/frames/compendium-frame.webp') 270 stretch");
     expect(rule('.rc-crest')).toContain('/frames/compendium-crest.webp');
     expect(rule('.rc-crest-foot')).toContain('/frames/compendium-crest-foot.webp');
@@ -170,25 +241,6 @@ describe('the Play card asks before it starts a ranked lobby', () => {
     expect(pill).toContain('border-radius: 7px');
     expect(book).toContain('background: var(--ui-sheen) padding-box, var(--ui-plate) padding-box, var(--ui-edge) border-box');
     expect(css).not.toMatch(/\.rc-(btn|title|crest)[^{]*\{[^}]*cursor:\s*pointer/);
-  });
-
-  it('a press on the dimmed picker around the card is "No": it closes and commits nothing', async () => {
-    openConfirm();
-    act(() => document.querySelector<HTMLElement>('.rankedconfirm-veil')!.click());
-    await afterExit();
-    expect(document.querySelector(DIALOG)).toBeNull();
-    expect(useGame.getState().rankedEntry).toBeNull();
-    expect(useGame.getState().heroChoices).toBeNull();
-  });
-
-  it('reopening during the exit cancels it: the card stays', async () => {
-    openConfirm();
-    act(() => button(RANKED_CONFIRM_NO)!.click());
-    act(() => document.querySelector<HTMLButtonElement>('.modecard[data-mp="play"]')!.click());
-    await afterExit();
-    const dialog = document.querySelector(DIALOG);
-    expect(dialog).not.toBeNull();
-    expect(dialog!.classList.contains('closing')).toBe(false);
   });
 
   it('the motion is compositor-only: transform + opacity keyframes, a pre-blurred plate, reduced motion honoured', () => {
@@ -222,107 +274,6 @@ describe('the Play card asks before it starts a ranked lobby', () => {
     expect(css).toContain(`rc-out ${RANKED_CONFIRM_EXIT_MS / 1000}s`);
     expect(css).not.toMatch(/\.rankedconfirm[^{]*\{[^}]*cursor:\s*pointer/);
   });
-
-  it('"Yes, let\'s go." sounds like End Turn, and plays none of the gate\'s cues itself; "No, go back." plays neither', () => {
-    // Owner 2026-10-13: "add the 'end turn' sound effect we use in game when clicking the end turn and start combat
-    // crystal ... that can be the sound that emits when clicking the 'yes continue' button", and "move the 'ding'
-    // tone to when the crystal explodes, not upon clicking 'yes continue'". No gate is mounted in this file, so
-    // anything `sfx.gate` plays here would be the Title's own doing.
-    const gate = vi.spyOn(sfx, 'gate').mockImplementation(() => {});
-    const endTurn = vi.spyOn(sfx, 'combatStart').mockImplementation(() => {});
-    openConfirm();
-    act(() => button(RANKED_CONFIRM_NO)!.click());
-    expect(endTurn).not.toHaveBeenCalled();
-    act(() => document.querySelector<HTMLButtonElement>('.modecard[data-mp="play"]')!.click());
-    act(() => button(RANKED_CONFIRM_YES)!.click());
-    expect(useGame.getState().rankedEntry, 'the Yes went through').not.toBeNull();
-    expect(endTurn, 'the End Turn cue, once').toHaveBeenCalledTimes(1);
-    expect(gate).not.toHaveBeenCalled();
-    gate.mockRestore();
-    endTurn.mockRestore();
-  });
-
-  it('"Yes, let\'s go." acts on the PRESS, and the release that follows does nothing more', () => {
-    const endTurn = vi.spyOn(sfx, 'combatStart').mockImplementation(() => {});
-    openConfirm();
-    const yes = button(RANKED_CONFIRM_YES)!;
-    // A right-button press is not a "Yes".
-    act(() => { yes.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 })); });
-    expect(endTurn).not.toHaveBeenCalled();
-    expect(useGame.getState().rankedEntry).toBeNull();
-    act(() => { yes.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 })); });
-    expect(endTurn, 'it answers as the button goes down').toHaveBeenCalledTimes(1);
-    expect(useGame.getState().rankedEntry, 'and the entry is committed there').not.toBeNull();
-    act(() => { yes.click(); });
-    expect(endTurn, 'the release (click) is not a second Yes').toHaveBeenCalledTimes(1);
-    endTurn.mockRestore();
-  });
-
-  it('"Yes, let\'s go." commits a ranked entry (persisted) and opens hero select on its heroes', () => {
-    openConfirm();
-    act(() => button(RANKED_CONFIRM_YES)!.click());
-    const st = useGame.getState();
-    expect(st.showTitle).toBe(false);
-    expect(st.pendingMode).toBe('lobby');
-    expect(st.rankedEntry).not.toBeNull();
-    expect(st.heroChoices).toEqual(st.rankedEntry!.heroChoices);
-    expect(st.pendingSeed).toBe(st.rankedEntry!.seed);
-    expect(st.rankedEntry!.runId.length).toBeGreaterThan(0);
-    expect(stored(), 'the entry survives the game being closed').toEqual(st.rankedEntry);
-    expect(queued(), 'confirming settles nothing').toHaveLength(0);
-  });
-});
-
-describe('SOLO / DUO lives on the Ranked card (owner 2026-10-26, R-RANKED-DUOS-MODECARD-01)', () => {
-  afterEach(() => { act(() => setPlayParty('solo')); vi.mocked(enterDuosParty).mockClear(); });
-  const sw = (): HTMLElement | null => document.querySelector('.mpgrid > .playparty.mc-party');
-  const side = (label: string): HTMLButtonElement => [...sw()!.querySelectorAll<HTMLButtonElement>('.playparty-btn')].find((b) => b.textContent === label)!;
-
-  it('the mode screen carries ONE switch, beside the Ranked card in its grid cell (not inside the card button)', () => {
-    ui = mount(<Title onSettings={() => {}} />);
-    expect(document.querySelectorAll('.playparty')).toHaveLength(1);
-    expect(sw()).not.toBeNull();
-    expect(sw()!.closest('button'), 'a button never holds the switch').toBeNull();
-    expect(sw()!.previousElementSibling?.matches('.modecard[data-mp="play"]'), 'it follows the Ranked card').toBe(true);
-    expect([...sw()!.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Solo', 'Duo']);
-    expect(side('Solo').getAttribute('aria-pressed')).toBe('true');
-  });
-
-  it('the main menu has no switch, and its Play opens the mode screen whichever side is picked', () => {
-    setPlayParty('duo');
-    useGame.setState({ titleView: 'menu' });
-    ui = mount(<Title onSettings={() => {}} />);
-    expect(document.querySelector('.playparty')).toBeNull();
-    const play = [...document.querySelectorAll<HTMLButtonElement>('.titlenav .menubtn')].find((b) => b.textContent?.includes('Play'))!;
-    act(() => play.click());
-    expect(useGame.getState().titleView).toBe('modes');
-    expect(document.querySelector(DIALOG), 'no confirmation from the main menu').toBeNull();
-    expect(enterDuosParty).not.toHaveBeenCalled();
-  });
-
-  it('Duo + the card PLAY asks the Ranked Duos confirmation; Yes opens my party and starts no solo lobby', () => {
-    ui = mount(<Title onSettings={() => {}} />);
-    act(() => side('Duo').click());
-    expect(side('Duo').getAttribute('aria-pressed')).toBe('true');
-    expect(localStorage.getItem('ascent.playParty'), 'remembered per viewer').toBe('duo');
-    act(() => document.querySelector<HTMLButtonElement>('.modecard[data-mp="play"]')!.click());
-    const dialog = document.querySelector(DIALOG)!;
-    expect(dialog.querySelector('.rc-title')!.textContent).toBe(DUOS_CONFIRM_TITLE);
-    expect(dialog.querySelector('.rankedconfirm-text')!.textContent).toBe(DUOS_CONFIRM_TEXT);
-    act(() => button(RANKED_CONFIRM_YES)!.click());
-    expect(enterDuosParty).toHaveBeenCalledWith("Mike's party");
-    expect(useGame.getState().rankedEntry, 'no solo entry').toBeNull();
-    expect(useGame.getState().heroChoices).toBeNull();
-  });
-
-  it('Solo + the card PLAY is the solo ranked confirmation, unchanged', () => {
-    ui = mount(<Title onSettings={() => {}} />);
-    act(() => side('Duo').click());
-    act(() => side('Solo').click());
-    act(() => document.querySelector<HTMLButtonElement>('.modecard[data-mp="play"]')!.click());
-    expect(document.querySelector(DIALOG)!.querySelector('.rc-title')!.textContent).toBe(RANKED_CONFIRM_TITLE);
-    expect(enterDuosParty).not.toHaveBeenCalled();
-  });
 });
 
 describe('after the confirmation, going back from hero select is an 8th', () => {
@@ -335,7 +286,7 @@ describe('after the confirmation, going back from hero select is an 8th', () => 
   it('Back takes two presses: the first only names the cost', () => {
     enter();
     const back = document.querySelector<HTMLButtonElement>('.hsback')!;
-    expect(back.textContent).toBe('← Main Menu');
+    expect(back.textContent).toBe('‹Back');
     press(back);
     expect(back.classList.contains('armed')).toBe(true);
     expect(back.textContent).toBe('Abandon? Counts as 8th place');
